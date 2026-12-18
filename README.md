@@ -5,6 +5,37 @@ Jogo de simulação de vida real no Roblox: profissões, dinheiro, propriedades,
 - **Planejamento:** projeto [Voxel Life RP](https://linear.app/voxel-life/project/voxel-life-rp-5638df9b6782) no Linear (time VOX).
 - **Contrato do projeto:** [Brief — Definições do projeto](https://linear.app/voxel-life/document/brief-definicoes-do-projeto-58f57a5cee72).
 
+## Experiências e lugares
+
+São duas experiências separadas, cada uma com os mesmos dois lugares. Como são experiências diferentes, os dados salvos (DataStores) de uma nunca aparecem na outra.
+
+| Experiência | ID da experiência | Lobby (lugar inicial) | Cidade |
+| --- | --- | --- | --- |
+| Voxel Life RP [DEV] (privada) | 10789906154 | 106045728904385 | 108817727480495 |
+| Voxel Life RP (oficial) | 10775558128 | 129629934376998 | 90574132654458 |
+
+- **Lobby:** onde o jogador entra; mostra a lista de cidades (Geral, Experientes, VIP) e a fila. É o lugar inicial, e no Roblox o nome do lugar inicial é o nome da experiência. Por isso, no Roblox ele se chama "Voxel Life RP" (ou "Voxel Life RP [DEV]"), e "Lobby" é só como o chamamos aqui e no código.
+- **Cidade:** o jogo em si. Cada servidor fixo é uma instância deste lugar.
+- Por enquanto, o mesmo projeto do Rojo vale para os dois lugares. Quando o Lobby ganhar código próprio, cada lugar passa a carregar só o que precisa.
+
+Nas duas experiências, em **Game Settings → Security**, fica ligado **Enable Studio Access to API Services** (para testar o salvamento no Studio). Pedidos HTTP ficam desligados até algum módulo precisar.
+
+### Publicação
+
+| Branch | Para onde vai | Quem publica |
+| --- | --- | --- |
+| `develop` | experiência DEV | Claude ou você, depois de cada história aprovada no playtest |
+| `main` | experiência oficial | só com a sua aprovação explícita, a cada lançamento |
+
+Passo a passo para publicar um lugar:
+
+1. Faça checkout da branch certa (`develop` para a DEV, `main` para a oficial) e rode `rojo serve`.
+2. No Studio, abra o lugar dessa experiência e conecte o Rojo (**Plugins → Rojo → Connect**).
+3. Confira no Output se não há erros e faça um playtest rápido.
+4. **File → Publish to Roblox**. Repita para o outro lugar da mesma experiência.
+
+Nunca conecte o Rojo de uma branch de trabalho (`feature/*`) num lugar da experiência oficial.
+
 ## Ferramentas
 
 Todas as versões ficam fixas no `rokit.toml`. Primeira vez numa máquina, na pasta do projeto:
