@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DependencyGraph = require(script.Parent.DependencyGraph)
 local Logger = require(script.Parent.Logger)
 local Net = require(script.Parent.Net)
+local Text = require(script.Parent.Text)
 local Types = require(script.Parent.Types)
 
 type Manifest = Types.Manifest
@@ -25,7 +26,6 @@ type Side = Types.Side
 type Status = Types.Status
 
 local STATE_NAME = "CoreState"
-local DEFAULT_LANGUAGE = "pt-br"
 local CLIENT_WAIT_SECONDS = 60
 
 export type Options = {
@@ -36,6 +36,8 @@ export type Options = {
 	runtimes: Instance?,
 	-- Nome -> ligado/desligado. Vence o "enabled" do manifesto.
 	switches: { [string]: boolean }?,
+	-- Servidor: publica a situação dos módulos para o cliente (padrão: sim). Os testes desligam.
+	publishState: boolean?,
 }
 
 export type Registry = {
@@ -96,20 +98,6 @@ local function deepCopy<T>(value: T): T
 		copy[key] = deepCopy(item)
 	end
 	return copy :: any
-end
-
-local function makeText(manifest: Manifest): (key: string, args: { [string]: any }?) -> string
-	return function(key: string, args: { [string]: any }?): string
-		local locale = manifest.Locale and manifest.Locale[DEFAULT_LANGUAGE]
-		local template = (locale and locale[key]) or key
-		if args then
-			template = string.gsub(template, "{(%w+)}", function(name)
-				local value = args[name]
-				return if value ~= nil then tostring(value) else `\{{name}\}`
-			end)
-		end
-		return template
-	end
 end
 
 -- No cliente: espera o servidor publicar a situação dos módulos.
@@ -256,7 +244,7 @@ function Loader.run(options: Options): Registry
 					end
 					return modules[other]
 				end,
-				text = makeText(manifest),
+				text = Text.forManifest(manifest),
 			}
 			contexts[name] = ctx
 			modules[name] = runtime
@@ -304,7 +292,7 @@ function Loader.run(options: Options): Registry
 		end
 	end
 
-	if side == "Server" then
+	if side == "Server" and options.publishState ~= false then
 		publishServerState(registry)
 	end
 

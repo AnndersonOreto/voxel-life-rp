@@ -38,6 +38,11 @@
         }
       }
     },
+    "ServerStorage": {
+      "Tests": {
+        "$path": "src/tests"
+      }
+    },
     "StarterPlayer": {
       "StarterPlayerScripts": {
         "Client": {

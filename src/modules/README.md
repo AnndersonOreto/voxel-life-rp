@@ -84,9 +84,14 @@ Remotes = {
 | ciclo de dependências | A depende de B, que depende de A |
 | falhou | erro no require, no init ou no start (só ele para; os outros seguem) |
 
+## Testes
+
+Todo módulo tem testes das suas regras em `*.spec.luau` ao lado do código, seguindo o modelo `Server/Hello.spec.luau`: cópia nova do runtime (`Helpers.requireFresh`), `ctx` falso (`Helpers.makeContext`) e dublês dos serviços do Roblox (`ServerStorage.Tests.Mocks`). Lógica que roda no cliente e precisa de teste fica em `Shared/`, porque os testes rodam no servidor. Como rodar: veja o README principal.
+
 ## Regras
 
 - Nome da pasta em **PascalCase, em inglês**, sem acentos (ex.: `Economy`, `Police`, `Properties`).
 - Depois de criar, renomear ou apagar um módulo (ou uma das partes), rode `.\scripts\gerar-projeto.ps1`.
 - Um módulo nunca mexe direto nos dados de outro: usa a API pública e os eventos dele, e só de módulos declarados em `dependencies`.
 - O servidor valida tudo; o cliente só pede.
+- Para ser testável, um módulo recebe os serviços que usa (DataStore, tempo etc.) de fora, com o serviço real como padrão.

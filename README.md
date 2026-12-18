@@ -68,7 +68,24 @@ rojo serve
 stylua src
 selene src
 .\scripts\gerar-projeto.ps1 -Check
+# e os testes no Studio (abaixo), todos passando
 ```
+
+> Mudou a **estrutura** do projeto (módulo novo, pasta nova)? Reinicie o `rojo serve` e conecte de novo no Studio: o Rojo só sincroniza pastas novas da raiz depois de reiniciar.
+
+## Testes
+
+Cada regra importante tem teste automático, num arquivo `Nome.spec.luau` **ao lado** do código que testa (ex.: `src/shared/Core/Loader.spec.luau`, `src/modules/Hello/Server/Hello.spec.luau`). O executor e os dublês ficam em `src/tests` (→ `ServerStorage.Tests`).
+
+**Para rodar no Studio:**
+
+- **A cada Play:** selecione `ServerStorage.Tests` no Explorer, marque o atributo **RunOnPlay** e dê Play. O relatório sai no Output:
+  `[TESTES] 60 rodados, 60 passaram, 0 falharam (0.02s) ✅`
+- **Na hora:** com o jogo rodando, na Command Bar do servidor: `require(game.ServerStorage.Tests).run()`. Para só alguns: `.run({ filter = "Loader" })`; para ver cada teste: `.run({ verbose = true })`.
+
+**Regra:** nenhuma história vai para a `develop` com teste falhando. O Claude roda os testes antes de cada commit e informa o resultado no commit e no Linear.
+
+**Dublês disponíveis** (`ServerStorage.Tests.Mocks`): `Clock` (tempo controlado), `DataStoreService`, `MemoryStoreService` e `MarketplaceService`, todos em memória, com falha simulada (`failNext`). Ajudantes em `ServerStorage.Tests.Helpers`: `requireFresh`, `makeContext`, `makeNet` e `fakePlayer`. O modelo de teste de módulo é o `Hello.spec.luau`.
 
 ## Estrutura
 
@@ -81,6 +98,7 @@ src/
     Server/      → ServerScriptService.Modules.<Nome>
     Client/      → StarterPlayerScripts.Modules.<Nome>
     Shared/      → ReplicatedStorage.Modules.<Nome>
+  tests/         → ServerStorage.Tests                 (executor, dublês e exemplos de teste)
 scripts/         → utilitários (gerar-projeto.ps1)
 ```
 

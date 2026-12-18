@@ -1,0 +1,99 @@
+--!strict
+-- Ajudantes para os testes dos módulos.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local Text = require(ReplicatedStorage.Shared.Core.Text)
+local Types = require(ReplicatedStorage.Shared.Core.Types)
+
+local Helpers = {}
+
+-- Carrega uma cópia nova de um ModuleScript. Use para módulos com estado (como os runtimes),
+-- para o teste não mexer no módulo que o jogo está usando nem herdar estado de outro teste.
+function Helpers.requireFresh(moduleScript: ModuleScript): any
+	local copy = moduleScript:Clone()
+	copy.Name = `{moduleScript.Name}__teste`
+	copy.Parent = moduleScript.Parent -- mantém os require relativos (script.Parent) funcionando
+	local ok, result = pcall(require, copy)
+	copy:Destroy()
+	if not ok then
+		error(result, 2)
+	end
+	return result
+end
+
+export type FakeNet = {
+	handlers: { [string]: (...any) -> ...any },
+	listeners: { [string]: (...any) -> () },
+	fired: { { any } }, -- { nome, jogador, ... } de fire()
+	firedAll: { { any } }, -- { nome, ... } de fireAll()
+	handle: (self: FakeNet, name: string, handler: (...any) -> ...any) -> (),
+	on: (self: FakeNet, name: string, handler: (...any) -> ()) -> (),
+	fire: (self: FakeNet, name: string, ...any) -> (),
+	fireAll: (self: FakeNet, name: string, ...any) -> (),
+	invoke: (self: FakeNet, name: string, ...any) -> ...any,
+}
+
+-- Um ctx.net falso: guarda os handlers registrados e o que o módulo enviou.
+-- Para simular o cliente: net.handlers.NomeDoRemote(jogadorFalso, ...).
+function Helpers.makeNet(): FakeNet
+	local net = {
+		handlers = {},
+		listeners = {},
+		fired = {},
+		firedAll = {},
+	} :: FakeNet
+	function net.handle(self: FakeNet, name: string, handler: (...any) -> ...any)
+		self.handlers[name] = handler
+	end
+	function net.on(self: FakeNet, name: string, handler: (...any) -> ())
+		self.listeners[name] = handler
+	end
+	function net.fire(self: FakeNet, name: string, ...: any)
+		table.insert(self.fired, { name, ... })
+	end
+	function net.fireAll(self: FakeNet, name: string, ...: any)
+		table.insert(self.firedAll, { name, ... })
+	end
+	function net.invoke(self: FakeNet, name: string, ...: any): ...any
+		local handler = self.handlers[name]
+		assert(handler, `FakeNet: nenhum handler para {name}`)
+		return handler(...)
+	end
+	return net
+end
+
+-- Um ctx completo para chamar init/start de um módulo nos testes.
+-- overrides troca qualquer campo (ex.: { config = {...}, getModule = function(nome) ... end }).
+function Helpers.makeContext(manifest: Types.Manifest, overrides: { [string]: any }?): Types.Context & { net: FakeNet }
+	local config = table.clone(manifest.Config or {})
+	local ctx = {
+		name = manifest.name,
+		side = "Server",
+		manifest = manifest,
+		config = config,
+		log = Logger.new(manifest.name),
+		net = Helpers.makeNet(),
+		getModule = function(name: string): any
+			error(`getModule("{name}") não foi preparado neste teste`)
+		end,
+		text = Text.forManifest(manifest),
+	}
+	local writable: any = ctx
+	for key, value in overrides or {} do
+		writable[key] = value
+	end
+	return writable
+end
+
+-- Um jogador falso, para testar handlers sem um jogador de verdade.
+function Helpers.fakePlayer(fields: { [string]: any }?): any
+	local player = { Name = "Testador", DisplayName = "Testador", UserId = 1 }
+	for key, value in fields or {} do
+		player[key] = value
+	end
+	return player
+end
+
+return Helpers

@@ -10,6 +10,8 @@
     Client  ->  StarterPlayer.StarterPlayerScripts.Modules.<Nome>
     Shared  ->  ReplicatedStorage.Modules.<Nome>              (servidor e cliente)
 
+  Os testes (src/tests) vão para ServerStorage.Tests.
+
   Rode sempre que criar, renomear ou apagar um módulo ou uma dessas partes.
 
 .PARAMETER Check
@@ -98,6 +100,9 @@ $project = [ordered]@{
 			Server = [ordered]@{ '$path' = 'src/server' }
 			Modules = $serverModules
 			ServerPackages = [ordered]@{ '$path' = [ordered]@{ optional = 'ServerPackages' } }
+		}
+		ServerStorage = [ordered]@{
+			Tests = [ordered]@{ '$path' = 'src/tests' }
 		}
 		StarterPlayer = [ordered]@{
 			StarterPlayerScripts = [ordered]@{

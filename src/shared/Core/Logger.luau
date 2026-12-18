@@ -76,12 +76,17 @@ function Logger.new(name: string?): Logger
 	return self
 end
 
--- Muda o nível mínimo de todos os loggers (ex.: "warn" para silenciar o resto).
-function Logger.setLevel(level: LogLevel)
-	minLevel = LEVEL_ORDER[level]
+local OFF = 99
+
+-- Muda o nível mínimo de todos os loggers (ex.: "warn" para silenciar o resto, "off" para tudo).
+function Logger.setLevel(level: LogLevel | "off")
+	minLevel = if level == "off" then OFF else LEVEL_ORDER[level]
 end
 
-function Logger.getLevel(): LogLevel
+function Logger.getLevel(): LogLevel | "off"
+	if minLevel == OFF then
+		return "off"
+	end
 	for name, order in LEVEL_ORDER do
 		if order == minLevel then
 			return name
