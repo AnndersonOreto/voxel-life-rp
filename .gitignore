@@ -1,11 +1,21 @@
-# Project place file
-/voxel-life-rp.rbxlx
+# Arquivos de lugar gerados localmente (o lugar de verdade fica na nuvem do Roblox)
+/*.rbxl
+/*.rbxlx
 
-# Roblox Studio lock files
-/*.rbxlx.lock
+# Arquivos de trava do Roblox Studio
 /*.rbxl.lock
+/*.rbxlx.lock
 
+# Pacotes do Wally (instalados com `wally install`; o wally.lock fica no repositório)
 Packages/
 ServerPackages/
+
+# Gerado pelo Rojo / luau-lsp
 sourcemap.json
-wally.lock
+
+# Biblioteca do Roblox para o Selene (gerada com `selene generate-roblox-std`)
+roblox.yml
+
+# Sistema
+.DS_Store
+Thumbs.db
