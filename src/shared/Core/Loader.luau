@@ -1,0 +1,330 @@
+--!strict
+-- Carregador de módulos no estilo plugin.
+--
+-- 1. Lê o manifesto de cada módulo (ReplicatedStorage.Modules.<Nome>).
+-- 2. Decide quem está ligado (manifesto + ModuleSwitches; no cliente, só o que o servidor carregou).
+-- 3. Ordena pelas dependências e acusa ciclos e dependências ausentes.
+-- 4. Chama init de cada módulo, na ordem. Um erro marca só aquele módulo como "failed",
+--    e quem depende dele não carrega.
+-- 5. Chama start de cada módulo, cada um na sua thread (start pode esperar).
+--
+-- O servidor publica a situação de cada módulo em ReplicatedStorage.CoreState (atributos),
+-- e o cliente espera essa lista para carregar só o que o servidor carregou.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local DependencyGraph = require(script.Parent.DependencyGraph)
+local Logger = require(script.Parent.Logger)
+local Net = require(script.Parent.Net)
+local Types = require(script.Parent.Types)
+
+type Manifest = Types.Manifest
+type Runtime = Types.Runtime
+type Context = Types.Context
+type Side = Types.Side
+type Status = Types.Status
+
+local STATE_NAME = "CoreState"
+local DEFAULT_LANGUAGE = "pt-br"
+local CLIENT_WAIT_SECONDS = 60
+
+export type Options = {
+	side: Side,
+	-- Pasta com os manifestos (ReplicatedStorage.Modules).
+	manifests: Instance,
+	-- Pasta com os runtimes deste lado (ServerScriptService.Modules ou PlayerScripts.Modules).
+	runtimes: Instance?,
+	-- Nome -> ligado/desligado. Vence o "enabled" do manifesto.
+	switches: { [string]: boolean }?,
+}
+
+export type Registry = {
+	status: { [string]: Status },
+	reasons: { [string]: string },
+	order: { string },
+	modules: { [string]: Runtime },
+	getModule: (name: string) -> Runtime?,
+}
+
+local STATUS_LABEL: { [Status]: string } = {
+	loaded = "carregado",
+	disabled = "desligado",
+	invalid = "inválido",
+	missingDependency = "falta dependência",
+	dependencyUnavailable = "dependência indisponível",
+	cycle = "ciclo de dependências",
+	failed = "falhou",
+}
+
+local log = Logger.new("Core")
+
+-- Confere o formato do manifesto. Devolve uma mensagem de erro ou nil.
+local function validateManifest(instanceName: string, value: any): string?
+	if type(value) ~= "table" then
+		return "o manifesto (Shared/init.luau) precisa devolver uma tabela"
+	end
+	if value.name ~= instanceName then
+		return `o nome no manifesto ("{tostring(value.name)}") é diferente da pasta ("{instanceName}")`
+	end
+	if value.dependencies ~= nil then
+		if type(value.dependencies) ~= "table" then
+			return "dependencies precisa ser uma lista de nomes"
+		end
+		for _, dependency in value.dependencies do
+			if type(dependency) ~= "string" then
+				return "dependencies precisa ser uma lista de nomes"
+			end
+			if dependency == instanceName then
+				return "o módulo não pode depender de si mesmo"
+			end
+		end
+	end
+	for _, field in { "Config", "Permissions", "Commands", "Locale", "DataSchema", "Remotes" } do
+		if value[field] ~= nil and type(value[field]) ~= "table" then
+			return `{field} precisa ser uma tabela`
+		end
+	end
+	return nil
+end
+
+local function deepCopy<T>(value: T): T
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for key, item in value :: any do
+		copy[key] = deepCopy(item)
+	end
+	return copy :: any
+end
+
+local function makeText(manifest: Manifest): (key: string, args: { [string]: any }?) -> string
+	return function(key: string, args: { [string]: any }?): string
+		local locale = manifest.Locale and manifest.Locale[DEFAULT_LANGUAGE]
+		local template = (locale and locale[key]) or key
+		if args then
+			template = string.gsub(template, "{(%w+)}", function(name)
+				local value = args[name]
+				return if value ~= nil then tostring(value) else `\{{name}\}`
+			end)
+		end
+		return template
+	end
+end
+
+-- No cliente: espera o servidor publicar a situação dos módulos.
+local function waitForServerState(): Instance
+	local state = ReplicatedStorage:WaitForChild(STATE_NAME, CLIENT_WAIT_SECONDS)
+	assert(state, "Loader: o servidor não publicou o CoreState a tempo")
+	if state:GetAttribute("Ready") ~= true then
+		state:GetAttributeChangedSignal("Ready"):Wait()
+	end
+	return state
+end
+
+local function publishServerState(registry: Registry)
+	local state = ReplicatedStorage:FindFirstChild(STATE_NAME)
+	if state == nil then
+		local folder = Instance.new("Folder")
+		folder.Name = STATE_NAME
+		folder.Parent = ReplicatedStorage
+		state = folder
+	end
+	for name, status in registry.status do
+		state:SetAttribute(name, status)
+	end
+	state:SetAttribute("Ready", true)
+end
+
+local Loader = {}
+
+function Loader.run(options: Options): Registry
+	local side = options.side
+	local switches = options.switches or {}
+
+	local status: { [string]: Status } = {}
+	local reasons: { [string]: string } = {}
+	local manifests: { [string]: Manifest } = {}
+	local modules: { [string]: Runtime } = {}
+
+	local serverState = if side == "Client" then waitForServerState() else nil
+
+	-- 1. Manifestos
+	for _, child in options.manifests:GetChildren() do
+		if child:IsA("ModuleScript") then
+			local ok, result = pcall(require, child)
+			local problem = if ok then validateManifest(child.Name, result) else `erro no require: {result}`
+			if problem then
+				status[child.Name] = "invalid"
+				reasons[child.Name] = problem
+			else
+				manifests[child.Name] = result :: Manifest
+			end
+		end
+	end
+
+	-- Runtime sem manifesto é um erro de estrutura.
+	local runtimeScripts: { [string]: ModuleScript } = {}
+	if options.runtimes then
+		for _, child in options.runtimes:GetChildren() do
+			if child:IsA("ModuleScript") then
+				runtimeScripts[child.Name] = child
+				if manifests[child.Name] == nil and status[child.Name] == nil then
+					status[child.Name] = "invalid"
+					reasons[child.Name] = "falta o manifesto em Shared/init.luau"
+				end
+			end
+		end
+	end
+
+	-- 2. Quem está ligado
+	local nodes: { [string]: DependencyGraph.Node } = {}
+	for name, manifest in manifests do
+		local enabled = manifest.enabled ~= false
+		if switches[name] ~= nil then
+			enabled = switches[name]
+		end
+		if serverState and serverState:GetAttribute(name) ~= "loaded" then
+			enabled = false
+			reasons[name] = "não carregou no servidor"
+		end
+		nodes[name] = { dependencies = manifest.dependencies or {}, enabled = enabled }
+	end
+
+	-- 3. Ordem
+	local resolution = DependencyGraph.resolve(nodes)
+	for name, graphStatus in resolution.status do
+		if graphStatus ~= "ready" then
+			status[name] = graphStatus :: Status
+			reasons[name] = resolution.reasons[name]
+		end
+	end
+
+	local registry: Registry
+	local contexts: { [string]: Context } = {}
+
+	-- 4. init, na ordem das dependências
+	for _, name in resolution.order do
+		local manifest = manifests[name]
+
+		local blocked: string? = nil
+		for _, dependency in manifest.dependencies or {} do
+			if status[dependency] ~= "loaded" then
+				blocked = dependency
+				break
+			end
+		end
+		if blocked then
+			status[name] = "dependencyUnavailable"
+			reasons[name] = blocked
+			continue
+		end
+
+		local moduleLog = Logger.new(name)
+		local ok, problem = pcall(function()
+			local runtime: Runtime = {}
+			local runtimeScript = runtimeScripts[name]
+			if runtimeScript then
+				local required = require(runtimeScript)
+				assert(type(required) == "table", "o runtime precisa devolver uma tabela")
+				runtime = required
+			end
+
+			local specs = manifest.Remotes or {}
+			local net: any = nil
+			if next(specs) ~= nil then
+				net = if side == "Server"
+					then Net.server(name, specs, moduleLog)
+					else Net.client(name, specs, moduleLog)
+			end
+
+			local declared = {}
+			for _, dependency in manifest.dependencies or {} do
+				declared[dependency] = true
+			end
+
+			local ctx: Context = {
+				name = name,
+				side = side,
+				manifest = manifest,
+				config = deepCopy(manifest.Config or {}),
+				log = moduleLog,
+				net = net,
+				getModule = function(other: string): any
+					if not declared[other] then
+						error(`{name} usou o módulo {other} sem declarar em dependencies`, 2)
+					end
+					return modules[other]
+				end,
+				text = makeText(manifest),
+			}
+			contexts[name] = ctx
+			modules[name] = runtime
+
+			if runtime.init then
+				runtime.init(ctx)
+			end
+		end)
+
+		if ok then
+			status[name] = "loaded"
+		else
+			status[name] = "failed"
+			reasons[name] = tostring(problem)
+			modules[name] = nil
+		end
+	end
+
+	registry = {
+		status = status,
+		reasons = reasons,
+		order = resolution.order,
+		modules = modules,
+		getModule = function(name: string): Runtime?
+			return modules[name]
+		end,
+	}
+
+	-- Resumo no console
+	local names = {}
+	for name in status do
+		table.insert(names, name)
+	end
+	table.sort(names)
+	local orderText = if #resolution.order > 0 then table.concat(resolution.order, ", ") else "(nenhum)"
+	log:info("%s: ordem de carregamento: %s", side, orderText)
+	for _, name in names do
+		local moduleStatus = status[name]
+		local reason = reasons[name]
+		local line = `{name}: {STATUS_LABEL[moduleStatus]}` .. (if reason then ` ({reason})` else "")
+		if moduleStatus == "loaded" or moduleStatus == "disabled" then
+			log:info("%s", line)
+		else
+			log:warn("%s", line)
+		end
+	end
+
+	if side == "Server" then
+		publishServerState(registry)
+	end
+
+	-- 5. start, cada um na sua thread
+	for _, name in resolution.order do
+		local runtime = modules[name]
+		if status[name] == "loaded" and runtime and runtime.start then
+			local ctx = contexts[name]
+			task.spawn(function()
+				local ok, problem = pcall(runtime.start :: (Context) -> (), ctx)
+				if not ok then
+					status[name] = "failed"
+					reasons[name] = tostring(problem)
+					log:error("%s falhou no start: %s", name, tostring(problem))
+				end
+			end)
+		end
+	end
+
+	return registry
+end
+
+return Loader

@@ -1,0 +1,73 @@
+--!strict
+-- Manifesto do módulo Hello: o MODELO para todos os outros módulos.
+-- Copie a pasta src/modules/Hello, troque o nome e preencha só o que o módulo usa.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Types = require(ReplicatedStorage.Shared.Core.Types)
+
+local manifest: Types.Manifest = {
+	name = "Hello",
+	version = "1.0.0",
+
+	-- Módulos que precisam carregar antes deste. Ex.: { "Economy" }
+	dependencies = {},
+
+	-- Valores padrão. O módulo lê em ctx.config.
+	Config = {
+		greeting = "hello.greeting",
+		maxNameLength = 20,
+	},
+
+	-- Nós de permissão do módulo, no formato "modulo.acao".
+	Permissions = {
+		["hello.use"] = "hello.perm.use",
+		["hello.admin"] = "hello.perm.admin",
+	},
+
+	-- Comandos do módulo. O motor de comandos (VOX-12) lê esta tabela.
+	Commands = {
+		hello = {
+			description = "hello.cmd.hello",
+			permission = "hello.use",
+			usage = "/hello [nome]",
+		},
+	},
+
+	-- Textos em cada idioma. {nome} é trocado pelo valor na hora de mostrar.
+	Locale = {
+		["pt-br"] = {
+			["hello.greeting"] = "Olá, {name}!",
+			["hello.perm.use"] = "Usar o /hello",
+			["hello.perm.admin"] = "Administrar o módulo Hello",
+			["hello.cmd.hello"] = "Diz olá para alguém",
+		},
+		en = {
+			["hello.greeting"] = "Hello, {name}!",
+			["hello.perm.use"] = "Use /hello",
+			["hello.perm.admin"] = "Manage the Hello module",
+			["hello.cmd.hello"] = "Says hello to someone",
+		},
+	},
+
+	-- O que o módulo salva por jogador. O Hello não salva nada.
+	DataSchema = {},
+
+	-- Comunicação entre cliente e servidor.
+	Remotes = {
+		-- O cliente pede um cumprimento e o servidor responde com o texto.
+		RequestGreeting = {
+			kind = "function",
+			args = { "string?" },
+			rateLimit = { limit = 3, per = 10 },
+		},
+		-- O servidor avisa todos os jogadores quando alguém é cumprimentado.
+		Greeted = {
+			kind = "event",
+			from = "server",
+			args = { "string" },
+		},
+	},
+}
+
+return manifest

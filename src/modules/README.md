@@ -1,20 +1,92 @@
 # Módulos
 
-Cada mecânica do jogo é um **módulo no estilo plugin**: uma pasta só, aqui em `src/modules/<Nome>`, dona da sua funcionalidade, com comandos, permissões, textos, configuração e dados próprios.
+Cada mecânica do jogo é um **módulo no estilo plugin**: uma pasta só, aqui em `src/modules/<Nome>`, dona da sua funcionalidade, com comandos, permissões, textos, configuração e dados próprios. O núcleo (`src/shared/Core`) carrega todos eles na ordem das dependências.
+
+**Para criar um módulo:** copie a pasta `Hello`, troque o nome (pasta e `name` no manifesto), apague o que não usar e rode `.\scripts\gerar-projeto.ps1`.
 
 ## Partes de um módulo
 
-| Pasta | Vai para (no Studio) | Quem vê |
+| Arquivo | Vai para (no Studio) | O que é |
 | --- | --- | --- |
-| `Server/` | `ServerScriptService.Modules.<Nome>` | só o servidor |
-| `Client/` | `StarterPlayer.StarterPlayerScripts.Modules.<Nome>` | só o cliente |
-| `Shared/` | `ReplicatedStorage.Modules.<Nome>` | servidor e cliente |
+| `Shared/init.luau` | `ReplicatedStorage.Modules.<Nome>` | **manifesto** (obrigatório) |
+| `Server/init.luau` | `ServerScriptService.Modules.<Nome>` | runtime do servidor |
+| `Client/init.luau` | `StarterPlayer.StarterPlayerScripts.Modules.<Nome>` | runtime do cliente |
 
-Um módulo pode ter só as partes de que precisa. A lógica de jogo que roda com **Server Authority** (previsão no cliente) fica em `Shared/`, porque o servidor e o cliente carregam o mesmo código.
+Outros arquivos dentro de cada pasta viram filhos do módulo (por exemplo, `Server/Bank.luau` vira `Modules.<Nome>.Bank`). A lógica de jogo que roda com **Server Authority** (previsão no cliente) fica em `Shared/`, porque o servidor e o cliente carregam o mesmo código.
+
+## O manifesto (`Shared/init.luau`)
+
+Devolve uma tabela do tipo `Types.Manifest` (veja `src/shared/Core/Types.luau`):
+
+| Campo | Para quê |
+| --- | --- |
+| `name` | igual ao nome da pasta |
+| `dependencies` | módulos que precisam carregar antes, ex.: `{ "Economy" }` |
+| `enabled` | `false` desliga por padrão |
+| `Config` | valores padrão; o módulo lê em `ctx.config` |
+| `Permissions` | nós `modulo.acao` → chave de texto que descreve o nó |
+| `Commands` | comandos do módulo (descrição, permissão, uso); o motor vem no VOX-12 |
+| `Locale` | textos em `pt-br` e `en`; `{nome}` é trocado pelo valor |
+| `DataSchema` | formato do que o módulo salva; os perfis de dados vêm no VOX-8 |
+| `Remotes` | comunicação cliente ↔ servidor (abaixo) |
+
+## O runtime (`Server/init.luau` e `Client/init.luau`)
+
+```lua
+local Modulo = {}
+
+function Modulo.init(ctx)  -- prepara: registra remotes, lê config. Não espera (yield).
+end
+
+function Modulo.start(ctx) -- começa a rodar, na sua própria thread. Pode esperar.
+end
+
+function Modulo.algumaCoisa() -- o resto é a API pública
+end
+
+return Modulo
+```
+
+O `ctx` traz: `name`, `side`, `manifest`, `config`, `log` (logger com o nome do módulo), `net` (os remotes), `getModule(nome)` (a API de uma dependência **declarada**) e `text(chave, valores)`.
+
+Eventos públicos usam `Core.Signal`: `Modulo.AlgoAconteceu = Signal.new()`, e quem ouve faz `:Connect(fn)`.
+
+## Remotes
+
+Declarados no manifesto. O núcleo cria tudo e confere o que chega do cliente **antes** de o módulo ver:
+
+```lua
+Remotes = {
+	Comprar = { kind = "function", args = { "string", "integer" }, rateLimit = { limit = 5, per = 10 } },
+	Aviso = { kind = "event", from = "server", args = { "string" } },
+}
+```
+
+- **Tipos aceitos:** `string` (até 1000 caracteres), `number` (sem NaN nem infinito), `integer`, `boolean`, `table`, `Instance`, `Vector3`, `CFrame`, `Color3`, `EnumItem`, `any`. Termine com `?` para opcional.
+- **Recusados:** tipo errado, argumento faltando ou sobrando, chamadas acima do limite (padrão: 10 por segundo por jogador) e o cliente disparando um evento que só o servidor envia. Cada recusa dispara `Net.Rejected` para o anti-trapaça (VOX-10).
+- **Servidor:** `ctx.net:handle(nome, fn)`, `ctx.net:on(nome, fn)`, `ctx.net:fire(nome, jogador, ...)`, `ctx.net:fireAll(nome, ...)`.
+- **Cliente:** `ctx.net:invoke(nome, ...)`, `ctx.net:fire(nome, ...)`, `ctx.net:on(nome, fn)`.
+- Tabelas (`table`) chegam sem conferência do conteúdo: o módulo precisa validar cada campo.
+
+## Ligar e desligar
+
+`src/shared/ModuleSwitches.luau` liga ou desliga cada módulo (vence o `enabled` do manifesto). Um módulo desligado não carrega, e quem depende dele também não, com aviso no console. O cliente só carrega o que o servidor carregou. O ajuste ao vivo vem no VOX-6.
+
+## Situações no console
+
+| Situação | Significa |
+| --- | --- |
+| carregado | rodando |
+| desligado | desligado na configuração |
+| inválido | manifesto ausente, com erro ou com nome diferente da pasta |
+| falta dependência | depende de um módulo que não existe |
+| dependência indisponível | depende de um módulo desligado, com falha ou em ciclo |
+| ciclo de dependências | A depende de B, que depende de A |
+| falhou | erro no require, no init ou no start (só ele para; os outros seguem) |
 
 ## Regras
 
 - Nome da pasta em **PascalCase, em inglês**, sem acentos (ex.: `Economy`, `Police`, `Properties`).
-- Depois de criar, renomear ou apagar um módulo (ou uma das partes), rode `.\scripts\gerar-projeto.ps1` para atualizar o `default.project.json`.
-- Um módulo nunca mexe direto nos dados de outro: usa a API pública e os eventos dele.
-- O formato completo de um módulo (API, comandos, permissões, configuração, textos, esquema de dados, dependências) é definido pelo núcleo de módulos no VOX-4.
+- Depois de criar, renomear ou apagar um módulo (ou uma das partes), rode `.\scripts\gerar-projeto.ps1`.
+- Um módulo nunca mexe direto nos dados de outro: usa a API pública e os eventos dele, e só de módulos declarados em `dependencies`.
+- O servidor valida tudo; o cliente só pede.

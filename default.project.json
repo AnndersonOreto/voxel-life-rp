@@ -11,7 +11,10 @@
         "$path": "src/shared"
       },
       "Modules": {
-        "$className": "Folder"
+        "$className": "Folder",
+        "Hello": {
+          "$path": "src/modules/Hello/Shared"
+        }
       },
       "Packages": {
         "$path": {
@@ -24,7 +27,10 @@
         "$path": "src/server"
       },
       "Modules": {
-        "$className": "Folder"
+        "$className": "Folder",
+        "Hello": {
+          "$path": "src/modules/Hello/Server"
+        }
       },
       "ServerPackages": {
         "$path": {
@@ -38,7 +44,10 @@
           "$path": "src/client"
         },
         "Modules": {
-          "$className": "Folder"
+          "$className": "Folder",
+          "Hello": {
+            "$path": "src/modules/Hello/Client"
+          }
         }
       }
     }
