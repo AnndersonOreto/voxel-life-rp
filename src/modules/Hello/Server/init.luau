@@ -27,6 +27,12 @@ end
 function Hello.init(ctx: Types.Context)
 	context = ctx
 
+	-- Exemplo de reação a um ajuste ao vivo. O greet já lê ctx.config na hora,
+	-- então aqui só registramos; um módulo com cache recalcularia o que depende do valor.
+	ctx.configChanged:Connect(function(keys: { string })
+		ctx.log:info("configuração mudou: %s", table.concat(keys, ", "))
+	end)
+
 	ctx.net:handle("RequestGreeting", function(player: Player, name: string?)
 		local text = Hello.greet(name or player.DisplayName)
 		ctx.log:info("%s pediu um cumprimento: %s", player.Name, text)

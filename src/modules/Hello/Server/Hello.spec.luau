@@ -65,6 +65,28 @@ return function(t)
 		end)
 	end)
 
+	t.describe("configuração", function()
+		-- O greet lê ctx.config na hora: um ajuste ao vivo vale no próximo cumprimento.
+		t.test("usa o valor ajustado ao vivo", function()
+			local Hello, ctx = setup()
+			ctx.config.maxNameLength = 2
+			expect.equal(Hello.greet("Anabela"), "Olá, An!")
+		end)
+
+		-- O módulo escuta o aviso de mudança (o modelo para módulos com cache).
+		t.test("escuta configChanged", function()
+			local _, ctx = setup()
+			expect.truthy(ctx.configChanged)
+			ctx.configChanged:Fire({ "maxNameLength" })
+		end)
+
+		-- As regras do manifesto estão coerentes com os padrões.
+		t.test("ConfigRules válidas", function()
+			local ConfigLayer = require(ReplicatedStorage.Shared.Core.ConfigLayer)
+			expect.equal(ConfigLayer.validateRules(manifest.Config, manifest.ConfigRules), nil)
+		end)
+	end)
+
 	t.describe("manifesto", function()
 		-- Todo texto usado pelo módulo existe nos dois idiomas.
 		t.test("tem os mesmos textos em pt-br e en", function()

@@ -87,11 +87,21 @@ Cada regra importante tem teste automático, num arquivo `Nome.spec.luau` **ao l
 
 **Dublês disponíveis** (`ServerStorage.Tests.Mocks`): `Clock` (tempo controlado), `DataStoreService`, `MemoryStoreService` e `MarketplaceService`, todos em memória, com falha simulada (`failNext`). Ajudantes em `ServerStorage.Tests.Helpers`: `requireFresh`, `makeContext`, `makeNet` e `fakePlayer`. O modelo de teste de módulo é o `Hello.spec.luau`.
 
+## Configuração ao vivo
+
+Valores de jogo (preços, salários, tempos) mudam sem republicar, pelo painel do Roblox:
+
+1. [Creator Hub](https://create.roblox.com/dashboard/creations) → a experiência → **Configs**.
+2. Crie (ou edite) a chave com o **nome do módulo**, tipo JSON, só com o que muda. Ex.: chave `Hello`, valor `{ "maxNameLength": 5 }`.
+3. Publique. Os servidores recebem em segundos (no pior caso, até 5 minutos), e o console mostra cada valor que mudou, ou o motivo de um valor ter sido ignorado.
+
+As chaves de cada módulo e os limites estão no manifesto (`Config` e `ConfigRules`); detalhes em [src/modules/README.md](src/modules/README.md#configuração-ao-vivo). Nas sessões de Play do Studio, os valores que ainda estão só em rascunho no painel também aparecem.
+
 ## Estrutura
 
 ```
 src/
-  server/        → ServerScriptService.Server          (ponto de entrada do servidor)
+  server/        → ServerScriptService.Server          (ponto de entrada do servidor e LiveConfig)
   client/        → StarterPlayerScripts.Client         (ponto de entrada do cliente)
   shared/        → ReplicatedStorage.Shared            (código comum do núcleo)
   modules/<Nome>/

@@ -10,6 +10,8 @@ local GameInfo = require(ReplicatedStorage.Shared.GameInfo)
 local Loader = require(ReplicatedStorage.Shared.Core.Loader)
 local ModuleSwitches = require(ReplicatedStorage.Shared.ModuleSwitches)
 
+local LiveConfig = require(script.LiveConfig)
+
 print(`[{GameInfo.name}] servidor iniciado (v{GameInfo.version})`)
 
 Loader.run({
@@ -17,6 +19,8 @@ Loader.run({
 	manifests = ReplicatedStorage.Modules,
 	runtimes = ServerScriptService.Modules,
 	switches = ModuleSwitches,
+	-- Ajustes ao vivo vindos do painel do Roblox (Creator Hub → Configs).
+	configSource = LiveConfig.new(),
 })
 
 -- No Studio, com o atributo RunOnPlay marcado em ServerStorage.Tests, roda os testes a cada Play.

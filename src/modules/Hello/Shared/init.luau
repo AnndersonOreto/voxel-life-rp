@@ -13,10 +13,18 @@ local manifest: Types.Manifest = {
 	-- Módulos que precisam carregar antes deste. Ex.: { "Economy" }
 	dependencies = {},
 
-	-- Valores padrão. O módulo lê em ctx.config.
+	-- Valores padrão. O módulo lê em ctx.config, na hora de usar.
+	-- Ajuste ao vivo no painel do Roblox: chave "Hello", valor { "maxNameLength": 5 }.
 	Config = {
 		greeting = "hello.greeting",
 		maxNameLength = 20,
+	},
+
+	-- Limites de cada valor. Ajuste fora da regra é ignorado e aparece no console.
+	-- Opções: min, max, integer, oneOf, private (não vai para o cliente), restart (só no próximo início).
+	ConfigRules = {
+		greeting = { oneOf = { "hello.greeting" } },
+		maxNameLength = { min = 1, max = 50, integer = true },
 	},
 
 	-- Nós de permissão do módulo, no formato "modulo.acao".

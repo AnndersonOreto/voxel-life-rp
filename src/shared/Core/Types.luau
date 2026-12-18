@@ -47,6 +47,16 @@ export type CommandSpec = {
 	aliases: { string }?,
 }
 
+-- Regra de um valor de configuração (ConfigRules no manifesto). O tipo vem do valor padrão.
+export type ConfigRule = {
+	min: number?, -- números: mínimo aceito
+	max: number?, -- números: máximo aceito
+	integer: boolean?, -- números: só inteiros
+	oneOf: { any }?, -- só estes valores são aceitos
+	private: boolean?, -- não vai para o cliente (ex.: limites do anti-trapaça)
+	restart: boolean?, -- não muda ao vivo: vale no próximo início do servidor
+}
+
 export type Manifest = {
 	name: string,
 	version: string?,
@@ -54,8 +64,10 @@ export type Manifest = {
 	dependencies: { string }?,
 	-- Falso desliga o módulo por padrão (ModuleSwitches pode ligar).
 	enabled: boolean?,
-	-- Valores padrão de configuração. O ajuste ao vivo vem no VOX-6.
+	-- Valores padrão de configuração. Podem ser ajustados ao vivo (veja src/modules/README.md).
 	Config: { [string]: any }?,
+	-- Limites de cada valor de Config. Ajuste fora da regra é ignorado e logado.
+	ConfigRules: { [string]: ConfigRule }?,
 	-- Nó de permissão -> chave de texto que descreve o nó.
 	Permissions: { [string]: string }?,
 	-- Nome do comando -> definição. O motor de comandos vem no VOX-12.
@@ -85,13 +97,30 @@ export type Context = {
 	name: string,
 	side: Side,
 	manifest: Manifest,
+	-- Valores atuais (padrões + ajustes ao vivo). Leia na hora de usar; a tabela é atualizada no lugar.
 	config: { [string]: any },
+	-- Dispara (chaves: { string }) quando algum valor de config muda ao vivo.
+	configChanged: any, -- Signal.Signal
 	log: Logger,
 	net: any, -- Net.ServerEndpoint ou Net.ClientEndpoint
 	-- Devolve a API pública de uma dependência declarada no manifesto.
 	getModule: (name: string) -> any,
 	-- Texto do módulo no idioma padrão (pt-br). A localização completa vem no VOX-7.
 	text: (key: string, args: { [string]: any }?) -> string,
+}
+
+-- De onde o servidor lê os ajustes ao vivo (LiveConfig, ou um falso nos testes).
+export type ConfigSource = {
+	-- Ajustes do módulo (objeto nome -> valor), ou nil se não há nenhum.
+	read: (moduleName: string) -> any,
+	-- Dispara quando os ajustes podem ter mudado.
+	changed: any, -- Signal.Signal
+	-- Ajuste só neste servidor, até ele reiniciar (usado pelo /config set).
+	setLocal: (moduleName: string, key: string, value: any) -> (),
+	-- Remove ajustes locais (de uma chave ou do módulo inteiro).
+	clearLocal: (moduleName: string, key: string?) -> (),
+	-- Busca de novo os valores publicados no Roblox (usado pelo /reload config).
+	refresh: () -> (),
 }
 
 export type Runtime = {

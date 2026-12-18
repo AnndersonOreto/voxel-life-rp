@@ -10,9 +10,16 @@
 --
 -- O servidor publica a situação de cada módulo em ReplicatedStorage.CoreState (atributos),
 -- e o cliente espera essa lista para carregar só o que o servidor carregou.
+--
+-- Configuração: cada módulo recebe ctx.config (padrões do manifesto + ajustes ao vivo).
+-- No servidor, os ajustes vêm do configSource (LiveConfig); quando mudam, ctx.config é
+-- atualizado no lugar e ctx.configChanged dispara. Os valores públicos vão para o cliente
+-- pelo atributo Config_<Nome> do CoreState.
 
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ConfigLayer = require(script.Parent.ConfigLayer)
 local DependencyGraph = require(script.Parent.DependencyGraph)
 local Logger = require(script.Parent.Logger)
 local Net = require(script.Parent.Net)
@@ -26,6 +33,7 @@ type Side = Types.Side
 type Status = Types.Status
 
 local STATE_NAME = "CoreState"
+local CONFIG_PREFIX = "Config_"
 local CLIENT_WAIT_SECONDS = 60
 
 export type Options = {
@@ -38,6 +46,20 @@ export type Options = {
 	switches: { [string]: boolean }?,
 	-- Servidor: publica a situação dos módulos para o cliente (padrão: sim). Os testes desligam.
 	publishState: boolean?,
+	-- Servidor: de onde vêm os ajustes ao vivo da configuração (LiveConfig). Sem ele, só padrões.
+	configSource: Types.ConfigSource?,
+}
+
+-- Controle da configuração ao vivo (usado pelos comandos /config e /reload config).
+export type ConfigControl = {
+	-- Valores atuais de um módulo carregado (cópia), ou nil.
+	get: (moduleName: string) -> { [string]: any }?,
+	-- Ajuste só neste servidor, até reiniciar. Devolve false e o motivo se for recusado.
+	set: (moduleName: string, key: string, value: any) -> (boolean, string?),
+	-- Remove ajustes locais (de uma chave ou do módulo).
+	clear: (moduleName: string, key: string?) -> (boolean, string?),
+	-- Busca de novo os valores publicados no Roblox.
+	reload: () -> (boolean, string?),
 }
 
 export type Registry = {
@@ -46,6 +68,7 @@ export type Registry = {
 	order: { string },
 	modules: { [string]: Runtime },
 	getModule: (name: string) -> Runtime?,
+	config: ConfigControl,
 }
 
 local STATUS_LABEL: { [Status]: string } = {
@@ -81,23 +104,22 @@ local function validateManifest(instanceName: string, value: any): string?
 			end
 		end
 	end
-	for _, field in { "Config", "Permissions", "Commands", "Locale", "DataSchema", "Remotes" } do
+	for _, field in { "Config", "ConfigRules", "Permissions", "Commands", "Locale", "DataSchema", "Remotes" } do
 		if value[field] ~= nil and type(value[field]) ~= "table" then
 			return `{field} precisa ser uma tabela`
 		end
 	end
-	return nil
+	return ConfigLayer.validateRules(value.Config, value.ConfigRules)
 end
 
-local function deepCopy<T>(value: T): T
-	if type(value) ~= "table" then
-		return value
+local function describe(value: any): string
+	if type(value) == "string" then
+		return `"{value}"`
+	elseif type(value) == "table" then
+		local ok, encoded = pcall(HttpService.JSONEncode, HttpService, value)
+		return if ok then encoded else "{...}"
 	end
-	local copy = {}
-	for key, item in value :: any do
-		copy[key] = deepCopy(item)
-	end
-	return copy :: any
+	return tostring(value)
 end
 
 -- No cliente: espera o servidor publicar a situação dos módulos.
@@ -110,7 +132,7 @@ local function waitForServerState(): Instance
 	return state
 end
 
-local function publishServerState(registry: Registry)
+local function getStateFolder(): Instance
 	local state = ReplicatedStorage:FindFirstChild(STATE_NAME)
 	if state == nil then
 		local folder = Instance.new("Folder")
@@ -118,6 +140,11 @@ local function publishServerState(registry: Registry)
 		folder.Parent = ReplicatedStorage
 		state = folder
 	end
+	return state :: Instance
+end
+
+local function publishServerState(registry: Registry)
+	local state = getStateFolder()
 	for name, status in registry.status do
 		state:SetAttribute(name, status)
 	end
@@ -190,6 +217,46 @@ function Loader.run(options: Options): Registry
 
 	local registry: Registry
 	local contexts: { [string]: Context } = {}
+	local liveConfigs: { [string]: ConfigLayer.LiveConfig } = {}
+	local configSource = if side == "Server" then options.configSource else nil
+
+	-- Ajustes atuais de um módulo: no servidor, do configSource; no cliente, do CoreState.
+	local function readOverrides(name: string): any
+		if side == "Server" then
+			return if configSource then configSource.read(name) else nil
+		end
+		local encoded = serverState and serverState:GetAttribute(CONFIG_PREFIX .. name)
+		if type(encoded) ~= "string" then
+			return nil
+		end
+		local ok, decoded = pcall(HttpService.JSONDecode, HttpService, encoded)
+		return if ok then decoded else nil
+	end
+
+	-- Aplica os ajustes de um módulo e conta no console o que mudou.
+	local function applyConfig(name: string, mode: ConfigLayer.ApplyMode)
+		local live = liveConfigs[name]
+		local before = ConfigLayer.deepCopy(live.values)
+		local result = live:apply(readOverrides(name), mode)
+		for _, problem in result.problems do
+			log:warn("%s: configuração: %s", name, problem)
+		end
+		if mode ~= "mirror" then
+			for _, key in result.changed do
+				log:info("%s: %s = %s (antes: %s)", name, key, describe(live.values[key]), describe(before[key]))
+			end
+			for _, key in result.pending do
+				log:info("%s: %s mudou, mas só vale no próximo início do servidor", name, key)
+			end
+		end
+	end
+
+	local function publishConfig(name: string)
+		local live = liveConfigs[name]
+		if live and status[name] == "loaded" then
+			getStateFolder():SetAttribute(CONFIG_PREFIX .. name, HttpService:JSONEncode(live:publicValues()))
+		end
+	end
 
 	-- 4. init, na ordem das dependências
 	for _, name in resolution.order do
@@ -231,11 +298,16 @@ function Loader.run(options: Options): Registry
 				declared[dependency] = true
 			end
 
+			local live = ConfigLayer.live(manifest)
+			liveConfigs[name] = live
+			applyConfig(name, if side == "Server" then "start" else "mirror")
+
 			local ctx: Context = {
 				name = name,
 				side = side,
 				manifest = manifest,
-				config = deepCopy(manifest.Config or {}),
+				config = live.values,
+				configChanged = live.changed,
 				log = moduleLog,
 				net = net,
 				getModule = function(other: string): any
@@ -263,6 +335,60 @@ function Loader.run(options: Options): Registry
 		end
 	end
 
+	local function reapplyAll()
+		for _, name in resolution.order do
+			if status[name] == "loaded" and liveConfigs[name] then
+				applyConfig(name, if side == "Server" then "live" else "mirror")
+				if side == "Server" and options.publishState ~= false then
+					publishConfig(name)
+				end
+			end
+		end
+	end
+
+	local function unavailable(): (boolean, string?)
+		return false, "este servidor não tem configuração ao vivo"
+	end
+
+	local config: ConfigControl = {
+		get = function(moduleName: string): { [string]: any }?
+			local live = liveConfigs[moduleName]
+			if live == nil or status[moduleName] ~= "loaded" then
+				return nil
+			end
+			return ConfigLayer.deepCopy(live.values)
+		end,
+		set = function(moduleName: string, key: string, value: any): (boolean, string?)
+			local live = liveConfigs[moduleName]
+			if live == nil or status[moduleName] ~= "loaded" then
+				return false, `o módulo {moduleName} não está carregado`
+			end
+			if configSource == nil then
+				return unavailable()
+			end
+			local problem = live:check(key, value)
+			if problem then
+				return false, problem
+			end
+			configSource.setLocal(moduleName, key, value)
+			return true, nil
+		end,
+		clear = function(moduleName: string, key: string?): (boolean, string?)
+			if configSource == nil then
+				return unavailable()
+			end
+			configSource.clearLocal(moduleName, key)
+			return true, nil
+		end,
+		reload = function(): (boolean, string?)
+			if configSource == nil then
+				return unavailable()
+			end
+			configSource.refresh()
+			return true, nil
+		end,
+	}
+
 	registry = {
 		status = status,
 		reasons = reasons,
@@ -271,6 +397,7 @@ function Loader.run(options: Options): Registry
 		getModule = function(name: string): Runtime?
 			return modules[name]
 		end,
+		config = config,
 	}
 
 	-- Resumo no console
@@ -292,8 +419,23 @@ function Loader.run(options: Options): Registry
 		end
 	end
 
-	if side == "Server" and options.publishState ~= false then
-		publishServerState(registry)
+	if side == "Server" then
+		if options.publishState ~= false then
+			for name in liveConfigs do
+				publishConfig(name)
+			end
+			publishServerState(registry)
+		end
+		if configSource then
+			configSource.changed:Connect(reapplyAll)
+		end
+	elseif serverState then
+		serverState.AttributeChanged:Connect(function(attribute: string)
+			local name = string.match(attribute, "^" .. CONFIG_PREFIX .. "(.+)$")
+			if name and status[name] == "loaded" and liveConfigs[name] then
+				applyConfig(name, "mirror")
+			end
+		end)
 	end
 
 	-- 5. start, cada um na sua thread

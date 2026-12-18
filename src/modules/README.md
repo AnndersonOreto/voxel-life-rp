@@ -23,7 +23,8 @@ Devolve uma tabela do tipo `Types.Manifest` (veja `src/shared/Core/Types.luau`):
 | `name` | igual ao nome da pasta |
 | `dependencies` | módulos que precisam carregar antes, ex.: `{ "Economy" }` |
 | `enabled` | `false` desliga por padrão |
-| `Config` | valores padrão; o módulo lê em `ctx.config` |
+| `Config` | valores padrão; o módulo lê em `ctx.config` (ajustáveis ao vivo, abaixo) |
+| `ConfigRules` | limites de cada valor de `Config` (abaixo) |
 | `Permissions` | nós `modulo.acao` → chave de texto que descreve o nó |
 | `Commands` | comandos do módulo (descrição, permissão, uso); o motor vem no VOX-12 |
 | `Locale` | textos em `pt-br` e `en`; `{nome}` é trocado pelo valor |
@@ -47,7 +48,7 @@ end
 return Modulo
 ```
 
-O `ctx` traz: `name`, `side`, `manifest`, `config`, `log` (logger com o nome do módulo), `net` (os remotes), `getModule(nome)` (a API de uma dependência **declarada**) e `text(chave, valores)`.
+O `ctx` traz: `name`, `side`, `manifest`, `config`, `configChanged`, `log` (logger com o nome do módulo), `net` (os remotes), `getModule(nome)` (a API de uma dependência **declarada**) e `text(chave, valores)`.
 
 Eventos públicos usam `Core.Signal`: `Modulo.AlgoAconteceu = Signal.new()`, e quem ouve faz `:Connect(fn)`.
 
@@ -68,9 +69,30 @@ Remotes = {
 - **Cliente:** `ctx.net:invoke(nome, ...)`, `ctx.net:fire(nome, ...)`, `ctx.net:on(nome, fn)`.
 - Tabelas (`table`) chegam sem conferência do conteúdo: o módulo precisa validar cada campo.
 
+## Configuração ao vivo
+
+Preços, salários e tempos ficam em `Config` e podem mudar **sem republicar o jogo**.
+
+```lua
+Config = { salary = 100, mode = "normal", spawnSlots = 4 },
+ConfigRules = {
+	salary = { min = 0, max = 100000, integer = true },
+	mode = { oneOf = { "normal", "evento" } },
+	spawnSlots = { restart = true },
+	cheatLimit = { private = true },
+},
+```
+
+- **O tipo vem do padrão** (número, texto, verdadeiro/falso ou objeto). Regras: `min`, `max`, `integer`, `oneOf`, `private` (não vai para o cliente, ex.: limites do anti-trapaça) e `restart` (não muda ao vivo; vale no próximo início do servidor).
+- **No painel do Roblox** (Creator Hub → a experiência → Configs), cada módulo tem **uma chave com o nome dele** e um objeto JSON só com o que muda. Ex.: chave `Hello`, valor `{ "maxNameLength": 5 }`. Uma chave por módulo porque o Roblox aceita no máximo 100 chaves por experiência.
+- **Ajuste inválido** (tipo errado, fora da faixa, chave que não existe) é ignorado e aparece no console com o motivo; o valor segue o padrão.
+- **No módulo:** leia `ctx.config.x` **na hora de usar**, não copie para uma variável no `init`: a tabela é atualizada no lugar. Se o módulo guarda algo calculado a partir da config, recalcule em `ctx.configChanged:Connect(function(chaves) ... end)`.
+- **No cliente,** `ctx.config` recebe os mesmos valores do servidor (menos os `private`), e `configChanged` também dispara.
+- **Comandos** (com o motor do VOX-12): `/config get <módulo>`, `/config set <módulo> <chave> <valor>` (vale só neste servidor até reiniciar) e `/reload config` (busca de novo no Roblox). Por baixo, usam `registry.config.get/set/clear/reload`.
+
 ## Ligar e desligar
 
-`src/shared/ModuleSwitches.luau` liga ou desliga cada módulo (vence o `enabled` do manifesto). Um módulo desligado não carrega, e quem depende dele também não, com aviso no console. O cliente só carrega o que o servidor carregou. O ajuste ao vivo vem no VOX-6.
+`src/shared/ModuleSwitches.luau` liga ou desliga cada módulo (vence o `enabled` do manifesto). Um módulo desligado não carrega, e quem depende dele também não, com aviso no console. O cliente só carrega o que o servidor carregou. Ligar e desligar módulos com o jogo rodando ainda não existe: precisa reiniciar o servidor.
 
 ## Situações no console
 

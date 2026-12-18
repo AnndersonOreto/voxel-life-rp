@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 local Text = require(ReplicatedStorage.Shared.Core.Text)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
@@ -73,6 +74,7 @@ function Helpers.makeContext(manifest: Types.Manifest, overrides: { [string]: an
 		side = "Server",
 		manifest = manifest,
 		config = config,
+		configChanged = Signal.new(),
 		log = Logger.new(manifest.name),
 		net = Helpers.makeNet(),
 		getModule = function(name: string): any
@@ -85,6 +87,34 @@ function Helpers.makeContext(manifest: Types.Manifest, overrides: { [string]: an
 		writable[key] = value
 	end
 	return writable
+end
+
+-- Uma fonte de configuração falsa para o Loader (no lugar do LiveConfig).
+--   local source = Helpers.fakeConfigSource({ Economy = { salary = 200 } })
+--   source.data.Economy = { salary = 300 }; source.changed:Fire()   -- "publicou" um ajuste
+function Helpers.fakeConfigSource(initial: { [string]: any }?): any
+	local source = { data = initial or {}, changed = Signal.new(), refreshes = 0 }
+	function source.read(name: string): any
+		return source.data[name]
+	end
+	function source.setLocal(name: string, key: string, value: any)
+		source.data[name] = source.data[name] or {}
+		source.data[name][key] = value
+		source.changed:Fire()
+	end
+	function source.clearLocal(name: string, key: string?)
+		if key and source.data[name] then
+			source.data[name][key] = nil
+		else
+			source.data[name] = nil
+		end
+		source.changed:Fire()
+	end
+	function source.refresh()
+		source.refreshes += 1
+		source.changed:Fire()
+	end
+	return source
 end
 
 -- Um jogador falso, para testar handlers sem um jogador de verdade.
