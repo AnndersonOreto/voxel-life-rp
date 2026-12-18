@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 960" font-family="Fredoka One, Fredoka, Trebuchet MS, Arial, sans-serif">
+  <title>Voxel Life RP — esboço da planta da cidade (v1)</title>
+  <!-- Mar -->
+  <rect width="1200" height="960" fill="#3fa9f5"/>
+  <text x="600" y="34" text-anchor="middle" font-size="26" fill="#ffffff">Voxel Life RP — esboço da planta da cidade (ilha ~8.000 × 6.000 studs)</text>
+
+  <!-- Ilha -->
+  <path d="M110 250 Q150 120 330 110 Q520 70 700 95 Q900 80 1040 170 Q1120 260 1100 430 Q1110 600 1040 720 Q960 820 800 830 L640 835 Q470 850 330 820 Q170 790 120 650 Q80 480 110 250 Z" fill="#7ed957" stroke="#e9d38a" stroke-width="18"/>
+
+  <!-- Praia (sul) -->
+  <path d="M300 812 Q470 845 640 828 L800 822 Q900 815 960 790 L950 770 Q870 800 790 805 L640 810 Q470 822 310 792 Z" fill="#f4e08a"/>
+  <path d="M320 845 Q360 835 400 845 T480 845 T560 845 T640 845 T720 845 T800 845 T880 840" fill="none" stroke="#ffffff" stroke-width="4" stroke-dasharray="2 8"/>
+  <text x="620" y="880" text-anchor="middle" font-size="18" fill="#ffffff">PRAIA com ondas e surf</text>
+
+  <!-- Montanha (norte) -->
+  <polygon points="470,250 560,120 650,250" fill="#9c8f80" stroke="#6e6358" stroke-width="3"/>
+  <polygon points="535,158 560,120 585,158" fill="#ffffff"/>
+  <text x="560" y="275" text-anchor="middle" font-size="16" fill="#3b2f25">MONTANHA</text>
+  <circle cx="560" cy="122" r="7" fill="#ff5a5a"/>
+  <text x="575" y="110" font-size="13" fill="#3b2f25">Base jump (paraquedas)</text>
+
+  <!-- Minas -->
+  <rect x="670" y="170" width="130" height="80" rx="10" fill="#b0a08f" stroke="#6e6358" stroke-width="3"/>
+  <text x="735" y="200" text-anchor="middle" font-size="15" fill="#2b2b2b">MINAS</text>
+  <text x="735" y="220" text-anchor="middle" font-size="12" fill="#2b2b2b">profundidade 1, 2 e 3</text>
+  <text x="735" y="238" text-anchor="middle" font-size="12" fill="#2b2b2b">+ mineradora</text>
+
+  <!-- Floresta -->
+  <rect x="250" y="140" width="200" height="130" rx="30" fill="#2f8f3a"/>
+  <g fill="#1f6b29">
+    <circle cx="285" cy="175" r="14"/><circle cx="330" cy="165" r="14"/><circle cx="375" cy="180" r="14"/><circle cx="420" cy="170" r="14"/>
+    <circle cx="300" cy="225" r="14"/><circle cx="350" cy="235" r="14"/><circle cx="400" cy="225" r="14"/>
+  </g>
+  <text x="350" y="262" text-anchor="middle" font-size="15" fill="#ffffff">FLORESTA (Lenhador)</text>
+
+  <!-- Fazendas -->
+  <g>
+    <rect x="160" y="300" width="190" height="130" rx="8" fill="#d9b44a"/>
+    <path d="M160 333 H350 M160 366 H350 M160 399 H350 M223 300 V430 M286 300 V430" stroke="#a7832a" stroke-width="3"/>
+    <text x="255" y="452" text-anchor="middle" font-size="15" fill="#3b2f25">FAZENDAS (Fazendeiro)</text>
+  </g>
+
+  <!-- Aeroporto -->
+  <rect x="140" y="500" width="300" height="46" rx="6" fill="#5b5b5b"/>
+  <path d="M155 523 H425" stroke="#ffffff" stroke-width="3" stroke-dasharray="16 12"/>
+  <rect x="230" y="550" width="110" height="50" rx="6" fill="#c9c9c9" stroke="#7a7a7a" stroke-width="2"/>
+  <text x="285" y="580" text-anchor="middle" font-size="13" fill="#2b2b2b">Terminal</text>
+  <text x="290" y="490" text-anchor="middle" font-size="15" fill="#2b2b2b">AEROPORTO REGIONAL (pista ~1.800 studs)</text>
+
+  <!-- Centro -->
+  <rect x="470" y="330" width="270" height="250" rx="14" fill="#cfd6dd" stroke="#8a96a3" stroke-width="3"/>
+  <text x="605" y="355" text-anchor="middle" font-size="18" fill="#2b2b2b">CENTRO</text>
+  <g font-size="11.5" fill="#2b2b2b">
+    <text x="485" y="380">• Hotel (Salão de Jogos no terraço)</text>
+    <text x="485" y="398">• Banco + caixas eletrônicos</text>
+    <text x="485" y="416">• Delegacia + prisão</text>
+    <text x="485" y="434">• Prefeitura / Congresso</text>
+    <text x="485" y="452">• Hospital</text>
+    <text x="485" y="470">• Agência de Empregos + SPAWN</text>
+    <text x="485" y="488">• Faculdade · Jornal · Igreja</text>
+    <text x="485" y="506">• Mercado · Loja de Móveis</text>
+    <text x="485" y="524">• Loja de Armas · Concessionária</text>
+    <text x="485" y="542">• Boate · Academia · Praça com palco</text>
+    <text x="485" y="560">• Empresas (lotes comerciais)</text>
+  </g>
+  <rect x="718" y="462" width="12" height="12" fill="#ff5a5a"/>
+
+  <!-- Apartamentos -->
+  <rect x="760" y="330" width="120" height="110" rx="10" fill="#e8c7a5" stroke="#a7825f" stroke-width="3"/>
+  <text x="820" y="380" text-anchor="middle" font-size="14" fill="#2b2b2b">PRÉDIOS</text>
+  <text x="820" y="398" text-anchor="middle" font-size="12" fill="#2b2b2b">40 apartamentos</text>
+
+  <!-- Bairros residenciais -->
+  <rect x="900" y="260" width="170" height="200" rx="14" fill="#f6efe3" stroke="#bda98a" stroke-width="3"/>
+  <g fill="#e07a5f">
+    <rect x="920" y="290" width="22" height="18"/><rect x="955" y="290" width="22" height="18"/><rect x="990" y="290" width="22" height="18"/><rect x="1025" y="290" width="22" height="18"/>
+    <rect x="920" y="330" width="22" height="18"/><rect x="955" y="330" width="22" height="18"/><rect x="990" y="330" width="22" height="18"/><rect x="1025" y="330" width="22" height="18"/>
+  </g>
+  <text x="985" y="385" text-anchor="middle" font-size="14" fill="#2b2b2b">BAIRRO RESIDENCIAL</text>
+  <text x="985" y="403" text-anchor="middle" font-size="12" fill="#2b2b2b">25 casas</text>
+  <text x="985" y="419" text-anchor="middle" font-size="12" fill="#2b2b2b">(simples → luxo na colina)</text>
+
+  <rect x="900" y="480" width="170" height="120" rx="14" fill="#cdeac0" stroke="#7fb069" stroke-width="3" stroke-dasharray="8 6"/>
+  <text x="985" y="535" text-anchor="middle" font-size="14" fill="#2b2b2b">TERRENOS</text>
+  <text x="985" y="553" text-anchor="middle" font-size="12" fill="#2b2b2b">15 lotes com plantas</text>
+
+  <!-- Favela -->
+  <path d="M830 640 Q900 600 990 630 Q1030 680 990 740 Q920 770 850 740 Q810 690 830 640 Z" fill="#c98b5b" stroke="#8a5a36" stroke-width="3"/>
+  <g fill="#e9b384">
+    <rect x="860" y="650" width="16" height="13"/><rect x="882" y="645" width="16" height="13"/><rect x="905" y="652" width="16" height="13"/><rect x="930" y="648" width="16" height="13"/>
+    <rect x="870" y="675" width="16" height="13"/><rect x="895" y="680" width="16" height="13"/><rect x="920" y="675" width="16" height="13"/><rect x="948" y="682" width="16" height="13"/>
+  </g>
+  <text x="915" y="720" text-anchor="middle" font-size="14" fill="#ffffff">FAVELA</text>
+  <text x="915" y="737" text-anchor="middle" font-size="11" fill="#ffffff">(facção · pontos de contrabando)</text>
+
+  <!-- Porto e zona industrial -->
+  <rect x="345" y="640" width="245" height="110" rx="10" fill="#a9b4c2" stroke="#6c7a89" stroke-width="3"/>
+  <text x="467" y="668" text-anchor="middle" font-size="14" fill="#2b2b2b">ZONA INDUSTRIAL</text>
+  <g font-size="11.5" fill="#2b2b2b">
+    <text x="358" y="690">• Depósitos (Transportador, Empresas)</text>
+    <text x="358" y="707">• Base de combustível · Carro-forte</text>
+    <text x="358" y="724">• Fundição · Serraria · Oficina</text>
+  </g>
+  <rect x="612" y="700" width="20" height="120" fill="#8b5e3c"/>
+  <rect x="592" y="800" width="60" height="16" fill="#8b5e3c"/>
+  <text x="645" y="720" font-size="14" fill="#2b2b2b">PORTO / PÍER</text>
+  <text x="645" y="737" font-size="11.5" fill="#2b2b2b">pesca · lanchas · balsa</text>
+
+  <!-- Estradas -->
+  <path d="M200 470 Q300 470 470 455 M740 455 Q820 460 900 360 M605 580 L605 640 Q610 700 560 700 M740 520 Q800 600 850 660 M605 330 L605 260 Q640 230 700 230" fill="none" stroke="#4a4a4a" stroke-width="7" stroke-linecap="round"/>
+  <path d="M200 470 Q300 470 470 455 M740 455 Q820 460 900 360 M605 580 L605 640 Q610 700 560 700 M740 520 Q800 600 850 660 M605 330 L605 260 Q640 230 700 230" fill="none" stroke="#f2f2f2" stroke-width="1.5" stroke-dasharray="8 8"/>
+
+  <!-- Linha de trem (anel) -->
+  <path d="M170 290 Q220 180 460 160 Q700 140 880 200 Q1060 250 1060 440 Q1070 620 980 770 Q800 795 640 790 Q450 795 330 770 Q170 740 150 600 Q130 420 170 290 Z" fill="none" stroke="#7b2cbf" stroke-width="5" stroke-dasharray="14 7"/>
+  <g fill="#7b2cbf" stroke="#ffffff" stroke-width="2">
+    <circle cx="460" cy="160" r="9"/><circle cx="880" cy="200" r="9"/><circle cx="1062" cy="470" r="9"/><circle cx="640" cy="790" r="9"/><circle cx="150" cy="560" r="9"/>
+  </g>
+  <g font-size="12" fill="#3c096c">
+    <text x="420" y="150">Est. Floresta</text>
+    <text x="860" y="190">Est. Minas</text>
+    <text x="1000" y="495">Est. Bairros</text>
+    <text x="660" y="784">Est. Porto</text>
+    <text x="40" y="545">Est. Aeroporto</text>
+  </g>
+
+  <!-- Postos de gasolina -->
+  <g fill="#ffb703" stroke="#7a5200" stroke-width="2">
+    <rect x="430" y="445" width="16" height="16"/><rect x="760" y="560" width="16" height="16"/><rect x="690" y="250" width="16" height="16"/>
+  </g>
+
+  <!-- Legenda -->
+  <rect x="20" y="770" width="250" height="170" rx="10" fill="#ffffff" opacity="0.92"/>
+  <text x="35" y="795" font-size="15" fill="#2b2b2b">Legenda</text>
+  <rect x="35" y="808" width="12" height="12" fill="#ff5a5a"/><text x="55" y="819" font-size="12" fill="#2b2b2b">Spawn / base jump</text>
+  <rect x="35" y="830" width="12" height="12" fill="#ffb703" stroke="#7a5200"/><text x="55" y="841" font-size="12" fill="#2b2b2b">Posto de gasolina</text>
+  <path d="M35 858 H60" stroke="#7b2cbf" stroke-width="5" stroke-dasharray="8 4"/><text x="68" y="862" font-size="12" fill="#2b2b2b">Linha de trem (anel, 5 estações)</text>
+  <path d="M35 880 H60" stroke="#4a4a4a" stroke-width="6"/><text x="68" y="884" font-size="12" fill="#2b2b2b">Avenidas principais</text>
+  <path d="M35 905 H135" stroke="#2b2b2b" stroke-width="3"/><path d="M35 899 V911 M135 899 V911" stroke="#2b2b2b" stroke-width="3"/>
+  <text x="145" y="909" font-size="12" fill="#2b2b2b">≈ 700 studs</text>
+  <text x="35" y="930" font-size="11" fill="#555">Esboço sem escala exata — para aprovar a disposição</text>
+</svg>
