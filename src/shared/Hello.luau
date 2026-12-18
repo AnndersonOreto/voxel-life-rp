@@ -1,3 +1,3 @@
 return function()
-	print("Hello, world 2!")
+	print("Hello, world!")
 end
