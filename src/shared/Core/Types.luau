@@ -128,6 +128,9 @@ export type Context = {
 	-- Servidor: permissões. has(player, nó), limit(player, chave), defineRole(nome, def),
 	-- setRole(player, nome, ligado) e changed. Veja src/server/Permissions. nil no cliente.
 	perms: any?,
+	-- Servidor: guardas contra trapaça. near(player, alvo, distância), cooldown(player, chave,
+	-- segundos), flag(player, tipo, detalhe) e allowTeleport(player). Veja src/server/AntiCheat.
+	guard: any?,
 	-- Servidor: dados salvos do módulo (só a seção dele, conforme o DataSchema).
 	-- player(p), global(p), city(), onPlayerReady(fn), onCityReady(fn), saveNow(p)...
 	-- Veja src/server/Data. nil no cliente e nos servidores sem serviço de dados.
@@ -138,6 +141,11 @@ export type Context = {
 export type PermissionProvider = {
 	-- Registra as permissões do manifesto e devolve o que vai em ctx.perms. Erro se forem inválidas.
 	forModule: (name: string, permissions: { [string]: PermissionSpec }?) -> any,
+}
+
+-- Quem entrega as guardas contra trapaça (o anti-trapaça do servidor).
+export type GuardProvider = {
+	forModule: (name: string) -> any,
 }
 
 -- Quem entrega os dados dos módulos (o serviço de dados do servidor).

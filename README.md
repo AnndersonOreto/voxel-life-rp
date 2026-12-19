@@ -152,11 +152,19 @@ No estilo LuckPerms, com o código em [src/server/Permissions](src/server/Permis
 - **Cliente:** o atributo `PermGroups` do Player tem os grupos diretos (ex.: `dono,default`), para tags e `/perms`.
 - **Staff (comandos `/perm` e `/perms` no VOX-12):** `registry.perms` tem `groupsOf`, `check`, `infoAsync`, `addGroupAsync`, `removeGroupAsync`, `setNodeAsync`, `unsetNodeAsync`, `groupList`, `groupNodes`, `groupCreateAsync`, `groupSetAsync`, `groupUnsetAsync`, `groupDeleteAsync` e `declared`.
 
+## Segurança e anti-trapaça
+
+- **Server Authority ligado** (`Workspace.AuthorityMode = Server`) na DEV: o servidor roda o jogo e o cliente só prevê. Speed, fly e teleporte do personagem padrão não funcionam (testado: um teleporte feito pelo cliente é desfeito). Também liga StreamingEnabled, sinais adiados, a simulação fixa e o Input Action System. **Na oficial, ligar antes de publicar** (Workspace → AuthorityMode → Server).
+- **Simulação compartilhada** ([src/shared/Core/Simulation.luau](src/shared/Core/Simulation.luau)): a única `BindToSimulation` do jogo. Mecânicas de movimento (veículos, armas) entram como grupo em `src/modules/<Nome>/Shared/Simulation.luau` (veja o README dos módulos).
+- **O cliente só pede:** toda ação passa pelo servidor, que confere tipos e limite de chamadas (Net) e, nos módulos, distância e cooldown (`ctx.guard`).
+- **Anti-trapaça** ([src/server/AntiCheat](src/server/AntiCheat)): só **sinaliza** para a staff na v1. Fontes: chamadas recusadas pela rede (`remote`, `spam`), movimento por amostras no servidor (`speed`, `teleport`, `noclip`), distância (`distance`) e o que os módulos sinalizarem (`money`, `item`...). Sinalizações iguais em 60 s viram uma com contagem; as últimas 50 ficam no perfil global do jogador.
+- **Staff (comandos `/ac` no VOX-12):** `registry.anticheat` tem `flagsOf`, `flagsAsync` (offline também), `online` e `clearAsync`. Permissões `ac.flags` e `ac.notify` (moderador) e `ac.clear` (administrador).
+
 ## Estrutura
 
 ```
 src/
-  server/        → ServerScriptService.Server          (ponto de entrada, LiveConfig, City, Data e Permissions)
+  server/        → ServerScriptService.Server          (ponto de entrada, LiveConfig, City, Data, Permissions e AntiCheat)
   client/        → StarterPlayerScripts.Client         (ponto de entrada do cliente)
   shared/        → ReplicatedStorage.Shared            (código comum do núcleo)
   modules/<Nome>/

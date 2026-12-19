@@ -47,7 +47,7 @@ end
 return Modulo
 ```
 
-O `ctx` traz: `name`, `side`, `manifest`, `config`, `configChanged`, `log` (logger com o nome do módulo), `net` (os remotes), `getModule(nome)` (a API de uma dependência **declarada**) os textos (`text`, `plural`, `language` e `languageChanged`, abaixo) e, no servidor, `perms` (permissões) e `data` (os dados salvos do módulo), também abaixo.
+O `ctx` traz: `name`, `side`, `manifest`, `config`, `configChanged`, `log` (logger com o nome do módulo), `net` (os remotes), `getModule(nome)` (a API de uma dependência **declarada**) os textos (`text`, `plural`, `language` e `languageChanged`, abaixo) e, no servidor, `perms` (permissões), `guard` (anti-trapaça) e `data` (os dados salvos do módulo), também abaixo.
 
 ## Textos
 
@@ -112,6 +112,37 @@ Permissions = {
 - **Cargos de profissão:** `ctx.perms.defineRole("pm.comandante", { nodes = { ["pm.fire"] = true } })` no `init` e `ctx.perms.setRole(p, "pm.comandante", true/false)` quando o jogador entra e sai do cargo.
 - **Testes:** `Helpers.makeContext` traz um `ctx.perms` falso: ninguém tem nada até `ctx.perms.grant(p, nó)`.
 - **Contrato:** o teste dos módulos barra nó fora do formato, nó que não começa com o nome do módulo e `default` que não é um grupo padrão.
+
+## Segurança: o cliente só pede
+
+O servidor é a autoridade. Todo handler de remote confere, antes de agir:
+
+- **Permissão:** `ctx.perms.has(player, "modulo.acao")`.
+- **Distância:** `ctx.guard.near(player, alvo, maxStuds)` (alvo: Vector3, BasePart ou Model). Longe demais devolve `false` e sinaliza para a staff.
+- **Cooldown:** `ctx.guard.cooldown(player, "comprar", 2)` devolve `false` se for cedo demais (sem sinalizar).
+- **Saldo, estoque, estado:** sempre lidos no servidor, nunca do que o cliente mandou.
+- **O que for impossível** (dinheiro negativo, item duplicado): `ctx.guard.flag(player, "money", "detalhe")`.
+- **Teleporte feito pelo jogo:** chame `ctx.guard.allowTeleport(player)` antes, para não virar sinalização.
+- **Testes:** `Helpers.makeContext` traz um `ctx.guard` falso (`guard.far[player] = true` faz o `near` falhar; `guard.flags` lista o que foi sinalizado).
+
+## Mecânicas de movimento (Server Authority)
+
+Mecânica que mexe no personagem, em veículos ou em física (correr, dirigir, atirar) **não** vai no runtime do módulo: vai num grupo da simulação compartilhada, em `src/modules/<Nome>/Shared/Simulation.luau`. O núcleo junta os grupos dos módulos carregados e roda tudo numa única `BindToSimulation`, nos dois lados.
+
+```lua
+local group = {}
+group.Actions = { -- input: criado pelo servidor num InputContext único debaixo de cada jogador
+	{ Name = "HornAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.H, Enum.KeyCode.ButtonY } },
+}
+function group.Start() end -- preparação, fora da simulação
+function group.SimulatePlayer(player, humanoid, root, context, deltaTime) end -- a cada passo, por jogador
+function group.Simulate(deltaTime) end -- a cada passo, uma vez
+return group
+```
+
+- **Dentro da simulação:** estado em atributos do HumanoidRootPart (nunca no Player nem em variáveis), `time()` em vez de `os.time`, `Random` com semente em vez de `math.random`, sem `task.wait`, `Health`, `Destroy`, `Sound:Play` nem RemoteEvents.
+- **Nomes de ação** terminam em `Action`, são únicos no jogo e nunca `JumpAction`.
+- O guia completo é a skill `rbx-server-authority` do Studio.
 
 ## Remotes
 

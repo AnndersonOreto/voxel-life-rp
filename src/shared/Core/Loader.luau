@@ -27,6 +27,7 @@ local DependencyGraph = require(script.Parent.DependencyGraph)
 local Localization = require(script.Parent.Localization)
 local Logger = require(script.Parent.Logger)
 local Net = require(script.Parent.Net)
+local Simulation = require(script.Parent.Simulation)
 local Text = require(script.Parent.Text)
 local Types = require(script.Parent.Types)
 
@@ -58,6 +59,8 @@ export type Options = {
 	data: Types.DataProvider?,
 	-- Servidor: o serviço de permissões (src/server/Permissions). Sem ele, ctx.perms fica nil.
 	permissions: Types.PermissionProvider?,
+	-- Servidor: o anti-trapaça (src/server/AntiCheat). Sem ele, ctx.guard fica nil.
+	guard: Types.GuardProvider?,
 }
 
 -- Controle da configuração ao vivo (usado pelos comandos /config e /reload config).
@@ -89,6 +92,8 @@ export type Registry = {
 	data: any?,
 	-- Servidor: permissões e grupos (comandos /perm e /perms). O ponto de entrada preenche.
 	perms: any?,
+	-- Servidor: sinalizações do anti-trapaça (comandos /ac). O ponto de entrada preenche.
+	anticheat: any?,
 }
 
 local STATUS_LABEL: { [Status]: string } = {
@@ -183,6 +188,7 @@ function Loader.run(options: Options): Registry
 	local status: { [string]: Status } = {}
 	local reasons: { [string]: string } = {}
 	local manifests: { [string]: Manifest } = {}
+	local manifestScripts: { [string]: Instance } = {}
 	local modules: { [string]: Runtime } = {}
 
 	local serverState = if side == "Client" then waitForServerState() else nil
@@ -197,6 +203,7 @@ function Loader.run(options: Options): Registry
 				reasons[child.Name] = problem
 			else
 				manifests[child.Name] = result :: Manifest
+				manifestScripts[child.Name] = child
 			end
 		end
 	end
@@ -350,6 +357,7 @@ function Loader.run(options: Options): Registry
 				plural = textFunctions.plural,
 				language = textFunctions.language,
 				languageChanged = textFunctions.languageChanged,
+				guard = if side == "Server" and options.guard then options.guard.forModule(name) else nil,
 				perms = if side == "Server" and options.permissions
 					then options.permissions.forModule(name, manifest.Permissions)
 					else nil,
@@ -442,6 +450,7 @@ function Loader.run(options: Options): Registry
 		clientLang = nil,
 		data = nil,
 		perms = nil,
+		anticheat = nil,
 	}
 	if side == "Server" and options.publishState ~= false then
 		registry.lang = Localization.serve(localizer, log:child("Lang"))
@@ -501,6 +510,23 @@ function Loader.run(options: Options): Registry
 				end
 			end)
 		end
+	end
+
+	-- 6. Simulação (Server Authority): o grupo Simulation de cada módulo carregado, na ordem.
+	local groups: { Simulation.Named } = {}
+	for _, name in resolution.order do
+		local groupScript = manifestScripts[name] and manifestScripts[name]:FindFirstChild("Simulation")
+		if status[name] == "loaded" and groupScript and groupScript:IsA("ModuleScript") then
+			local ok, group = pcall(require, groupScript)
+			if ok then
+				table.insert(groups, { name = name, group = group })
+			else
+				log:error("%s: erro no require da Simulation: %s", name, tostring(group))
+			end
+		end
+	end
+	if #groups > 0 then
+		Simulation.start(groups, log:child("Simulation"))
 	end
 
 	return registry

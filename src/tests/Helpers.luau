@@ -92,6 +92,7 @@ function Helpers.makeContext(manifest: Types.Manifest, overrides: { [string]: an
 		languageChanged = texts.languageChanged,
 		data = Helpers.fakeData(manifest.DataSchema),
 		perms = Helpers.fakePerms(),
+		guard = Helpers.fakeGuard(),
 	}
 	local writable: any = ctx
 	for key, value in overrides or {} do
@@ -217,6 +218,38 @@ function Helpers.fakePerms(): any
 		perms.roles[player][name] = if on then true else nil
 	end
 	return perms
+end
+
+-- Guardas falsas para ctx.guard: tudo passa até o teste mandar o contrário.
+--   guard.far[player] = true        -- near() devolve false para esse jogador
+--   guard.flags                      -- { { player, kind, detail } } sinalizados
+--   guard.cooldown segue a regra de verdade (por jogador e chave), com guard.now como relógio
+function Helpers.fakeGuard(): any
+	local guard = { far = {} :: { [any]: boolean }, flags = {} :: { any }, now = 0, teleports = {} :: { any } }
+	local readyAt: { [any]: { [string]: number } } = {}
+	function guard.near(player: any, _target: any, _maxDistance: number): boolean
+		if guard.far[player] then
+			table.insert(guard.flags, { player, "distance", "longe" })
+			return false
+		end
+		return true
+	end
+	function guard.cooldown(player: any, key: string, seconds: number): boolean
+		local byPlayer = readyAt[player] or {}
+		readyAt[player] = byPlayer
+		if byPlayer[key] and guard.now < byPlayer[key] then
+			return false
+		end
+		byPlayer[key] = guard.now + seconds
+		return true
+	end
+	function guard.flag(player: any, kind: string, detail: string)
+		table.insert(guard.flags, { player, kind, detail })
+	end
+	function guard.allowTeleport(player: any)
+		table.insert(guard.teleports, player)
+	end
+	return guard
 end
 
 -- Um jogador falso, para testar handlers sem um jogador de verdade.

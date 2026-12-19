@@ -10,6 +10,7 @@ local GameInfo = require(ReplicatedStorage.Shared.GameInfo)
 local Loader = require(ReplicatedStorage.Shared.Core.Loader)
 local ModuleSwitches = require(ReplicatedStorage.Shared.ModuleSwitches)
 
+local AntiCheat = require(script.AntiCheat)
 local City = require(script.City)
 local Data = require(script.Data)
 local GroupStore = require(script.Permissions.GroupStore)
@@ -21,10 +22,14 @@ local Permissions = require(script.Permissions)
 print(`[{GameInfo.name}] servidor iniciado (v{GameInfo.version})`)
 
 -- Perfis de dados (ProfileStore). A cidade decide quais dados de cidade este servidor abre.
-local data = Data.new({ city = City.current() })
+local city = City.current()
+local data = Data.new({ city = city })
 
 -- Permissões (grupos e nós). Os grupos de cada jogador ficam no perfil global dele.
 local permissions = Permissions.new({ data = data, groupStore = GroupStore.new(Logger.new("Perms")) })
+
+-- Anti-trapaça: só sinaliza para a staff. O movimento é protegido pelo Server Authority.
+local anticheat = AntiCheat.new({ data = data, permissions = permissions, city = city and city.id })
 
 local registry = Loader.run({
 	side = "Server",
@@ -35,12 +40,15 @@ local registry = Loader.run({
 	configSource = LiveConfig.new(),
 	data = data,
 	permissions = permissions,
+	guard = anticheat,
 })
 
 -- Os perfis só começam a abrir depois que todos os módulos registraram seus esquemas.
 registry.data = data.admin
 registry.perms = permissions.admin
+registry.anticheat = anticheat.admin
 permissions.start()
+anticheat.start()
 data.start({
 	text = function(key: string, player: any): string
 		return registry.localizer:format(Localization.languageOf(player), key)

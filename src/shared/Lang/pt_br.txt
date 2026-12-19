@@ -17,6 +17,9 @@ core.perm.userInfo = Ver grupos e permissões de um jogador (/perm user info)
 core.perm.check = Conferir se um jogador tem uma permissão (/perm check)
 core.perm.userEdit = Mudar grupos e permissões de jogadores (/perm user)
 core.perm.groupEdit = Criar, apagar e mudar grupos (/perm group)
+core.ac.flags = Ver as sinalizações do anti-trapaça (/ac flags)
+core.ac.notify = Receber os avisos do anti-trapaça
+core.ac.clear = Apagar as sinalizações de um jogador (/ac clear)
 
 # ---------------------------------------------------------------- Hello
 hello.greeting = Olá, {name}!

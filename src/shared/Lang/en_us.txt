@@ -13,6 +13,9 @@ core.perm.userInfo = See a player's groups and permissions (/perm user info)
 core.perm.check = Check whether a player has a permission (/perm check)
 core.perm.userEdit = Change players' groups and permissions (/perm user)
 core.perm.groupEdit = Create, delete and change groups (/perm group)
+core.ac.flags = See anti-cheat flags (/ac flags)
+core.ac.notify = Receive anti-cheat alerts
+core.ac.clear = Clear a player's anti-cheat flags (/ac clear)
 
 # ---------------------------------------------------------------- Hello
 hello.greeting = Hello, {name}!
