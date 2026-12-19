@@ -92,10 +92,14 @@ Cada regra importante tem teste automático, num arquivo `Nome.spec.luau` **ao l
 Valores de jogo (preços, salários, tempos) mudam sem republicar, pelo painel do Roblox:
 
 1. [Creator Hub](https://create.roblox.com/dashboard/creations) → a experiência → **Configs**.
-2. Crie (ou edite) a chave com o **nome do módulo**, tipo JSON, só com o que muda. Ex.: chave `Hello`, valor `{ "maxNameLength": 5 }`.
+2. Cada módulo já tem a sua chave (o **nome do módulo**, tipo JSON) com **todos** os valores. Edite só o número ou texto que quer mudar.
 3. Publique. Os servidores recebem em segundos (no pior caso, até 5 minutos), e o console mostra cada valor que mudou, ou o motivo de um valor ter sido ignorado.
 
-As chaves de cada módulo e os limites estão no manifesto (`Config` e `ConfigRules`); detalhes em [src/modules/README.md](src/modules/README.md#configuração-ao-vivo). Nas sessões de Play do Studio, os valores que ainda estão só em rascunho no painel também aparecem.
+**O modelo do painel** está em [docs/configs-painel.md](docs/configs-painel.md): para cada módulo, a chave, a descrição e o JSON prontos para colar, e uma tabela do que cada campo faz. Ele é gerado a partir dos manifestos.
+
+**Mantendo em dia:** o painel é onde os valores vivem. Quando uma história cria ou muda um valor de `Config`, o Claude atualiza o `docs/configs-painel.md`, compara com o painel das duas experiências e diz o que falta (chave nova, campo novo, campo que saiu, valor fora da regra). Antes de cada lançamento, a comparação é feita de novo.
+
+Detalhes das regras (`Config` e `ConfigRules`) em [src/modules/README.md](src/modules/README.md#configuração-ao-vivo). Nas sessões de Play do Studio, os valores que ainda estão só em rascunho no painel também aparecem.
 
 ## Estrutura
 
@@ -110,6 +114,7 @@ src/
     Shared/      → ReplicatedStorage.Modules.<Nome>
   tests/         → ServerStorage.Tests                 (executor, dublês e exemplos de teste)
 scripts/         → utilitários (gerar-projeto.ps1)
+docs/            → documentos gerados (configs-painel.md)
 ```
 
 O `default.project.json` é **gerado** pelo `scripts/gerar-projeto.ps1`; não edite à mão. Detalhes dos módulos em [src/modules/README.md](src/modules/README.md).

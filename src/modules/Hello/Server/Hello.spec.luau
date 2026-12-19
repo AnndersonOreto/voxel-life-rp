@@ -4,6 +4,7 @@
 --
 -- O padrão: carregar uma cópia nova do runtime (Helpers.requireFresh), montar um ctx falso
 -- (Helpers.makeContext) com o manifesto de verdade, chamar init e testar a API pública e os remotes.
+-- As regras gerais do manifesto (descrições, idiomas, permissões) ficam em src/tests/Modules.spec.luau.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -78,32 +79,6 @@ return function(t)
 			local _, ctx = setup()
 			expect.truthy(ctx.configChanged)
 			ctx.configChanged:Fire({ "maxNameLength" })
-		end)
-
-		-- As regras do manifesto estão coerentes com os padrões.
-		t.test("ConfigRules válidas", function()
-			local ConfigLayer = require(ReplicatedStorage.Shared.Core.ConfigLayer)
-			expect.equal(ConfigLayer.validateRules(manifest.Config, manifest.ConfigRules), nil)
-		end)
-	end)
-
-	t.describe("manifesto", function()
-		-- Todo texto usado pelo módulo existe nos dois idiomas.
-		t.test("tem os mesmos textos em pt-br e en", function()
-			local locale = manifest.Locale :: any
-			for key in locale["pt-br"] do
-				expect.truthy(locale.en[key])
-			end
-			for key in locale.en do
-				expect.truthy(locale["pt-br"][key])
-			end
-		end)
-
-		-- Todo comando usa uma permissão declarada.
-		t.test("comandos usam permissões declaradas", function()
-			for _, command in manifest.Commands or {} do
-				expect.truthy((manifest.Permissions :: any)[command.permission])
-			end
 		end)
 	end)
 end

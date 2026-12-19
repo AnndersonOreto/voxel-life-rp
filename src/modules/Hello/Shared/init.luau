@@ -20,11 +20,20 @@ local manifest: Types.Manifest = {
 		maxNameLength = 20,
 	},
 
-	-- Limites de cada valor. Ajuste fora da regra é ignorado e aparece no console.
+	-- Descrição e limites de cada valor. Toda chave de Config precisa de description
+	-- (aparece no painel do Roblox). Ajuste fora da regra é ignorado e aparece no console.
 	-- Opções: min, max, integer, oneOf, private (não vai para o cliente), restart (só no próximo início).
 	ConfigRules = {
-		greeting = { oneOf = { "hello.greeting" } },
-		maxNameLength = { min = 1, max = 50, integer = true },
+		greeting = {
+			description = "Texto do cumprimento (chave de tradução)",
+			oneOf = { "hello.greeting" },
+		},
+		maxNameLength = {
+			description = "Quantas letras do nome aparecem no cumprimento",
+			min = 1,
+			max = 50,
+			integer = true,
+		},
 	},
 
 	-- Nós de permissão do módulo, no formato "modulo.acao".

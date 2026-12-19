@@ -54,15 +54,16 @@ function Expect.deepEqual(actual: any, expected: any)
 	end
 end
 
-function Expect.truthy(value: any)
+-- message (opcional) explica o que deu errado, ex.: "Economy.salary sem description".
+function Expect.truthy(value: any, message: string?)
 	if not value then
-		error(`esperado verdadeiro, recebido {show(value)}`, 2)
+		error(message or `esperado verdadeiro, recebido {show(value)}`, 2)
 	end
 end
 
-function Expect.falsy(value: any)
+function Expect.falsy(value: any, message: string?)
 	if value then
-		error(`esperado falso, recebido {show(value)}`, 2)
+		error(message or `esperado falso, recebido {show(value)}`, 2)
 	end
 end
 

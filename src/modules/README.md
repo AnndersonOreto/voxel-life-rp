@@ -74,16 +74,17 @@ Remotes = {
 Preços, salários e tempos ficam em `Config` e podem mudar **sem republicar o jogo**.
 
 ```lua
-Config = { salary = 100, mode = "normal", spawnSlots = 4 },
+Config = { salary = 100, mode = "normal", spawnSlots = 4, cheatLimit = 30 },
 ConfigRules = {
-	salary = { min = 0, max = 100000, integer = true },
-	mode = { oneOf = { "normal", "evento" } },
-	spawnSlots = { restart = true },
-	cheatLimit = { private = true },
+	salary = { description = "Salário por hora", min = 0, max = 100000, integer = true },
+	mode = { description = "Modo da economia", oneOf = { "normal", "evento" } },
+	spawnSlots = { description = "Vagas de spawn", restart = true },
+	cheatLimit = { description = "Limite do anti-trapaça", private = true },
 },
 ```
 
-- **O tipo vem do padrão** (número, texto, verdadeiro/falso ou objeto). Regras: `min`, `max`, `integer`, `oneOf`, `private` (não vai para o cliente, ex.: limites do anti-trapaça) e `restart` (não muda ao vivo; vale no próximo início do servidor).
+- **O tipo vem do padrão** (número, texto, verdadeiro/falso ou objeto). Regras: `description` (**obrigatória**: o que o valor faz, aparece no painel), `min`, `max`, `integer`, `oneOf`, `private` (não vai para o cliente, ex.: limites do anti-trapaça) e `restart` (não muda ao vivo; vale no próximo início do servidor).
+- **Mudou `Config`?** Gere de novo o [docs/configs-painel.md](../../docs/configs-painel.md) com `ConfigTemplate.markdown` e compare o painel com `ConfigTemplate.compare` (o contrato em `src/tests/Modules.spec.luau` já barra campo sem descrição).
 - **No painel do Roblox** (Creator Hub → a experiência → Configs), cada módulo tem **uma chave com o nome dele** e um objeto JSON só com o que muda. Ex.: chave `Hello`, valor `{ "maxNameLength": 5 }`. Uma chave por módulo porque o Roblox aceita no máximo 100 chaves por experiência.
 - **Ajuste inválido** (tipo errado, fora da faixa, chave que não existe) é ignorado e aparece no console com o motivo; o valor segue o padrão.
 - **No módulo:** leia `ctx.config.x` **na hora de usar**, não copie para uma variável no `init`: a tabela é atualizada no lugar. Se o módulo guarda algo calculado a partir da config, recalcule em `ctx.configChanged:Connect(function(chaves) ... end)`.

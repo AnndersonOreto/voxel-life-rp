@@ -49,6 +49,7 @@ export type CommandSpec = {
 
 -- Regra de um valor de configuração (ConfigRules no manifesto). O tipo vem do valor padrão.
 export type ConfigRule = {
+	description: string?, -- o que o valor faz, em português (aparece no painel do Roblox)
 	min: number?, -- números: mínimo aceito
 	max: number?, -- números: máximo aceito
 	integer: boolean?, -- números: só inteiros

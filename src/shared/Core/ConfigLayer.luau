@@ -8,8 +8,8 @@
 --       mode = { oneOf = { "normal", "evento" } },
 --   },
 --
--- Regras por chave: min, max, integer, oneOf, private (não vai para o cliente)
--- e restart (não muda ao vivo; vale no próximo início do servidor).
+-- Regras por chave: description (o que o valor faz), min, max, integer, oneOf,
+-- private (não vai para o cliente) e restart (não muda ao vivo; vale no próximo início do servidor).
 --
 -- ConfigLayer.live(manifest) cria a configuração viva de um módulo: a tabela "values"
 -- (é o ctx.config) é atualizada no lugar, e "changed" dispara com as chaves que mudaram.
@@ -159,6 +159,9 @@ function ConfigLayer.validateRules(config: Values?, rules: any): string?
 		end
 		if rule.oneOf ~= nil and type(rule.oneOf) ~= "table" then
 			return `ConfigRules.{key}: oneOf precisa ser uma lista`
+		end
+		if rule.description ~= nil and type(rule.description) ~= "string" then
+			return `ConfigRules.{key}: description precisa ser um texto`
 		end
 		local problem = ConfigLayer.checkValue(key, default, default, rule)
 		if problem then
