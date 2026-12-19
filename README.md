@@ -97,7 +97,11 @@ Valores de jogo (preços, salários, tempos) mudam sem republicar, pelo painel d
 
 **O modelo do painel** está em [docs/configs-painel.md](docs/configs-painel.md): para cada módulo, a chave, a descrição e o JSON prontos para colar, e uma tabela do que cada campo faz. Ele é gerado a partir dos manifestos.
 
-**Mantendo em dia:** o painel é onde os valores vivem. Quando uma história cria ou muda um valor de `Config`, o Claude atualiza o `docs/configs-painel.md`, compara com o painel das duas experiências e diz o que falta (chave nova, campo novo, campo que saiu, valor fora da regra). Antes de cada lançamento, a comparação é feita de novo.
+**Mantendo em dia:** o painel é onde os valores vivem. Quando uma história cria ou muda um valor de `Config`, o Claude atualiza o `docs/configs-painel.md`, compara com o painel e diz o que falta (chave nova, campo novo, campo que saiu, valor fora da regra). Antes de cada lançamento, a comparação é feita de novo.
+
+- **DEV:** o Claude tem a permissão `universe:read` e `universe:write` do Studio Assistant e grava as chaves direto no **rascunho** do painel. Publicar o rascunho só com a aprovação do dono. Nas sessões de Play do Studio, o rascunho já vale.
+- **Oficial:** sem permissão de escrita. Antes do lançamento, o dono cola as chaves do `docs/configs-painel.md` (ou libera a escrita só para isso).
+- **Descrição das chaves:** a API do Roblox não grava a descrição. Ela está no `docs/configs-painel.md`; colar no painel é opcional.
 
 Detalhes das regras (`Config` e `ConfigRules`) em [src/modules/README.md](src/modules/README.md#configuração-ao-vivo). Nas sessões de Play do Studio, os valores que ainda estão só em rascunho no painel também aparecem.
 
