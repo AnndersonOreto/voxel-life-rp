@@ -42,6 +42,15 @@ export type RemoteSpec = {
 	rateLimit: RateLimit?,
 }
 
+-- Uma permissão declarada no manifesto.
+export type PermissionSpec = {
+	description: string, -- chave de texto (src/shared/Lang)
+	-- Menor grupo que recebe a permissão (os de cima herdam): "default" (todo jogador),
+	-- "vip", "ajudante", "moderador", "coordenador" ou "administrador". Sem default,
+	-- só o dono tem.
+	default: string?,
+}
+
 export type CommandSpec = {
 	description: string, -- chave de texto (src/shared/Lang)
 	permission: string, -- nó de permissão, ex.: "hello.use"
@@ -71,8 +80,8 @@ export type Manifest = {
 	Config: { [string]: any }?,
 	-- Limites de cada valor de Config. Ajuste fora da regra é ignorado e logado.
 	ConfigRules: { [string]: ConfigRule }?,
-	-- Nó de permissão -> chave de texto que descreve o nó.
-	Permissions: { [string]: string }?,
+	-- Nó de permissão ("modulo.acao") -> descrição e grupo padrão. Veja src/server/Permissions.
+	Permissions: { [string]: PermissionSpec }?,
 	-- Nome do comando -> definição. O motor de comandos vem no VOX-12.
 	Commands: { [string]: CommandSpec }?,
 	-- O que o módulo salva, por escopo (global, player, city), com versão e migrações.
@@ -116,10 +125,19 @@ export type Context = {
 	language: (target: any?) -> string,
 	-- Dispara quando um idioma muda. Servidor: (player, idioma). Cliente: (idioma).
 	languageChanged: any, -- Signal.Signal
+	-- Servidor: permissões. has(player, nó), limit(player, chave), defineRole(nome, def),
+	-- setRole(player, nome, ligado) e changed. Veja src/server/Permissions. nil no cliente.
+	perms: any?,
 	-- Servidor: dados salvos do módulo (só a seção dele, conforme o DataSchema).
 	-- player(p), global(p), city(), onPlayerReady(fn), onCityReady(fn), saveNow(p)...
 	-- Veja src/server/Data. nil no cliente e nos servidores sem serviço de dados.
 	data: any?,
+}
+
+-- Quem entrega as permissões dos módulos (o serviço de permissões do servidor).
+export type PermissionProvider = {
+	-- Registra as permissões do manifesto e devolve o que vai em ctx.perms. Erro se forem inválidas.
+	forModule: (name: string, permissions: { [string]: PermissionSpec }?) -> any,
 }
 
 -- Quem entrega os dados dos módulos (o serviço de dados do servidor).

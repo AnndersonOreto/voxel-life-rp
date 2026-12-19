@@ -119,6 +119,8 @@ function DataService.new(options: Options?)
 		cityReady = Signal.new(),
 		cityProfile = nil :: any,
 		cityFailed = {} :: { [string]: string },
+		-- Quem trata as mensagens de cada módulo (ctx.data.onMessage).
+		handlers = {} :: { [string]: (player: any, section: any, body: any, scope: Scope) -> boolean? },
 		started = false,
 		closed = false,
 		textOf = function(key: string, _player: any): string
@@ -150,6 +152,35 @@ function DataService.new(options: Options?)
 			log:error("%s: %s — o módulo fica sem esses dados até corrigir", label, problem)
 		end
 		return outcome.failed
+	end
+
+	-- Entrega uma mensagem (de ctx.data.sendAsync) à seção do módulo. Só marca como
+	-- processada se o módulo a tratou; senão ela fica na fila do perfil para a próxima vez.
+	local function deliver(
+		player: any,
+		profile: any,
+		scope: Scope,
+		failed: { [string]: string },
+		message: any,
+		processed: () -> ()
+	)
+		if type(message) ~= "table" or type(message.module) ~= "string" then
+			log:warn("mensagem sem módulo no perfil de %s (%s): descartada", tostring(player.Name), scope)
+			processed()
+			return
+		end
+		local name = message.module
+		local handler = self.handlers[name]
+		local section = profile.Data.modules[name]
+		if handler == nil or section == nil or failed[name] then
+			return
+		end
+		local ok, result = pcall(handler, player, section, message.body, scope)
+		if not ok then
+			log:error("%s: erro ao tratar uma mensagem de %s: %s", name, tostring(player.Name), tostring(result))
+		elseif result ~= false then
+			processed()
+		end
 	end
 
 	local function kick(player: any, key: string)
@@ -217,6 +248,10 @@ function DataService.new(options: Options?)
 			session.profiles[scope] = profile
 			profile:AddUserId(player.UserId)
 			session.failed[scope] = prepare(profile, scope, `{player.Name} ({scope})`)
+			local failed = session.failed[scope]
+			profile:MessageHandler(function(message: any, processed: () -> ())
+				deliver(player, profile, scope, failed, message, processed)
+			end)
 			profile.OnSessionEnd:Connect(function()
 				-- Outro servidor tomou a sessão, ou o rollback/limpeza da staff a encerrou.
 				if not session.left and not session.releasing then
@@ -432,6 +467,55 @@ function DataService.new(options: Options?)
 				task.spawn(fn)
 			end
 			return connection
+		end
+
+		-- Trata as mensagens mandadas por sendAsync: fn(player, seção, corpo, escopo).
+		-- Devolva false para deixar a mensagem na fila (tenta de novo depois).
+		function api.onMessage(fn: (player: any, section: any, body: any, scope: Scope) -> boolean?)
+			self.handlers[name] = fn
+		end
+
+		-- Manda uma mudança para a seção do módulo no perfil de um jogador, online aqui,
+		-- em outro servidor ou offline (chega quando o perfil abrir). scope: "global" ou
+		-- "player" (desta cidade). Devolve se a mensagem foi entregue ou guardada.
+		function api.sendAsync(scope: Scope, userId: number, body: any): (boolean, string?)
+			declared(scope)
+			if scope == "city" then
+				error("sendAsync não manda mensagens para o estado da cidade", 2)
+			end
+			local bodyProblem = Schema.jsonProblem(body, "mensagem")
+			if bodyProblem then
+				error(bodyProblem, 2)
+			end
+			if self.handlers[name] == nil then
+				error(`{name} não tem onMessage para tratar a mensagem`, 2)
+			end
+			for player, session in self.sessions do
+				if player.UserId == userId and session.ready and not session.left then
+					local profile = session.profiles[scope]
+					local own = section(session, scope)
+					if profile and own then
+						local ok, result = pcall(self.handlers[name], player, own, Schema.deepCopy(body), scope)
+						if not ok then
+							return false, tostring(result)
+						end
+						if result ~= false then
+							return true, nil
+						end
+					end
+					break
+				end
+			end
+			local storeName, key = locate(scope, userId)
+			local store = storeFor(storeName)
+			local ok, result = pcall(store.MessageAsync, store, key, { module = name, body = body })
+			if not ok then
+				return false, tostring(result)
+			end
+			if result == false then
+				return false, "o banco de dados não aceitou a mensagem agora"
+			end
+			return true, nil
 		end
 
 		-- Grava agora (ex.: logo depois de uma compra com Robux).

@@ -56,6 +56,8 @@ export type Options = {
 	texts: Instance?,
 	-- Servidor: o serviço de dados (src/server/Data). Sem ele, ctx.data fica nil.
 	data: Types.DataProvider?,
+	-- Servidor: o serviço de permissões (src/server/Permissions). Sem ele, ctx.perms fica nil.
+	permissions: Types.PermissionProvider?,
 }
 
 -- Controle da configuração ao vivo (usado pelos comandos /config e /reload config).
@@ -85,6 +87,8 @@ export type Registry = {
 	clientLang: Localization.ClientLanguage?,
 	-- Servidor: ferramentas de dados da staff (comandos /data). O ponto de entrada preenche.
 	data: any?,
+	-- Servidor: permissões e grupos (comandos /perm e /perms). O ponto de entrada preenche.
+	perms: any?,
 }
 
 local STATUS_LABEL: { [Status]: string } = {
@@ -346,6 +350,9 @@ function Loader.run(options: Options): Registry
 				plural = textFunctions.plural,
 				language = textFunctions.language,
 				languageChanged = textFunctions.languageChanged,
+				perms = if side == "Server" and options.permissions
+					then options.permissions.forModule(name, manifest.Permissions)
+					else nil,
 				data = if side == "Server" and options.data
 					then options.data.forModule(name, manifest.DataSchema)
 					else nil,
@@ -434,6 +441,7 @@ function Loader.run(options: Options): Registry
 		lang = nil,
 		clientLang = nil,
 		data = nil,
+		perms = nil,
 	}
 	if side == "Server" and options.publishState ~= false then
 		registry.lang = Localization.serve(localizer, log:child("Lang"))

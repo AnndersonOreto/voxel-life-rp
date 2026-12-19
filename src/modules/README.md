@@ -25,7 +25,7 @@ Devolve uma tabela do tipo `Types.Manifest` (veja `src/shared/Core/Types.luau`):
 | `enabled` | `false` desliga por padrão |
 | `Config` | valores padrão; o módulo lê em `ctx.config` (ajustáveis ao vivo, abaixo) |
 | `ConfigRules` | limites de cada valor de `Config` (abaixo) |
-| `Permissions` | nós `modulo.acao` → chave de texto que descreve o nó |
+| `Permissions` | nós `modulo.acao` → `{ description = "chave.de.texto", default = "grupo" }` (abaixo) |
 | `Commands` | comandos do módulo (descrição, permissão, uso); o motor vem no VOX-12 |
 | `DataSchema` | o que o módulo salva, por escopo, com versão e migrações (abaixo) |
 | `Remotes` | comunicação cliente ↔ servidor (abaixo) |
@@ -47,7 +47,7 @@ end
 return Modulo
 ```
 
-O `ctx` traz: `name`, `side`, `manifest`, `config`, `configChanged`, `log` (logger com o nome do módulo), `net` (os remotes), `getModule(nome)` (a API de uma dependência **declarada**) os textos (`text`, `plural`, `language` e `languageChanged`, abaixo) e, no servidor, `data` (os dados salvos do módulo, abaixo).
+O `ctx` traz: `name`, `side`, `manifest`, `config`, `configChanged`, `log` (logger com o nome do módulo), `net` (os remotes), `getModule(nome)` (a API de uma dependência **declarada**) os textos (`text`, `plural`, `language` e `languageChanged`, abaixo) e, no servidor, `perms` (permissões) e `data` (os dados salvos do módulo), também abaixo.
 
 ## Textos
 
@@ -92,6 +92,26 @@ DataSchema = {
 - **Campo novo:** basta pôr no `DataSchema` com o valor padrão; quem já tinha perfil recebe o padrão ao entrar.
 - **Mudou o formato:** suba `version` e escreva a migração. Se ela der erro, o módulo fica sem os dados daquele perfil (nada é perdido) e o console mostra o motivo.
 - **Testes:** `Helpers.makeContext` traz um `ctx.data` falso em memória (`Helpers.fakeData`), com `unready(p)` para simular dados que ainda não carregaram.
+
+## Permissões
+
+Cada módulo declara as suas permissões no manifesto, no formato `modulo.acao` (só letras minúsculas, números e `_`), e diz qual é o **menor grupo** que recebe cada uma (os de cima herdam):
+
+```lua
+Permissions = {
+	["eco.balance"] = { description = "eco.perm.balance", default = "default" },             -- todo jogador
+	["eco.balance.others"] = { description = "eco.perm.balanceOthers", default = "coordenador" },
+	["eco.give"] = { description = "eco.perm.give", default = "administrador" },
+	["eco.cash"] = { description = "eco.perm.cash" },                                        -- sem default: só o dono
+},
+```
+
+- **Grupos padrão:** `default` → `vip`; `default` → `ajudante` → `moderador` → `coordenador` → `administrador` → `dono`.
+- **Ação em outro jogador:** declare o nó com `.others` (ex.: `eco.balance.others`) e confira os dois.
+- **No servidor:** `ctx.perms.has(p, "eco.give")` e `ctx.perms.limit(p, "staff.tempban.max")` (limites por cargo, em segundos).
+- **Cargos de profissão:** `ctx.perms.defineRole("pm.comandante", { nodes = { ["pm.fire"] = true } })` no `init` e `ctx.perms.setRole(p, "pm.comandante", true/false)` quando o jogador entra e sai do cargo.
+- **Testes:** `Helpers.makeContext` traz um `ctx.perms` falso: ninguém tem nada até `ctx.perms.grant(p, nó)`.
+- **Contrato:** o teste dos módulos barra nó fora do formato, nó que não começa com o nome do módulo e `default` que não é um grupo padrão.
 
 ## Remotes
 

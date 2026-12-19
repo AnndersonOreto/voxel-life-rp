@@ -8,6 +8,11 @@ core.data.loadFailed = We couldn't load your data right now. Nothing was lost: p
 core.data.sessionEnded = Your data was opened on another server. Rejoin to continue where you left off.
 core.data.restored = Staff restored your data to an earlier version. Rejoin to continue.
 core.data.wiped = Staff reset your data. Rejoin to start over.
+core.perm.self = See your own groups (/perms)
+core.perm.userInfo = See a player's groups and permissions (/perm user info)
+core.perm.check = Check whether a player has a permission (/perm check)
+core.perm.userEdit = Change players' groups and permissions (/perm user)
+core.perm.groupEdit = Create, delete and change groups (/perm group)
 
 # ---------------------------------------------------------------- Hello
 hello.greeting = Hello, {name}!

@@ -38,8 +38,9 @@ local manifest: Types.Manifest = {
 
 	-- Nós de permissão do módulo, no formato "modulo.acao".
 	Permissions = {
-		["hello.use"] = "hello.perm.use",
-		["hello.admin"] = "hello.perm.admin",
+		-- default: menor grupo que recebe (os de cima herdam). Sem default, só o dono.
+		["hello.use"] = { description = "hello.perm.use", default = "default" },
+		["hello.admin"] = { description = "hello.perm.admin", default = "administrador" },
 	},
 
 	-- Comandos do módulo. O motor de comandos (VOX-12) lê esta tabela.

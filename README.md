@@ -133,13 +133,30 @@ Os dados ficam em perfis da [ProfileStore](https://madstudioroblox.github.io/Pro
 - **Cidade do servidor** ([src/server/City.luau](src/server/City.luau)): no Studio, `studio`; no Lobby, nenhuma; nos servidores da Cidade, `geral-1` até o registro de cidades (VOX-13). Temporada 1 até o reset de temporadas. Os atributos `CityId` e `Season` no Workspace trocam isso nos testes.
 - **Falha ao carregar:** o jogador é desconectado com o texto `core.data.loadFailed` (nada é gravado por cima).
 - **Pedido de exclusão (RTBF):** as chaves usam o ID do usuário. No lançamento, cadastre no Creator Hub → **Data stores manager → RTBF Deletion**: *Standard Key* banco `Jogador`, chave `User_{UserId}`; e *Standard Data Store* `JogadorCidade_{UserId}`.
+- **Mensagens para perfis:** `ctx.data.sendAsync(escopo, userId, corpo)` manda uma mudança para a seção do módulo no perfil de alguém online aqui, em outro servidor ou offline; o módulo trata em `ctx.data.onMessage(fn)`.
 - **Staff (comandos `/data` no VOX-12):** `inspectAsync`, `versionsAsync`, `snapshotAsync`, `rollbackAsync` e `wipeAsync` em `registry.data`. Rollback e limpeza de quem está online gravam, soltam o perfil e desconectam o jogador antes; o estado de uma cidade aberta no próprio servidor não é mexido.
+
+## Permissões
+
+No estilo LuckPerms, com o código em [src/server/Permissions](src/server/Permissions):
+
+- **Nós** `modulo.acao`, curinga `modulo.*` (e `*`), sufixo `.others` para agir em outros jogadores e negação (`false`). O nó exato vence o curinga.
+- **Grupos com herança:** `default` → `vip`; `default` → `ajudante` → `moderador` → `coordenador` → `administrador` → `dono`. Todo jogador está no `default`. O `dono` tem `*`.
+- **Ordem:** as permissões do próprio jogador vêm primeiro; depois os grupos dele, do de maior peso para o menor, cada um antes dos que ele herda.
+- **Dono fixo:** os IDs do Roblox em `Groups.OWNER_IDS` são sempre dono, em qualquer cidade, mesmo se os dados não carregarem.
+- **Onde fica:** os grupos e permissões de cada jogador ficam no perfil **global** (valem em todas as cidades). Grupos criados e ajustes de grupo ficam no DataStore `Permissoes` e passam para os outros servidores na hora (MessagingService), com releitura a cada 5 minutos.
+- **Offline e outro servidor:** a mudança vai por mensagem no perfil do jogador: vale na hora se ele estiver online (aqui ou em outro servidor) ou quando ele entrar.
+- **Temporárias:** grupos e permissões com duração vencem sozinhos (conferido a cada 10 s).
+- **Limites por cargo** (`staff.mute.max`, `staff.jail.max`, `staff.tempban.max`), da tabela do Brief: vale o maior entre os grupos do jogador.
+- **Grupos de cargo** (ex.: `pm.comandante`): definidos e ligados pelos módulos, só enquanto o jogador está no cargo.
+- **Cliente:** o atributo `PermGroups` do Player tem os grupos diretos (ex.: `dono,default`), para tags e `/perms`.
+- **Staff (comandos `/perm` e `/perms` no VOX-12):** `registry.perms` tem `groupsOf`, `check`, `infoAsync`, `addGroupAsync`, `removeGroupAsync`, `setNodeAsync`, `unsetNodeAsync`, `groupList`, `groupNodes`, `groupCreateAsync`, `groupSetAsync`, `groupUnsetAsync`, `groupDeleteAsync` e `declared`.
 
 ## Estrutura
 
 ```
 src/
-  server/        → ServerScriptService.Server          (ponto de entrada, LiveConfig, City e Data)
+  server/        → ServerScriptService.Server          (ponto de entrada, LiveConfig, City, Data e Permissions)
   client/        → StarterPlayerScripts.Client         (ponto de entrada do cliente)
   shared/        → ReplicatedStorage.Shared            (código comum do núcleo)
   modules/<Nome>/

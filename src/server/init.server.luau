@@ -12,13 +12,19 @@ local ModuleSwitches = require(ReplicatedStorage.Shared.ModuleSwitches)
 
 local City = require(script.City)
 local Data = require(script.Data)
+local GroupStore = require(script.Permissions.GroupStore)
 local LiveConfig = require(script.LiveConfig)
 local Localization = require(ReplicatedStorage.Shared.Core.Localization)
+local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local Permissions = require(script.Permissions)
 
 print(`[{GameInfo.name}] servidor iniciado (v{GameInfo.version})`)
 
 -- Perfis de dados (ProfileStore). A cidade decide quais dados de cidade este servidor abre.
 local data = Data.new({ city = City.current() })
+
+-- Permissões (grupos e nós). Os grupos de cada jogador ficam no perfil global dele.
+local permissions = Permissions.new({ data = data, groupStore = GroupStore.new(Logger.new("Perms")) })
 
 local registry = Loader.run({
 	side = "Server",
@@ -28,10 +34,13 @@ local registry = Loader.run({
 	-- Ajustes e textos ao vivo vindos do painel do Roblox (Creator Hub → Configs).
 	configSource = LiveConfig.new(),
 	data = data,
+	permissions = permissions,
 })
 
 -- Os perfis só começam a abrir depois que todos os módulos registraram seus esquemas.
 registry.data = data.admin
+registry.perms = permissions.admin
+permissions.start()
 data.start({
 	text = function(key: string, player: any): string
 		return registry.localizer:format(Localization.languageOf(player), key)

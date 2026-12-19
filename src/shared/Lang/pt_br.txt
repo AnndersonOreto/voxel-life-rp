@@ -12,6 +12,11 @@ core.data.loadFailed = Não conseguimos carregar seus dados agora. Nada foi perd
 core.data.sessionEnded = Seus dados foram abertos em outro servidor. Entre de novo para continuar de onde parou.
 core.data.restored = A staff restaurou seus dados para uma versão anterior. Entre de novo para continuar.
 core.data.wiped = A staff zerou seus dados. Entre de novo para começar do início.
+core.perm.self = Ver os próprios grupos (/perms)
+core.perm.userInfo = Ver grupos e permissões de um jogador (/perm user info)
+core.perm.check = Conferir se um jogador tem uma permissão (/perm check)
+core.perm.userEdit = Mudar grupos e permissões de jogadores (/perm user)
+core.perm.groupEdit = Criar, apagar e mudar grupos (/perm group)
 
 # ---------------------------------------------------------------- Hello
 hello.greeting = Olá, {name}!

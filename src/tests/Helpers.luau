@@ -91,6 +91,7 @@ function Helpers.makeContext(manifest: Types.Manifest, overrides: { [string]: an
 		language = texts.language,
 		languageChanged = texts.languageChanged,
 		data = Helpers.fakeData(manifest.DataSchema),
+		perms = Helpers.fakePerms(),
 	}
 	local writable: any = ctx
 	for key, value in overrides or {} do
@@ -183,6 +184,39 @@ function Helpers.fakeData(schema: any): any
 		notReady[player] = true
 	end
 	return data
+end
+
+-- Permissões falsas para ctx.perms: ninguém tem nada até o teste dar.
+--   perms.grant(player, "eco.give")        -- dá uma permissão
+--   perms.setLimit(player, "staff.mute.max", 60)
+--   perms.roles[player]["pm.comandante"]   -- cargos ligados pelo módulo
+function Helpers.fakePerms(): any
+	local granted: { [any]: { [string]: boolean } } = {}
+	local limits: { [any]: { [string]: number } } = {}
+	local perms =
+		{ roles = {} :: { [any]: { [string]: boolean } }, defined = {} :: { [string]: any }, changed = Signal.new() }
+	function perms.grant(player: any, node: string)
+		granted[player] = granted[player] or {}
+		granted[player][node] = true
+	end
+	function perms.has(player: any, node: string): boolean
+		return granted[player] ~= nil and granted[player][node] == true
+	end
+	function perms.setLimit(player: any, key: string, value: number)
+		limits[player] = limits[player] or {}
+		limits[player][key] = value
+	end
+	function perms.limit(player: any, key: string): number?
+		return limits[player] and limits[player][key]
+	end
+	function perms.defineRole(name: string, definition: any)
+		perms.defined[name] = definition
+	end
+	function perms.setRole(player: any, name: string, on: boolean)
+		perms.roles[player] = perms.roles[player] or {}
+		perms.roles[player][name] = if on then true else nil
+	end
+	return perms
 end
 
 -- Um jogador falso, para testar handlers sem um jogador de verdade.

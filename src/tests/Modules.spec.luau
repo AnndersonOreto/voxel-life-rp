@@ -3,9 +3,13 @@
 -- precisa passar aqui. Vale para os módulos que ainda vão ser criados.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local ConfigLayer = require(ReplicatedStorage.Shared.Core.ConfigLayer)
 local Text = require(ReplicatedStorage.Shared.Core.Text)
+
+local Groups = require(ServerScriptService.Server.Permissions.Groups)
+local Nodes = require(ServerScriptService.Server.Permissions.Nodes)
 
 return function(t)
 	local expect = t.expect
@@ -100,11 +104,28 @@ return function(t)
 
 			-- Descrições de permissões e comandos são chaves de texto que existem.
 			t.test("permissões e comandos com texto", function()
-				for node, key in manifest.Permissions or {} do
-					expect.truthy(ptBr[key], `permissão {node}: falta o texto {key}`)
+				for node, spec in manifest.Permissions or {} do
+					expect.truthy(ptBr[spec.description], `permissão {node}: falta o texto {spec.description}`)
 				end
 				for name, command in manifest.Commands or {} do
 					expect.truthy(ptBr[command.description], `/{name}: falta o texto {command.description}`)
+				end
+			end)
+
+			-- Nós no formato modulo.acao, do próprio módulo, com grupo padrão que existe.
+			t.test("permissões bem declaradas", function()
+				local prefix = string.lower(manifest.name) .. "."
+				for node, spec in manifest.Permissions or {} do
+					expect.truthy(Nodes.valid(node), `{node}: use letras minúsculas, números e _ separados por ponto`)
+					expect.truthy(
+						string.sub(node, 1, #prefix) == prefix,
+						`{node}: os nós de {manifest.name} começam com {prefix}`
+					)
+					expect.equal(type(spec), "table")
+					expect.truthy(
+						spec.default == nil or (Groups.STANDARD[spec.default] ~= nil and spec.default ~= Groups.OWNER),
+						`{node}: default {tostring(spec.default)} não é um grupo padrão (sem default = só o dono)`
+					)
 				end
 			end)
 

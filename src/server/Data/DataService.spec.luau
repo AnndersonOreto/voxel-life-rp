@@ -228,6 +228,7 @@ return function(t)
 			return self.active
 		end
 		function fakeProfile.AddUserId() end
+		function fakeProfile.MessageHandler() end
 		function fakeProfile.EndSession(self: any)
 			self.active = false
 		end
