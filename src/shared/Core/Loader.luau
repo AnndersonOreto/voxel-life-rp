@@ -54,6 +54,8 @@ export type Options = {
 	configSource: Types.ConfigSource?,
 	-- Pasta com os arquivos de idioma (padrão: ReplicatedStorage.Shared.Lang).
 	texts: Instance?,
+	-- Servidor: o serviço de dados (src/server/Data). Sem ele, ctx.data fica nil.
+	data: Types.DataProvider?,
 }
 
 -- Controle da configuração ao vivo (usado pelos comandos /config e /reload config).
@@ -81,6 +83,8 @@ export type Registry = {
 	lang: Localization.LanguageControl?,
 	-- Cliente: pedir a troca de idioma ao servidor.
 	clientLang: Localization.ClientLanguage?,
+	-- Servidor: ferramentas de dados da staff (comandos /data). O ponto de entrada preenche.
+	data: any?,
 }
 
 local STATUS_LABEL: { [Status]: string } = {
@@ -342,6 +346,9 @@ function Loader.run(options: Options): Registry
 				plural = textFunctions.plural,
 				language = textFunctions.language,
 				languageChanged = textFunctions.languageChanged,
+				data = if side == "Server" and options.data
+					then options.data.forModule(name, manifest.DataSchema)
+					else nil,
 			}
 			contexts[name] = ctx
 			modules[name] = runtime
@@ -426,6 +433,7 @@ function Loader.run(options: Options): Registry
 		localizer = localizer,
 		lang = nil,
 		clientLang = nil,
+		data = nil,
 	}
 	if side == "Server" and options.publishState ~= false then
 		registry.lang = Localization.serve(localizer, log:child("Lang"))

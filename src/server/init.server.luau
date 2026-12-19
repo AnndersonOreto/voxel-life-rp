@@ -10,17 +10,32 @@ local GameInfo = require(ReplicatedStorage.Shared.GameInfo)
 local Loader = require(ReplicatedStorage.Shared.Core.Loader)
 local ModuleSwitches = require(ReplicatedStorage.Shared.ModuleSwitches)
 
+local City = require(script.City)
+local Data = require(script.Data)
 local LiveConfig = require(script.LiveConfig)
+local Localization = require(ReplicatedStorage.Shared.Core.Localization)
 
 print(`[{GameInfo.name}] servidor iniciado (v{GameInfo.version})`)
 
-Loader.run({
+-- Perfis de dados (ProfileStore). A cidade decide quais dados de cidade este servidor abre.
+local data = Data.new({ city = City.current() })
+
+local registry = Loader.run({
 	side = "Server",
 	manifests = ReplicatedStorage.Modules,
 	runtimes = ServerScriptService.Modules,
 	switches = ModuleSwitches,
 	-- Ajustes e textos ao vivo vindos do painel do Roblox (Creator Hub → Configs).
 	configSource = LiveConfig.new(),
+	data = data,
+})
+
+-- Os perfis só começam a abrir depois que todos os módulos registraram seus esquemas.
+registry.data = data.admin
+data.start({
+	text = function(key: string, player: any): string
+		return registry.localizer:format(Localization.languageOf(player), key)
+	end,
 })
 
 -- No Studio, com o atributo RunOnPlay marcado em ServerStorage.Tests, roda os testes a cada Play.

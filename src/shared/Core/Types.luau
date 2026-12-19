@@ -75,7 +75,8 @@ export type Manifest = {
 	Permissions: { [string]: string }?,
 	-- Nome do comando -> definição. O motor de comandos vem no VOX-12.
 	Commands: { [string]: CommandSpec }?,
-	-- Formato do que o módulo salva. Usado pelos perfis de dados no VOX-8.
+	-- O que o módulo salva, por escopo (global, player, city), com versão e migrações.
+	-- Veja src/server/Data/Schema.luau.
 	DataSchema: { [string]: any }?,
 	-- Nome -> definição dos remotes do módulo.
 	Remotes: { [string]: RemoteSpec }?,
@@ -115,6 +116,16 @@ export type Context = {
 	language: (target: any?) -> string,
 	-- Dispara quando um idioma muda. Servidor: (player, idioma). Cliente: (idioma).
 	languageChanged: any, -- Signal.Signal
+	-- Servidor: dados salvos do módulo (só a seção dele, conforme o DataSchema).
+	-- player(p), global(p), city(), onPlayerReady(fn), onCityReady(fn), saveNow(p)...
+	-- Veja src/server/Data. nil no cliente e nos servidores sem serviço de dados.
+	data: any?,
+}
+
+-- Quem entrega os dados dos módulos (o serviço de dados do servidor).
+export type DataProvider = {
+	-- Registra o DataSchema do módulo e devolve o que vai em ctx.data. Erro se o esquema for inválido.
+	forModule: (name: string, schema: any) -> any,
 }
 
 -- De onde o servidor lê os ajustes ao vivo (LiveConfig, ou um falso nos testes).

@@ -54,8 +54,14 @@ local manifest: Types.Manifest = {
 	-- Os textos (as chaves acima e as usadas no código) ficam em src/shared/Lang,
 	-- na seção "Hello" de pt_br.txt e en_us.txt.
 
-	-- O que o módulo salva por jogador. O Hello não salva nada.
-	DataSchema = {},
+	-- O que o módulo salva (veja src/server/Data/Schema.luau). Escopos:
+	--   player = do jogador nesta cidade e temporada; global = do jogador em todas as
+	--   cidades; city = estado da cidade. Mudou o formato? Suba version e escreva a
+	--   migração: migrations = { [2] = function(section, scope) ... return section end }.
+	DataSchema = {
+		version = 1,
+		player = { greetingsReceived = 0 },
+	},
 
 	-- Comunicação entre cliente e servidor.
 	Remotes = {
@@ -65,11 +71,12 @@ local manifest: Types.Manifest = {
 			args = { "string?" },
 			rateLimit = { limit = 3, per = 10 },
 		},
-		-- O servidor avisa todos os jogadores quando alguém é cumprimentado (cada um no seu idioma).
+		-- O servidor avisa todos os jogadores quando alguém é cumprimentado (cada um no seu
+		-- idioma), com quantos cumprimentos aquele jogador já recebeu nesta cidade (salvo).
 		Greeted = {
 			kind = "event",
 			from = "server",
-			args = { "string" },
+			args = { "string", "number" },
 		},
 	},
 }

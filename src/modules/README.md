@@ -27,7 +27,7 @@ Devolve uma tabela do tipo `Types.Manifest` (veja `src/shared/Core/Types.luau`):
 | `ConfigRules` | limites de cada valor de `Config` (abaixo) |
 | `Permissions` | nós `modulo.acao` → chave de texto que descreve o nó |
 | `Commands` | comandos do módulo (descrição, permissão, uso); o motor vem no VOX-12 |
-| `DataSchema` | formato do que o módulo salva; os perfis de dados vêm no VOX-8 |
+| `DataSchema` | o que o módulo salva, por escopo, com versão e migrações (abaixo) |
 | `Remotes` | comunicação cliente ↔ servidor (abaixo) |
 
 ## O runtime (`Server/init.luau` e `Client/init.luau`)
@@ -47,7 +47,7 @@ end
 return Modulo
 ```
 
-O `ctx` traz: `name`, `side`, `manifest`, `config`, `configChanged`, `log` (logger com o nome do módulo), `net` (os remotes), `getModule(nome)` (a API de uma dependência **declarada**) e os textos: `text`, `plural`, `language` e `languageChanged` (abaixo).
+O `ctx` traz: `name`, `side`, `manifest`, `config`, `configChanged`, `log` (logger com o nome do módulo), `net` (os remotes), `getModule(nome)` (a API de uma dependência **declarada**) os textos (`text`, `plural`, `language` e `languageChanged`, abaixo) e, no servidor, `data` (os dados salvos do módulo, abaixo).
 
 ## Textos
 
@@ -68,6 +68,30 @@ hello.seen.other = Você já recebeu {count} cumprimentos
 - **Telas:** os textos já chegam traduzidos; deixe `AutoLocalize` desligado nos `TextLabel` para a tradução automática do Roblox não mexer neles.
 
 Eventos públicos usam `Core.Signal`: `Modulo.AlgoAconteceu = Signal.new()`, e quem ouve faz `:Connect(fn)`.
+
+## Dados salvos
+
+O módulo declara no manifesto o que salva, em até três escopos (veja o README principal):
+
+```lua
+DataSchema = {
+	version = 2,                      -- suba a cada mudança de formato
+	player = { greetingsReceived = 0 }, -- do jogador nesta cidade e temporada
+	global = { ... },                 -- do jogador em todas as cidades
+	city = { ... },                   -- estado da cidade
+	migrations = {                    -- chave = versão de destino
+		[2] = function(section, scope) section.total = section.count or 0; section.count = nil; return section end,
+	},
+},
+```
+
+- **Só o que dá para salvar:** texto, número, booleano, buffer e tabelas (lista sem buracos ou dicionário com chaves de texto). Vector3, CFrame, Instance e funções são recusados no carregamento.
+- **No servidor:** `ctx.data.player(p)`, `ctx.data.global(p)` e `ctx.data.city()` devolvem **a seção do módulo** (uma tabela; mude direto nela) ou `nil` se ainda não carregou. Cada módulo só enxerga e escreve na sua seção.
+- **Esperar os dados:** `ctx.data.onPlayerReady(fn)`, `ctx.data.waitForPlayer(p, segundos)`, `ctx.data.onCityReady(fn)` e `ctx.data.isReady(p)`.
+- **Gravar já:** `ctx.data.saveNow(p)` depois de algo importante (como uma compra com Robux).
+- **Campo novo:** basta pôr no `DataSchema` com o valor padrão; quem já tinha perfil recebe o padrão ao entrar.
+- **Mudou o formato:** suba `version` e escreva a migração. Se ela der erro, o módulo fica sem os dados daquele perfil (nada é perdido) e o console mostra o motivo.
+- **Testes:** `Helpers.makeContext` traz um `ctx.data` falso em memória (`Helpers.fakeData`), com `unready(p)` para simular dados que ainda não carregaram.
 
 ## Remotes
 

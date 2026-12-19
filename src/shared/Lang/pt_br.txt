@@ -7,6 +7,12 @@
 # - Quebra de linha dentro do texto: \n
 # - Mudanças valem na próxima publicação do jogo.
 
+# ---------------------------------------------------------------- Core
+core.data.loadFailed = Não conseguimos carregar seus dados agora. Nada foi perdido: entre de novo em alguns instantes.
+core.data.sessionEnded = Seus dados foram abertos em outro servidor. Entre de novo para continuar de onde parou.
+core.data.restored = A staff restaurou seus dados para uma versão anterior. Entre de novo para continuar.
+core.data.wiped = A staff zerou seus dados. Entre de novo para começar do início.
+
 # ---------------------------------------------------------------- Hello
 hello.greeting = Olá, {name}!
 hello.seen.one = Você já recebeu {count} cumprimento

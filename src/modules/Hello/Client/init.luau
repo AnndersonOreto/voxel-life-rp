@@ -1,6 +1,6 @@
 --!strict
 -- Runtime do Hello no cliente: pede um cumprimento ao entrar, mostra os que chegam
--- e reage à troca de idioma (exemplo de texto que muda na hora).
+-- (com o total salvo no servidor) e reage à troca de idioma.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -8,11 +8,8 @@ local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Hello = {}
 
-local received = 0
-
 function Hello.init(ctx: Types.Context)
-	ctx.net:on("Greeted", function(text: string)
-		received += 1
+	ctx.net:on("Greeted", function(text: string, received: number)
 		ctx.log:info("chegou um cumprimento: %s (%s)", text, ctx.plural("hello.seen", received))
 	end)
 	-- Uma tela de verdade redesenharia os textos aqui.

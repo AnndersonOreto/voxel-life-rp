@@ -31,6 +31,17 @@ function Hello.greet(name: string, target: any?): string
 	return context.text(context.config.greeting, { name = cleanName }, target)
 end
 
+-- Soma um cumprimento recebido nos dados salvos do jogador e devolve o total.
+-- Se os dados ainda não carregaram, não conta (devolve 0).
+function Hello.countGreeting(player: any): number
+	local saved = context.data and context.data.player(player)
+	if saved == nil then
+		return 0
+	end
+	saved.greetingsReceived += 1
+	return saved.greetingsReceived
+end
+
 function Hello.init(ctx: Types.Context)
 	context = ctx
 
@@ -41,13 +52,17 @@ function Hello.init(ctx: Types.Context)
 	end)
 
 	ctx.net:handle("RequestGreeting", function(player: Player, name: string?)
+		-- Espera os dados de quem pediu (o pedido pode chegar antes de carregarem).
+		if ctx.data then
+			ctx.data.waitForPlayer(player, 10)
+		end
 		local who = name or player.DisplayName
 		local text = Hello.greet(who, player)
 		ctx.log:info("%s pediu um cumprimento: %s", player.Name, text)
 		Hello.Greeted:Fire(player, text)
-		-- Cada jogador recebe o texto no próprio idioma.
+		-- Cada jogador recebe o texto no próprio idioma, e o contador salvo dele sobe.
 		for _, other in Hello.audience() do
-			ctx.net:fire("Greeted", other, Hello.greet(who, other))
+			ctx.net:fire("Greeted", other, Hello.greet(who, other), Hello.countGreeting(other))
 		end
 		return text
 	end)

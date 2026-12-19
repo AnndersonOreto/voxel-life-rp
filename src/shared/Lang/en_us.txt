@@ -3,6 +3,12 @@
 # Format: key = text (one per line). Lines starting with # are comments.
 # Same keys and the same {variables} as pt_br.txt. See pt_br.txt for the rules.
 
+# ---------------------------------------------------------------- Core
+core.data.loadFailed = We couldn't load your data right now. Nothing was lost: please rejoin in a moment.
+core.data.sessionEnded = Your data was opened on another server. Rejoin to continue where you left off.
+core.data.restored = Staff restored your data to an earlier version. Rejoin to continue.
+core.data.wiped = Staff reset your data. Rejoin to start over.
+
 # ---------------------------------------------------------------- Hello
 hello.greeting = Hello, {name}!
 hello.seen.one = You have received {count} greeting

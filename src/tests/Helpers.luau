@@ -2,12 +2,15 @@
 -- Ajudantes para os testes dos módulos.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local Localization = require(ReplicatedStorage.Shared.Core.Localization)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 local Text = require(ReplicatedStorage.Shared.Core.Text)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
+
+local Schema = require(ServerScriptService.Server.Data.Schema)
 
 local Helpers = {}
 
@@ -87,6 +90,7 @@ function Helpers.makeContext(manifest: Types.Manifest, overrides: { [string]: an
 		plural = texts.plural,
 		language = texts.language,
 		languageChanged = texts.languageChanged,
+		data = Helpers.fakeData(manifest.DataSchema),
 	}
 	local writable: any = ctx
 	for key, value in overrides or {} do
@@ -121,6 +125,64 @@ function Helpers.fakeConfigSource(initial: { [string]: any }?): any
 		source.changed:Fire()
 	end
 	return source
+end
+
+-- Dados salvos falsos para ctx.data: cada jogador começa com os padrões do DataSchema,
+-- tudo em memória. Extras para o teste:
+--   data.unready(player)  -- finge que os dados do jogador ainda não carregaram
+--   data.saves[player]    -- quantas vezes saveNow foi chamado
+function Helpers.fakeData(schema: any): any
+	local sections: { [string]: { [any]: any } } = { player = {}, global = {} }
+	local cityData = if schema and schema.city then Schema.deepCopy(schema.city) else nil
+	local notReady: { [any]: boolean } = {}
+	local data = { saves = {} :: { [any]: number }, ready = Signal.new() }
+
+	local function sectionFor(scope: string, player: any): any
+		if schema == nil or schema[scope] == nil then
+			error(`o módulo não declarou DataSchema.{scope}`, 3)
+		end
+		if notReady[player] then
+			return nil
+		end
+		local bucket = sections[scope]
+		if bucket[player] == nil then
+			bucket[player] = Schema.deepCopy(schema[scope])
+		end
+		return bucket[player]
+	end
+
+	function data.player(player: any): any
+		return sectionFor("player", player)
+	end
+	function data.global(player: any): any
+		return sectionFor("global", player)
+	end
+	function data.city(): any
+		if schema == nil or schema.city == nil then
+			error("o módulo não declarou DataSchema.city", 2)
+		end
+		return cityData
+	end
+	function data.isReady(player: any): boolean
+		return not notReady[player]
+	end
+	function data.waitForPlayer(player: any): boolean
+		return not notReady[player]
+	end
+	function data.onPlayerReady(fn: (player: any) -> ())
+		return data.ready:Connect(fn)
+	end
+	function data.onCityReady(fn: () -> ())
+		task.spawn(fn)
+		return data.ready:Connect(function() end)
+	end
+	function data.saveNow(player: any)
+		data.saves[player] = (data.saves[player] or 0) + 1
+	end
+	function data.unready(player: any)
+		notReady[player] = true
+	end
+	return data
 end
 
 -- Um jogador falso, para testar handlers sem um jogador de verdade.

@@ -118,11 +118,28 @@ O jogo fala **português (pt-BR)** e **inglês (en)**. Nenhum texto que o jogado
 - **Por que não a tabela de localização do Roblox:** testamos no VOX-7 e ela não chega aos servidores (nem ao Play do Studio). A experiência fica com o idioma de origem **Portuguese** e **English** como suportado, só para o nome e a descrição do jogo.
 - **Comandos (motor no VOX-12):** `/lang missing` lista o que falta traduzir e as chaves usadas sem texto; `/lang set <jogador> <pt-br|en>` troca o idioma de alguém.
 
+## Dados salvos
+
+Os dados ficam em perfis da [ProfileStore](https://madstudioroblox.github.io/ProfileStore/) (pacote do Wally, em `ServerPackages/`), com o código em [src/server/Data](src/server/Data). Três escopos:
+
+| Escopo | O que guarda | Banco / chave |
+| --- | --- | --- |
+| `global` | do jogador em todas as cidades: Cash, VIP, horas globais, staff, punições, compras | `Jogador` / `User_<id>` |
+| `player` | do jogador numa cidade e temporada: money, nível, inventário, profissão… | `JogadorCidade_<id>` / `<cidade>_T<temporada>` |
+| `city` | estado da cidade: imóveis, empresas, Tesouro, leis, eleições, estoque | `Cidade` / `<cidade>_T<temporada>` |
+
+- **Bloqueio de sessão:** um perfil só fica aberto num servidor. Se outro servidor tomar a sessão, o jogador é desconectado aqui com um aviso; ao trocar de cidade, o servidor solta os perfis e espera a última gravação (`releaseAsync`) antes de mandar o jogador.
+- **Gravação:** a cada 5 minutos, ao sair e ao fechar o servidor. Cada gravação vira uma versão que o Roblox guarda por 30 dias: é dela que vem o rollback.
+- **Cidade do servidor** ([src/server/City.luau](src/server/City.luau)): no Studio, `studio`; no Lobby, nenhuma; nos servidores da Cidade, `geral-1` até o registro de cidades (VOX-13). Temporada 1 até o reset de temporadas. Os atributos `CityId` e `Season` no Workspace trocam isso nos testes.
+- **Falha ao carregar:** o jogador é desconectado com o texto `core.data.loadFailed` (nada é gravado por cima).
+- **Pedido de exclusão (RTBF):** as chaves usam o ID do usuário. No lançamento, cadastre no Creator Hub → **Data stores manager → RTBF Deletion**: *Standard Key* banco `Jogador`, chave `User_{UserId}`; e *Standard Data Store* `JogadorCidade_{UserId}`.
+- **Staff (comandos `/data` no VOX-12):** `inspectAsync`, `versionsAsync`, `snapshotAsync`, `rollbackAsync` e `wipeAsync` em `registry.data`. Rollback e limpeza de quem está online gravam, soltam o perfil e desconectam o jogador antes; o estado de uma cidade aberta no próprio servidor não é mexido.
+
 ## Estrutura
 
 ```
 src/
-  server/        → ServerScriptService.Server          (ponto de entrada do servidor e LiveConfig)
+  server/        → ServerScriptService.Server          (ponto de entrada, LiveConfig, City e Data)
   client/        → StarterPlayerScripts.Client         (ponto de entrada do cliente)
   shared/        → ReplicatedStorage.Shared            (código comum do núcleo)
   modules/<Nome>/

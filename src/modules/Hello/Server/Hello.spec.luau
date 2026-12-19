@@ -68,9 +68,34 @@ return function(t)
 			end
 			ctx.net:invoke("RequestGreeting", Helpers.fakePlayer(), "Caio")
 			expect.deepEqual(ctx.net.fired, {
-				{ "Greeted", ana, "Olá, Caio!" },
-				{ "Greeted", bob, "Hello, Caio!" },
+				{ "Greeted", ana, "Olá, Caio!", 1 },
+				{ "Greeted", bob, "Hello, Caio!", 1 },
 			})
+		end)
+
+		-- O total de cumprimentos recebidos fica nos dados salvos do jogador.
+		t.test("conta os cumprimentos nos dados salvos", function()
+			local Hello, ctx = setup()
+			local ana = Helpers.fakePlayer({ Name = "Ana" })
+			Hello.audience = function()
+				return { ana }
+			end
+			ctx.net:invoke("RequestGreeting", Helpers.fakePlayer(), "Caio")
+			ctx.net:invoke("RequestGreeting", Helpers.fakePlayer(), "Duda")
+			expect.equal(ctx.data.player(ana).greetingsReceived, 2)
+			expect.deepEqual(ctx.net.fired[2], { "Greeted", ana, "Olá, Duda!", 2 })
+		end)
+
+		-- Sem os dados carregados, avisa com 0 e não quebra.
+		t.test("sem dados carregados, conta 0", function()
+			local Hello, ctx = setup()
+			local ana = Helpers.fakePlayer({ Name = "Ana" })
+			ctx.data.unready(ana)
+			Hello.audience = function()
+				return { ana }
+			end
+			ctx.net:invoke("RequestGreeting", Helpers.fakePlayer(), "Caio")
+			expect.deepEqual(ctx.net.fired, { { "Greeted", ana, "Olá, Caio!", 0 } })
 		end)
 
 		-- Dispara o evento público para outros módulos.
