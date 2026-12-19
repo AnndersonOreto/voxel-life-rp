@@ -73,7 +73,7 @@ export type Manifest = {
 	Permissions: { [string]: string }?,
 	-- Nome do comando -> definição. O motor de comandos vem no VOX-12.
 	Commands: { [string]: CommandSpec }?,
-	-- Idioma ("pt-br", "en") -> chave -> texto.
+	-- Idioma ("pt-br", "en") -> chave -> texto. Chaves com o prefixo do módulo ("hello.").
 	Locale: { [string]: { [string]: string } }?,
 	-- Formato do que o módulo salva. Usado pelos perfis de dados no VOX-8.
 	DataSchema: { [string]: any }?,
@@ -106,8 +106,23 @@ export type Context = {
 	net: any, -- Net.ServerEndpoint ou Net.ClientEndpoint
 	-- Devolve a API pública de uma dependência declarada no manifesto.
 	getModule: (name: string) -> any,
-	-- Texto do módulo no idioma padrão (pt-br). A localização completa vem no VOX-7.
-	text: (key: string, args: { [string]: any }?) -> string,
+	-- Texto de uma chave. target: um Player (idioma dele), um idioma ("en") ou nil
+	-- (cliente: o jogador local; servidor: pt-br). {nome} em args é trocado pelo valor.
+	text: (key: string, args: { [string]: any }?, target: any?) -> string,
+	-- Plural: usa <key>.one / <key>.other (e <key>.zero, se existir) e põe count em {count}.
+	plural: (key: string, count: number, args: { [string]: any }?, target: any?) -> string,
+	-- Idioma de um alvo ("pt-br" ou "en"), com as mesmas regras do text.
+	language: (target: any?) -> string,
+	-- Dispara quando um idioma muda. Servidor: (player, idioma). Cliente: (idioma).
+	languageChanged: any, -- Signal.Signal
+}
+
+-- Textos editáveis por fora do código (a tabela de localização do Roblox, ou um falso nos testes).
+export type TextSource = {
+	-- Texto pronto (variáveis trocadas) de uma chave num idioma, ou nil se a fonte não tem.
+	format: (language: string, key: string, args: { [string]: string }) -> string?,
+	-- Busca de novo os textos. Pode esperar.
+	reload: () -> (boolean, string?),
 }
 
 -- De onde o servidor lê os ajustes ao vivo (LiveConfig, ou um falso nos testes).

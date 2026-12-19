@@ -21,9 +21,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConfigLayer = require(script.Parent.ConfigLayer)
 local DependencyGraph = require(script.Parent.DependencyGraph)
+local Localization = require(script.Parent.Localization)
 local Logger = require(script.Parent.Logger)
 local Net = require(script.Parent.Net)
-local Text = require(script.Parent.Text)
 local Types = require(script.Parent.Types)
 
 type Manifest = Types.Manifest
@@ -48,6 +48,8 @@ export type Options = {
 	publishState: boolean?,
 	-- Servidor: de onde vêm os ajustes ao vivo da configuração (LiveConfig). Sem ele, só padrões.
 	configSource: Types.ConfigSource?,
+	-- Textos editáveis por fora do código (CloudText). Sem ele, só os textos do código.
+	textSource: Types.TextSource?,
 }
 
 -- Controle da configuração ao vivo (usado pelos comandos /config e /reload config).
@@ -69,6 +71,12 @@ export type Registry = {
 	modules: { [string]: Runtime },
 	getModule: (name: string) -> Runtime?,
 	config: ConfigControl,
+	-- Textos de todos os módulos.
+	localizer: Localization.Localizer,
+	-- Servidor: troca de idioma e comandos /lang (nil nos testes, sem publishState).
+	lang: Localization.LanguageControl?,
+	-- Cliente: pedir a troca de idioma ao servidor.
+	clientLang: Localization.ClientLanguage?,
 }
 
 local STATUS_LABEL: { [Status]: string } = {
@@ -177,6 +185,17 @@ function Loader.run(options: Options): Registry
 			end
 		end
 	end
+
+	-- Textos de todos os manifestos válidos (ligados ou não), num catálogo só.
+	local manifestList: { Manifest } = {}
+	for _, manifest in manifests do
+		table.insert(manifestList, manifest)
+	end
+	table.sort(manifestList, function(a, b)
+		return a.name < b.name
+	end)
+	local localizer = Localization.new(manifestList, { source = options.textSource, log = log:child("Lang") })
+	local textFunctions = Localization.contextFunctions(localizer)
 
 	-- Runtime sem manifesto é um erro de estrutura.
 	local runtimeScripts: { [string]: ModuleScript } = {}
@@ -316,7 +335,10 @@ function Loader.run(options: Options): Registry
 					end
 					return modules[other]
 				end,
-				text = Text.forManifest(manifest),
+				text = textFunctions.text,
+				plural = textFunctions.plural,
+				language = textFunctions.language,
+				languageChanged = textFunctions.languageChanged,
 			}
 			contexts[name] = ctx
 			modules[name] = runtime
@@ -398,7 +420,15 @@ function Loader.run(options: Options): Registry
 			return modules[name]
 		end,
 		config = config,
+		localizer = localizer,
+		lang = nil,
+		clientLang = nil,
 	}
+	if side == "Server" and options.publishState ~= false then
+		registry.lang = Localization.serve(localizer, log:child("Lang"))
+	elseif side == "Client" then
+		registry.clientLang = Localization.follow(localizer, log:child("Lang"))
+	end
 
 	-- Resumo no console
 	local names = {}

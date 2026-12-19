@@ -1,0 +1,8 @@
+Key,Source,Context,Example,en
+hello.cmd.hello,Diz olá para alguém,,Módulo Hello,Says hello to someone
+hello.greeting,"Olá, {name}!",,Módulo Hello,"Hello, {name}!"
+hello.language,Idioma: português,,Módulo Hello,Language: English
+hello.perm.admin,Administrar o módulo Hello,,Módulo Hello,Manage the Hello module
+hello.perm.use,Usar o /hello,,Módulo Hello,Use /hello
+hello.seen.one,Você já recebeu {count} cumprimento,,Módulo Hello,You have received {count} greeting
+hello.seen.other,Você já recebeu {count} cumprimentos,,Módulo Hello,You have received {count} greetings

@@ -32,6 +32,14 @@ return function(t)
 			expect.equal(Hello.greet("Ana"), "Olá, Ana!")
 		end)
 
+		-- No idioma pedido: um idioma ou um jogador.
+		t.test("cumprimenta no idioma do alvo", function()
+			local Hello = setup()
+			expect.equal(Hello.greet("Ana", "en"), "Hello, Ana!")
+			expect.equal(Hello.greet("Ana", Helpers.fakePlayer({ Language = "en" })), "Hello, Ana!")
+			expect.equal(Hello.greet("Ana", Helpers.fakePlayer({ LocaleId = "en-us" })), "Hello, Ana!")
+		end)
+
 		-- Nomes compridos são cortados no tamanho da configuração.
 		t.test("corta nome comprido", function()
 			local Hello = setup({ maxNameLength = 3 })
@@ -42,21 +50,35 @@ return function(t)
 	t.describe("RequestGreeting", function()
 		-- Sem nome, usa o nome de exibição de quem pediu e responde com o texto.
 		t.test("responde com o nome de quem pediu", function()
-			local _, ctx = setup()
+			local Hello, ctx = setup()
+			Hello.audience = function()
+				return {}
+			end
 			local player = Helpers.fakePlayer({ DisplayName = "Bia" })
 			expect.equal(ctx.net:invoke("RequestGreeting", player, nil), "Olá, Bia!")
 		end)
 
-		-- Avisa todos os jogadores pelo evento Greeted.
-		t.test("avisa todos pelo Greeted", function()
-			local _, ctx = setup()
+		-- Avisa cada jogador pelo evento Greeted, no idioma dele.
+		t.test("avisa todos pelo Greeted, cada um no seu idioma", function()
+			local Hello, ctx = setup()
+			local ana = Helpers.fakePlayer({ Name = "Ana" })
+			local bob = Helpers.fakePlayer({ Name = "Bob", Language = "en" })
+			Hello.audience = function()
+				return { ana, bob }
+			end
 			ctx.net:invoke("RequestGreeting", Helpers.fakePlayer(), "Caio")
-			expect.deepEqual(ctx.net.firedAll, { { "Greeted", "Olá, Caio!" } })
+			expect.deepEqual(ctx.net.fired, {
+				{ "Greeted", ana, "Olá, Caio!" },
+				{ "Greeted", bob, "Hello, Caio!" },
+			})
 		end)
 
 		-- Dispara o evento público para outros módulos.
 		t.test("dispara Hello.Greeted", function()
 			local Hello, ctx = setup()
+			Hello.audience = function()
+				return {}
+			end
 			local received: string? = nil
 			Hello.Greeted:Connect(function(_, text)
 				received = text

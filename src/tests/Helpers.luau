@@ -3,9 +3,9 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Localization = require(ReplicatedStorage.Shared.Core.Localization)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
-local Text = require(ReplicatedStorage.Shared.Core.Text)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Helpers = {}
@@ -67,8 +67,10 @@ end
 
 -- Um ctx completo para chamar init/start de um módulo nos testes.
 -- overrides troca qualquer campo (ex.: { config = {...}, getModule = function(nome) ... end }).
+-- Os textos vêm só do Locale do manifesto (sem a tabela do Roblox).
 function Helpers.makeContext(manifest: Types.Manifest, overrides: { [string]: any }?): Types.Context & { net: FakeNet }
 	local config = table.clone(manifest.Config or {})
+	local texts = Localization.contextFunctions(Localization.new({ manifest }))
 	local ctx = {
 		name = manifest.name,
 		side = "Server",
@@ -80,7 +82,10 @@ function Helpers.makeContext(manifest: Types.Manifest, overrides: { [string]: an
 		getModule = function(name: string): any
 			error(`getModule("{name}") não foi preparado neste teste`)
 		end,
-		text = Text.forManifest(manifest),
+		text = texts.text,
+		plural = texts.plural,
+		language = texts.language,
+		languageChanged = texts.languageChanged,
 	}
 	local writable: any = ctx
 	for key, value in overrides or {} do
@@ -118,12 +123,42 @@ function Helpers.fakeConfigSource(initial: { [string]: any }?): any
 end
 
 -- Um jogador falso, para testar handlers sem um jogador de verdade.
+-- Um jogador falso. Language e LocaleId decidem o idioma (padrão: pt-br).
 function Helpers.fakePlayer(fields: { [string]: any }?): any
-	local player = { Name = "Testador", DisplayName = "Testador", UserId = 1 }
+	local player = { Name = "Testador", DisplayName = "Testador", UserId = 1, LocaleId = "pt-br" }
 	for key, value in fields or {} do
 		player[key] = value
 	end
+	function player.GetAttribute(self: any, name: string): any
+		return if name == Localization.ATTRIBUTE then self.Language else nil
+	end
 	return player
+end
+
+-- Uma tabela de localização falsa: { [idioma] = { [chave] = texto } }. Conta os reloads.
+function Helpers.fakeTextSource(entries: { [string]: { [string]: string } }?): any
+	local source = { entries = entries or {}, reloads = 0 }
+	function source.format(language: string, key: string, args: { [string]: string }): string?
+		local texts = source.entries[language]
+		local template = texts and texts[key]
+		if template == nil then
+			return nil
+		end
+		-- Como o tradutor do Roblox: variável sem valor é erro.
+		local filled = string.gsub(template, "{([%w_]+)}", function(name: string): string
+			local value = args[name]
+			if value == nil then
+				error(`falta o valor de {name}`)
+			end
+			return value
+		end)
+		return filled
+	end
+	function source.reload(): (boolean, string?)
+		source.reloads += 1
+		return true, nil
+	end
+	return source
 end
 
 return Helpers

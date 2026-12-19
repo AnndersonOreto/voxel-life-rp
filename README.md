@@ -85,7 +85,7 @@ Cada regra importante tem teste automático, num arquivo `Nome.spec.luau` **ao l
 
 **Regra:** nenhuma história vai para a `develop` com teste falhando. O Claude roda os testes antes de cada commit e informa o resultado no commit e no Linear.
 
-**Dublês disponíveis** (`ServerStorage.Tests.Mocks`): `Clock` (tempo controlado), `DataStoreService`, `MemoryStoreService` e `MarketplaceService`, todos em memória, com falha simulada (`failNext`). Ajudantes em `ServerStorage.Tests.Helpers`: `requireFresh`, `makeContext`, `makeNet` e `fakePlayer`. O modelo de teste de módulo é o `Hello.spec.luau`.
+**Dublês disponíveis** (`ServerStorage.Tests.Mocks`): `Clock` (tempo controlado), `DataStoreService`, `MemoryStoreService` e `MarketplaceService`, todos em memória, com falha simulada (`failNext`). Ajudantes em `ServerStorage.Tests.Helpers`: `requireFresh`, `makeContext`, `makeNet`, `fakePlayer`, `fakeConfigSource` e `fakeTextSource`. O modelo de teste de módulo é o `Hello.spec.luau`.
 
 ## Configuração ao vivo
 
@@ -105,6 +105,17 @@ Valores de jogo (preços, salários, tempos) mudam sem republicar, pelo painel d
 
 Detalhes das regras (`Config` e `ConfigRules`) em [src/modules/README.md](src/modules/README.md#configuração-ao-vivo). Nas sessões de Play do Studio, os valores que ainda estão só em rascunho no painel também aparecem.
 
+## Textos e idiomas
+
+O jogo fala **português (pt-BR)** e **inglês (en)**. Nenhum texto que o jogador vê fica escrito no código: tudo passa por chaves (`hello.greeting`), com os textos no `Locale` de cada módulo.
+
+- **Idioma de cada jogador:** ao entrar, o do idioma da conta do Roblox (português vira pt-BR; qualquer outro, inglês). O jogador troca no app de Configurações do celular, e os textos mudam na hora.
+- **Editar um texto sem republicar:** [Creator Hub](https://create.roblox.com/dashboard/creations) → a experiência → **Localization** → **Translate** → **Strings**. Procure pela chave e edite. O texto da tabela vence o do código; o que não estiver na tabela usa o texto do código.
+- **Tabela pronta:** [docs/localizacao.csv](docs/localizacao.csv) tem todas as chaves (Source em pt-BR e a coluna `en`), gerado a partir dos manifestos. Suba no Studio: **Window → Localization → Localization Tools → Cloud Localization Table → Update**.
+- **Configuração da experiência:** idioma de origem **Portuguese**, e **English** como idioma suportado (Localization → Languages).
+- **Variáveis e plural:** `{nome}` é trocado pelo valor; na tabela, mantenha as mesmas `{variáveis}` do texto original. O plural usa duas chaves, `<chave>.one` e `<chave>.other` (a tabela do Roblox não aceita a sintaxe de plural dentro do texto).
+- **Comandos (motor no VOX-12):** `/lang missing` lista o que falta traduzir e as chaves usadas sem texto; `/lang reload` busca a tabela de novo.
+
 ## Estrutura
 
 ```
@@ -118,7 +129,7 @@ src/
     Shared/      → ReplicatedStorage.Modules.<Nome>
   tests/         → ServerStorage.Tests                 (executor, dublês e exemplos de teste)
 scripts/         → utilitários (gerar-projeto.ps1)
-docs/            → documentos gerados (configs-painel.md)
+docs/            → documentos gerados (configs-painel.md, localizacao.csv)
 ```
 
 O `default.project.json` é **gerado** pelo `scripts/gerar-projeto.ps1`; não edite à mão. Detalhes dos módulos em [src/modules/README.md](src/modules/README.md).

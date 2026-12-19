@@ -51,16 +51,25 @@ local manifest: Types.Manifest = {
 		},
 	},
 
-	-- Textos em cada idioma. {nome} é trocado pelo valor na hora de mostrar.
+	-- Textos em cada idioma. Nenhum texto que o jogador vê fica escrito no código.
+	-- Toda chave começa com o nome do módulo ("hello."). {nome} é trocado pelo valor.
+	-- Plural: duas chaves, ".one" e ".other" (e ".zero", se quiser), usadas com ctx.plural.
+	-- O dono pode editar qualquer texto na tabela de localização do Roblox (veja o README).
 	Locale = {
 		["pt-br"] = {
 			["hello.greeting"] = "Olá, {name}!",
+			["hello.seen.one"] = "Você já recebeu {count} cumprimento",
+			["hello.seen.other"] = "Você já recebeu {count} cumprimentos",
+			["hello.language"] = "Idioma: português",
 			["hello.perm.use"] = "Usar o /hello",
 			["hello.perm.admin"] = "Administrar o módulo Hello",
 			["hello.cmd.hello"] = "Diz olá para alguém",
 		},
 		en = {
 			["hello.greeting"] = "Hello, {name}!",
+			["hello.seen.one"] = "You have received {count} greeting",
+			["hello.seen.other"] = "You have received {count} greetings",
+			["hello.language"] = "Language: English",
 			["hello.perm.use"] = "Use /hello",
 			["hello.perm.admin"] = "Manage the Hello module",
 			["hello.cmd.hello"] = "Says hello to someone",
@@ -78,7 +87,7 @@ local manifest: Types.Manifest = {
 			args = { "string?" },
 			rateLimit = { limit = 3, per = 10 },
 		},
-		-- O servidor avisa todos os jogadores quando alguém é cumprimentado.
+		-- O servidor avisa todos os jogadores quando alguém é cumprimentado (cada um no seu idioma).
 		Greeted = {
 			kind = "event",
 			from = "server",
