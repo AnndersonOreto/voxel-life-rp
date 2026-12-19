@@ -129,17 +129,6 @@ return function(t)
 			expect.equal(registry.config.get("Tuned").slots, 4)
 		end)
 
-		-- Textos editados no painel valem desde o início e mudam ao vivo.
-		t.test("textos do painel", function()
-			local source = Helpers.fakeConfigSource({ TextosEn = { ["tuned.title"] = "Fine-tuned, {name}" } })
-			local registry = load(nil, source)
-			expect.equal(registry.localizer:format("en", "tuned.title", { name = "Ana" }), "Fine-tuned, Ana")
-			expect.equal(registry.localizer:format("pt-br", "tuned.title", { name = "Ana" }), "Ajustado, Ana")
-			source.data.TextosEn = { ["tuned.title"] = "Tuned, {name}" }
-			source.changed:Fire()
-			expect.equal(registry.localizer:format("en", "tuned.title", { name = "Ana" }), "Tuned, Ana")
-		end)
-
 		-- config.set confere o valor antes de aceitar.
 		t.test("config.set valida e aplica", function()
 			local registry = load(nil, Helpers.fakeConfigSource())

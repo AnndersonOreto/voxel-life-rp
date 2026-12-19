@@ -2,14 +2,10 @@
 -- Localização: o texto certo, no idioma de cada jogador.
 --
 -- De onde vem cada texto, nesta ordem:
---   1. O texto editado no painel de Configs (chaves TextosPtBr e TextosEn), se for
---      diferente do código. É onde o dono edita os textos sem republicar.
---   2. Locale do manifesto do módulo (o texto do código, versionado e testado).
---   3. O mesmo texto em pt-br (idioma de origem), se faltar no idioma pedido.
---   4. A própria chave, e um aviso no console (aparece no /lang missing).
---
--- (A tabela de localização do Roblox não serve aqui: ela não chega aos servidores,
--- nem ao Play do Studio. Testado no VOX-7.)
+--   1. O arquivo do idioma pedido (src/shared/Lang/pt_br.txt ou en_us.txt).
+--   2. O mesmo texto em pt-br (idioma de origem), se faltar no idioma pedido.
+--   3. A própria chave, e um aviso no console (aparece no /lang missing).
+-- Os arquivos vão junto com o jogo: uma mudança vale na próxima publicação.
 --
 -- Idioma de cada jogador: atributo "Language" no Player ("pt-br" ou "en"). O servidor
 -- coloca o idioma da conta ao entrar, e o jogador troca pelo app de Configurações
@@ -23,7 +19,6 @@ local Signal = require(script.Parent.Signal)
 local Text = require(script.Parent.Text)
 local Types = require(script.Parent.Types)
 
-type Manifest = Types.Manifest
 type Logger = Types.Logger
 
 local ATTRIBUTE = "Language"
@@ -37,12 +32,10 @@ Localization.ATTRIBUTE = ATTRIBUTE
 
 export type Localizer = {
 	catalog: Text.Catalog,
-	owners: { [string]: string },
+	-- Problemas ao ler os arquivos (linha inválida, chave repetida, arquivo faltando).
 	problems: { string },
 	-- Servidor: (player, idioma). Cliente: (idioma) do jogador local.
 	changed: Signal.Signal,
-	-- Textos editados no painel que valem (idioma -> chave -> texto).
-	overrides: Text.Overrides,
 	unknown: { [string]: boolean },
 	log: Logger,
 
@@ -50,18 +43,14 @@ export type Localizer = {
 	format: (self: Localizer, language: string, key: string, args: { [string]: any }?) -> string,
 	plural: (self: Localizer, language: string, key: string, count: number, args: { [string]: any }?) -> string,
 	missing: (self: Localizer) -> { string },
-	-- Aplica o painel (idioma -> valor da chave). Devolve os problemas encontrados.
-	applyPanel: (self: Localizer, panel: { [string]: any }) -> { string },
-	setOverrides: (self: Localizer, overrides: Text.Overrides) -> (),
 }
 
 local LocalizerClass = {}
 LocalizerClass.__index = LocalizerClass
 
--- Texto de uma chave num idioma, ou nil se nem o painel nem o código têm.
+-- Texto de uma chave num idioma, ou nil se o arquivo do idioma não tem.
 function LocalizerClass.resolve(self: Localizer, language: string, key: string, args: { [string]: any }?): string?
-	local edited = self.overrides[language]
-	local template = (edited and edited[key]) or (self.catalog[language] and self.catalog[language][key])
+	local template = self.catalog[language] and self.catalog[language][key]
 	if template then
 		return Text.fill(template, args)
 	end
@@ -129,36 +118,27 @@ function LocalizerClass.missing(self: Localizer): { string }
 	return lines
 end
 
-function LocalizerClass.setOverrides(self: Localizer, overrides: Text.Overrides)
-	local clean: Text.Overrides = {}
-	for _, language in Text.LANGUAGES do
-		clean[language] = table.clone(overrides[language] or {})
-	end
-	self.overrides = clean
-end
-
-function LocalizerClass.applyPanel(self: Localizer, panel: { [string]: any }): { string }
-	local overrides, problems = Text.overrides(self.catalog, panel)
-	self:setOverrides(overrides)
-	return problems
-end
-
 export type Options = {
 	log: Logger?,
+	-- Problemas encontrados ao ler os arquivos (Text.load), para o aviso e o /lang missing.
+	problems: { string }?,
 }
 
-function Localization.new(manifests: { Manifest }, options: Options?): Localizer
-	local catalog, owners, problems = Text.catalog(manifests)
+-- catalog: idioma -> chave -> texto (o Text.load lê os arquivos do jogo).
+function Localization.new(catalog: Text.Catalog, options: Options?): Localizer
+	local problems = (options and options.problems) or {}
 	local log = (options and options.log) or Logger.new("Lang")
 	for _, problem in problems do
 		log:warn("textos: %s", problem)
 	end
+	local complete: Text.Catalog = {}
+	for _, language in Text.LANGUAGES do
+		complete[language] = catalog[language] or {}
+	end
 	local self = {
-		catalog = catalog,
-		owners = owners,
+		catalog = complete,
 		problems = problems,
 		changed = Signal.new(),
-		overrides = {},
 		unknown = {},
 		log = log,
 	}
@@ -211,17 +191,10 @@ export type LanguageControl = {
 	set: (player: Player, language: string) -> (boolean, string?),
 	-- Chaves sem tradução e chaves usadas sem texto (/lang missing).
 	missing: () -> { string },
-	-- Busca de novo os textos publicados no painel (/lang reload).
-	reload: () -> (boolean, string?),
-}
-
-export type ServeOptions = {
-	-- Busca de novo o painel (o refresh do configSource). Sem ele, o /lang reload avisa.
-	refresh: (() -> ())?,
 }
 
 -- Servidor: põe o idioma da conta em quem entra e aceita a troca pelo cliente.
-function Localization.serve(localizer: Localizer, log: Logger, options: ServeOptions?): LanguageControl
+function Localization.serve(localizer: Localizer, log: Logger): LanguageControl
 	local function set(player: Player, language: string): (boolean, string?)
 		if not Text.isSupported(language) then
 			return false, `idioma desconhecido: {language} (use {table.concat(Text.LANGUAGES, " ou ")})`
@@ -255,14 +228,6 @@ function Localization.serve(localizer: Localizer, log: Logger, options: ServeOpt
 		set = set,
 		missing = function(): { string }
 			return localizer:missing()
-		end,
-		reload = function(): (boolean, string?)
-			local refresh = options and options.refresh
-			if refresh == nil then
-				return false, "este servidor não tem configuração ao vivo"
-			end
-			refresh()
-			return true, nil
 		end,
 	}
 end

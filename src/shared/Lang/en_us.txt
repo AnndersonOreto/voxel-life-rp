@@ -1,0 +1,13 @@
+# Voxel Life RP texts in English.
+#
+# Format: key = text (one per line). Lines starting with # are comments.
+# Same keys and the same {variables} as pt_br.txt. See pt_br.txt for the rules.
+
+# ---------------------------------------------------------------- Hello
+hello.greeting = Hello, {name}!
+hello.seen.one = You have received {count} greeting
+hello.seen.other = You have received {count} greetings
+hello.language = Language: English
+hello.perm.use = Use /hello
+hello.perm.admin = Manage the Hello module
+hello.cmd.hello = Says hello to someone

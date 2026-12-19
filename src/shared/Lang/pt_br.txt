@@ -1,0 +1,17 @@
+# Textos do Voxel Life RP em português (pt-BR).
+#
+# Formato: chave = texto (uma por linha). Linhas que começam com # são comentários.
+# - Toda chave começa com o nome do módulo em minúsculas ("hello.").
+# - {nome} é trocado pelo valor na hora de mostrar. O en_us.txt usa as mesmas {variáveis}.
+# - Plural: duas chaves, <chave>.one e <chave>.other (e <chave>.zero, se quiser).
+# - Quebra de linha dentro do texto: \n
+# - Mudanças valem na próxima publicação do jogo.
+
+# ---------------------------------------------------------------- Hello
+hello.greeting = Olá, {name}!
+hello.seen.one = Você já recebeu {count} cumprimento
+hello.seen.other = Você já recebeu {count} cumprimentos
+hello.language = Idioma: português
+hello.perm.use = Usar o /hello
+hello.perm.admin = Administrar o módulo Hello
+hello.cmd.hello = Diz olá para alguém

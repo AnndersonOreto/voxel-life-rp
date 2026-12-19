@@ -107,15 +107,16 @@ Detalhes das regras (`Config` e `ConfigRules`) em [src/modules/README.md](src/mo
 
 ## Textos e idiomas
 
-O jogo fala **português (pt-BR)** e **inglês (en)**. Nenhum texto que o jogador vê fica escrito no código: tudo passa por chaves (`hello.greeting`), com os textos no `Locale` de cada módulo.
+O jogo fala **português (pt-BR)** e **inglês (en)**. Nenhum texto que o jogador vê fica escrito no código: tudo passa por chaves (`hello.greeting`), com os textos em dois arquivos:
 
+- [src/shared/Lang/pt_br.txt](src/shared/Lang/pt_br.txt) e [src/shared/Lang/en_us.txt](src/shared/Lang/en_us.txt), uma seção por módulo, no formato `chave = texto` (linhas com `#` são comentários).
+- **Mudou um texto?** Vale na próxima publicação do jogo (o Rojo leva os arquivos para o Studio como `ReplicatedStorage.Shared.Lang`).
 - **Idioma de cada jogador:** ao entrar, o do idioma da conta do Roblox (português vira pt-BR; qualquer outro, inglês). O jogador troca no app de Configurações do celular, e os textos mudam na hora.
-- **Editar um texto sem republicar:** no painel de **Configs** (o mesmo dos valores de jogo), as chaves `TextosPtBr` e `TextosEn` têm **todos** os textos, um por linha. Edite só o texto entre aspas e publique: os servidores recebem em segundos (no pior caso, até 5 minutos) e os jogadores veem na próxima vez que o texto aparecer.
-- **Modelo pronto:** [docs/textos-painel.md](docs/textos-painel.md), gerado a partir dos manifestos, com o JSON das duas chaves e a tabela de todos os textos. O Claude mantém o painel da DEV em dia e compara com o código, como nos valores de jogo.
-- **Variáveis:** `{nome}` é trocado pelo valor. Mantenha as mesmas `{variáveis}` do texto original: um texto com variáveis diferentes é ignorado e o console avisa.
-- **Plural:** duas chaves, `<chave>.one` e `<chave>.other` (e `.zero`, se quiser).
-- **Por que não a tabela de localização do Roblox:** testamos no VOX-7 e ela não chega aos servidores (nem ao Play do Studio), então os textos montados no servidor nunca a veriam. A experiência fica com o idioma de origem **Portuguese** e **English** como idioma suportado, para o nome e a descrição do jogo.
-- **Comandos (motor no VOX-12):** `/lang missing` lista o que falta traduzir e as chaves usadas sem texto; `/lang reload` busca o painel de novo; `/lang set <jogador> <pt-br|en>` troca o idioma de alguém.
+- **Variáveis:** `{nome}` é trocado pelo valor; os dois arquivos usam as mesmas `{variáveis}` na mesma chave.
+- **Plural:** duas chaves, `<chave>.one` e `<chave>.other` (e `.zero`, se quiser). Quebra de linha dentro do texto: `\n`.
+- **Testes:** o teste de contrato barra chave faltando em um dos arquivos, variável diferente, plural incompleto, chave repetida ou de módulo que não existe.
+- **Por que não a tabela de localização do Roblox:** testamos no VOX-7 e ela não chega aos servidores (nem ao Play do Studio). A experiência fica com o idioma de origem **Portuguese** e **English** como suportado, só para o nome e a descrição do jogo.
+- **Comandos (motor no VOX-12):** `/lang missing` lista o que falta traduzir e as chaves usadas sem texto; `/lang set <jogador> <pt-br|en>` troca o idioma de alguém.
 
 ## Estrutura
 
@@ -130,7 +131,7 @@ src/
     Shared/      → ReplicatedStorage.Modules.<Nome>
   tests/         → ServerStorage.Tests                 (executor, dublês e exemplos de teste)
 scripts/         → utilitários (gerar-projeto.ps1)
-docs/            → documentos gerados (configs-painel.md, textos-painel.md)
+docs/            → documentos gerados (configs-painel.md)
 ```
 
 O `default.project.json` é **gerado** pelo `scripts/gerar-projeto.ps1`; não edite à mão. Detalhes dos módulos em [src/modules/README.md](src/modules/README.md).

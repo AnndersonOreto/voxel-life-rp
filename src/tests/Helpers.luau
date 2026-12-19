@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Localization = require(ReplicatedStorage.Shared.Core.Localization)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
+local Text = require(ReplicatedStorage.Shared.Core.Text)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Helpers = {}
@@ -67,10 +68,10 @@ end
 
 -- Um ctx completo para chamar init/start de um módulo nos testes.
 -- overrides troca qualquer campo (ex.: { config = {...}, getModule = function(nome) ... end }).
--- Os textos vêm só do Locale do manifesto (sem a tabela do Roblox).
+-- Os textos vêm dos arquivos de idioma do jogo (src/shared/Lang).
 function Helpers.makeContext(manifest: Types.Manifest, overrides: { [string]: any }?): Types.Context & { net: FakeNet }
 	local config = table.clone(manifest.Config or {})
-	local texts = Localization.contextFunctions(Localization.new({ manifest }))
+	local texts = Localization.contextFunctions(Localization.new(Text.load(ReplicatedStorage.Shared.Lang)))
 	local ctx = {
 		name = manifest.name,
 		side = "Server",

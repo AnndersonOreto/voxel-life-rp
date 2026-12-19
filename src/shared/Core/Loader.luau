@@ -16,8 +16,8 @@
 -- atualizado no lugar e ctx.configChanged dispara. Os valores públicos vão para o cliente
 -- pelo atributo Config_<Nome> do CoreState.
 --
--- Textos: os editados no painel (TextosPtBr e TextosEn) também vêm do configSource; o
--- servidor aplica e manda para o cliente só os que diferem do código (atributo TextOverrides).
+-- Textos: lidos dos arquivos de idioma (ReplicatedStorage.Shared.Lang, vindo de
+-- src/shared/Lang), iguais no servidor e no cliente.
 
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -38,7 +38,6 @@ type Status = Types.Status
 
 local STATE_NAME = "CoreState"
 local CONFIG_PREFIX = "Config_"
-local TEXT_ATTRIBUTE = "TextOverrides"
 local CLIENT_WAIT_SECONDS = 60
 
 export type Options = {
@@ -53,6 +52,8 @@ export type Options = {
 	publishState: boolean?,
 	-- Servidor: de onde vêm os ajustes ao vivo da configuração (LiveConfig). Sem ele, só padrões.
 	configSource: Types.ConfigSource?,
+	-- Pasta com os arquivos de idioma (padrão: ReplicatedStorage.Shared.Lang).
+	texts: Instance?,
 }
 
 -- Controle da configuração ao vivo (usado pelos comandos /config e /reload config).
@@ -115,7 +116,10 @@ local function validateManifest(instanceName: string, value: any): string?
 			end
 		end
 	end
-	for _, field in { "Config", "ConfigRules", "Permissions", "Commands", "Locale", "DataSchema", "Remotes" } do
+	if value.Locale ~= nil then
+		return "Locale saiu do manifesto: os textos ficam em src/shared/Lang"
+	end
+	for _, field in { "Config", "ConfigRules", "Permissions", "Commands", "DataSchema", "Remotes" } do
 		if value[field] ~= nil and type(value[field]) ~= "table" then
 			return `{field} precisa ser uma tabela`
 		end
@@ -189,58 +193,12 @@ function Loader.run(options: Options): Registry
 		end
 	end
 
-	-- Textos de todos os manifestos válidos (ligados ou não), num catálogo só.
-	local manifestList: { Manifest } = {}
-	for _, manifest in manifests do
-		table.insert(manifestList, manifest)
-	end
-	table.sort(manifestList, function(a, b)
-		return a.name < b.name
-	end)
-	local localizer = Localization.new(manifestList, { log = log:child("Lang") })
+	-- Textos dos arquivos de idioma (todos os módulos num catálogo só).
+	local shared = ReplicatedStorage:FindFirstChild("Shared")
+	local textFolder = options.texts or (shared and shared:FindFirstChild("Lang"))
+	local catalog, textProblems = Text.load(textFolder)
+	local localizer = Localization.new(catalog, { log = log:child("Lang"), problems = textProblems })
 	local textFunctions = Localization.contextFunctions(localizer)
-
-	-- Servidor: aplica os textos do painel e avisa o que foi ignorado (só quando muda).
-	local lastTextProblems = ""
-	local function applyTexts()
-		local source = if side == "Server" then options.configSource else nil
-		if source == nil then
-			return
-		end
-		local panel = {}
-		for language, panelKey in Text.PANEL_KEYS do
-			panel[language] = source.read(panelKey)
-		end
-		local problems = localizer:applyPanel(panel)
-		local summary = table.concat(problems, "\n")
-		if summary ~= lastTextProblems then
-			lastTextProblems = summary
-			for _, problem in problems do
-				log:warn("textos do painel: %s", problem)
-			end
-		end
-		if options.publishState ~= false then
-			getStateFolder():SetAttribute(TEXT_ATTRIBUTE, HttpService:JSONEncode(localizer.overrides))
-		end
-	end
-
-	-- Cliente: copia os textos editados que o servidor publicou.
-	local function mirrorTexts()
-		local encoded = serverState and serverState:GetAttribute(TEXT_ATTRIBUTE)
-		if type(encoded) ~= "string" then
-			return
-		end
-		local ok, decoded = pcall(HttpService.JSONDecode, HttpService, encoded)
-		if ok and type(decoded) == "table" then
-			localizer:setOverrides(decoded)
-		end
-	end
-
-	if side == "Server" then
-		applyTexts()
-	else
-		mirrorTexts()
-	end
 
 	-- Runtime sem manifesto é um erro de estrutura.
 	local runtimeScripts: { [string]: ModuleScript } = {}
@@ -470,9 +428,7 @@ function Loader.run(options: Options): Registry
 		clientLang = nil,
 	}
 	if side == "Server" and options.publishState ~= false then
-		registry.lang = Localization.serve(localizer, log:child("Lang"), {
-			refresh = if configSource then configSource.refresh else nil,
-		})
+		registry.lang = Localization.serve(localizer, log:child("Lang"))
 	elseif side == "Client" then
 		registry.clientLang = Localization.follow(localizer, log:child("Lang"))
 	end
@@ -505,14 +461,9 @@ function Loader.run(options: Options): Registry
 		end
 		if configSource then
 			configSource.changed:Connect(reapplyAll)
-			configSource.changed:Connect(applyTexts)
 		end
 	elseif serverState then
 		serverState.AttributeChanged:Connect(function(attribute: string)
-			if attribute == TEXT_ATTRIBUTE then
-				mirrorTexts()
-				return
-			end
 			local name = string.match(attribute, "^" .. CONFIG_PREFIX .. "(.+)$")
 			if name and status[name] == "loaded" and liveConfigs[name] then
 				applyConfig(name, "mirror")

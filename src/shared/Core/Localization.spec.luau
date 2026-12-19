@@ -10,34 +10,28 @@ return function(t)
 	local expect = t.expect
 	local Helpers = require(ServerStorage.Tests.Helpers)
 
-	local MANIFEST = {
-		name = "Shop",
-		Locale = {
-			["pt-br"] = {
-				["shop.title"] = "Loja",
-				["shop.price"] = "Preço: {value}",
-				["shop.items.one"] = "{count} item",
-				["shop.items.other"] = "{count} itens",
-				["shop.items.zero"] = "Nenhum item",
-			},
-			en = {
-				["shop.title"] = "Shop",
-				["shop.price"] = "Price: {value}",
-				["shop.items.one"] = "{count} item",
-				["shop.items.other"] = "{count} items",
-				["shop.items.zero"] = "No items",
-			},
+	local CATALOG = {
+		["pt-br"] = {
+			["shop.title"] = "Loja",
+			["shop.price"] = "Preço: {value}",
+			["shop.items.one"] = "{count} item",
+			["shop.items.other"] = "{count} itens",
+			["shop.items.zero"] = "Nenhum item",
+		},
+		en = {
+			["shop.title"] = "Shop",
+			["shop.price"] = "Price: {value}",
+			["shop.items.one"] = "{count} item",
+			["shop.items.other"] = "{count} items",
+			["shop.items.zero"] = "No items",
 		},
 	}
 
 	local quiet = Logger.new("Lang")
 	quiet.warn = function() end
 
-	-- Um tradutor com os textos do MANIFEST e, se vier, o painel (idioma -> textos).
-	local function make(panel: { [string]: any }?)
-		local localizer = Localization.new({ MANIFEST :: any }, { log = quiet })
-		local problems = localizer:applyPanel(panel or {})
-		return localizer, problems
+	local function make()
+		return Localization.new(CATALOG, { log = quiet })
 	end
 
 	t.describe("format", function()
@@ -47,28 +41,10 @@ return function(t)
 			expect.equal(localizer:format("en", "shop.price", { value = 10 }), "Price: 10")
 		end)
 
-		-- O texto editado no painel vence o do código.
-		t.test("o painel vence o código", function()
-			local localizer = make({ en = { ["shop.title"] = "Store", ["shop.price"] = "Price: {value}" } })
-			expect.equal(localizer:format("en", "shop.title"), "Store")
-			expect.equal(localizer:format("pt-br", "shop.title"), "Loja")
-		end)
-
-		-- Texto do painel com variáveis diferentes é ignorado (vale o código) e vira aviso.
-		t.test("painel com variável errada cai no código", function()
-			local localizer, problems = make({ ["pt-br"] = { ["shop.price"] = "Custa {valor}" } })
-			expect.equal(localizer:format("pt-br", "shop.price", { value = 5 }), "Preço: 5")
-			expect.deepEqual(problems, {
-				"TextosPtBr.shop.price: usa as variáveis [valor], mas o texto precisa de [value] (ignorado)",
-			})
-		end)
-
-		-- Um novo painel substitui o anterior (texto que voltou ao original volta a valer o código).
-		t.test("aplicar o painel de novo substitui", function()
-			local localizer = make({ en = { ["shop.title"] = "Store" } })
-			localizer:applyPanel({ en = { ["shop.title"] = "Shop" } })
-			expect.equal(localizer:format("en", "shop.title"), "Shop")
-			expect.deepEqual(localizer.overrides.en, {})
+		-- Texto que falta em en usa o de pt-br.
+		t.test("falta no idioma usa pt-br", function()
+			local localizer = Localization.new({ ["pt-br"] = { ["a.b"] = "Só em português" } }, { log = quiet })
+			expect.equal(localizer:format("en", "a.b"), "Só em português")
 		end)
 
 		-- Idioma que o jogo não tem usa pt-br.
@@ -97,25 +73,21 @@ return function(t)
 		-- Sem ".zero", o zero usa ".other".
 		t.test("zero sem chave própria usa other", function()
 			local localizer = Localization.new({
-				{
-					name = "Bag",
-					Locale = {
-						["pt-br"] = { ["bag.slots.one"] = "{count} vaga", ["bag.slots.other"] = "{count} vagas" },
-						en = { ["bag.slots.one"] = "{count} slot", ["bag.slots.other"] = "{count} slots" },
-					},
-				} :: any,
+				["pt-br"] = { ["bag.slots.one"] = "{count} vaga", ["bag.slots.other"] = "{count} vagas" },
+				en = { ["bag.slots.one"] = "{count} slot", ["bag.slots.other"] = "{count} slots" },
 			}, { log = quiet })
 			expect.equal(localizer:plural("pt-br", "bag.slots", 0), "0 vagas")
 		end)
 	end)
 
 	t.describe("missing", function()
-		-- Texto que só existe em um idioma (no código ou na tabela) aparece na lista.
+		-- Texto que só existe em um idioma aparece na lista, com os problemas dos arquivos.
 		t.test("lista o que falta em cada idioma", function()
-			local localizer = Localization.new({
-				{ name = "Half", Locale = { ["pt-br"] = { ["half.a"] = "A {x}" }, en = {} } } :: any,
-			}, { log = quiet })
-			expect.deepEqual(localizer:missing(), { "en: falta half.a" })
+			local localizer = Localization.new(
+				{ ["pt-br"] = { ["half.a"] = "A {x}" } },
+				{ log = quiet, problems = { "en_us.txt:3: half.b repetida" } }
+			)
+			expect.deepEqual(localizer:missing(), { "en: falta half.a", "en_us.txt:3: half.b repetida" })
 		end)
 	end)
 

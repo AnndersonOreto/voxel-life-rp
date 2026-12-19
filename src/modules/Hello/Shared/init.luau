@@ -51,30 +51,8 @@ local manifest: Types.Manifest = {
 		},
 	},
 
-	-- Textos em cada idioma. Nenhum texto que o jogador vê fica escrito no código.
-	-- Toda chave começa com o nome do módulo ("hello."). {nome} é trocado pelo valor.
-	-- Plural: duas chaves, ".one" e ".other" (e ".zero", se quiser), usadas com ctx.plural.
-	-- O dono pode editar qualquer texto no painel de Configs, chaves TextosPtBr e TextosEn (veja o README).
-	Locale = {
-		["pt-br"] = {
-			["hello.greeting"] = "Olá, {name}!",
-			["hello.seen.one"] = "Você já recebeu {count} cumprimento",
-			["hello.seen.other"] = "Você já recebeu {count} cumprimentos",
-			["hello.language"] = "Idioma: português",
-			["hello.perm.use"] = "Usar o /hello",
-			["hello.perm.admin"] = "Administrar o módulo Hello",
-			["hello.cmd.hello"] = "Diz olá para alguém",
-		},
-		en = {
-			["hello.greeting"] = "Hello, {name}!",
-			["hello.seen.one"] = "You have received {count} greeting",
-			["hello.seen.other"] = "You have received {count} greetings",
-			["hello.language"] = "Language: English",
-			["hello.perm.use"] = "Use /hello",
-			["hello.perm.admin"] = "Manage the Hello module",
-			["hello.cmd.hello"] = "Says hello to someone",
-		},
-	},
+	-- Os textos (as chaves acima e as usadas no código) ficam em src/shared/Lang,
+	-- na seção "Hello" de pt_br.txt e en_us.txt.
 
 	-- O que o módulo salva por jogador. O Hello não salva nada.
 	DataSchema = {},

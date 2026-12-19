@@ -27,7 +27,6 @@ Devolve uma tabela do tipo `Types.Manifest` (veja `src/shared/Core/Types.luau`):
 | `ConfigRules` | limites de cada valor de `Config` (abaixo) |
 | `Permissions` | nós `modulo.acao` → chave de texto que descreve o nó |
 | `Commands` | comandos do módulo (descrição, permissão, uso); o motor vem no VOX-12 |
-| `Locale` | textos em `pt-br` e `en` (abaixo) |
 | `DataSchema` | formato do que o módulo salva; os perfis de dados vêm no VOX-8 |
 | `Remotes` | comunicação cliente ↔ servidor (abaixo) |
 
@@ -50,27 +49,22 @@ return Modulo
 
 O `ctx` traz: `name`, `side`, `manifest`, `config`, `configChanged`, `log` (logger com o nome do módulo), `net` (os remotes), `getModule(nome)` (a API de uma dependência **declarada**) e os textos: `text`, `plural`, `language` e `languageChanged` (abaixo).
 
-## Textos (`Locale`)
+## Textos
 
-Nenhum texto que o jogador vê fica escrito no código. Cada módulo declara os seus no `Locale`, em `pt-br` e `en`:
+Nenhum texto que o jogador vê fica escrito no código. Os textos do módulo ficam numa seção dele em `src/shared/Lang/pt_br.txt` e `en_us.txt`:
 
-```lua
-Locale = {
-	["pt-br"] = {
-		["hello.greeting"] = "Olá, {name}!",
-		["hello.seen.one"] = "Você já recebeu {count} cumprimento",
-		["hello.seen.other"] = "Você já recebeu {count} cumprimentos",
-	},
-	en = { ... as mesmas chaves ... },
-}
+```
+# ---------------------------------------------------------------- Hello
+hello.greeting = Olá, {name}!
+hello.seen.one = Você já recebeu {count} cumprimento
+hello.seen.other = Você já recebeu {count} cumprimentos
 ```
 
-- **Chaves** com o prefixo do módulo (`hello.`), nos dois idiomas, com as mesmas `{variáveis}`. O teste de contrato (`src/tests/Modules.spec.luau`) barra o que fugir disso.
+- **Chaves** com o prefixo do módulo (`hello.`), nos dois arquivos, com as mesmas `{variáveis}`. Inclui as descrições de permissões e comandos. O teste de contrato (`src/tests/Modules.spec.luau`) barra o que fugir disso.
 - **Usar:** `ctx.text("hello.greeting", { name = "Ana" }, alvo)`. O `alvo` é um `Player` (o texto sai no idioma dele), um idioma (`"en"`) ou nada (no cliente, o jogador local; no servidor, pt-br). No servidor, **sempre** passe o jogador que vai ler.
 - **Plural:** `ctx.plural("hello.seen", quantidade, valores, alvo)` escolhe `.one` (1) ou `.other` (o resto), e `.zero` se existir; a quantidade vira `{count}`.
 - **Troca de idioma:** `ctx.languageChanged` dispara na hora; no cliente, redesenhe os textos da tela. `ctx.language(alvo)` diz o idioma atual.
 - **Mensagem para vários jogadores:** monte o texto para cada um (veja o `Greeted` do Hello).
-- **Texto novo:** depois de criar ou mudar textos, o Claude gera de novo o `docs/textos-painel.md` e atualiza as chaves `TextosPtBr` e `TextosEn` no painel da DEV.
 - **Telas:** os textos já chegam traduzidos; deixe `AutoLocalize` desligado nos `TextLabel` para a tradução automática do Roblox não mexer neles.
 
 Eventos públicos usam `Core.Signal`: `Modulo.AlgoAconteceu = Signal.new()`, e quem ouve faz `:Connect(fn)`.

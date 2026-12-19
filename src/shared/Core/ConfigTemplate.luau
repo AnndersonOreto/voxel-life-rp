@@ -10,7 +10,6 @@
 --   ConfigTemplate.markdown(manifests)        -> o arquivo docs/configs-painel.md
 
 local ConfigLayer = require(script.Parent.ConfigLayer)
-local Text = require(script.Parent.Text)
 local Types = require(script.Parent.Types)
 
 type Manifest = Types.Manifest
@@ -175,12 +174,8 @@ function ConfigTemplate.compare(manifests: { Manifest }, published: { [string]: 
 			end
 		end
 	end
-	local textKeys: { [string]: boolean } = {}
-	for _, panelKey in Text.PANEL_KEYS do
-		textKeys[panelKey] = true
-	end
 	for _, name in sortedKeys(panel) do
-		if template.entries[name] == nil and not textKeys[name] then
+		if template.entries[name] == nil then
 			table.insert(report, `{name}: chave no painel sem módulo com Config (pode apagar)`)
 		end
 	end

@@ -3,7 +3,9 @@
 --
 -- Um módulo tem até três partes (veja src/modules/README.md):
 --   Shared/init.luau  -> o MANIFESTO (obrigatório): nome, dependências, Config,
---                        Permissions, Commands, Locale, DataSchema e Remotes.
+--                        Permissions, Commands, DataSchema e Remotes.
+--   Os textos do módulo ficam em src/shared/Lang (pt_br.txt e en_us.txt), com o prefixo
+--   do módulo ("hello.").
 --   Server/init.luau  -> o RUNTIME do servidor: init, start e a API pública.
 --   Client/init.luau  -> o RUNTIME do cliente: init, start e a API pública.
 
@@ -41,7 +43,7 @@ export type RemoteSpec = {
 }
 
 export type CommandSpec = {
-	description: string, -- chave de texto (Locale)
+	description: string, -- chave de texto (src/shared/Lang)
 	permission: string, -- nó de permissão, ex.: "hello.use"
 	usage: string?, -- ex.: "/hello [nome]"
 	aliases: { string }?,
@@ -73,8 +75,6 @@ export type Manifest = {
 	Permissions: { [string]: string }?,
 	-- Nome do comando -> definição. O motor de comandos vem no VOX-12.
 	Commands: { [string]: CommandSpec }?,
-	-- Idioma ("pt-br", "en") -> chave -> texto. Chaves com o prefixo do módulo ("hello.").
-	Locale: { [string]: { [string]: string } }?,
 	-- Formato do que o módulo salva. Usado pelos perfis de dados no VOX-8.
 	DataSchema: { [string]: any }?,
 	-- Nome -> definição dos remotes do módulo.
