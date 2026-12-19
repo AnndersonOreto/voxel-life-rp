@@ -63,6 +63,9 @@ return function(t)
 		t.test("painel em dia não gera aviso", function()
 			local report = ConfigTemplate.compare(manifests(), {
 				Economy = { salary = 250, mode = "evento", prices = { bread = 7 } },
+				-- As chaves de textos não são de módulo: o Text.compare cuida delas.
+				TextosPtBr = {},
+				TextosEn = {},
 			})
 			expect.deepEqual(report, {})
 		end)

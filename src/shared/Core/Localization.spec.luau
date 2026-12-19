@@ -33,9 +33,11 @@ return function(t)
 	local quiet = Logger.new("Lang")
 	quiet.warn = function() end
 
-	local function make(entries: { [string]: { [string]: string } }?)
-		local source = if entries then Helpers.fakeTextSource(entries) else nil
-		return Localization.new({ MANIFEST :: any }, { source = source, log = quiet }), source
+	-- Um tradutor com os textos do MANIFEST e, se vier, o painel (idioma -> textos).
+	local function make(panel: { [string]: any }?)
+		local localizer = Localization.new({ MANIFEST :: any }, { log = quiet })
+		local problems = localizer:applyPanel(panel or {})
+		return localizer, problems
 	end
 
 	t.describe("format", function()
@@ -45,17 +47,28 @@ return function(t)
 			expect.equal(localizer:format("en", "shop.price", { value = 10 }), "Price: 10")
 		end)
 
-		-- O texto editado na tabela do Roblox vence o do código.
-		t.test("a tabela de localização vence o código", function()
-			local localizer = make({ en = { ["shop.title"] = "Store" } })
+		-- O texto editado no painel vence o do código.
+		t.test("o painel vence o código", function()
+			local localizer = make({ en = { ["shop.title"] = "Store", ["shop.price"] = "Price: {value}" } })
 			expect.equal(localizer:format("en", "shop.title"), "Store")
 			expect.equal(localizer:format("pt-br", "shop.title"), "Loja")
 		end)
 
-		-- Se a tabela recusa (variável faltando), vale o texto do código.
-		t.test("erro na tabela cai no código", function()
-			local localizer = make({ ["pt-br"] = { ["shop.price"] = "Custa {valor}" } })
+		-- Texto do painel com variáveis diferentes é ignorado (vale o código) e vira aviso.
+		t.test("painel com variável errada cai no código", function()
+			local localizer, problems = make({ ["pt-br"] = { ["shop.price"] = "Custa {valor}" } })
 			expect.equal(localizer:format("pt-br", "shop.price", { value = 5 }), "Preço: 5")
+			expect.deepEqual(problems, {
+				"TextosPtBr.shop.price: usa as variáveis [valor], mas o texto precisa de [value] (ignorado)",
+			})
+		end)
+
+		-- Um novo painel substitui o anterior (texto que voltou ao original volta a valer o código).
+		t.test("aplicar o painel de novo substitui", function()
+			local localizer = make({ en = { ["shop.title"] = "Store" } })
+			localizer:applyPanel({ en = { ["shop.title"] = "Shop" } })
+			expect.equal(localizer:format("en", "shop.title"), "Shop")
+			expect.deepEqual(localizer.overrides.en, {})
 		end)
 
 		-- Idioma que o jogo não tem usa pt-br.
@@ -103,29 +116,6 @@ return function(t)
 				{ name = "Half", Locale = { ["pt-br"] = { ["half.a"] = "A {x}" }, en = {} } } :: any,
 			}, { log = quiet })
 			expect.deepEqual(localizer:missing(), { "en: falta half.a" })
-		end)
-
-		-- A tabela completa a tradução que faltava no código.
-		t.test("tradução que só está na tabela conta", function()
-			local localizer = Localization.new({
-				{ name = "Half", Locale = { ["pt-br"] = { ["half.a"] = "A {x}" }, en = {} } } :: any,
-			}, { source = Helpers.fakeTextSource({ en = { ["half.a"] = "A en {x}" } }), log = quiet })
-			expect.deepEqual(localizer:missing(), {})
-		end)
-	end)
-
-	t.describe("reload", function()
-		t.test("busca a tabela de novo", function()
-			local localizer, source = make({})
-			expect.equal(localizer:reload(), true)
-			expect.equal(source.reloads, 1)
-		end)
-
-		t.test("sem tabela, avisa", function()
-			local localizer = make()
-			local ok, problem = localizer:reload()
-			expect.equal(ok, false)
-			expect.equal(problem, "este servidor não usa a tabela de localização")
 		end)
 	end)
 

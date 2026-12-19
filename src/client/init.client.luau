@@ -3,7 +3,6 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local CloudText = require(ReplicatedStorage.Shared.Core.CloudText)
 local GameInfo = require(ReplicatedStorage.Shared.GameInfo)
 local Loader = require(ReplicatedStorage.Shared.Core.Loader)
 local ModuleSwitches = require(ReplicatedStorage.Shared.ModuleSwitches)
@@ -15,5 +14,4 @@ Loader.run({
 	manifests = ReplicatedStorage:WaitForChild("Modules"),
 	runtimes = script.Parent:WaitForChild("Modules"),
 	switches = ModuleSwitches,
-	textSource = CloudText.new(),
 })

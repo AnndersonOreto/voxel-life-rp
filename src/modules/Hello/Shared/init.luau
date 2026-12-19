@@ -54,7 +54,7 @@ local manifest: Types.Manifest = {
 	-- Textos em cada idioma. Nenhum texto que o jogador vê fica escrito no código.
 	-- Toda chave começa com o nome do módulo ("hello."). {nome} é trocado pelo valor.
 	-- Plural: duas chaves, ".one" e ".other" (e ".zero", se quiser), usadas com ctx.plural.
-	-- O dono pode editar qualquer texto na tabela de localização do Roblox (veja o README).
+	-- O dono pode editar qualquer texto no painel de Configs, chaves TextosPtBr e TextosEn (veja o README).
 	Locale = {
 		["pt-br"] = {
 			["hello.greeting"] = "Olá, {name}!",

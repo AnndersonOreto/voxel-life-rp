@@ -70,7 +70,8 @@ Locale = {
 - **Plural:** `ctx.plural("hello.seen", quantidade, valores, alvo)` escolhe `.one` (1) ou `.other` (o resto), e `.zero` se existir; a quantidade vira `{count}`.
 - **Troca de idioma:** `ctx.languageChanged` dispara na hora; no cliente, redesenhe os textos da tela. `ctx.language(alvo)` diz o idioma atual.
 - **Mensagem para vários jogadores:** monte o texto para cada um (veja o `Greeted` do Hello).
-- **Texto novo:** depois de criar ou mudar textos, o Claude gera de novo o `docs/localizacao.csv` e atualiza a tabela de localização.
+- **Texto novo:** depois de criar ou mudar textos, o Claude gera de novo o `docs/textos-painel.md` e atualiza as chaves `TextosPtBr` e `TextosEn` no painel da DEV.
+- **Telas:** os textos já chegam traduzidos; deixe `AutoLocalize` desligado nos `TextLabel` para a tradução automática do Roblox não mexer neles.
 
 Eventos públicos usam `Core.Signal`: `Modulo.AlgoAconteceu = Signal.new()`, e quem ouve faz `:Connect(fn)`.
 

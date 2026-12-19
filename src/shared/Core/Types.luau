@@ -117,14 +117,6 @@ export type Context = {
 	languageChanged: any, -- Signal.Signal
 }
 
--- Textos editáveis por fora do código (a tabela de localização do Roblox, ou um falso nos testes).
-export type TextSource = {
-	-- Texto pronto (variáveis trocadas) de uma chave num idioma, ou nil se a fonte não tem.
-	format: (language: string, key: string, args: { [string]: string }) -> string?,
-	-- Busca de novo os textos. Pode esperar.
-	reload: () -> (boolean, string?),
-}
-
 -- De onde o servidor lê os ajustes ao vivo (LiveConfig, ou um falso nos testes).
 export type ConfigSource = {
 	-- Ajustes do módulo (objeto nome -> valor), ou nil se não há nenhum.

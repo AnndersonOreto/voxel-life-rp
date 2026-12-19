@@ -15,6 +15,9 @@
 -- No servidor, os ajustes vêm do configSource (LiveConfig); quando mudam, ctx.config é
 -- atualizado no lugar e ctx.configChanged dispara. Os valores públicos vão para o cliente
 -- pelo atributo Config_<Nome> do CoreState.
+--
+-- Textos: os editados no painel (TextosPtBr e TextosEn) também vêm do configSource; o
+-- servidor aplica e manda para o cliente só os que diferem do código (atributo TextOverrides).
 
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,6 +27,7 @@ local DependencyGraph = require(script.Parent.DependencyGraph)
 local Localization = require(script.Parent.Localization)
 local Logger = require(script.Parent.Logger)
 local Net = require(script.Parent.Net)
+local Text = require(script.Parent.Text)
 local Types = require(script.Parent.Types)
 
 type Manifest = Types.Manifest
@@ -34,6 +38,7 @@ type Status = Types.Status
 
 local STATE_NAME = "CoreState"
 local CONFIG_PREFIX = "Config_"
+local TEXT_ATTRIBUTE = "TextOverrides"
 local CLIENT_WAIT_SECONDS = 60
 
 export type Options = {
@@ -48,8 +53,6 @@ export type Options = {
 	publishState: boolean?,
 	-- Servidor: de onde vêm os ajustes ao vivo da configuração (LiveConfig). Sem ele, só padrões.
 	configSource: Types.ConfigSource?,
-	-- Textos editáveis por fora do código (CloudText). Sem ele, só os textos do código.
-	textSource: Types.TextSource?,
 }
 
 -- Controle da configuração ao vivo (usado pelos comandos /config e /reload config).
@@ -194,8 +197,50 @@ function Loader.run(options: Options): Registry
 	table.sort(manifestList, function(a, b)
 		return a.name < b.name
 	end)
-	local localizer = Localization.new(manifestList, { source = options.textSource, log = log:child("Lang") })
+	local localizer = Localization.new(manifestList, { log = log:child("Lang") })
 	local textFunctions = Localization.contextFunctions(localizer)
+
+	-- Servidor: aplica os textos do painel e avisa o que foi ignorado (só quando muda).
+	local lastTextProblems = ""
+	local function applyTexts()
+		local source = if side == "Server" then options.configSource else nil
+		if source == nil then
+			return
+		end
+		local panel = {}
+		for language, panelKey in Text.PANEL_KEYS do
+			panel[language] = source.read(panelKey)
+		end
+		local problems = localizer:applyPanel(panel)
+		local summary = table.concat(problems, "\n")
+		if summary ~= lastTextProblems then
+			lastTextProblems = summary
+			for _, problem in problems do
+				log:warn("textos do painel: %s", problem)
+			end
+		end
+		if options.publishState ~= false then
+			getStateFolder():SetAttribute(TEXT_ATTRIBUTE, HttpService:JSONEncode(localizer.overrides))
+		end
+	end
+
+	-- Cliente: copia os textos editados que o servidor publicou.
+	local function mirrorTexts()
+		local encoded = serverState and serverState:GetAttribute(TEXT_ATTRIBUTE)
+		if type(encoded) ~= "string" then
+			return
+		end
+		local ok, decoded = pcall(HttpService.JSONDecode, HttpService, encoded)
+		if ok and type(decoded) == "table" then
+			localizer:setOverrides(decoded)
+		end
+	end
+
+	if side == "Server" then
+		applyTexts()
+	else
+		mirrorTexts()
+	end
 
 	-- Runtime sem manifesto é um erro de estrutura.
 	local runtimeScripts: { [string]: ModuleScript } = {}
@@ -425,7 +470,9 @@ function Loader.run(options: Options): Registry
 		clientLang = nil,
 	}
 	if side == "Server" and options.publishState ~= false then
-		registry.lang = Localization.serve(localizer, log:child("Lang"))
+		registry.lang = Localization.serve(localizer, log:child("Lang"), {
+			refresh = if configSource then configSource.refresh else nil,
+		})
 	elseif side == "Client" then
 		registry.clientLang = Localization.follow(localizer, log:child("Lang"))
 	end
@@ -458,9 +505,14 @@ function Loader.run(options: Options): Registry
 		end
 		if configSource then
 			configSource.changed:Connect(reapplyAll)
+			configSource.changed:Connect(applyTexts)
 		end
 	elseif serverState then
 		serverState.AttributeChanged:Connect(function(attribute: string)
+			if attribute == TEXT_ATTRIBUTE then
+				mirrorTexts()
+				return
+			end
 			local name = string.match(attribute, "^" .. CONFIG_PREFIX .. "(.+)$")
 			if name and status[name] == "loaded" and liveConfigs[name] then
 				applyConfig(name, "mirror")

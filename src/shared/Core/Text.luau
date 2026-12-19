@@ -4,6 +4,9 @@
 -- Idiomas do jogo: "pt-br" (padrão, o idioma de origem) e "en".
 -- Variáveis: {nome} é trocado pelo valor. Plural: chaves irmãs "<chave>.one" e
 -- "<chave>.other" (e, se quiser, "<chave>.zero"), escolhidas pelo valor de {count}.
+--
+-- Textos editáveis: no painel de Configs do Roblox, uma chave JSON por idioma
+-- (PANEL_KEYS) com todos os textos. O que for diferente do código vence o código.
 
 local Types = require(script.Parent.Types)
 
@@ -14,16 +17,15 @@ local Text = {}
 Text.DEFAULT_LANGUAGE = "pt-br"
 Text.LANGUAGES = { "pt-br", "en" }
 
--- Idioma do jogo -> locale do tradutor do Roblox.
-Text.ROBLOX_LOCALE = {
-	["pt-br"] = "pt-br",
-	en = "en-us",
+-- Idioma do jogo -> chave do painel de Configs com os textos daquele idioma.
+Text.PANEL_KEYS = {
+	["pt-br"] = "TextosPtBr",
+	en = "TextosEn",
 } :: { [string]: string }
 
--- Idioma do jogo -> coluna do CSV da tabela de localização (o pt-br é a coluna Source).
-Text.CSV_COLUMN = {
-	en = "en",
-} :: { [string]: string }
+-- Limite do Roblox para um valor JSON no painel (caracteres). Avisa antes de chegar lá.
+Text.PANEL_LIMIT = 100000
+Text.PANEL_WARN = 80000
 
 local SUPPORTED: { [string]: boolean } = {}
 for _, language in Text.LANGUAGES do
@@ -79,15 +81,6 @@ function Text.params(template: string): { string }
 	end
 	table.sort(names)
 	return names
-end
-
--- Variáveis prontas para o tradutor do Roblox: tudo vira texto (ele mostraria 1500 como 1500.00).
-function Text.stringArgs(args: { [string]: any }?): { [string]: string }
-	local result: { [string]: string } = {}
-	for name, value in args or {} do
-		result[name] = Text.toText(value)
-	end
-	return result
 end
 
 -- Qual chave irmã usar para uma quantidade: ".zero" (se existir), ".one" ou ".other".
@@ -154,42 +147,165 @@ function Text.keys(catalog: Catalog): { string }
 	return keys
 end
 
-local function csvCell(value: string?): string
-	local text = value or ""
-	if string.find(text, '[,"\n\r]') then
-		return '"' .. string.gsub(text, '"', '""') .. '"'
+export type Overrides = { [string]: { [string]: string } } -- idioma -> chave -> texto editado
+
+-- Textos do painel que valem: os que diferem do código, de chaves que existem e com as
+-- mesmas {variáveis} do texto do código. panel: idioma -> valor lido da chave do painel.
+function Text.overrides(catalog: Catalog, panel: { [string]: any }): (Overrides, { string })
+	local result: Overrides = {}
+	local problems = {}
+	for _, language in Text.LANGUAGES do
+		result[language] = {}
+		local value = panel[language]
+		local panelKey = Text.PANEL_KEYS[language]
+		if value == nil then
+			continue
+		end
+		if type(value) ~= "table" then
+			table.insert(problems, `{panelKey}: no painel não é um objeto JSON`)
+			continue
+		end
+		local code = catalog[language] or {}
+		for key, text in value do
+			local original = code[key]
+			if type(key) ~= "string" or type(text) ~= "string" then
+				table.insert(problems, `{panelKey}.{tostring(key)}: o texto precisa ser um texto entre aspas`)
+			elseif original == nil then
+				table.insert(problems, `{panelKey}.{key}: chave que não existe no código (ignorada)`)
+			elseif text ~= original then
+				local expected = table.concat(Text.params(original), ", ")
+				local got = table.concat(Text.params(text), ", ")
+				if expected ~= got then
+					table.insert(
+						problems,
+						`{panelKey}.{key}: usa as variáveis [{got}], mas o texto precisa de [{expected}] (ignorado)`
+					)
+				else
+					result[language][key] = text
+				end
+			end
+		end
 	end
-	return text
+	table.sort(problems)
+	return result, problems
 end
 
--- CSV para a tabela de localização do Roblox (Studio: Localization Tools → Cloud
--- Localization Table → Update). Source é o texto em pt-br.
-function Text.csv(manifests: { Manifest }): string
-	local catalog, owners = Text.catalog(manifests)
-	local columns = {}
+-- Valor da chave do painel de um idioma: todos os textos do código, em ordem.
+function Text.panelValue(catalog: Catalog, language: string): { [string]: string }
+	return table.clone(catalog[language] or {})
+end
+
+local function jsonString(value: string): string
+	local escaped = string.gsub(value, '[%c"\\]', function(char: string): string
+		if char == '"' then
+			return '\\"'
+		elseif char == "\\" then
+			return "\\\\"
+		elseif char == "\n" then
+			return "\\n"
+		elseif char == "\t" then
+			return "\\t"
+		end
+		return string.format("\\u%04x", string.byte(char))
+	end)
+	return '"' .. escaped .. '"'
+end
+
+-- JSON de um idioma, uma chave por linha, em ordem alfabética (para colar no painel).
+function Text.panelJson(catalog: Catalog, language: string): string
+	local texts = catalog[language] or {}
+	local keys = {}
+	for key in texts do
+		table.insert(keys, key)
+	end
+	table.sort(keys)
+	if #keys == 0 then
+		return "{}"
+	end
+	local lines = {}
+	for index, key in keys do
+		local comma = if index < #keys then "," else ""
+		table.insert(lines, `  {jsonString(key)}: {jsonString(texts[key])}{comma}`)
+	end
+	return "{\n" .. table.concat(lines, "\n") .. "\n}"
+end
+
+-- Compara o painel com o código. Uma linha por diferença (vazio = tudo certo).
+-- panel: idioma -> valor lido da chave do painel (nil = chave ausente).
+function Text.compare(catalog: Catalog, panel: { [string]: any }): { string }
+	local report = {}
 	for _, language in Text.LANGUAGES do
-		if Text.CSV_COLUMN[language] then
-			table.insert(columns, language)
+		local panelKey = Text.PANEL_KEYS[language]
+		local value = panel[language]
+		if value == nil then
+			table.insert(report, `{panelKey}: falta no painel (crie a chave com o modelo)`)
+			continue
+		end
+		if type(value) == "table" then
+			local missing = {}
+			for key in catalog[language] or {} do
+				if value[key] == nil then
+					table.insert(missing, key)
+				end
+			end
+			table.sort(missing)
+			for _, key in missing do
+				table.insert(report, `{panelKey}.{key}: texto novo no código, falta no painel`)
+			end
+			local size = #Text.panelJson({ [language] = value } :: any, language)
+			if size > Text.PANEL_WARN then
+				table.insert(report, `{panelKey}: {size} caracteres, perto do limite de {Text.PANEL_LIMIT}`)
+			end
 		end
 	end
-	local header = { "Key", "Source", "Context", "Example" }
-	for _, language in columns do
-		table.insert(header, Text.CSV_COLUMN[language])
+	local _, problems = Text.overrides(catalog, panel)
+	for _, problem in problems do
+		table.insert(report, problem)
 	end
-	local lines = { table.concat(header, ",") }
+	return report
+end
+
+-- O texto do docs/textos-painel.md.
+function Text.markdown(manifests: { Manifest }): string
+	local catalog, owners = Text.catalog(manifests)
+	local out = {
+		"# Textos do jogo (painel de Configs)",
+		"",
+		"<!-- Arquivo gerado pelo Text.markdown (src/shared/Core/Text.luau). Não edite à mão. -->",
+		"",
+		"Todos os textos que o jogador vê, em uma chave JSON por idioma no painel de Configs. Para mudar um texto, edite só o texto entre aspas e publique. Mantenha as `{variáveis}` iguais às do texto original: um texto com variáveis diferentes é ignorado e aparece no console.",
+		"",
+		"Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experiência → **Configs**. Faça nas duas experiências (DEV e oficial).",
+		"",
+	}
+	for _, language in Text.LANGUAGES do
+		local panelKey = Text.PANEL_KEYS[language]
+		table.insert(out, `## {panelKey} ({language})`)
+		table.insert(out, "")
+		table.insert(out, `- **Chave:** \`{panelKey}\``)
+		table.insert(out, "- **Tipo:** JSON")
+		table.insert(
+			out,
+			`- **Descrição:** Textos do jogo em {language}. Mantenha as \{variáveis\} do texto original.`
+		)
+		table.insert(out, "")
+		table.insert(out, "```json")
+		table.insert(out, Text.panelJson(catalog, language))
+		table.insert(out, "```")
+		table.insert(out, "")
+	end
+	table.insert(out, "## Todos os textos")
+	table.insert(out, "")
+	table.insert(out, "| Chave | Módulo | pt-br | en |")
+	table.insert(out, "| --- | --- | --- | --- |")
 	for _, key in Text.keys(catalog) do
-		local row = {
-			csvCell(key),
-			csvCell(catalog[Text.DEFAULT_LANGUAGE][key]),
-			"",
-			csvCell(`Módulo {owners[key]}`),
-		}
-		for _, language in columns do
-			table.insert(row, csvCell(catalog[language][key]))
+		local function cell(value: string?): string
+			return (string.gsub(value or "", "|", "\\|"))
 		end
-		table.insert(lines, table.concat(row, ","))
+		table.insert(out, `| \`{key}\` | {owners[key]} | {cell(catalog["pt-br"][key])} | {cell(catalog.en[key])} |`)
 	end
-	return table.concat(lines, "\n") .. "\n"
+	table.insert(out, "")
+	return table.concat(out, "\n")
 end
 
 return Text

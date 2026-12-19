@@ -85,7 +85,7 @@ Cada regra importante tem teste automático, num arquivo `Nome.spec.luau` **ao l
 
 **Regra:** nenhuma história vai para a `develop` com teste falhando. O Claude roda os testes antes de cada commit e informa o resultado no commit e no Linear.
 
-**Dublês disponíveis** (`ServerStorage.Tests.Mocks`): `Clock` (tempo controlado), `DataStoreService`, `MemoryStoreService` e `MarketplaceService`, todos em memória, com falha simulada (`failNext`). Ajudantes em `ServerStorage.Tests.Helpers`: `requireFresh`, `makeContext`, `makeNet`, `fakePlayer`, `fakeConfigSource` e `fakeTextSource`. O modelo de teste de módulo é o `Hello.spec.luau`.
+**Dublês disponíveis** (`ServerStorage.Tests.Mocks`): `Clock` (tempo controlado), `DataStoreService`, `MemoryStoreService` e `MarketplaceService`, todos em memória, com falha simulada (`failNext`). Ajudantes em `ServerStorage.Tests.Helpers`: `requireFresh`, `makeContext`, `makeNet`, `fakePlayer` e `fakeConfigSource`. O modelo de teste de módulo é o `Hello.spec.luau`.
 
 ## Configuração ao vivo
 
@@ -110,11 +110,12 @@ Detalhes das regras (`Config` e `ConfigRules`) em [src/modules/README.md](src/mo
 O jogo fala **português (pt-BR)** e **inglês (en)**. Nenhum texto que o jogador vê fica escrito no código: tudo passa por chaves (`hello.greeting`), com os textos no `Locale` de cada módulo.
 
 - **Idioma de cada jogador:** ao entrar, o do idioma da conta do Roblox (português vira pt-BR; qualquer outro, inglês). O jogador troca no app de Configurações do celular, e os textos mudam na hora.
-- **Editar um texto sem republicar:** [Creator Hub](https://create.roblox.com/dashboard/creations) → a experiência → **Localization** → **Translate** → **Strings**. Procure pela chave e edite. O texto da tabela vence o do código; o que não estiver na tabela usa o texto do código.
-- **Tabela pronta:** [docs/localizacao.csv](docs/localizacao.csv) tem todas as chaves (Source em pt-BR e a coluna `en`), gerado a partir dos manifestos. Suba no Studio: **Window → Localization → Localization Tools → Cloud Localization Table → Update**.
-- **Configuração da experiência:** idioma de origem **Portuguese**, e **English** como idioma suportado (Localization → Languages).
-- **Variáveis e plural:** `{nome}` é trocado pelo valor; na tabela, mantenha as mesmas `{variáveis}` do texto original. O plural usa duas chaves, `<chave>.one` e `<chave>.other` (a tabela do Roblox não aceita a sintaxe de plural dentro do texto).
-- **Comandos (motor no VOX-12):** `/lang missing` lista o que falta traduzir e as chaves usadas sem texto; `/lang reload` busca a tabela de novo.
+- **Editar um texto sem republicar:** no painel de **Configs** (o mesmo dos valores de jogo), as chaves `TextosPtBr` e `TextosEn` têm **todos** os textos, um por linha. Edite só o texto entre aspas e publique: os servidores recebem em segundos (no pior caso, até 5 minutos) e os jogadores veem na próxima vez que o texto aparecer.
+- **Modelo pronto:** [docs/textos-painel.md](docs/textos-painel.md), gerado a partir dos manifestos, com o JSON das duas chaves e a tabela de todos os textos. O Claude mantém o painel da DEV em dia e compara com o código, como nos valores de jogo.
+- **Variáveis:** `{nome}` é trocado pelo valor. Mantenha as mesmas `{variáveis}` do texto original: um texto com variáveis diferentes é ignorado e o console avisa.
+- **Plural:** duas chaves, `<chave>.one` e `<chave>.other` (e `.zero`, se quiser).
+- **Por que não a tabela de localização do Roblox:** testamos no VOX-7 e ela não chega aos servidores (nem ao Play do Studio), então os textos montados no servidor nunca a veriam. A experiência fica com o idioma de origem **Portuguese** e **English** como idioma suportado, para o nome e a descrição do jogo.
+- **Comandos (motor no VOX-12):** `/lang missing` lista o que falta traduzir e as chaves usadas sem texto; `/lang reload` busca o painel de novo; `/lang set <jogador> <pt-br|en>` troca o idioma de alguém.
 
 ## Estrutura
 
@@ -129,7 +130,7 @@ src/
     Shared/      → ReplicatedStorage.Modules.<Nome>
   tests/         → ServerStorage.Tests                 (executor, dublês e exemplos de teste)
 scripts/         → utilitários (gerar-projeto.ps1)
-docs/            → documentos gerados (configs-painel.md, localizacao.csv)
+docs/            → documentos gerados (configs-painel.md, textos-painel.md)
 ```
 
 O `default.project.json` é **gerado** pelo `scripts/gerar-projeto.ps1`; não edite à mão. Detalhes dos módulos em [src/modules/README.md](src/modules/README.md).

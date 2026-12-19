@@ -65,24 +65,75 @@ return function(t)
 		end)
 	end)
 
-	t.describe("csv", function()
-		-- Formato da tabela de localização do Roblox; aspas onde precisa.
-		t.test("gera o CSV da tabela de localização", function()
-			local csv = Text.csv({
-				{
-					name = "Hello",
-					Locale = {
-						["pt-br"] = { ["hello.b"] = 'Diz "oi", {name}', ["hello.a"] = "A" },
-						en = { ["hello.b"] = "Says hi, {name}", ["hello.a"] = "A en" },
-					},
+	local CATALOG = {
+		["pt-br"] = { ["shop.price"] = "Preço: {value}", ["shop.title"] = "Loja" },
+		en = { ["shop.price"] = "Price: {value}", ["shop.title"] = "Shop" },
+	}
+
+	t.describe("overrides", function()
+		-- Só vale o que difere do código, existe no código e tem as mesmas variáveis.
+		t.test("filtra o painel", function()
+			local overrides, problems = Text.overrides(CATALOG, {
+				["pt-br"] = { ["shop.title"] = "Loja", ["shop.price"] = "Custa {value}" },
+				en = {
+					["shop.title"] = "Store",
+					["shop.price"] = "Price: {valor}",
+					["shop.nada"] = "x",
+					["shop.n"] = 3,
 				},
-			} :: any)
-			expect.equal(
-				csv,
-				"Key,Source,Context,Example,en\n"
-					.. "hello.a,A,,Módulo Hello,A en\n"
-					.. 'hello.b,"Diz ""oi"", {name}",,Módulo Hello,"Says hi, {name}"\n'
+			})
+			expect.deepEqual(
+				overrides,
+				{ ["pt-br"] = { ["shop.price"] = "Custa {value}" }, en = { ["shop.title"] = "Store" } }
 			)
+			expect.deepEqual(problems, {
+				"TextosEn.shop.n: o texto precisa ser um texto entre aspas",
+				"TextosEn.shop.nada: chave que não existe no código (ignorada)",
+				"TextosEn.shop.price: usa as variáveis [valor], mas o texto precisa de [value] (ignorado)",
+			})
+		end)
+
+		t.test("painel que não é objeto", function()
+			local overrides, problems = Text.overrides(CATALOG, { en = "oi" })
+			expect.deepEqual(overrides, { ["pt-br"] = {}, en = {} })
+			expect.deepEqual(problems, { "TextosEn: no painel não é um objeto JSON" })
+		end)
+	end)
+
+	t.describe("compare", function()
+		t.test("aponta chave e texto que faltam no painel", function()
+			local report = Text.compare(CATALOG, { ["pt-br"] = { ["shop.title"] = "Loja" } })
+			expect.deepEqual(report, {
+				"TextosPtBr.shop.price: texto novo no código, falta no painel",
+				"TextosEn: falta no painel (crie a chave com o modelo)",
+			})
+		end)
+
+		-- Painel com todos os textos (mesmo editados) está em dia.
+		t.test("painel em dia não gera aviso", function()
+			local report = Text.compare(CATALOG, {
+				["pt-br"] = Text.panelValue(CATALOG, "pt-br"),
+				en = { ["shop.price"] = "Cost: {value}", ["shop.title"] = "Store" },
+			})
+			expect.deepEqual(report, {})
+		end)
+	end)
+
+	t.describe("panelJson e markdown", function()
+		-- JSON em ordem, uma chave por linha, com aspas escapadas.
+		t.test("panelJson", function()
+			local json = Text.panelJson({ en = { ["a.b"] = 'Say "hi"', ["a.a"] = "A" } } :: any, "en")
+			expect.equal(json, '{\n  "a.a": "A",\n  "a.b": "Say \\"hi\\""\n}')
+		end)
+
+		t.test("markdown traz as duas chaves e a tabela", function()
+			local text = Text.markdown({
+				{ name = "Shop", Locale = CATALOG } :: any,
+			})
+			expect.contains(text, "## TextosPtBr (pt-br)")
+			expect.contains(text, "## TextosEn (en)")
+			expect.contains(text, '"shop.title": "Shop"')
+			expect.contains(text, "| `shop.price` | Shop | Preço: {value} | Price: {value} |")
 		end)
 	end)
 end

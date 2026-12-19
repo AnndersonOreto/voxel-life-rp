@@ -6,7 +6,6 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 
-local CloudText = require(ReplicatedStorage.Shared.Core.CloudText)
 local GameInfo = require(ReplicatedStorage.Shared.GameInfo)
 local Loader = require(ReplicatedStorage.Shared.Core.Loader)
 local ModuleSwitches = require(ReplicatedStorage.Shared.ModuleSwitches)
@@ -20,10 +19,8 @@ Loader.run({
 	manifests = ReplicatedStorage.Modules,
 	runtimes = ServerScriptService.Modules,
 	switches = ModuleSwitches,
-	-- Ajustes ao vivo vindos do painel do Roblox (Creator Hub → Configs).
+	-- Ajustes e textos ao vivo vindos do painel do Roblox (Creator Hub → Configs).
 	configSource = LiveConfig.new(),
-	-- Textos editados na tabela de localização do Roblox (Creator Hub → Localization).
-	textSource = CloudText.new(),
 })
 
 -- No Studio, com o atributo RunOnPlay marcado em ServerStorage.Tests, roda os testes a cada Play.

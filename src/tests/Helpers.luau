@@ -135,30 +135,4 @@ function Helpers.fakePlayer(fields: { [string]: any }?): any
 	return player
 end
 
--- Uma tabela de localização falsa: { [idioma] = { [chave] = texto } }. Conta os reloads.
-function Helpers.fakeTextSource(entries: { [string]: { [string]: string } }?): any
-	local source = { entries = entries or {}, reloads = 0 }
-	function source.format(language: string, key: string, args: { [string]: string }): string?
-		local texts = source.entries[language]
-		local template = texts and texts[key]
-		if template == nil then
-			return nil
-		end
-		-- Como o tradutor do Roblox: variável sem valor é erro.
-		local filled = string.gsub(template, "{([%w_]+)}", function(name: string): string
-			local value = args[name]
-			if value == nil then
-				error(`falta o valor de {name}`)
-			end
-			return value
-		end)
-		return filled
-	end
-	function source.reload(): (boolean, string?)
-		source.reloads += 1
-		return true, nil
-	end
-	return source
-end
-
 return Helpers

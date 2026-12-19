@@ -9,4 +9,8 @@ return {
 		secret = { private = true },
 		slots = { restart = true },
 	},
+	Locale = {
+		["pt-br"] = { ["tuned.title"] = "Ajustado, {name}" },
+		en = { ["tuned.title"] = "Tuned, {name}" },
+	},
 }
