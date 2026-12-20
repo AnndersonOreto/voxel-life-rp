@@ -199,6 +199,19 @@ return function(t)
 				Commands.validate("Eco", { description = "x", permission = "x.y" }) :: string,
 				"minúsculas"
 			)
+			expect.contains(
+				Commands.validate("x", { description = "x", permission = "x.y", icon = "" }) :: string,
+				"emoji"
+			)
+		end)
+
+		t.test("emoji: o do próprio comando, o de cima ou o padrão", function()
+			local root = { description = "a", icon = "💰" }
+			local sub = { description = "b" }
+			local own = { description = "c", icon = "➕" }
+			expect.equal(Commands.iconOf({ root, sub }), "💰")
+			expect.equal(Commands.iconOf({ root, own }), "➕")
+			expect.equal(Commands.iconOf({ sub }), Commands.DEFAULT_ICON)
 		end)
 	end)
 end

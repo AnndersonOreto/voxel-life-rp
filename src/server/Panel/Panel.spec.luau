@@ -23,6 +23,7 @@ return function(t)
 	local ECO = {
 		eco = {
 			description = "eco.cmd",
+			icon = "💰",
 			permission = "eco.use",
 			subcommands = {
 				give = {
@@ -173,6 +174,9 @@ return function(t)
 		expect.equal(#give.args, 2)
 		expect.equal(give.args[1].type, "player")
 		expect.equal(give.args[2].label, "core.cmd.type.number")
+		-- give herda o emoji de /eco; kick não tem nenhum e fica com o padrão.
+		expect.equal(give.icon, "💰")
+		expect.equal(layout.tabs[2].actions[1].icon, "🔹")
 		expect.equal(layout.ui.title, "core.panel.title")
 		expect.equal(layout.city, "geral-1")
 	end)

@@ -68,6 +68,11 @@ local function padding(size: number): UIPadding
 	return make("UIPadding", { PaddingLeft = value, PaddingRight = value, PaddingTop = value, PaddingBottom = value })
 end
 
+-- Primeira linha de um comando: emoji e descrição.
+local function titleOf(action: any): string
+	return if action.icon then `{action.icon}  {action.description}` else action.description
+end
+
 function Panel.start(log: Logger)
 	local player = Players.LocalPlayer
 	local net = ReplicatedStorage:WaitForChild("Net", WAIT_SECONDS)
@@ -558,7 +563,7 @@ function Panel.start(log: Logger)
 					found = true
 					button({
 						Name = "Quick_" .. string.gsub(action.path, " ", "_"),
-						Text = action.description,
+						Text = titleOf(action),
 						LayoutOrder = nextOrder(),
 					}, function()
 						go({
@@ -596,7 +601,7 @@ function Panel.start(log: Logger)
 			end)
 			make("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder, Parent = card })
 			make("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), Parent = card })
-			textLabel({ Text = action.description, LayoutOrder = 1, Parent = card })
+			textLabel({ Text = titleOf(action), LayoutOrder = 1, Parent = card })
 			textLabel({
 				Text = action.usage,
 				TextColor3 = COLORS.muted,
@@ -624,7 +629,7 @@ function Panel.start(log: Logger)
 	local function renderForm()
 		local action = view.action
 		backButton(view.back)
-		heading(action.description)
+		heading(titleOf(action))
 		note(action.usage)
 		local values: { string } = {}
 		for index, spec in action.args do

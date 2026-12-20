@@ -27,30 +27,35 @@ local SCOPE = { name = "scope", type = "choice", options = { "global", "player" 
 Core.COMMANDS = {
 	help = {
 		description = "core.cmd.help",
+		icon = "📖",
 		public = true,
 		aliases = { "ajuda" },
 		args = { { name = "topic", type = "string", label = "core.cmd.type.topic", optional = true } },
 	},
 	module = {
 		description = "core.cmd.module",
+		icon = "🧩",
 		aliases = { "modulo" },
 		permission = "module.list",
 		subcommands = {
-			list = { description = "core.cmd.module.list" },
+			list = { description = "core.cmd.module.list", icon = "📋" },
 			enable = {
 				description = "core.cmd.module.enable",
+				icon = "✅",
 				permission = "module.toggle",
 				args = { { name = "module", type = "string", label = "core.cmd.type.module" } },
 				log = true,
 			},
 			disable = {
 				description = "core.cmd.module.disable",
+				icon = "⛔",
 				permission = "module.toggle",
 				args = { { name = "module", type = "string", label = "core.cmd.type.module" } },
 				log = true,
 			},
 			reset = {
 				description = "core.cmd.module.reset",
+				icon = "🔄",
 				permission = "module.toggle",
 				args = { { name = "module", type = "string", label = "core.cmd.type.module" } },
 				log = true,
@@ -59,14 +64,17 @@ Core.COMMANDS = {
 	},
 	config = {
 		description = "core.cmd.config",
+		icon = "⚙️",
 		permission = "config.view",
 		subcommands = {
 			get = {
 				description = "core.cmd.config.get",
+				icon = "🔍",
 				args = { { name = "target", type = "string", label = "core.cmd.type.configKey" } },
 			},
 			set = {
 				description = "core.cmd.config.set",
+				icon = "✏️",
 				permission = "config.edit",
 				args = {
 					{ name = "target", type = "string", label = "core.cmd.type.configKey" },
@@ -76,6 +84,7 @@ Core.COMMANDS = {
 			},
 			clear = {
 				description = "core.cmd.config.clear",
+				icon = "🧹",
 				permission = "config.edit",
 				args = { { name = "target", type = "string", label = "core.cmd.type.configKey" } },
 				log = true,
@@ -84,6 +93,7 @@ Core.COMMANDS = {
 	},
 	reload = {
 		description = "core.cmd.reload",
+		icon = "♻️",
 		permission = "config.edit",
 		subcommands = {
 			config = { description = "core.cmd.reload.config", log = true },
@@ -91,11 +101,13 @@ Core.COMMANDS = {
 	},
 	lang = {
 		description = "core.cmd.lang",
+		icon = "🌐",
 		permission = "lang.missing",
 		subcommands = {
-			missing = { description = "core.cmd.lang.missing" },
+			missing = { description = "core.cmd.lang.missing", icon = "❓" },
 			set = {
 				description = "core.cmd.lang.set",
+				icon = "✏️",
 				permission = "lang.set",
 				args = { PLAYER, { name = "language", type = "choice", options = { "pt-br", "en" } } },
 				log = true,
@@ -104,27 +116,32 @@ Core.COMMANDS = {
 	},
 	data = {
 		description = "core.cmd.data",
+		icon = "💾",
 		aliases = { "dados" },
 		permission = "data.inspect",
 		subcommands = {
 			inspect = {
 				description = "core.cmd.data.inspect",
+				icon = "🔍",
 				args = { PLAYER, { name = "module", type = "string", label = "core.cmd.type.module", optional = true } },
 				city = true,
 			},
 			versions = {
 				description = "core.cmd.data.versions",
+				icon = "🕘",
 				args = { PLAYER, SCOPE },
 				city = true,
 			},
 			snapshot = {
 				description = "core.cmd.data.snapshot",
+				icon = "📸",
 				permission = "data.snapshot",
 				args = { PLAYER },
 				log = true,
 			},
 			rollback = {
 				description = "core.cmd.data.rollback",
+				icon = "⏪",
 				permission = "data.rollback",
 				args = { PLAYER, SCOPE, { name = "version", type = "string", label = "core.cmd.type.version" } },
 				city = true,
@@ -132,6 +149,7 @@ Core.COMMANDS = {
 			},
 			wipe = {
 				description = "core.cmd.data.wipe",
+				icon = "🗑️",
 				permission = "data.wipe",
 				args = { PLAYER, SCOPE, { name = "confirm", type = "choice", options = { "confirm" } } },
 				city = true,
@@ -141,22 +159,26 @@ Core.COMMANDS = {
 	},
 	perms = {
 		description = "core.cmd.perms",
+		icon = "🔑",
 		permission = "perm.self",
 	},
 	perm = {
 		description = "core.cmd.perm",
+		icon = "🛡️",
 		permission = "perm.user.edit",
 		subcommands = {
 			user = {
 				description = "core.cmd.perm.user",
+				icon = "👤",
 				args = { PLAYER },
 				subcommands = {
-					info = { description = "core.cmd.perm.user.info", permission = "perm.user.info" },
+					info = { description = "core.cmd.perm.user.info", icon = "ℹ️", permission = "perm.user.info" },
 					group = {
 						description = "core.cmd.perm.user.group",
 						subcommands = {
 							add = {
 								description = "core.cmd.perm.user.group.add",
+								icon = "➕",
 								args = {
 									{ name = "group", type = "string", label = "core.cmd.type.group" },
 									{ name = "duration", type = "duration", optional = true },
@@ -165,6 +187,7 @@ Core.COMMANDS = {
 							},
 							remove = {
 								description = "core.cmd.perm.user.group.remove",
+								icon = "➖",
 								args = { { name = "group", type = "string", label = "core.cmd.type.group" } },
 								log = true,
 							},
@@ -172,6 +195,7 @@ Core.COMMANDS = {
 					},
 					set = {
 						description = "core.cmd.perm.user.set",
+						icon = "✅",
 						args = {
 							{ name = "node", type = "string", label = "core.cmd.type.node" },
 							{ name = "value", type = "boolean", optional = true },
@@ -181,6 +205,7 @@ Core.COMMANDS = {
 					},
 					unset = {
 						description = "core.cmd.perm.user.unset",
+						icon = "❌",
 						args = { { name = "node", type = "string", label = "core.cmd.type.node" } },
 						log = true,
 					},
@@ -188,16 +213,19 @@ Core.COMMANDS = {
 			},
 			group = {
 				description = "core.cmd.perm.group",
+				icon = "👥",
 				permission = "perm.group.edit",
 				subcommands = {
-					list = { description = "core.cmd.perm.group.list", permission = "perm.user.info" },
+					list = { description = "core.cmd.perm.group.list", icon = "📋", permission = "perm.user.info" },
 					info = {
 						description = "core.cmd.perm.group.info",
+						icon = "ℹ️",
 						permission = "perm.user.info",
 						args = { { name = "group", type = "string", label = "core.cmd.type.group" } },
 					},
 					create = {
 						description = "core.cmd.perm.group.create",
+						icon = "➕",
 						args = {
 							{ name = "group", type = "string", label = "core.cmd.type.group" },
 							{ name = "parent", type = "string", label = "core.cmd.type.group", optional = true },
@@ -206,11 +234,13 @@ Core.COMMANDS = {
 					},
 					delete = {
 						description = "core.cmd.perm.group.delete",
+						icon = "🗑️",
 						args = { { name = "group", type = "string", label = "core.cmd.type.group" } },
 						log = true,
 					},
 					set = {
 						description = "core.cmd.perm.group.set",
+						icon = "✅",
 						args = {
 							{ name = "group", type = "string", label = "core.cmd.type.group" },
 							{ name = "node", type = "string", label = "core.cmd.type.node" },
@@ -220,6 +250,7 @@ Core.COMMANDS = {
 					},
 					unset = {
 						description = "core.cmd.perm.group.unset",
+						icon = "❌",
 						args = {
 							{ name = "group", type = "string", label = "core.cmd.type.group" },
 							{ name = "node", type = "string", label = "core.cmd.type.node" },
@@ -230,6 +261,7 @@ Core.COMMANDS = {
 			},
 			check = {
 				description = "core.cmd.perm.check",
+				icon = "🔎",
 				permission = "perm.check",
 				args = { PLAYER, { name = "node", type = "string", label = "core.cmd.type.node" } },
 			},
@@ -237,14 +269,17 @@ Core.COMMANDS = {
 	},
 	ac = {
 		description = "core.cmd.ac",
+		icon = "🚨",
 		permission = "ac.flags",
 		subcommands = {
 			flags = {
 				description = "core.cmd.ac.flags",
+				icon = "🚩",
 				args = { { name = "target", type = "player", optional = true } },
 			},
 			clear = {
 				description = "core.cmd.ac.clear",
+				icon = "🧹",
 				permission = "ac.clear",
 				args = { PLAYER },
 				log = true,

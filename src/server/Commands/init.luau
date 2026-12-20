@@ -64,6 +64,7 @@ export type Call = {
 export type CatalogEntry = {
 	module: string,
 	path: string, -- "eco give"
+	icon: string, -- emoji do comando (do nó ou herdado)
 	description: string, -- já no idioma do jogador
 	usage: string,
 	args: { { [string]: any } }, -- name, type, label (traduzido), optional, options, of, min, max
@@ -423,6 +424,7 @@ function CommandService.new(options: Options)
 				table.insert(list, {
 					module = root.module,
 					path = path,
+					icon = Commands.iconOf(chain),
 					description = textFor(player, node.description),
 					usage = table.concat(usage, " "),
 					args = args,

@@ -228,6 +228,7 @@ Commands = {
 		subcommands = {
 			give = {
 				description = "eco.cmd.give",
+				icon = "💸", -- emoji antes da descrição no painel (os subcomandos herdam)
 				permission = "eco.give",
 				args = {
 					{ name = "target", type = "player" },
@@ -251,6 +252,7 @@ end)
 - **Tipos de argumento:** `string` (uma palavra), `text` (o resto da linha, só no fim), `player`, `city`, `choice` (`options`), `integer` e `number` (`min`, `max`), `duration` (em segundos), `boolean` (sim/não) e `list` (`of` = tipo dos itens, separados por vírgula). `label` troca o nome mostrado no uso por uma chave de texto.
 - **Respostas:** `call.reply` (normal), `call.ok` (deu certo), `call.fail` (erro), com chave de texto e variáveis; `call.raw` para listas já montadas; `call.text` traduz para quem rodou.
 - **Regras (o teste de contrato barra):** nomes em minúsculas; toda parte com `description` que existe nos textos; toda permissão declarada em `Permissions` do próprio módulo; opcionais só no fim; com subcomandos, os argumentos antes deles não podem ser opcionais nem `text`.
+- **Emoji:** todo comando ganha um `icon` (pode repetir entre comandos). Ele aparece antes da descrição no painel de admin. Sem `icon`, o comando usa o de cima; sem nenhum, aparece 🔹.
 - **Erros no código do comando** não derrubam nada: quem rodou vê "algo deu errado" e o erro fica no console.
 - **Histórico:** marque com `log = true` todo comando que muda algo (dar dinheiro, punir, mexer em dados). Ele vai para o `/logs` com autor, alvo, argumentos, cidade e resultado. Se tiver um argumento `reason`, ele vira o motivo da linha.
 

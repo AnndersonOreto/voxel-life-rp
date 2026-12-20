@@ -36,6 +36,8 @@ export type ArgSpec = ArgTypes.ArgSpec
 
 export type Node = {
 	description: string,
+	-- Emoji mostrado antes da descrição no painel de admin. Os subcomandos herdam.
+	icon: string?,
 	permission: string?,
 	aliases: { string }?,
 	args: { ArgSpec }?,
@@ -258,6 +260,18 @@ function Commands.walk(name: string, root: Node, fn: (names: { string }, chain: 
 	visit({ name }, { root })
 end
 
+-- O emoji do comando: o do próprio nó ou o do mais próximo acima dele.
+Commands.DEFAULT_ICON = "🔹"
+function Commands.iconOf(chain: { Node }): string
+	for index = #chain, 1, -1 do
+		local icon = chain[index].icon
+		if icon then
+			return icon
+		end
+	end
+	return Commands.DEFAULT_ICON
+end
+
 -- Confere a árvore de um comando. permissions: as declaradas pelo módulo (nil = não
 -- confere). Devolve o problema ou nil.
 function Commands.validate(name: string, root: any, permissions: { [string]: any }?): string?
@@ -272,6 +286,10 @@ function Commands.validate(name: string, root: any, permissions: { [string]: any
 		local label = "/" .. table.concat(names, " ")
 		if type(node) ~= "table" or type(node.description) ~= "string" then
 			problem = `{label}: falta description (chave de texto)`
+			return
+		end
+		if node.icon ~= nil and (type(node.icon) ~= "string" or node.icon == "" or #node.icon > 32) then
+			problem = `{label}: icon precisa ser um emoji (texto curto)`
 			return
 		end
 		local permission = node.permission or inherited

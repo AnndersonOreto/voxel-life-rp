@@ -20,6 +20,7 @@ AuditCommands.NODES = {
 AuditCommands.COMMANDS = {
 	logs = {
 		description = "core.cmd.logs",
+		icon = "📜",
 		permission = "logs.view",
 		aliases = { "historico" },
 		args = {

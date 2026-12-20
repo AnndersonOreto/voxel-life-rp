@@ -85,12 +85,14 @@ local manifest: Types.Manifest = {
 	Commands = {
 		city = {
 			description = "cities.cmd.city",
+			icon = "🏙️",
 			permission = "cities.info",
 			aliases = { "cidade" },
 			subcommands = {
-				list = { description = "cities.cmd.list", permission = "cities.list" },
+				list = { description = "cities.cmd.list", icon = "📋", permission = "cities.list" },
 				status = {
 					description = "cities.cmd.status",
+					icon = "📊",
 					permission = "cities.list",
 					args = { { name = "city", type = "city" } },
 				},
@@ -98,19 +100,23 @@ local manifest: Types.Manifest = {
 		},
 		lobby = {
 			description = "cities.cmd.lobby",
+			icon = "🚪",
 			permission = "cities.info",
 		},
 		queue = {
 			description = "cities.cmd.queue",
+			icon = "⏳",
 			permission = "cities.queue.list",
 			aliases = { "fila" },
 			subcommands = {
 				list = {
 					description = "cities.cmd.queueList",
+					icon = "📋",
 					args = { { name = "city", type = "city" } },
 				},
 				skip = {
 					description = "cities.cmd.queueSkip",
+					icon = "⏭️",
 					permission = "cities.queue.skip",
 					args = { { name = "target", type = "player" } },
 					log = true,

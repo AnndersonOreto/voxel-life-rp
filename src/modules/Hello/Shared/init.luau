@@ -48,6 +48,7 @@ local manifest: Types.Manifest = {
 	Commands = {
 		hello = {
 			description = "hello.cmd.hello",
+			icon = "👋",
 			permission = "hello.use",
 			aliases = { "ola" },
 			args = {
