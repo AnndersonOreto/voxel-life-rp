@@ -17,6 +17,7 @@ local GroupStore = require(script.Permissions.GroupStore)
 local LiveConfig = require(script.LiveConfig)
 local Localization = require(ReplicatedStorage.Shared.Core.Localization)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local Notices = require(ReplicatedStorage.Shared.Core.Notices)
 local Permissions = require(script.Permissions)
 
 print(`[{GameInfo.name}] servidor iniciado (v{GameInfo.version})`)
@@ -47,6 +48,12 @@ local registry = Loader.run({
 registry.data = data.admin
 registry.perms = permissions.admin
 registry.anticheat = anticheat.admin
+
+-- Avisos ao jogador (vendas, pagamentos e punições feitos enquanto ele estava fora).
+Notices.server(data.noticed, function(player: any, key: string, args: any): string
+	return registry.localizer:format(Localization.languageOf(player), key, args)
+end, Logger.new("Notices"))
+
 permissions.start()
 anticheat.start()
 data.start({

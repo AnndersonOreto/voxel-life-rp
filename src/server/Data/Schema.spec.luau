@@ -49,7 +49,10 @@ return function(t)
 		-- Perfil novo: cada módulo do escopo ganha a seção com os padrões.
 		t.test("perfil novo recebe os padrões", function()
 			local root, outcome = Schema.prepare({}, "player", SCHEMAS)
-			expect.deepEqual(root, { versions = { Bank = 1 }, modules = { Bank = { money = 100, log = {} } } })
+			expect.deepEqual(
+				root,
+				{ versions = { Bank = 1 }, modules = { Bank = { money = 100, log = {} } }, ops = {}, notices = {} }
+			)
 			expect.deepEqual(outcome, { failed = {}, notes = {} })
 		end)
 

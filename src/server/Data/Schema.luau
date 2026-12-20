@@ -30,6 +30,10 @@ export type DataSchema = {
 export type Root = {
 	versions: { [string]: number },
 	modules: { [string]: any },
+	-- Operações já aplicadas neste perfil: id → os.time() (para repetir não duplicar).
+	ops: { [string]: number },
+	-- Avisos esperando o jogador entrar: { key, args, at }.
+	notices: { any },
 }
 
 export type Outcome = {
@@ -161,6 +165,12 @@ function Schema.root(data: any): Root
 	end
 	if type(root.modules) ~= "table" then
 		root.modules = {}
+	end
+	if type(root.ops) ~= "table" then
+		root.ops = {}
+	end
+	if type(root.notices) ~= "table" then
+		root.notices = {}
 	end
 	return root :: Root
 end

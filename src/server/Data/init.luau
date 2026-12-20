@@ -11,7 +11,16 @@
 --
 -- Cada módulo declara DataSchema no manifesto (veja Schema.luau) e recebe em ctx.data
 -- só a própria seção de cada perfil.
+--
+-- Operações com quem não está aqui (VOX-11): ctx.data.sendAsync manda uma mudança para a
+-- seção do módulo no perfil de qualquer jogador: online aqui (aplica na hora), em outro
+-- servidor (caixa de entrada do perfil + aviso ao vivo pela ProfileStore/MessagingService)
+-- ou offline (fica na caixa de entrada e é aplicada quando o perfil abrir). A escrita na
+-- caixa de entrada é atômica e respeita o bloqueio de sessão. Toda operação tem um ID:
+-- repetir o mesmo ID não aplica duas vezes. ctx.data.transactAsync junta várias operações
+-- (comprador e vendedor) e desfaz as já feitas se uma falhar.
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -30,6 +39,13 @@ local DataService = {}
 
 -- Quanto esperar a última gravação ao liberar um jogador (troca de cidade, rollback).
 DataService.RELEASE_TIMEOUT = 20
+-- IDs de operações aplicadas: por quanto tempo e quantos guardar em cada perfil.
+DataService.OPS_KEEP_SECONDS = 60 * 60 * 24 * 60
+DataService.OPS_MAX = 1000
+-- Avisos guardados para quando o jogador entrar (os mais antigos saem).
+DataService.NOTICES_MAX = 30
+-- Tentativas de desfazer uma operação de uma transação que falhou.
+DataService.UNDO_ATTEMPTS = 3
 
 -- Uma "loja" no formato da ProfileStore (ProfileStore.New(nome), o .Mock dela ou um falso).
 export type StoreFactory = (storeName: string) -> any
@@ -42,6 +58,32 @@ export type Options = {
 	log: Logger?,
 	-- Os testes trocam o serviço de jogadores por um falso.
 	players: any?,
+	-- os.time (para os IDs de operações e avisos). Os testes trocam.
+	clock: (() -> number)?,
+	-- Gerador de IDs de operação. Padrão: HttpService:GenerateGUID.
+	newId: (() -> string)?,
+}
+
+-- Um aviso para o jogador ("Sua casa foi vendida por $X"): chave de texto e variáveis.
+export type Notice = { key: string, args: { [string]: any }? }
+
+-- Opções de sendAsync.
+export type SendOptions = {
+	-- ID único da operação. Repetir o mesmo ID não aplica de novo. Padrão: um novo.
+	id: string?,
+	-- Aviso mostrado ao jogador quando a operação for aplicada (na hora, se ele estiver
+	-- online, ou quando entrar).
+	notice: Notice?,
+}
+
+-- Um passo de transactAsync.
+export type Step = {
+	scope: Scope,
+	userId: number,
+	body: any,
+	-- Corpo que desfaz este passo, se um passo seguinte falhar.
+	undo: any?,
+	notice: Notice?,
 }
 
 export type StartOptions = {
@@ -104,6 +146,10 @@ end
 function DataService.new(options: Options?)
 	local opts: Options = options or {}
 	local log = opts.log or Logger.new("Data")
+	local clock = opts.clock or os.time
+	local newId = opts.newId or function(): string
+		return HttpService:GenerateGUID(false)
+	end
 	local storeFor = opts.stores or defaultStores()
 	local city = opts.city
 	local playerService = opts.players or Players
@@ -120,7 +166,11 @@ function DataService.new(options: Options?)
 		cityProfile = nil :: any,
 		cityFailed = {} :: { [string]: string },
 		-- Quem trata as mensagens de cada módulo (ctx.data.onMessage).
-		handlers = {} :: { [string]: (player: any, section: any, body: any, scope: Scope) -> boolean? },
+		handlers = {} :: { [string]: (player: any, section: any, body: any, scope: Scope) -> any },
+		-- (player, notice) quando há um aviso para um jogador online aqui.
+		noticed = Signal.new(),
+		-- Transações que falharam e não puderam ser totalmente desfeitas (para a staff).
+		unfinished = {} :: { any },
 		started = false,
 		closed = false,
 		textOf = function(key: string, _player: any): string
@@ -154,31 +204,112 @@ function DataService.new(options: Options?)
 		return outcome.failed
 	end
 
-	-- Entrega uma mensagem (de ctx.data.sendAsync) à seção do módulo. Só marca como
-	-- processada se o módulo a tratou; senão ela fica na fila do perfil para a próxima vez.
+	-- Guarda o ID de uma operação aplicada e esquece os muito antigos.
+	local function remember(root: any, id: string)
+		local now = clock()
+		root.ops[id] = now
+		local count = 0
+		local oldestId, oldestAt = nil, math.huge
+		for key, at in root.ops do
+			if now - at > DataService.OPS_KEEP_SECONDS then
+				root.ops[key] = nil
+			else
+				count += 1
+				if at < oldestAt then
+					oldestId, oldestAt = key, at
+				end
+			end
+		end
+		if count > DataService.OPS_MAX and oldestId then
+			root.ops[oldestId] = nil
+		end
+	end
+
+	-- Guarda um aviso no perfil e, se o jogador estiver online aqui, avisa na hora.
+	local function addNotice(player: any, root: any, notice: any, live: boolean)
+		if type(notice) ~= "table" or type(notice.key) ~= "string" then
+			return
+		end
+		local entry = { key = notice.key, args = notice.args, at = clock() }
+		if live then
+			self.noticed:Fire(player, entry)
+			return
+		end
+		table.insert(root.notices, entry)
+		while #root.notices > DataService.NOTICES_MAX do
+			table.remove(root.notices, 1)
+		end
+	end
+
+	-- Aplica uma operação na seção do módulo. Devolve:
+	--   "applied"    aplicada agora
+	--   "duplicate"  já tinha sido aplicada (mesmo ID)
+	--   "rejected"   o módulo recusou (devolveu um texto com o motivo); não fica na fila
+	--   "later"      o módulo não está pronto ou pediu para tentar depois; fica na fila
+	local function applyOp(
+		player: any,
+		profile: any,
+		scope: Scope,
+		failed: { [string]: string },
+		message: any,
+		live: boolean
+	): (string, string?)
+		local root = profile.Data
+		local id = message.id
+		if type(id) == "string" and root.ops[id] then
+			return "duplicate", nil
+		end
+		local name = message.module
+		local handler = self.handlers[name]
+		local section = root.modules[name]
+		if handler == nil or section == nil or failed[name] then
+			return "later", nil
+		end
+		local ok, result = pcall(handler, player, section, Schema.deepCopy(message.body), scope)
+		if not ok then
+			log:error("%s: erro ao tratar uma operação de %s: %s", name, tostring(player.Name), tostring(result))
+			return "later", tostring(result)
+		end
+		if result == false then
+			return "later", nil
+		end
+		if type(result) == "string" then
+			return "rejected", result
+		end
+		if type(id) == "string" then
+			remember(root, id)
+		end
+		addNotice(player, root, message.notice, live)
+		return "applied", nil
+	end
+
+	-- Entrega uma mensagem da caixa de entrada do perfil (de ctx.data.sendAsync). Só sai
+	-- da fila se foi aplicada, repetida ou recusada; senão fica para a próxima vez.
 	local function deliver(
 		player: any,
 		profile: any,
 		scope: Scope,
 		failed: { [string]: string },
 		message: any,
-		processed: () -> ()
+		processed: () -> (),
+		live: boolean
 	)
 		if type(message) ~= "table" or type(message.module) ~= "string" then
 			log:warn("mensagem sem módulo no perfil de %s (%s): descartada", tostring(player.Name), scope)
 			processed()
 			return
 		end
-		local name = message.module
-		local handler = self.handlers[name]
-		local section = profile.Data.modules[name]
-		if handler == nil or section == nil or failed[name] then
-			return
+		local status, reason = applyOp(player, profile, scope, failed, message, live)
+		if status == "rejected" then
+			log:warn(
+				"%s recusou uma operação de %s (%s): %s",
+				message.module,
+				tostring(player.Name),
+				tostring(message.id),
+				tostring(reason)
+			)
 		end
-		local ok, result = pcall(handler, player, section, message.body, scope)
-		if not ok then
-			log:error("%s: erro ao tratar uma mensagem de %s: %s", name, tostring(player.Name), tostring(result))
-		elseif result ~= false then
+		if status ~= "later" then
 			processed()
 		end
 	end
@@ -250,7 +381,7 @@ function DataService.new(options: Options?)
 			session.failed[scope] = prepare(profile, scope, `{player.Name} ({scope})`)
 			local failed = session.failed[scope]
 			profile:MessageHandler(function(message: any, processed: () -> ())
-				deliver(player, profile, scope, failed, message, processed)
+				deliver(player, profile, scope, failed, message, processed, session.ready)
 			end)
 			profile.OnSessionEnd:Connect(function()
 				-- Outro servidor tomou a sessão, ou o rollback/limpeza da staff a encerrou.
@@ -267,6 +398,14 @@ function DataService.new(options: Options?)
 		session.ready = true
 		log:info("dados de %s prontos", tostring(player.Name))
 		self.playerReady:Fire(player)
+		-- Avisos que chegaram enquanto ele estava fora.
+		for _, profile in session.profiles do
+			local waiting = profile.Data.notices
+			profile.Data.notices = {}
+			for _, entry in waiting do
+				self.noticed:Fire(player, entry)
+			end
+		end
 	end
 
 	local function unload(player: any)
@@ -475,32 +614,46 @@ function DataService.new(options: Options?)
 			self.handlers[name] = fn
 		end
 
-		-- Manda uma mudança para a seção do módulo no perfil de um jogador, online aqui,
-		-- em outro servidor ou offline (chega quando o perfil abrir). scope: "global" ou
-		-- "player" (desta cidade). Devolve se a mensagem foi entregue ou guardada.
-		function api.sendAsync(scope: Scope, userId: number, body: any): (boolean, string?)
+		-- Manda uma operação para a seção do módulo no perfil de um jogador: online aqui
+		-- (aplica na hora), em outro servidor (chega ao vivo) ou offline (chega quando o
+		-- perfil abrir). scope: "global" ou "player" (desta cidade).
+		-- O onMessage do módulo devolve: nada/true = aplicada; false = tentar depois;
+		-- um texto = recusada (o motivo). Recusa só é vista na hora se o jogador estiver aqui.
+		-- Devolve (entregue ou guardada?, problema, id da operação).
+		function api.sendAsync(
+			scope: Scope,
+			userId: number,
+			body: any,
+			sendOptions: SendOptions?
+		): (boolean, string?, string)
 			declared(scope)
 			if scope == "city" then
 				error("sendAsync não manda mensagens para o estado da cidade", 2)
 			end
 			local bodyProblem = Schema.jsonProblem(body, "mensagem")
+				or (sendOptions and sendOptions.notice and Schema.jsonProblem(sendOptions.notice, "aviso"))
 			if bodyProblem then
 				error(bodyProblem, 2)
 			end
 			if self.handlers[name] == nil then
 				error(`{name} não tem onMessage para tratar a mensagem`, 2)
 			end
+			local message = {
+				module = name,
+				body = body,
+				id = (sendOptions and sendOptions.id) or newId(),
+				notice = sendOptions and sendOptions.notice,
+			}
 			for player, session in self.sessions do
 				if player.UserId == userId and session.ready and not session.left then
 					local profile = session.profiles[scope]
-					local own = section(session, scope)
-					if profile and own then
-						local ok, result = pcall(self.handlers[name], player, own, Schema.deepCopy(body), scope)
-						if not ok then
-							return false, tostring(result)
+					if profile and profile:IsActive() then
+						local status, reason = applyOp(player, profile, scope, session.failed[scope], message, true)
+						if status == "applied" or status == "duplicate" then
+							return true, nil, message.id
 						end
-						if result ~= false then
-							return true, nil
+						if status == "rejected" then
+							return false, reason, message.id
 						end
 					end
 					break
@@ -508,14 +661,66 @@ function DataService.new(options: Options?)
 			end
 			local storeName, key = locate(scope, userId)
 			local store = storeFor(storeName)
-			local ok, result = pcall(store.MessageAsync, store, key, { module = name, body = body })
+			local ok, result = pcall(store.MessageAsync, store, key, message)
 			if not ok then
-				return false, tostring(result)
+				return false, tostring(result), message.id
 			end
 			if result == false then
-				return false, "o banco de dados não aceitou a mensagem agora"
+				return false, "o banco de dados não aceitou a mensagem agora", message.id
 			end
-			return true, nil
+			return true, nil, message.id
+		end
+
+		-- Várias operações que valem juntas (ex.: tirar do comprador e dar ao vendedor).
+		-- Aplica na ordem; se uma falhar, desfaz as anteriores com o undo de cada uma.
+		-- Ponha primeiro o passo que pode ser recusado (o de quem está aqui, ex.: o saldo
+		-- do comprador): passos de quem está offline só são aplicados depois e não podem
+		-- ser recusados na hora. Devolve (deu certo?, problema, id da transação).
+		function api.transactAsync(steps: { Step }, transactionId: string?): (boolean, string?, string)
+			local tx = transactionId or newId()
+			for index, step in steps do
+				local ok, stepProblem =
+					api.sendAsync(step.scope, step.userId, step.body, { id = `{tx}:{index}`, notice = step.notice })
+				if not ok then
+					log:warn("%s: transação %s falhou no passo %d: %s", name, tx, index, tostring(stepProblem))
+					local pending = {}
+					for back = index - 1, 1, -1 do
+						local done = steps[back]
+						if done.undo == nil then
+							table.insert(pending, back)
+							continue
+						end
+						local undone = false
+						for _ = 1, DataService.UNDO_ATTEMPTS do
+							undone = api.sendAsync(done.scope, done.userId, done.undo, { id = `{tx}:{back}:undo` })
+							if undone then
+								break
+							end
+						end
+						if not undone then
+							table.insert(pending, back)
+						end
+					end
+					if #pending > 0 then
+						log:error(
+							"%s: transação %s ficou pela metade (passos sem desfazer: %s)",
+							name,
+							tx,
+							table.concat(pending, ", ")
+						)
+						table.insert(self.unfinished, {
+							module = name,
+							id = tx,
+							failedStep = index,
+							pending = pending,
+							problem = stepProblem,
+							at = clock(),
+						})
+					end
+					return false, stepProblem, tx
+				end
+			end
+			return true, nil, tx
 		end
 
 		-- Grava agora (ex.: logo depois de uma compra com Robux).
@@ -662,6 +867,11 @@ function DataService.new(options: Options?)
 	end
 
 	-- Situação dos dados de um jogador online aqui.
+	-- Transações que falharam e não puderam ser desfeitas neste servidor (para a staff).
+	function admin.unfinished(): { any }
+		return table.clone(self.unfinished)
+	end
+
 	function admin.status(player: any)
 		local session = self.sessions[player]
 		if session == nil then

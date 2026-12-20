@@ -5,9 +5,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameInfo = require(ReplicatedStorage.Shared.GameInfo)
 local Loader = require(ReplicatedStorage.Shared.Core.Loader)
+local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local ModuleSwitches = require(ReplicatedStorage.Shared.ModuleSwitches)
+local Notices = require(ReplicatedStorage.Shared.Core.Notices)
 
 print(`[{GameInfo.name}] cliente iniciado (v{GameInfo.version})`)
+
+-- Avisos do servidor (vendas, pagamentos e punições feitos enquanto o jogador estava fora).
+task.spawn(Notices.client, Logger.new("Notices"))
 
 Loader.run({
 	side = "Client",

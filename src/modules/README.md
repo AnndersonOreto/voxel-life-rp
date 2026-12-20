@@ -91,7 +91,37 @@ DataSchema = {
 - **Gravar já:** `ctx.data.saveNow(p)` depois de algo importante (como uma compra com Robux).
 - **Campo novo:** basta pôr no `DataSchema` com o valor padrão; quem já tinha perfil recebe o padrão ao entrar.
 - **Mudou o formato:** suba `version` e escreva a migração. Se ela der erro, o módulo fica sem os dados daquele perfil (nada é perdido) e o console mostra o motivo.
-- **Testes:** `Helpers.makeContext` traz um `ctx.data` falso em memória (`Helpers.fakeData`), com `unready(p)` para simular dados que ainda não carregaram.
+- **Testes:** `Helpers.makeContext` traz um `ctx.data` falso em memória (`Helpers.fakeData`), com `unready(p)` para simular dados que ainda não carregaram. Para operações: `data.online[userId] = player` faz o jogador receber na hora; `data.sent` lista o que foi mandado.
+
+### Jogadores offline, em outro servidor e transações
+
+Para mexer nos dados de **qualquer** jogador (venda de casa, pagamento, punição), nunca leia e grave por fora: mande uma operação.
+
+```lua
+-- No init: como o módulo aplica uma operação na própria seção.
+ctx.data.onMessage(function(player, section, body, scope)
+	if section.money + body.add < 0 then
+		return "saldo insuficiente" -- texto = recusada (o motivo)
+	end
+	section.money += body.add -- nada/true = aplicada; false = tentar depois
+end)
+
+-- Mandar: online aqui aplica na hora; em outro servidor chega ao vivo; offline espera no perfil.
+local ok, problem, id = ctx.data.sendAsync("player", userId, { add = 500 }, {
+	id = "salario-123", -- opcional: repetir o mesmo ID não aplica de novo
+	notice = { key = "economy.paid", args = { amount = 500 } }, -- aviso ao jogador
+})
+
+-- Duas pontas: se a segunda falhar, a primeira é desfeita com o undo.
+local ok, problem = ctx.data.transactAsync({
+	{ scope = "player", userId = comprador, body = { add = -preco }, undo = { add = preco } },
+	{ scope = "player", userId = vendedor, body = { add = preco }, notice = { key = "property.sold", args = { price = preco } } },
+})
+```
+
+- **Ordem dos passos:** ponha primeiro o que pode ser recusado e é de quem está aqui (o saldo do comprador). Um passo de quem está offline só é aplicado quando ele entra, então não pode ser recusado na hora: dar dinheiro, sim; tirar dinheiro de quem está offline, só se puder ficar negativo.
+- **Avisos:** o jogador vê no chat, na hora ou quando entrar, no idioma dele. A chave vai nos arquivos de idioma do módulo.
+- **Transação que não pôde ser desfeita** aparece no console como erro e em `registry.data.unfinished()` para a staff.
 
 ## Permissões
 

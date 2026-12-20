@@ -184,6 +184,52 @@ function Helpers.fakeData(schema: any): any
 	function data.unready(player: any)
 		notReady[player] = true
 	end
+
+	-- Operações (sendAsync/transactAsync): data.sent lista { scope, userId, body, options }.
+	-- Quem estiver em data.online[userId] = player recebe na hora (no onMessage do módulo);
+	-- os outros ficam só na lista, como se estivessem offline.
+	data.sent = {} :: { any }
+	data.online = {} :: { [number]: any }
+	data.applied = {} :: { [string]: boolean }
+	local handler: ((player: any, section: any, body: any, scope: string) -> any)? = nil
+	local counter = 0
+	function data.onMessage(fn: (player: any, section: any, body: any, scope: string) -> any)
+		handler = fn
+	end
+	function data.sendAsync(scope: string, userId: number, body: any, options: any?): (boolean, string?, string)
+		counter += 1
+		local id = (options and options.id) or `fake-{counter}`
+		table.insert(data.sent, { scope = scope, userId = userId, body = body, options = options, id = id })
+		local player = data.online[userId]
+		if player == nil or data.applied[id] then
+			return true, nil, id
+		end
+		assert(handler, "o módulo não tem onMessage")
+		local result = handler(player, sectionFor(scope, player), Schema.deepCopy(body), scope)
+		if type(result) == "string" then
+			return false, result, id
+		end
+		data.applied[id] = true
+		return true, nil, id
+	end
+	function data.transactAsync(steps: { any }, transactionId: string?): (boolean, string?, string)
+		counter += 1
+		local tx = transactionId or `fake-tx-{counter}`
+		for index, step in steps do
+			local ok, problem =
+				data.sendAsync(step.scope, step.userId, step.body, { id = `{tx}:{index}`, notice = step.notice })
+			if not ok then
+				for back = index - 1, 1, -1 do
+					local done = steps[back]
+					if done.undo ~= nil then
+						data.sendAsync(done.scope, done.userId, done.undo, { id = `{tx}:{back}:undo` })
+					end
+				end
+				return false, problem, tx
+			end
+		end
+		return true, nil, tx
+	end
 	return data
 end
 
