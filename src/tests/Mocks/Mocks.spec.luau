@@ -92,6 +92,20 @@ return function(t)
 			expect.equal(range[2].key, "vip-1")
 		end)
 
+		-- Com sortKey, a ordem segue a sortKey (e a chave desempata), como no Roblox.
+		t.test("ordena pela sortKey", function()
+			local map = FakeMemoryStoreService.new(Clock.new().now):GetSortedMap("Fila")
+			map:SetAsync("3", true, 60, 20)
+			map:SetAsync("1", true, 60, 10)
+			map:SetAsync("2", true, 60, 10)
+			map:SetAsync("0", true, 60)
+			local keys = {}
+			for _, item in map:GetRangeAsync(Enum.SortDirection.Ascending, 10) do
+				table.insert(keys, item.key)
+			end
+			expect.deepEqual(keys, { "1", "2", "3", "0" })
+		end)
+
 		-- A fila entrega por prioridade, esconde o que foi lido e só apaga com RemoveAsync.
 		t.test("fila com prioridade e invisibilidade", function()
 			local clock = Clock.new()

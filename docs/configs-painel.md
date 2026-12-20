@@ -6,6 +6,49 @@ Uma chave por módulo, **tipo JSON**, com todos os valores. Para mudar um valor,
 
 Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experiência → **Configs**. Faça nas duas experiências (DEV e oficial).
 
+## Cities
+
+- **Chave:** `Cities`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Cities. cities: Cidades fixas: lista de { id, kind } (kind: general, experienced ou vip). Padrão: [{"id": "geral-1", "kind": "general"}, {"id": "experientes-1", "kind": "experienced"}, {"id": "vip-1", "kind": "vip"}] | experiencedHours: Horas globais para entrar nas cidades Experientes (de 0 a 10000). Padrão: 50 | heartbeatSeconds: De quanto em quanto tempo cada cidade avisa que está viva (segundos) (de 2 a 30; não vai para o jogador). Padrão: 5 | lobbyRefreshSeconds: De quanto em quanto tempo o Lobby atualiza a lista e a fila (segundos) (de 1 a 30; não vai para o jogador). Padrão: 3 | maxPlayers: Lotação de cada cidade (igual ao Max Players do lugar Cidade) (inteiro; de 1 a 200). Padrão: 50 | offlineAfterSeconds: Sem sinal de vida por esse tempo, a cidade conta como desligada (segundos) (de 10 a 120; não vai para o jogador). Padrão: 20 | queueMinutes: Quanto tempo um lugar na fila vale sem o Lobby renovar (minutos) (de 1 a 60; não vai para o jogador). Padrão: 10 | ticketSeconds: Quanto tempo o jogador chamado da fila tem para chegar (segundos) (de 15 a 300; não vai para o jogador). Padrão: 60
+
+```json
+{
+  "cities": [
+    {
+      "id": "geral-1",
+      "kind": "general"
+    },
+    {
+      "id": "experientes-1",
+      "kind": "experienced"
+    },
+    {
+      "id": "vip-1",
+      "kind": "vip"
+    }
+  ],
+  "experiencedHours": 50,
+  "heartbeatSeconds": 5,
+  "lobbyRefreshSeconds": 3,
+  "maxPlayers": 50,
+  "offlineAfterSeconds": 20,
+  "queueMinutes": 10,
+  "ticketSeconds": 60
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `cities` | Cidades fixas: lista de { id, kind } (kind: general, experienced ou vip) | `[{"id": "geral-1", "kind": "general"}, {"id": "experientes-1", "kind": "experienced"}, {"id": "vip-1", "kind": "vip"}]` |
+| `experiencedHours` | Horas globais para entrar nas cidades Experientes (de 0 a 10000) | `50` |
+| `heartbeatSeconds` | De quanto em quanto tempo cada cidade avisa que está viva (segundos) (de 2 a 30; não vai para o jogador) | `5` |
+| `lobbyRefreshSeconds` | De quanto em quanto tempo o Lobby atualiza a lista e a fila (segundos) (de 1 a 30; não vai para o jogador) | `3` |
+| `maxPlayers` | Lotação de cada cidade (igual ao Max Players do lugar Cidade) (inteiro; de 1 a 200) | `50` |
+| `offlineAfterSeconds` | Sem sinal de vida por esse tempo, a cidade conta como desligada (segundos) (de 10 a 120; não vai para o jogador) | `20` |
+| `queueMinutes` | Quanto tempo um lugar na fila vale sem o Lobby renovar (minutos) (de 1 a 60; não vai para o jogador) | `10` |
+| `ticketSeconds` | Quanto tempo o jogador chamado da fila tem para chegar (segundos) (de 15 a 300; não vai para o jogador) | `60` |
+
 ## Hello
 
 - **Chave:** `Hello`

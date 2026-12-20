@@ -1,11 +1,18 @@
 --!strict
--- Qual cidade este servidor roda (e em qual temporada), para os dados da cidade.
+-- Onde este servidor está: no Lobby ou numa Cidade, e qual cidade (e temporada).
 --
--- Ordem: atributos CityId/Season no Workspace (para testes) → no Studio, a cidade
--- "studio" → no lugar Lobby, nenhuma → nos servidores da Cidade, "geral-1" até o
--- registro de cidades do lobby (VOX-13) dizer qual é.
+-- Lugar: pelo PlaceId (os lugares Lobby e Cidade de cada experiência). Um lugar que não é
+-- nenhum dos dois (um arquivo local, um teste) conta como Cidade.
+--
+-- Cidade, nesta ordem:
+--   1. atributos CityId/Season no Workspace (testes);
+--   2. servidor reservado: o PrivateServerId leva à cidade pelo registro (o Lobby grava
+--      os dois sentidos ao criar o servidor da cidade; veja src/modules/Cities);
+--   3. no Studio, "studio";
+--   4. servidor público da Cidade (não deveria existir com o acesso seguro): "geral-1".
 -- Temporada: 1 até o reset de temporadas existir; o atributo Season muda nos testes.
 
+local DataStoreService = game:GetService("DataStoreService")
 local RunService = game:GetService("RunService")
 
 local Keys = require(script.Parent.Data.Keys)
@@ -13,29 +20,101 @@ local Keys = require(script.Parent.Data.Keys)
 local City = {}
 
 export type Info = { id: string, season: number }
+export type Place = "lobby" | "city"
 
 City.DEFAULT_SEASON = 1
 
--- Lugar inicial (Lobby) das duas experiências: lá não há dados de cidade.
+-- Banco com o servidor reservado de cada cidade (chave "cidade:<id>") e o caminho de volta
+-- (chave "servidor:<PrivateServerId>" -> id da cidade).
+City.STORE = "Cidades"
+
+-- Lugares de cada experiência (GameId = ID da experiência).
+City.PLACES = {
+	[10789906154] = { lobby = 106045728904385, city = 108817727480495 }, -- DEV
+	[10775558128] = { lobby = 129629934376998, city = 90574132654458 }, -- oficial
+}
+
+-- Lugar inicial (Lobby) das duas experiências.
 City.LOBBY_PLACES = {
 	[106045728904385] = true, -- DEV
 	[129629934376998] = true, -- oficial
 }
 
-function City.current(): Info?
-	local id = workspace:GetAttribute("CityId")
-	local season = workspace:GetAttribute("Season")
+export type Environment = {
+	placeId: number,
+	gameId: number,
+	privateServerId: string,
+	studio: boolean,
+	attributes: { CityId: any, Season: any },
+	-- Lê uma chave do banco das cidades (pode esperar). nil se não existe ou falhou.
+	lookup: (key: string) -> any,
+}
+
+local function realEnvironment(): Environment
+	return {
+		placeId = game.PlaceId,
+		gameId = game.GameId,
+		privateServerId = game.PrivateServerId,
+		studio = RunService:IsStudio(),
+		attributes = { CityId = workspace:GetAttribute("CityId"), Season = workspace:GetAttribute("Season") },
+		lookup = function(key: string): any
+			for attempt = 1, 3 do
+				local ok, value = pcall(function()
+					return DataStoreService:GetDataStore(City.STORE):GetAsync(key)
+				end)
+				if ok then
+					return value
+				end
+				warn(`[City] não consegui ler {key} (tentativa {attempt}): {value}`)
+				task.wait(attempt)
+			end
+			return nil
+		end,
+	}
+end
+
+function City.serverKey(privateServerId: string): string
+	return "servidor:" .. privateServerId
+end
+
+function City.cityKey(cityId: string): string
+	return "cidade:" .. cityId
+end
+
+-- "lobby" ou "city".
+function City.place(env: Environment?): Place
+	local environment = env or realEnvironment()
+	return if City.LOBBY_PLACES[environment.placeId] then "lobby" else "city"
+end
+
+-- Os lugares Lobby e Cidade desta experiência (nil fora das duas experiências, como num arquivo local).
+function City.placesOf(gameId: number?): { lobby: number, city: number }?
+	return City.PLACES[gameId or game.GameId]
+end
+
+-- A cidade deste servidor, ou nil no Lobby. Pode esperar (lê o banco num servidor reservado).
+function City.current(env: Environment?): Info?
+	local environment = env or realEnvironment()
+	local season = environment.attributes.Season
 	if not Keys.validSeason(season) then
 		season = City.DEFAULT_SEASON
 	end
+	if City.place(environment) == "lobby" then
+		return nil
+	end
+	local id = environment.attributes.CityId
 	if Keys.validCity(id) then
 		return { id = id :: string, season = season :: number }
 	end
-	if RunService:IsStudio() then
-		return { id = "studio", season = season :: number }
+	if environment.privateServerId ~= "" then
+		local found = environment.lookup(City.serverKey(environment.privateServerId))
+		if Keys.validCity(found) then
+			return { id = found :: string, season = season :: number }
+		end
+		warn(`[City] servidor reservado {environment.privateServerId} sem cidade no registro`)
 	end
-	if City.LOBBY_PLACES[game.PlaceId] then
-		return nil
+	if environment.studio then
+		return { id = "studio", season = season :: number }
 	end
 	return { id = "geral-1", season = season :: number }
 end

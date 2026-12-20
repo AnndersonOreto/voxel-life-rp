@@ -102,7 +102,23 @@ function FakeMemoryStoreService.new(now: (() -> number)?)
 		end
 
 		if sorted then
-			-- Devolve até "count" itens { key, value, sortKey } em ordem de chave.
+			-- Ordem do Roblox: primeiro pela sortKey (números antes de textos; sem sortKey por
+			-- último), depois pela chave.
+			local function before(a: string, b: string): boolean
+				local sa, sb = items[a].sortKey, items[b].sortKey
+				if sa ~= sb then
+					if sa == nil or sb == nil then
+						return sb == nil
+					end
+					if type(sa) ~= type(sb) then
+						return type(sa) == "number"
+					end
+					return sa < sb
+				end
+				return a < b
+			end
+
+			-- Devolve até "count" itens { key, value, sortKey } nessa ordem.
 			function map.GetRangeAsync(_: any, direction: Enum.SortDirection, count: number): { { [string]: any } }
 				consumeFailure("GetRangeAsync")
 				local keys = {}
@@ -111,7 +127,7 @@ function FakeMemoryStoreService.new(now: (() -> number)?)
 						table.insert(keys, key)
 					end
 				end
-				table.sort(keys)
+				table.sort(keys, before)
 				if direction == Enum.SortDirection.Descending then
 					local reversed = {}
 					for i = #keys, 1, -1 do

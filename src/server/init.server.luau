@@ -25,7 +25,8 @@ local Permissions = require(script.Permissions)
 
 print(`[{GameInfo.name}] servidor iniciado (v{GameInfo.version})`)
 
--- Perfis de dados (ProfileStore). A cidade decide quais dados de cidade este servidor abre.
+-- Lobby ou Cidade (pelo lugar) e qual cidade. A cidade decide quais dados de cidade este servidor abre.
+local place = City.place()
 local city = City.current()
 local data = Data.new({ city = city })
 
@@ -47,6 +48,9 @@ local registry = Loader.run({
 	manifests = ReplicatedStorage.Modules,
 	runtimes = ServerScriptService.Modules,
 	switches = overrides.merge(ModuleSwitches),
+	-- Cada módulo roda só nos lugares do manifesto (Places).
+	place = place,
+	city = city,
 	-- Ajustes e textos ao vivo vindos do painel do Roblox (Creator Hub → Configs).
 	configSource = LiveConfig.new(),
 	data = data,

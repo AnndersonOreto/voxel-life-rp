@@ -23,6 +23,7 @@ Devolve uma tabela do tipo `Types.Manifest` (veja `src/shared/Core/Types.luau`):
 | `name` | igual ao nome da pasta |
 | `dependencies` | módulos que precisam carregar antes, ex.: `{ "Economy" }` |
 | `enabled` | `false` desliga por padrão |
+| `Places` | onde o módulo roda: `{ "city" }` (padrão), `{ "lobby" }` ou os dois. No cliente e no servidor, `ctx.place` diz onde está, e no servidor `ctx.city` diz qual cidade (`{ id, season }`) |
 | `Config` | valores padrão; o módulo lê em `ctx.config` (ajustáveis ao vivo, abaixo) |
 | `ConfigRules` | limites de cada valor de `Config` (abaixo) |
 | `Permissions` | nós `modulo.acao` → `{ description = "chave.de.texto", default = "grupo" }` (abaixo) |

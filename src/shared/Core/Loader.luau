@@ -14,7 +14,8 @@
 -- Configuração: cada módulo recebe ctx.config (padrões do manifesto + ajustes ao vivo).
 -- No servidor, os ajustes vêm do configSource (LiveConfig); quando mudam, ctx.config é
 -- atualizado no lugar e ctx.configChanged dispara. Os valores públicos vão para o cliente
--- pelo atributo Config_<Nome> do CoreState.
+-- num StringValue Config_<Nome> dentro do CoreState (atributos de texto aceitam só 50
+-- caracteres, pouco para listas).
 --
 -- Textos: lidos dos arquivos de idioma (ReplicatedStorage.Shared.Lang, vindo de
 -- src/shared/Lang), iguais no servidor e no cliente.
@@ -49,6 +50,10 @@ export type Options = {
 	runtimes: Instance?,
 	-- Nome -> ligado/desligado. Vence o "enabled" do manifesto.
 	switches: { [string]: boolean }?,
+	-- Lugar deste servidor. Módulos que não rodam aqui (manifesto Places) ficam desligados.
+	place: Types.Place?,
+	-- Servidor: a cidade deste servidor (ctx.city).
+	city: Types.CityInfo?,
 	-- Servidor: publica a situação dos módulos para o cliente (padrão: sim). Os testes desligam.
 	publishState: boolean?,
 	-- Servidor: de onde vêm os ajustes ao vivo da configuração (LiveConfig). Sem ele, só padrões.
@@ -133,6 +138,16 @@ local function validateManifest(instanceName: string, value: any): string?
 			end
 		end
 	end
+	if value.Places ~= nil then
+		if type(value.Places) ~= "table" or #value.Places == 0 then
+			return 'Places precisa ser uma lista com "lobby" e/ou "city"'
+		end
+		for _, place in value.Places do
+			if place ~= "lobby" and place ~= "city" then
+				return `Places tem um lugar desconhecido: {tostring(place)} (use "lobby" ou "city")`
+			end
+		end
+	end
 	if value.Locale ~= nil then
 		return "Locale saiu do manifesto: os textos ficam em src/shared/Lang"
 	end
@@ -175,11 +190,13 @@ local function getStateFolder(): Instance
 	return state :: Instance
 end
 
-local function publishServerState(registry: Registry)
+local function publishServerState(registry: Registry, place: Types.Place?)
 	local state = getStateFolder()
 	for name, status in registry.status do
 		state:SetAttribute(name, status)
 	end
+	-- O cliente lê o lugar daqui (ctx.place).
+	state:SetAttribute("Place", place)
 	state:SetAttribute("Ready", true)
 end
 
@@ -240,6 +257,10 @@ function Loader.run(options: Options): Registry
 		if switches[name] ~= nil then
 			enabled = switches[name]
 		end
+		if options.place and not table.find(manifest.Places or { "city" }, options.place) then
+			enabled = false
+			reasons[name] = if options.place == "lobby" then "não roda no Lobby" else "só roda no Lobby"
+		end
 		if serverState and serverState:GetAttribute(name) ~= "loaded" then
 			enabled = false
 			reasons[name] = "não carregou no servidor"
@@ -252,7 +273,7 @@ function Loader.run(options: Options): Registry
 	for name, graphStatus in resolution.status do
 		if graphStatus ~= "ready" then
 			status[name] = graphStatus :: Status
-			reasons[name] = resolution.reasons[name]
+			reasons[name] = resolution.reasons[name] or reasons[name]
 		end
 	end
 
@@ -266,8 +287,9 @@ function Loader.run(options: Options): Registry
 		if side == "Server" then
 			return if configSource then configSource.read(name) else nil
 		end
-		local encoded = serverState and serverState:GetAttribute(CONFIG_PREFIX .. name)
-		if type(encoded) ~= "string" then
+		local holder = serverState and serverState:FindFirstChild(CONFIG_PREFIX .. name)
+		local encoded = if holder and holder:IsA("StringValue") then holder.Value else nil
+		if encoded == nil or encoded == "" then
 			return nil
 		end
 		local ok, decoded = pcall(HttpService.JSONDecode, HttpService, encoded)
@@ -295,7 +317,14 @@ function Loader.run(options: Options): Registry
 	local function publishConfig(name: string)
 		local live = liveConfigs[name]
 		if live and status[name] == "loaded" then
-			getStateFolder():SetAttribute(CONFIG_PREFIX .. name, HttpService:JSONEncode(live:publicValues()))
+			local folder = getStateFolder()
+			local holder = folder:FindFirstChild(CONFIG_PREFIX .. name)
+			if holder == nil then
+				holder = Instance.new("StringValue")
+				holder.Name = CONFIG_PREFIX .. name
+				holder.Parent = folder
+			end
+			(holder :: StringValue).Value = HttpService:JSONEncode(live:publicValues())
 		end
 	end
 
@@ -346,6 +375,10 @@ function Loader.run(options: Options): Registry
 			local ctx: Context = {
 				name = name,
 				side = side,
+				place = if side == "Server"
+					then options.place
+					else (serverState and serverState:GetAttribute("Place")) :: Types.Place?,
+				city = if side == "Server" then options.city else nil,
 				manifest = manifest,
 				config = live.values,
 				configChanged = live.changed,
@@ -490,18 +523,29 @@ function Loader.run(options: Options): Registry
 			for name in liveConfigs do
 				publishConfig(name)
 			end
-			publishServerState(registry)
+			publishServerState(registry, options.place)
 		end
 		if configSource then
 			configSource.changed:Connect(reapplyAll)
 		end
 	elseif serverState then
-		serverState.AttributeChanged:Connect(function(attribute: string)
-			local name = string.match(attribute, "^" .. CONFIG_PREFIX .. "(.+)$")
-			if name and status[name] == "loaded" and liveConfigs[name] then
-				applyConfig(name, "mirror")
+		local function watch(holder: Instance)
+			local name = string.match(holder.Name, "^" .. CONFIG_PREFIX .. "(.+)$")
+			if name == nil or not holder:IsA("StringValue") then
+				return
 			end
-		end)
+			local function mirror()
+				if status[name] == "loaded" and liveConfigs[name] then
+					applyConfig(name, "mirror")
+				end
+			end
+			(holder :: StringValue).Changed:Connect(mirror)
+			mirror()
+		end
+		for _, holder in serverState:GetChildren() do
+			watch(holder)
+		end
+		serverState.ChildAdded:Connect(watch)
 	end
 
 	-- 5. start, cada um na sua thread

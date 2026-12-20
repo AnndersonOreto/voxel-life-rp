@@ -80,6 +80,8 @@ export type Manifest = {
 	dependencies: { string }?,
 	-- Falso desliga o módulo por padrão (ModuleSwitches pode ligar).
 	enabled: boolean?,
+	-- Em quais lugares o módulo roda: "lobby" e/ou "city" (padrão: só "city").
+	Places: { Place }?,
 	-- Valores padrão de configuração. Podem ser ajustados ao vivo (veja src/modules/README.md).
 	Config: { [string]: any }?,
 	-- Limites de cada valor de Config. Ajuste fora da regra é ignorado e logado.
@@ -97,6 +99,12 @@ export type Manifest = {
 
 export type Side = "Server" | "Client"
 
+-- O lugar da experiência: o Lobby (lista de cidades e fila) ou uma Cidade (o jogo).
+export type Place = "lobby" | "city"
+
+-- A cidade que este servidor roda (nil no Lobby).
+export type CityInfo = { id: string, season: number }
+
 -- Situação de cada módulo depois do carregamento.
 export type Status =
 	"loaded" -- carregou e está rodando
@@ -111,6 +119,10 @@ export type Status =
 export type Context = {
 	name: string,
 	side: Side,
+	-- Lugar deste servidor ("lobby" ou "city"). nil nos testes que não informam.
+	place: Place?,
+	-- Cidade deste servidor (nil no Lobby e no cliente).
+	city: CityInfo?,
 	manifest: Manifest,
 	-- Valores atuais (padrões + ajustes ao vivo). Leia na hora de usar; a tabela é atualizada no lugar.
 	config: { [string]: any },

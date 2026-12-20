@@ -17,6 +17,9 @@
       },
       "Modules": {
         "$className": "Folder",
+        "Cities": {
+          "$path": "src/modules/Cities/Shared"
+        },
         "Hello": {
           "$path": "src/modules/Hello/Shared"
         }
@@ -33,6 +36,9 @@
       },
       "Modules": {
         "$className": "Folder",
+        "Cities": {
+          "$path": "src/modules/Cities/Server"
+        },
         "Hello": {
           "$path": "src/modules/Hello/Server"
         }
@@ -55,6 +61,9 @@
         },
         "Modules": {
           "$className": "Folder",
+          "Cities": {
+            "$path": "src/modules/Cities/Client"
+          },
           "Hello": {
             "$path": "src/modules/Hello/Client"
           }

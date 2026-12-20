@@ -15,8 +15,10 @@ São duas experiências separadas, cada uma com os mesmos dois lugares. Como sã
 | Voxel Life RP (oficial) | 10775558128 | 129629934376998 | 90574132654458 |
 
 - **Lobby:** onde o jogador entra; mostra a lista de cidades (Geral, Experientes, VIP) e a fila. É o lugar inicial, e no Roblox o nome do lugar inicial é o nome da experiência. Por isso, no Roblox ele se chama "Voxel Life RP" (ou "Voxel Life RP [DEV]"), e "Lobby" é só como o chamamos aqui e no código.
-- **Cidade:** o jogo em si. Cada servidor fixo é uma instância deste lugar.
-- Por enquanto, o mesmo projeto do Rojo vale para os dois lugares. Quando o Lobby ganhar código próprio, cada lugar passa a carregar só o que precisa.
+- **Cidade:** o jogo em si. Cada cidade (Geral 1, Experientes 1, VIP 1...) é um **servidor reservado** deste lugar, sempre com o mesmo ID, então nunca existem dois servidores da mesma cidade.
+- **O mesmo projeto do Rojo vale para os dois lugares.** O servidor descobre onde está pelo ID do lugar (`src/server/City.luau`) e só carrega os módulos daquele lugar: cada manifesto diz em `Places` onde roda (o padrão é só na Cidade). No Lobby rodam só os módulos com `"lobby"`, como o Cities.
+- **Para testar a jogabilidade no Studio, abra o lugar Cidade da DEV.** No Lobby só aparecem a lista de cidades e a fila. Fora do Lobby, o Studio usa a cidade `studio`, com dados próprios.
+- **Como o jogador chega numa cidade:** escolhe no Lobby → vai direto se há vaga, ou entra na fila (VIP na frente). Quando abre vaga, a própria cidade chama o próximo, e o Lobby faz o teleporte. Detalhes no módulo `src/modules/Cities`.
 
 Nas duas experiências, em **Game Settings → Security**, fica ligado **Enable Studio Access to API Services** (para testar o salvamento no Studio). Pedidos HTTP ficam desligados até algum módulo precisar.
 

@@ -3,7 +3,7 @@
 --   Economy (falha no init), Jobs (depende de Economy), Chat (falha no start),
 --   Spy (depende de Chat; tenta usar Mail sem declarar), Off (desligado),
 --   Wrong (nome errado), Orphan (runtime sem manifesto), CycleA/CycleB (ciclo), Ghost (depende de Missing),
---   Tuned (configuração com regras) e BadRules (ConfigRules com erro).
+--   Tuned (configuração com regras), BadRules (ConfigRules com erro) e LobbyOnly (só no Lobby).
 
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -78,6 +78,28 @@ return function(t)
 		expect.equal(load().status.Off, "disabled")
 		expect.equal(load({ Off = true }).status.Off, "loaded")
 		expect.equal(load({ Mail = false }).status.Mail, "disabled")
+	end)
+
+	-- Places: cada módulo só roda nos lugares que declarou (padrão: só na Cidade).
+	t.test("respeita os lugares do módulo", function()
+		local function at(place: string)
+			return Loader.run({
+				side = "Server",
+				manifests = fixtures.Manifests,
+				runtimes = fixtures.Runtimes,
+				publishState = false,
+				place = place :: any,
+			})
+		end
+		local city = at("city")
+		expect.equal(city.status.LobbyOnly, "disabled")
+		expect.equal(city.reasons.LobbyOnly, "só roda no Lobby")
+		expect.equal(city.status.Mail, "loaded")
+		local lobby = at("lobby")
+		expect.equal(lobby.status.LobbyOnly, "loaded")
+		expect.equal(lobby.status.Mail, "disabled")
+		expect.equal(lobby.reasons.Mail, "não roda no Lobby")
+		expect.equal(load().status.LobbyOnly, "loaded")
 	end)
 
 	-- Ciclos e dependências ausentes chegam do grafo até o registro.
