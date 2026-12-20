@@ -215,6 +215,10 @@ function CommandService.new(options: Options)
 		function api.on(path: string, fn: (call: Call) -> ())
 			self.on(moduleName, path, fn)
 		end
+		-- Aviso no chat de todos neste servidor com a permissão (ex.: denúncia nova à staff).
+		function api.notify(permission: string, key: string, args: { [string]: any }?)
+			self.notify(permission, key, args)
+		end
 		return table.freeze(api)
 	end
 

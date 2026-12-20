@@ -10,7 +10,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TextChatService = game:GetService("TextChatService")
 
 local ArgTypes = require(ReplicatedStorage.Shared.Core.Commands.ArgTypes)
 local Jail = require(script.Jail)
@@ -540,17 +539,6 @@ local function profileLines(target: any, viewer: any): { any }?
 	return lines
 end
 
--- O chat: mensagens de quem está mutado não são entregues.
-local function hookChannel(channel: Instance)
-	if not channel:IsA("TextChannel") then
-		return
-	end
-	channel.ShouldDeliverCallback = function(chatMessage: TextChatMessage, _recipient: TextSource): boolean
-		local source = chatMessage.TextSource
-		return source == nil or Punish.canSpeak(source.UserId)
-	end
-end
-
 function Punish.init(ctx: Types.Context)
 	context = ctx
 	mutedUntil = {}
@@ -572,6 +560,12 @@ function Punish.init(ctx: Types.Context)
 	if ctx.panel then
 		ctx.panel.profile(profileLines)
 	end
+	-- O chat: mensagens de quem está mutado não são entregues.
+	if ctx.chat then
+		ctx.chat.canDeliver(function(senderId: number): boolean
+			return Punish.canSpeak(senderId)
+		end)
+	end
 end
 
 function Punish.start(ctx: Types.Context)
@@ -579,16 +573,6 @@ function Punish.start(ctx: Types.Context)
 		mutedUntil[player.UserId] = nil
 		lastMuteWarning[player.UserId] = nil
 	end)
-
-	local channels = TextChatService:WaitForChild("TextChannels", 30)
-	if channels then
-		for _, channel in channels:GetChildren() do
-			hookChannel(channel)
-		end
-		channels.ChildAdded:Connect(hookChannel)
-	else
-		ctx.log:warn("TextChannels não apareceu: o mute não vai bloquear o chat")
-	end
 
 	if ctx.place == "city" then
 		Jail.floor() -- monta a cela provisória já no início

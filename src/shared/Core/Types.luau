@@ -157,7 +157,12 @@ export type Context = {
 	-- linhas à ficha do jogador; profileAsync(quem pede, nome ou ID) monta a ficha inteira (a
 	-- mesma do painel). Veja src/server/Panel. nil no cliente.
 	panel: any?,
-	-- Servidor: comandos "/" do módulo. on("caminho", fn(call)). Veja src/server/Commands.
+	-- Servidor: o chat. canDeliver(fn(senderId, recipientId, mensagem) -> false para não
+	-- entregar) e onMessage(fn(player, texto, canal)), uma vez por mensagem, com o texto SEM
+	-- filtro. Veja src/server/Chat. nil no cliente.
+	chat: any?,
+	-- Servidor: comandos "/" do módulo. on("caminho", fn(call)) e notify(permissão, chave, args)
+	-- (aviso no chat de todos neste servidor com a permissão). Veja src/server/Commands.
 	commands: any?,
 	-- Servidor: dados salvos do módulo (só a seção dele, conforme o DataSchema).
 	-- player(p), global(p), city(), onPlayerReady(fn), onCityReady(fn), saveNow(p),
@@ -184,6 +189,11 @@ export type AuditProvider = {
 
 -- Quem entrega o painel de admin aos módulos (o serviço do painel no servidor).
 export type PanelProvider = {
+	forModule: (name: string) -> any,
+}
+
+-- O chat do servidor (src/server/Chat), visto pelo Loader.
+export type ChatProvider = {
 	forModule: (name: string) -> any,
 }
 

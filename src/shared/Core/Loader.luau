@@ -70,6 +70,8 @@ export type Options = {
 	audit: Types.AuditProvider?,
 	-- Servidor: o painel de admin (src/server/Panel). Sem ele, ctx.panel fica nil.
 	panel: Types.PanelProvider?,
+	-- Servidor: o chat (src/server/Chat). Sem ele, ctx.chat fica nil.
+	chat: Types.ChatProvider?,
 	-- Servidor: o motor de comandos (src/server/Commands). Sem ele, ctx.commands fica nil.
 	commands: Types.CommandProvider?,
 }
@@ -401,6 +403,7 @@ function Loader.run(options: Options): Registry
 				guard = if side == "Server" and options.guard then options.guard.forModule(name) else nil,
 				audit = if side == "Server" and options.audit then options.audit.forModule(name) else nil,
 				panel = if side == "Server" and options.panel then options.panel.forModule(name) else nil,
+				chat = if side == "Server" and options.chat then options.chat.forModule(name) else nil,
 				perms = if side == "Server" and options.permissions
 					then options.permissions.forModule(name, manifest.Permissions)
 					else nil,

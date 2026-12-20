@@ -95,6 +95,7 @@ function Helpers.makeContext(manifest: Types.Manifest, overrides: { [string]: an
 		perms = Helpers.fakePerms(),
 		guard = Helpers.fakeGuard(),
 		commands = Helpers.fakeCommands(),
+		chat = Helpers.fakeChat(),
 	}
 	local writable: any = ctx
 	for key, value in overrides or {} do
@@ -320,9 +321,13 @@ end
 --   local replies = commands.run(player, "warn", { target = ..., reason = "..." })
 --   replies = { { kind = "ok"|"info"|"error", key, args } } (raw: { kind, text })
 function Helpers.fakeCommands(): any
-	local commands = { handlers = {} :: { [string]: (call: any) -> () } }
+	local commands = { handlers = {} :: { [string]: (call: any) -> () }, notified = {} :: { any } }
 	function commands.on(path: string, fn: (call: any) -> ())
 		commands.handlers[path] = fn
+	end
+	-- notified = { { permissão, chave, args } } avisados à staff.
+	function commands.notify(permission: string, key: string, args: { [string]: any }?)
+		table.insert(commands.notified, { permission, key, args or {} })
 	end
 	-- extra entra no call (ex.: { city = "geral-2" } como se viesse de -c).
 	function commands.run(player: any, path: string, args: { [string]: any }?, extra: { [string]: any }?): { any }
@@ -393,6 +398,33 @@ function Helpers.fakeGuard(): any
 		guard.exempted[player][reason] = if on then true else nil
 	end
 	return guard
+end
+
+-- Chat falso para ctx.chat: o teste "fala" e pergunta se entregaria.
+--   chat.say(player, "oi")              -- roda os onMessage do módulo (canal RBXGeneral)
+--   chat.delivers(senderId, recipientId) -- o que os canDeliver do módulo decidiriam
+function Helpers.fakeChat(): any
+	local chat = { deliver = {} :: { any }, listeners = {} :: { any } }
+	function chat.canDeliver(fn: any)
+		table.insert(chat.deliver, fn)
+	end
+	function chat.onMessage(fn: any)
+		table.insert(chat.listeners, fn)
+	end
+	function chat.say(player: any, text: string, channel: string?)
+		for _, fn in chat.listeners do
+			fn(player, text, channel or "RBXGeneral")
+		end
+	end
+	function chat.delivers(senderId: number, recipientId: number): boolean
+		for _, fn in chat.deliver do
+			if fn(senderId, recipientId, {}) == false then
+				return false
+			end
+		end
+		return true
+	end
+	return chat
 end
 
 -- Um jogador falso, para testar handlers sem um jogador de verdade.

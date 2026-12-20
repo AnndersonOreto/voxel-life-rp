@@ -272,6 +272,15 @@ ctx.audit.record("imovel.venda", { player = vendedor, target = comprador, amount
 
 `player` e `target` aceitam um `Player` ou `{ userId, name }`. Grave só o que a staff vai querer auditar: cada linha fica guardada por `retentionDays` (90 dias por padrão).
 
+## Chat (`ctx.chat`)
+
+O Roblox aceita um só `ShouldDeliverCallback` por canal, então quem olha o chat é o núcleo ([src/server/Chat](../server/Chat)) e os módulos se inscrevem:
+
+- **Bloquear a entrega:** `ctx.chat.canDeliver(function(senderId, recipientId, message) return false end)` não entrega a mensagem (é o mute do Punish). Roda uma vez por quem recebe: precisa ser rápido e não pode esperar.
+- **Ver cada mensagem:** `ctx.chat.onMessage(function(player, text, channel) end)` roda uma vez por mensagem (são as provas das denúncias). O texto vem **sem filtro**: nunca mostre a outro jogador sem passar pelo `TextService`.
+- **Avisar a staff:** `ctx.commands.notify("modulo.permissao", "modulo.texto", args)` manda uma linha no chat de todos deste servidor com a permissão. Para as outras cidades, publique pelo MessagingService e chame o `notify` ao receber.
+- **Testes:** `Helpers.makeContext` traz um `ctx.chat` falso: `ctx.chat.say(player, "oi")` e `ctx.chat.delivers(senderId, recipientId)`.
+
 ## Painel de admin (`ctx.panel`)
 
 - **Aba do módulo:** sai sozinha dos comandos. Todo comando de staff (permissão com grupo padrão `ajudante` ou acima, ou só do dono) que a pessoa pode rodar vira um formulário. O título da aba é o texto `<módulo>.panel.tab` (ex.: `cities.panel.tab = Cidades`); sem ele, aparece o nome do módulo.

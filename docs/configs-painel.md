@@ -132,3 +132,33 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `announceSeconds` | Quanto tempo o /announce fica na tela (segundos) (de 3 a 30) | `8` |
 | `maxSpeed` | Maior velocidade que o /speed aceita (studs/s; o normal é 16) (inteiro; de 16 a 500) | `150` |
 | `seenTickSeconds` | De quanto em quanto tempo a última vez visto é atualizada (segundos) (inteiro; de 15 a 600; não vai para o jogador) | `60` |
+
+## Report
+
+- **Chave:** `Report`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Report. chatMessages: Quantas mensagens de chat de cada um vão como prova (inteiro; de 0 a 50; não vai para o jogador). Padrão: 20 | chatSeconds: De até quantos segundos atrás vêm as mensagens da prova (inteiro; de 30 a 1800; não vai para o jogador). Padrão: 300 | cooldownSeconds: Tempo mínimo entre duas denúncias do mesmo jogador (segundos) (inteiro; de 10 a 3600). Padrão: 60 | listSize: Quantas denúncias o /reports mostra de uma vez (inteiro; de 5 a 50; não vai para o jogador). Padrão: 15 | maxOpen: Quantas denúncias abertas um jogador pode ter ao mesmo tempo (inteiro; de 1 a 20). Padrão: 3 | nearbyStuds: Distância (studs) para listar quem estava perto (de 0 a 500; não vai para o jogador). Padrão: 50 | retentionDays: Por quantos dias as denúncias fechadas ficam guardadas (inteiro; de 7 a 365; não vai para o jogador). Padrão: 90 | sameTargetSeconds: Tempo para denunciar de novo a mesma pessoa (segundos) (inteiro; de 0 a 86400). Padrão: 600
+
+```json
+{
+  "chatMessages": 20,
+  "chatSeconds": 300,
+  "cooldownSeconds": 60,
+  "listSize": 15,
+  "maxOpen": 3,
+  "nearbyStuds": 50,
+  "retentionDays": 90,
+  "sameTargetSeconds": 600
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `chatMessages` | Quantas mensagens de chat de cada um vão como prova (inteiro; de 0 a 50; não vai para o jogador) | `20` |
+| `chatSeconds` | De até quantos segundos atrás vêm as mensagens da prova (inteiro; de 30 a 1800; não vai para o jogador) | `300` |
+| `cooldownSeconds` | Tempo mínimo entre duas denúncias do mesmo jogador (segundos) (inteiro; de 10 a 3600) | `60` |
+| `listSize` | Quantas denúncias o /reports mostra de uma vez (inteiro; de 5 a 50; não vai para o jogador) | `15` |
+| `maxOpen` | Quantas denúncias abertas um jogador pode ter ao mesmo tempo (inteiro; de 1 a 20) | `3` |
+| `nearbyStuds` | Distância (studs) para listar quem estava perto (de 0 a 500; não vai para o jogador) | `50` |
+| `retentionDays` | Por quantos dias as denúncias fechadas ficam guardadas (inteiro; de 7 a 365; não vai para o jogador) | `90` |
+| `sameTargetSeconds` | Tempo para denunciar de novo a mesma pessoa (segundos) (inteiro; de 0 a 86400) | `600` |

@@ -188,6 +188,7 @@ return function(t)
 			run("tempmute", { target = targetArg(target), duration = 600, reason = "flood" })
 			expect.equal(Punish.isMuted(target), true)
 			expect.equal(Punish.canSpeak(20), false)
+			expect.equal(ctx.chat.delivers(20, 30), false)
 			expect.equal(ctx.net.fired[1][1], "Message")
 			expect.equal(ctx.net.fired[1][2], target)
 			-- Outra tentativa logo em seguida não repete o aviso.

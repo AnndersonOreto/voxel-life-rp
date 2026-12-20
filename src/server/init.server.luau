@@ -13,6 +13,7 @@ local ModuleSwitches = require(ReplicatedStorage.Shared.ModuleSwitches)
 local AntiCheat = require(script.AntiCheat)
 local Audit = require(script.Audit)
 local AuditCommands = require(script.Audit.Commands)
+local Chat = require(script.Chat)
 local City = require(script.City)
 local CommandService = require(script.Commands)
 local CoreCommands = require(script.Commands.Core)
@@ -42,6 +43,9 @@ local anticheat = AntiCheat.new({ data = data, permissions = permissions, city =
 
 -- Comandos "/" no chat (e no painel de admin, pelo mesmo caminho).
 local commands = CommandService.new({ permissions = permissions, city = city and city.id })
+
+-- O chat: um só ponto olha as mensagens (mute, provas das denúncias).
+local chat = Chat.new()
 
 -- Ajustes ao vivo vindos do painel do Roblox (Creator Hub → Configs).
 local configSource = LiveConfig.new()
@@ -90,6 +94,7 @@ registry = Loader.run({
 	guard = anticheat,
 	audit = audit,
 	panel = panel,
+	chat = chat,
 	commands = commands,
 })
 
@@ -132,6 +137,7 @@ Notices.server(data.noticed, function(player: any, key: string, args: any): stri
 end, Logger.new("Notices"))
 
 permissions.start()
+chat.start()
 anticheat.start()
 commands.start()
 panel.start()

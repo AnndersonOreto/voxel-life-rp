@@ -31,6 +31,9 @@
         "Punish": {
           "$path": "src/modules/Punish/Shared"
         },
+        "Report": {
+          "$path": "src/modules/Report/Shared"
+        },
         "Staff": {
           "$path": "src/modules/Staff/Shared"
         }
@@ -55,6 +58,9 @@
         },
         "Punish": {
           "$path": "src/modules/Punish/Server"
+        },
+        "Report": {
+          "$path": "src/modules/Report/Server"
         },
         "Staff": {
           "$path": "src/modules/Staff/Server"

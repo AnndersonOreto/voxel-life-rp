@@ -212,6 +212,16 @@ Módulo [Punish](src/modules/Punish): `/warn`, `/unwarn`, `/kick`, `/mute`, `/te
 - **Prisão federal:** o tempo só corre jogando numa cidade. Enquanto o mapa não tem a cela, o jogo monta uma cela provisória bem acima do mapa; quando tiver, marque o chão da cela com a tag `VoxelJailCell`.
 - **Histórico:** fica no perfil global de cada jogador (as 100 últimas). O `/history` mostra também o que foi aplicado enquanto ele estava offline. A ficha do painel mostra as advertências, o mute e a prisão.
 
+## Denúncias
+
+Módulo [Report](src/modules/Report). Qualquer jogador usa `/report <jogador> <motivo>` e vê as próprias denúncias, com o resultado, em `/myreports`. A staff (ajudante para cima) usa `/reports` para a fila (as mais antigas primeiro), `/reports view <id>` para as provas, `/reports claim <id>` e `/reports close <id> [nota]`.
+
+- **Provas automáticas:** as últimas 20 mensagens de chat (até 5 min) de quem denunciou e do denunciado, já filtradas pelo Roblox; a posição dos dois; e quem estava a até 50 studs. Se o denunciado não está no servidor, vai sem as mensagens e a posição dele.
+- **Limites:** uma denúncia por minuto, no máximo 3 abertas por jogador e a mesma pessoa só de novo depois de 10 min.
+- **Avisos:** a staff online de todas as cidades e do Lobby recebe a denúncia nova no chat. Quem denunciou recebe o resultado com a nota, mesmo se estiver offline (aviso na próxima vez que entrar).
+- **Guarda:** DataStore `Denuncias`, compartilhado. As abertas ficam até alguém fechar; as fechadas somem depois de 90 dias.
+- **Configs:** chave `Report` no painel (limites, quantidade de provas, retenção).
+
 ## Utilidades de staff
 
 Módulo [Staff](src/modules/Staff). Cada comando segue o cargo (padrões em parênteses) e os que mudam algo vão para o histórico.
