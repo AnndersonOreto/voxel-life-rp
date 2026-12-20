@@ -23,7 +23,9 @@ local Localization = require(ReplicatedStorage.Shared.Core.Localization)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local ModuleOverrides = require(script.ModuleOverrides)
 local Notices = require(ReplicatedStorage.Shared.Core.Notices)
+local Panel = require(script.Panel)
 local Permissions = require(script.Permissions)
+local Text = require(ReplicatedStorage.Shared.Core.Text)
 
 print(`[{GameInfo.name}] servidor iniciado (v{GameInfo.version})`)
 
@@ -51,11 +53,30 @@ local audit = Audit.new({
 	config = configSource.read(Audit.SETTINGS.name),
 })
 
+-- Painel de admin: abas com os comandos de staff de cada um, lista e ficha de jogadores.
+local registry: any = nil
+local panel = Panel.new({
+	commands = commands,
+	permissions = permissions,
+	anticheat = anticheat.admin,
+	city = city and city.id,
+	text = function(player: any, key: string, args: any): string
+		return commands.text(player, key, args)
+	end,
+	resolve = function(player: any, key: string): string?
+		local localizer = registry and registry.localizer
+		if localizer == nil then
+			return nil
+		end
+		return localizer:resolve(Localization.languageOf(player), key) or localizer:resolve(Text.DEFAULT_LANGUAGE, key)
+	end,
+})
+
 -- Módulos ligados/desligados por /module enable|disable (valem a partir deste início).
 local overrides = ModuleOverrides.new()
 overrides.loadAsync()
 
-local registry = Loader.run({
+registry = Loader.run({
 	side = "Server",
 	manifests = ReplicatedStorage.Modules,
 	runtimes = ServerScriptService.Modules,
@@ -68,6 +89,7 @@ local registry = Loader.run({
 	permissions = permissions,
 	guard = anticheat,
 	audit = audit,
+	panel = panel,
 	commands = commands,
 })
 
@@ -77,6 +99,7 @@ registry.perms = permissions.admin
 registry.anticheat = anticheat.admin
 registry.commands = commands
 registry.audit = audit
+registry.panel = panel
 CoreCommands.install(commands, permissions, {
 	registry = registry,
 	overrides = overrides,
@@ -89,6 +112,7 @@ end
 -- Todo comando de staff (log = true) vai para o histórico, com o resultado.
 commands.executed:Connect(audit.recordCommand)
 AuditCommands.install(commands, permissions, audit, { registry = registry })
+panel.install()
 
 -- Alertas do anti-trapaça no chat de quem tem ac.notify (na 1ª vez e a cada 10 repetições).
 anticheat.flagged:Connect(function(player: any, entry: any)
@@ -110,6 +134,7 @@ end, Logger.new("Notices"))
 permissions.start()
 anticheat.start()
 commands.start()
+panel.start()
 audit.start()
 data.start({
 	text = function(key: string, player: any): string

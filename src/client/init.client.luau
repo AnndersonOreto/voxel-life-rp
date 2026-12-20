@@ -9,6 +9,7 @@ local Loader = require(ReplicatedStorage.Shared.Core.Loader)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local ModuleSwitches = require(ReplicatedStorage.Shared.ModuleSwitches)
 local Notices = require(ReplicatedStorage.Shared.Core.Notices)
+local Panel = require(script.Panel)
 
 print(`[{GameInfo.name}] cliente iniciado (v{GameInfo.version})`)
 
@@ -17,6 +18,9 @@ task.spawn(Notices.client, Logger.new("Notices"))
 
 -- Respostas dos comandos "/" e sugestões do chat só com o que o jogador pode usar.
 task.spawn(CommandsClient.start, Logger.new("Commands"))
+
+-- Painel de admin (F2 ou o botão Painel), só para quem tem panel.open.
+task.spawn(Panel.start, Logger.new("Panel"))
 
 Loader.run({
 	side = "Client",

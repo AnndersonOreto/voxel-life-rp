@@ -60,6 +60,19 @@ export type Call = {
 	text: (key: string, args: { [string]: any }?) -> string,
 }
 
+-- Um comando que o jogador pode rodar, com os campos do formulário (painel de admin).
+export type CatalogEntry = {
+	module: string,
+	path: string, -- "eco give"
+	description: string, -- já no idioma do jogador
+	usage: string,
+	args: { { [string]: any } }, -- name, type, label (traduzido), optional, options, of, min, max
+	-- A ordem das palavras e dos argumentos: { word = "perm" }, { word = "user" }, { arg = 1 }, ...
+	steps: { { word: string?, arg: number? } },
+	city: boolean, -- aceita [-c cidade]
+	log: boolean,
+}
+
 export type Options = {
 	permissions: any,
 	log: Logger?,
@@ -360,6 +373,69 @@ function CommandService.new(options: Options)
 			end)
 		end
 		return lines
+	end
+
+	-- Comandos que o jogador pode rodar, um por caminho (para o painel de admin montar os
+	-- formulários). isStaff(permissão) diz se a permissão é de staff; comandos públicos e
+	-- de jogador comum ficam de fora quando ele é informado.
+	function self.catalog(player: any, isStaff: ((permission: string) -> boolean)?): { CatalogEntry }
+		local list: { CatalogEntry } = {}
+		local fullLabel = label(player)
+		for name, root in self.roots do
+			Commands.walk(name, root.node, function(names, chain)
+				local node = chain[#chain]
+				local path = table.concat(names, " ")
+				if self.handlers[path] == nil or node.public or not canUse(player, chain) then
+					return
+				end
+				local permission = Commands.permissionOf(chain)
+				if isStaff and (permission == nil or not isStaff(permission)) then
+					return
+				end
+				-- Os argumentos podem estar no meio do caminho: /perm user <jogador> info.
+				local args = {}
+				local steps = {}
+				local usage = {}
+				for depth, step in chain do
+					table.insert(steps, { word = names[depth] })
+					table.insert(usage, if depth == 1 then "/" .. names[depth] else names[depth])
+					for _, spec in step.args or {} do
+						local shown = if spec.type == "choice"
+							then table.concat(spec.options or {}, "|")
+							else fullLabel(spec)
+						table.insert(args, {
+							name = spec.name,
+							type = spec.type,
+							label = fullLabel(spec),
+							optional = spec.optional == true,
+							options = spec.options,
+							of = spec.of,
+							min = spec.min,
+							max = spec.max,
+						})
+						table.insert(steps, { arg = #args })
+						table.insert(usage, if spec.optional then `[{shown}]` else `<{shown}>`)
+					end
+				end
+				if node.city then
+					table.insert(usage, "[-c cidade]")
+				end
+				table.insert(list, {
+					module = root.module,
+					path = path,
+					description = textFor(player, node.description),
+					usage = table.concat(usage, " "),
+					args = args,
+					steps = steps,
+					city = node.city == true,
+					log = node.log == true,
+				})
+			end)
+		end
+		table.sort(list, function(a, b)
+			return a.path < b.path
+		end)
+		return list
 	end
 
 	-- Dica de sintaxe para um texto incompleto: { usage, options } (opções que cabem agora).

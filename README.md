@@ -188,6 +188,17 @@ Quem da staff fez o quê, em quem, onde e quando, e os eventos importantes dos m
 - **Ninguém apaga.** Só a retenção automática tira, uma vez por dia, os dias mais velhos que `retentionDays`.
 - **Ajustes:** chave `Historico` no painel de Configs (retenção, intervalo de gravação, maior período do `/logs`). Ela não é um módulo, então gere a seção dela no [docs/configs-painel.md](docs/configs-painel.md) passando `Audit.SETTINGS` junto dos manifestos para o `ConfigTemplate`.
 
+## Painel de admin
+
+Painel visual da staff ([src/server/Panel](src/server/Panel) monta, [src/client/Panel](src/client/Panel) desenha), para quem tem `panel.open` (ajudante para cima).
+
+- **Abrir:** tecla **F2**, seta para a esquerda no controle, ou o botão **Painel** na barra do topo (mouse e toque). O botão só aparece para quem pode abrir.
+- **Jogadores:** quem está neste servidor e a busca de qualquer jogador (nome, começo do nome ou ID, online ou offline). A ficha mostra ID, apelido, onde está, grupos, sinalizações do anti-trapaça e as linhas que os módulos acrescentam (ex.: horas globais), mais as **ações rápidas**: os comandos com `<jogador>` já preenchido.
+- **Abas por módulo, montadas sozinhas:** cada comando de staff que a pessoa pode rodar vira um formulário com os campos dos argumentos. O botão **Executar** roda o mesmo comando do chat, então a permissão, as respostas (em **Respostas**, embaixo) e o histórico são os mesmos. Comandos só de jogador comum (permissão `default` ou `vip`) não aparecem.
+- **Aba Histórico:** é o `/logs` com os filtros (jogador, módulo ou staff, e período).
+- **Celular e telas pequenas:** abas numa faixa no topo, painel na tela toda e linhas maiores no toque.
+- **Aba de denúncias:** entra com o VOX-18 (`/report`), que só precisa declarar os comandos.
+
 ## Estrutura
 
 ```

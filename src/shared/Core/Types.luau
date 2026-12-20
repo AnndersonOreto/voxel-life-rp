@@ -151,6 +151,9 @@ export type Context = {
 	-- amount?, detail? }) grava um evento importante (venda de imóvel, transação grande...).
 	-- Veja src/server/Audit. nil no cliente.
 	audit: any?,
+	-- Servidor: painel de admin. profile(fn(alvo, quem pediu) -> { { label, value } }) acrescenta
+	-- linhas à ficha do jogador. Veja src/server/Panel. nil no cliente.
+	panel: any?,
 	-- Servidor: comandos "/" do módulo. on("caminho", fn(call)). Veja src/server/Commands.
 	commands: any?,
 	-- Servidor: dados salvos do módulo (só a seção dele, conforme o DataSchema).
@@ -172,6 +175,11 @@ export type CommandProvider = {
 
 -- Quem entrega o histórico aos módulos (o serviço de histórico do servidor).
 export type AuditProvider = {
+	forModule: (name: string) -> any,
+}
+
+-- Quem entrega o painel de admin aos módulos (o serviço do painel no servidor).
+export type PanelProvider = {
 	forModule: (name: string) -> any,
 }
 

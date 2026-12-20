@@ -264,6 +264,21 @@ ctx.audit.record("imovel.venda", { player = vendedor, target = comprador, amount
 
 `player` e `target` aceitam um `Player` ou `{ userId, name }`. Grave só o que a staff vai querer auditar: cada linha fica guardada por `retentionDays` (90 dias por padrão).
 
+## Painel de admin (`ctx.panel`)
+
+- **Aba do módulo:** sai sozinha dos comandos. Todo comando de staff (permissão com grupo padrão `ajudante` ou acima, ou só do dono) que a pessoa pode rodar vira um formulário. O título da aba é o texto `<módulo>.panel.tab` (ex.: `cities.panel.tab = Cidades`); sem ele, aparece o nome do módulo.
+- **Ações rápidas na ficha:** todo comando com um argumento `player` aparece na ficha do jogador, com ele já preenchido.
+- **Linhas na ficha** (no painel e, com o VOX-17, no `/whois`):
+
+```lua
+ctx.panel.profile(function(target, viewer)
+	-- target = { userId, name, player? } (player = nil se não está neste servidor)
+	return { { label = ctx.text("eco.profile.balance", nil, viewer), value = "$1.500" } }
+end)
+```
+
+Devolva `nil` quando não houver nada a mostrar. Se a função der erro, a ficha sai sem as linhas do módulo e o erro vai para o console.
+
 ## Ligar e desligar
 
 `src/shared/ModuleSwitches.luau` liga ou desliga cada módulo (vence o `enabled` do manifesto). Um módulo desligado não carrega, e quem depende dele também não, com aviso no console. O cliente só carrega o que o servidor carregou. A staff também liga e desliga com `/module enable|disable <módulo>` (e volta ao padrão do código com `/module reset`): fica salvo no banco e vale para os servidores que iniciarem depois. Um módulo não liga nem desliga no meio de um servidor rodando.

@@ -68,6 +68,8 @@ export type Options = {
 	guard: Types.GuardProvider?,
 	-- Servidor: o histórico (src/server/Audit). Sem ele, ctx.audit fica nil.
 	audit: Types.AuditProvider?,
+	-- Servidor: o painel de admin (src/server/Panel). Sem ele, ctx.panel fica nil.
+	panel: Types.PanelProvider?,
 	-- Servidor: o motor de comandos (src/server/Commands). Sem ele, ctx.commands fica nil.
 	commands: Types.CommandProvider?,
 }
@@ -398,6 +400,7 @@ function Loader.run(options: Options): Registry
 				languageChanged = textFunctions.languageChanged,
 				guard = if side == "Server" and options.guard then options.guard.forModule(name) else nil,
 				audit = if side == "Server" and options.audit then options.audit.forModule(name) else nil,
+				panel = if side == "Server" and options.panel then options.panel.forModule(name) else nil,
 				perms = if side == "Server" and options.permissions
 					then options.permissions.forModule(name, manifest.Permissions)
 					else nil,

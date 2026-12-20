@@ -326,6 +326,21 @@ function Cities.init(ctx: Types.Context)
 		ctx.log:warn("configuração: %s", problem)
 	end
 	registry = Registry.new()
+	-- Ficha do jogador no painel de admin: horas globais (só de quem está neste servidor).
+	if ctx.panel then
+		ctx.panel.profile(function(target: any, viewer: any): any
+			local hours = target.player and Cities.globalHours(target.player)
+			if hours == nil then
+				return nil
+			end
+			return {
+				{
+					label = ctx.text("cities.profile.hours", nil, viewer),
+					value = ctx.text("cities.profile.hoursValue", { hours = string.format("%.1f", hours) }, viewer),
+				},
+			}
+		end)
+	end
 	if ctx.place == "lobby" then
 		setupLobby(ctx)
 	else
