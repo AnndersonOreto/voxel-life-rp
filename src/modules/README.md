@@ -141,7 +141,8 @@ Permissions = {
 - **Grupos padrão:** `default` → `vip`; `default` → `ajudante` → `moderador` → `coordenador` → `administrador` → `dono`.
 - **Ação em outro jogador:** declare o nó com `.others` (ex.: `eco.balance.others`) e confira os dois.
 - **No servidor:** `ctx.perms.has(p, "eco.give")` e `ctx.perms.limit(p, "staff.tempban.max")` (limites por cargo, em segundos).
-- **Cargo de alguém:** `local weight, owner = ctx.perms.rankAsync(playerOuUserId)` dá o peso do maior grupo (mesmo offline; `nil` se não deu para ler) e se é dono. Para regras como "só pune cargo abaixo".
+- **Cargo de alguém:** `local weight, owner = ctx.perms.rankAsync(playerOuUserId)` dá o peso do maior grupo (mesmo offline; `nil` se não deu para ler) e se é dono.
+- **Só cargo abaixo:** `ctx.perms.outranksAsync(quemAge, alvo)` devolve `true` se quem age tem cargo maior (o dono age em qualquer um), `false` se não, e `nil` se não deu para ler. Use em tudo que a staff faz com outro jogador.
 - **Cargos de profissão:** `ctx.perms.defineRole("pm.comandante", { nodes = { ["pm.fire"] = true } })` no `init` e `ctx.perms.setRole(p, "pm.comandante", true/false)` quando o jogador entra e sai do cargo.
 - **Testes:** `Helpers.makeContext` traz um `ctx.perms` falso: ninguém tem nada até `ctx.perms.grant(p, nó)`.
 - **Contrato:** o teste dos módulos barra nó fora do formato, nó que não começa com o nome do módulo e `default` que não é um grupo padrão.
@@ -156,6 +157,7 @@ O servidor é a autoridade. Todo handler de remote confere, antes de agir:
 - **Saldo, estoque, estado:** sempre lidos no servidor, nunca do que o cliente mandou.
 - **O que for impossível** (dinheiro negativo, item duplicado): `ctx.guard.flag(player, "money", "detalhe")`.
 - **Teleporte feito pelo jogo:** chame `ctx.guard.allowTeleport(player)` antes, para não virar sinalização.
+- **Movimento liberado:** `ctx.guard.exempt(player, "fly", true)` faz o anti-trapaça parar de conferir o movimento dele (voo, velocidade da staff); com `false`, volta a conferir depois de uma folga. Saindo do jogo, a dispensa some.
 - **Testes:** `Helpers.makeContext` traz um `ctx.guard` falso (`guard.far[player] = true` faz o `near` falhar; `guard.flags` lista o que foi sinalizado).
 
 ## Mecânicas de movimento (Server Authority)
@@ -175,6 +177,8 @@ return group
 
 - **Dentro da simulação:** estado em atributos do HumanoidRootPart (nunca no Player nem em variáveis), `time()` em vez de `os.time`, `Random` com semente em vez de `math.random`, sem `task.wait`, `Health`, `Destroy`, `Sound:Play` nem RemoteEvents.
 - **Nomes de ação** terminam em `Action`, são únicos no jogo e nunca `JumpAction`.
+- **Ligar pelo servidor:** o runtime marca um atributo no HumanoidRootPart e o grupo aplica a cada passo. Exemplo: `Staff/Shared/Simulation.luau` (fly, speed e freeze).
+- **O grupo só pode ter** `Actions`, `Start`, `SimulatePlayer` e `Simulate`; constantes e funções de apoio vão em outro arquivo (ex.: `Rules.luau`).
 - O guia completo é a skill `rbx-server-authority` do Studio.
 
 ## Remotes
@@ -282,6 +286,8 @@ end)
 ```
 
 Devolva `nil` quando não houver nada a mostrar. Se a função der erro, a ficha sai sem as linhas do módulo e o erro vai para o console.
+
+- **Ler a ficha pelo código:** `local profile, problem, args = ctx.panel.profileAsync(quemVê, "nome ou UserId")` devolve `{ userId, name, online, lines = { { label, value } } }`, com as mesmas regras do painel. É o que o `/whois` usa.
 
 ## Ligar e desligar
 

@@ -212,6 +212,19 @@ Módulo [Punish](src/modules/Punish): `/warn`, `/unwarn`, `/kick`, `/mute`, `/te
 - **Prisão federal:** o tempo só corre jogando numa cidade. Enquanto o mapa não tem a cela, o jogo monta uma cela provisória bem acima do mapa; quando tiver, marque o chão da cela com a tag `VoxelJailCell`.
 - **Histórico:** fica no perfil global de cada jogador (as 100 últimas). O `/history` mostra também o que foi aplicado enquanto ele estava offline. A ficha do painel mostra as advertências, o mute e a prisão.
 
+## Utilidades de staff
+
+Módulo [Staff](src/modules/Staff). Cada comando segue o cargo (padrões em parênteses) e os que mudam algo vão para o histórico.
+
+- **Movimento:** `/tp <jogador>` vai até ele (ajudante); `/tp <a> <b>` leva um até o outro e `/bring <jogador>` puxa até você (coordenador). Funcionam só com quem está **nesta** cidade; se o jogador estiver em outra, o comando diz em qual.
+- **Locais:** `/goto <local>` (ajudante). `/locais` lista, `/locais set <nome>` salva onde você está e `/locais del <nome>` apaga (coordenador). Valem em todas as cidades (o mapa é o mesmo) e só existem nas cidades.
+- **Observação:** `/spectate <jogador>` assiste (sem nome, volta para você), `/vanish`, `/freeze` e `/unfreeze`, `/fly` (E sobe, Q desce) e `/speed <valor>` (0 = normal) (moderador).
+- **Vanish:** personagem invisível, sem nome acima da cabeça, e fica ligado ao trocar de cidade. A lista padrão de jogadores do Roblox ainda mostra quem está em vanish; isso some quando tivermos a nossa lista (VOX-49).
+- **Fly, speed e freeze** rodam na simulação do Server Authority, e o anti-trapaça não confere quem está voando ou com velocidade mudada.
+- **Jogador:** `/heal`, `/kill` (só em cargo menor) e `/revive` no mesmo lugar (coordenador); `/whois` mostra a mesma ficha do painel e `/seen` diz onde e quando o jogador foi visto (ajudante).
+- **Comunicação:** `/announce <mensagem>` mostra um aviso na tela desta cidade, `-c <cidade>` em outra (moderador) e `-g` no começo da mensagem em todas (coordenador). `/broadcast` manda uma linha no chat de todas as cidades (coordenador). `/sc` é o chat da staff entre cidades (ajudante). Todo texto passa pelo filtro do Roblox.
+- **Configs:** chave `Staff` no painel (`announceSeconds`, `maxSpeed`, `seenTickSeconds`).
+
 ## Estrutura
 
 ```
