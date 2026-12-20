@@ -20,6 +20,7 @@ core.perm.groupEdit = Criar, apagar e mudar grupos (/perm group)
 core.ac.flags = Ver as sinalizações do anti-trapaça (/ac flags)
 core.ac.notify = Receber os avisos do anti-trapaça
 core.ac.clear = Apagar as sinalizações de um jogador (/ac clear)
+core.ac.alert = [Anti-trapaça] {name}: {kind} — {detail} (x{count})
 core.node.moduleList = Ver os módulos e o estado de cada um (/module list)
 core.node.moduleToggle = Ligar e desligar módulos (/module enable|disable)
 core.node.configView = Ver a configuração dos módulos (/config get)

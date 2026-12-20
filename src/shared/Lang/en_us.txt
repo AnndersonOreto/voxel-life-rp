@@ -16,6 +16,7 @@ core.perm.groupEdit = Create, delete and change groups (/perm group)
 core.ac.flags = See anti-cheat flags (/ac flags)
 core.ac.notify = Receive anti-cheat alerts
 core.ac.clear = Clear a player's anti-cheat flags (/ac clear)
+core.ac.alert = [Anti-cheat] {name}: {kind} — {detail} (x{count})
 core.node.moduleList = See the modules and their state (/module list)
 core.node.moduleToggle = Turn modules on and off (/module enable|disable)
 core.node.configView = See module settings (/config get)

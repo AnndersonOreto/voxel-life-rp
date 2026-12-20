@@ -20,7 +20,7 @@ Client.REMOTES = {
 	GetUsable = { kind = "function", args = {} },
 } :: { [string]: Types.RemoteSpec }
 
-local COLORS = { info = "#D8DEE9", ok = "#8FD694", error = "#FF8A80" }
+local COLORS = { info = "#D8DEE9", ok = "#8FD694", error = "#FF8A80", warn = "#FFC46B" }
 
 -- Escapa o texto para o rich text do chat.
 function Client.escape(text: string): string

@@ -32,7 +32,7 @@ CommandService.NET = "Commands"
 CommandService.FOLDER = "VoxelCommands"
 
 CommandService.REMOTES = {
-	-- Resposta de um comando para quem rodou: (texto, tipo "info" | "ok" | "error").
+	-- Resposta de um comando para quem rodou: (texto, tipo "info" | "ok" | "error" | "warn").
 	Reply = { kind = "event", from = "server", args = { "string", "string" } },
 	-- Os comandos principais que o jogador pode usar mudaram.
 	UsableChanged = { kind = "event", from = "server" },
@@ -284,6 +284,15 @@ function CommandService.new(options: Options)
 			return false
 		end
 		return true
+	end
+
+	-- Aviso no chat para todos online com a permissão (ex.: alertas do anti-trapaça).
+	function self.notify(permission: string, key: string, args: { [string]: any }?)
+		for _, player in playerService:GetPlayers() do
+			if perms.has(player, permission) then
+				send(player, textFor(player, key, args), "warn")
+			end
+		end
 	end
 
 	-- Comandos principais que o jogador pode usar (para as sugestões do chat).

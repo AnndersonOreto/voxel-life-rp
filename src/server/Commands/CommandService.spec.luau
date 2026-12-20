@@ -154,6 +154,18 @@ return function(t)
 		expect.deepEqual(logged, { { player = staff, path = "eco give" } })
 	end)
 
+	t.test("aviso vai só para quem tem a permissão", function()
+		local w = world()
+		local mod = newPlayer("Mod", 4)
+		local comum = newPlayer("Comum", 3)
+		w.players.list = { mod, comum }
+		w.perms.grants[mod] = { ["ac.notify"] = true }
+		w.service.notify("ac.notify", "core.ac.alert", { name = "X" })
+		expect.equal(#w.replies, 1)
+		expect.equal(w.replies[1].player, mod)
+		expect.equal(w.replies[1].kind, "warn")
+	end)
+
 	t.test("só liga código de comando que existe e é do módulo", function()
 		local w = world()
 		expect.throws(function()

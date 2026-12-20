@@ -69,6 +69,18 @@ commands.text = function(player: any, key: string, args: any): string
 	return registry.localizer:format(Localization.languageOf(player), key, args)
 end
 
+-- Alertas do anti-trapaça no chat de quem tem ac.notify (na 1ª vez e a cada 10 repetições).
+anticheat.flagged:Connect(function(player: any, entry: any)
+	if entry.count == 1 or entry.count % 10 == 0 then
+		commands.notify("ac.notify", "core.ac.alert", {
+			name = player.Name,
+			kind = entry.kind,
+			detail = entry.detail,
+			count = entry.count,
+		})
+	end
+end)
+
 -- Avisos ao jogador (vendas, pagamentos e punições feitos enquanto ele estava fora).
 Notices.server(data.noticed, function(player: any, key: string, args: any): string
 	return registry.localizer:format(Localization.languageOf(player), key, args)
