@@ -66,6 +66,8 @@ export type Options = {
 	permissions: Types.PermissionProvider?,
 	-- Servidor: o anti-trapaça (src/server/AntiCheat). Sem ele, ctx.guard fica nil.
 	guard: Types.GuardProvider?,
+	-- Servidor: o histórico (src/server/Audit). Sem ele, ctx.audit fica nil.
+	audit: Types.AuditProvider?,
 	-- Servidor: o motor de comandos (src/server/Commands). Sem ele, ctx.commands fica nil.
 	commands: Types.CommandProvider?,
 }
@@ -395,6 +397,7 @@ function Loader.run(options: Options): Registry
 				language = textFunctions.language,
 				languageChanged = textFunctions.languageChanged,
 				guard = if side == "Server" and options.guard then options.guard.forModule(name) else nil,
+				audit = if side == "Server" and options.audit then options.audit.forModule(name) else nil,
 				perms = if side == "Server" and options.permissions
 					then options.permissions.forModule(name, manifest.Permissions)
 					else nil,

@@ -66,3 +66,23 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | --- | --- | --- |
 | `greeting` | Texto do cumprimento (chave de tradução) (um destes: hello.greeting) | `"hello.greeting"` |
 | `maxNameLength` | Quantas letras do nome aparecem no cumprimento (inteiro; de 1 a 50) | `20` |
+
+## Historico
+
+- **Chave:** `Historico`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Historico. flushSeconds: De quanto em quanto tempo cada servidor grava o histórico (segundos) (de 5 a 300; não vai para o jogador). Padrão: 30 | maxQueryDays: Maior período que o /logs aceita (dias) (inteiro; de 1 a 31). Padrão: 7 | retentionDays: Por quantos dias o histórico fica guardado (inteiro; de 7 a 3650). Padrão: 90
+
+```json
+{
+  "flushSeconds": 30,
+  "maxQueryDays": 7,
+  "retentionDays": 90
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `flushSeconds` | De quanto em quanto tempo cada servidor grava o histórico (segundos) (de 5 a 300; não vai para o jogador) | `30` |
+| `maxQueryDays` | Maior período que o /logs aceita (dias) (inteiro; de 1 a 31) | `7` |
+| `retentionDays` | Por quantos dias o histórico fica guardado (inteiro; de 7 a 3650) | `90` |

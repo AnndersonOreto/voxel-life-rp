@@ -147,6 +147,10 @@ export type Context = {
 	-- Servidor: guardas contra trapaça. near(player, alvo, distância), cooldown(player, chave,
 	-- segundos), flag(player, tipo, detalhe) e allowTeleport(player). Veja src/server/AntiCheat.
 	guard: any?,
+	-- Servidor: histórico permanente (só leitura para a staff). record(ação, { player?, target?,
+	-- amount?, detail? }) grava um evento importante (venda de imóvel, transação grande...).
+	-- Veja src/server/Audit. nil no cliente.
+	audit: any?,
 	-- Servidor: comandos "/" do módulo. on("caminho", fn(call)). Veja src/server/Commands.
 	commands: any?,
 	-- Servidor: dados salvos do módulo (só a seção dele, conforme o DataSchema).
@@ -164,6 +168,11 @@ export type PermissionProvider = {
 -- Quem entrega os comandos dos módulos (o motor de comandos do servidor).
 export type CommandProvider = {
 	forModule: (name: string, commands: { [string]: CommandSpec }?, declared: { [string]: any }?) -> any,
+}
+
+-- Quem entrega o histórico aos módulos (o serviço de histórico do servidor).
+export type AuditProvider = {
+	forModule: (name: string) -> any,
 }
 
 -- Quem entrega as guardas contra trapaça (o anti-trapaça do servidor).

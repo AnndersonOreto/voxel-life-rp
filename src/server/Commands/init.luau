@@ -81,9 +81,12 @@ function CommandService.new(options: Options)
 
 	local self = {
 		log = log,
+		-- Acha um jogador pelo que foi digitado (nome, começo do nome, apelido ou ID, online ou offline).
+		resolveAsync = resolver.resolveAsync,
 		roots = {} :: { [string]: Root },
 		handlers = {} :: { [string]: (call: Call) -> () },
-		-- (player, path, args, city) quando um comando com log = true roda (histórico da staff, VOX-14).
+		-- (player, path, args, city, result) depois que um comando com log = true roda
+		-- (histórico da staff). result: "ok", "error" (o comando recusou) ou "crash".
 		executed = Signal.new(),
 		-- (player, text, kind) cada resposta (os testes leem por aqui).
 		replied = Signal.new(),
@@ -201,9 +204,12 @@ function CommandService.new(options: Options)
 		return table.freeze(api)
 	end
 
-	local function makeCall(player: any, parsed: Commands.Parsed): Call
+	local function makeCall(player: any, parsed: Commands.Parsed, state: { failed: boolean }?): Call
 		local function reply(kind: string)
 			return function(key: string, args: { [string]: any }?)
+				if kind == "error" and state then
+					state.failed = true
+				end
 				send(player, textFor(player, key, args), kind)
 			end
 		end
@@ -275,15 +281,18 @@ function CommandService.new(options: Options)
 		end
 		if parsed.node.log then
 			log:info("%s (%d) rodou /%s", tostring(player.Name), player.UserId, string.gsub(text, "^%s*/", ""))
-			self.executed:Fire(player, parsed.path, parsed.args, parsed.city or options.city)
 		end
-		local ok, failure = pcall(handler, makeCall(player, parsed))
+		local state = { failed = false }
+		local ok, failure = pcall(handler, makeCall(player, parsed, state))
 		if not ok then
 			log:error("/%s de %s falhou: %s", parsed.path, tostring(player.Name), tostring(failure))
 			send(player, textFor(player, "core.cmd.err.failed"), "error")
-			return false
 		end
-		return true
+		if parsed.node.log then
+			local result = if not ok then "crash" elseif state.failed then "error" else "ok"
+			self.executed:Fire(player, parsed.path, parsed.args, parsed.city or options.city, result)
+		end
+		return ok
 	end
 
 	-- Aviso no chat para todos online com a permissão (ex.: alertas do anti-trapaça).

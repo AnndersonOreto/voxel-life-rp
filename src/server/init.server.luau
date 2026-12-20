@@ -11,6 +11,8 @@ local Loader = require(ReplicatedStorage.Shared.Core.Loader)
 local ModuleSwitches = require(ReplicatedStorage.Shared.ModuleSwitches)
 
 local AntiCheat = require(script.AntiCheat)
+local Audit = require(script.Audit)
+local AuditCommands = require(script.Audit.Commands)
 local City = require(script.City)
 local CommandService = require(script.Commands)
 local CoreCommands = require(script.Commands.Core)
@@ -39,6 +41,16 @@ local anticheat = AntiCheat.new({ data = data, permissions = permissions, city =
 -- Comandos "/" no chat (e no painel de admin, pelo mesmo caminho).
 local commands = CommandService.new({ permissions = permissions, city = city and city.id })
 
+-- Ajustes ao vivo vindos do painel do Roblox (Creator Hub → Configs).
+local configSource = LiveConfig.new()
+
+-- Histórico da staff e dos módulos (DataStore "Historico"; consulta por /logs).
+local audit = Audit.new({
+	server = `{if city then city.id else "lobby"}-{if game.JobId ~= "" then string.sub(game.JobId, 1, 8) else "studio"}`,
+	city = city and city.id,
+	config = configSource.read(Audit.SETTINGS.name),
+})
+
 -- Módulos ligados/desligados por /module enable|disable (valem a partir deste início).
 local overrides = ModuleOverrides.new()
 overrides.loadAsync()
@@ -51,11 +63,11 @@ local registry = Loader.run({
 	-- Cada módulo roda só nos lugares do manifesto (Places).
 	place = place,
 	city = city,
-	-- Ajustes e textos ao vivo vindos do painel do Roblox (Creator Hub → Configs).
-	configSource = LiveConfig.new(),
+	configSource = configSource,
 	data = data,
 	permissions = permissions,
 	guard = anticheat,
+	audit = audit,
 	commands = commands,
 })
 
@@ -64,6 +76,7 @@ registry.data = data.admin
 registry.perms = permissions.admin
 registry.anticheat = anticheat.admin
 registry.commands = commands
+registry.audit = audit
 CoreCommands.install(commands, permissions, {
 	registry = registry,
 	overrides = overrides,
@@ -72,6 +85,10 @@ CoreCommands.install(commands, permissions, {
 commands.text = function(player: any, key: string, args: any): string
 	return registry.localizer:format(Localization.languageOf(player), key, args)
 end
+
+-- Todo comando de staff (log = true) vai para o histórico, com o resultado.
+commands.executed:Connect(audit.recordCommand)
+AuditCommands.install(commands, permissions, audit, { registry = registry })
 
 -- Alertas do anti-trapaça no chat de quem tem ac.notify (na 1ª vez e a cada 10 repetições).
 anticheat.flagged:Connect(function(player: any, entry: any)
@@ -93,6 +110,7 @@ end, Logger.new("Notices"))
 permissions.start()
 anticheat.start()
 commands.start()
+audit.start()
 data.start({
 	text = function(key: string, player: any): string
 		return registry.localizer:format(Localization.languageOf(player), key)

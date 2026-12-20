@@ -252,6 +252,17 @@ end)
 - **Respostas:** `call.reply` (normal), `call.ok` (deu certo), `call.fail` (erro), com chave de texto e variáveis; `call.raw` para listas já montadas; `call.text` traduz para quem rodou.
 - **Regras (o teste de contrato barra):** nomes em minúsculas; toda parte com `description` que existe nos textos; toda permissão declarada em `Permissions` do próprio módulo; opcionais só no fim; com subcomandos, os argumentos antes deles não podem ser opcionais nem `text`.
 - **Erros no código do comando** não derrubam nada: quem rodou vê "algo deu errado" e o erro fica no console.
+- **Histórico:** marque com `log = true` todo comando que muda algo (dar dinheiro, punir, mexer em dados). Ele vai para o `/logs` com autor, alvo, argumentos, cidade e resultado. Se tiver um argumento `reason`, ele vira o motivo da linha.
+
+## Histórico de eventos (`ctx.audit`)
+
+Para eventos importantes que não são comandos (venda de imóvel, transação grande, morte em combate):
+
+```lua
+ctx.audit.record("imovel.venda", { player = vendedor, target = comprador, amount = 250000, detail = "Casa 12" })
+```
+
+`player` e `target` aceitam um `Player` ou `{ userId, name }`. Grave só o que a staff vai querer auditar: cada linha fica guardada por `retentionDays` (90 dias por padrão).
 
 ## Ligar e desligar
 

@@ -145,13 +145,23 @@ return function(t)
 		local staff = newPlayer("Staff", 1)
 		w.players.list = { staff }
 		w.perms.grants[staff] = { ["eco.give"] = true }
-		w.api.on("eco give", function() end)
+		local refuse = false
+		w.api.on("eco give", function(call)
+			if refuse then
+				call.fail("eco.err")
+			end
+		end)
 		local logged = {}
-		w.service.executed:Connect(function(player: any, path: string)
-			table.insert(logged, { player = player, path = path })
+		w.service.executed:Connect(function(player: any, path: string, _args: any, _city: any, result: string)
+			table.insert(logged, { player = player, path = path, result = result })
 		end)
 		w.service.runAsync(staff, "/eco give Staff 5")
-		expect.deepEqual(logged, { { player = staff, path = "eco give" } })
+		refuse = true
+		w.service.runAsync(staff, "/eco give Staff 5")
+		expect.deepEqual(logged, {
+			{ player = staff, path = "eco give", result = "ok" },
+			{ player = staff, path = "eco give", result = "error" },
+		})
 	end)
 
 	t.test("aviso vai só para quem tem a permissão", function()

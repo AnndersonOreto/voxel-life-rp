@@ -175,8 +175,18 @@ Tudo o que a staff faz no jogo passa por comandos `/` no chat ([src/server/Comma
 - **Do núcleo:** `/help [módulo ou comando]`, `/module list|enable|disable|reset`, `/config get|set|clear`, `/reload config`, `/lang missing|set`, `/data inspect|versions|snapshot|rollback|wipe`, `/perms`, `/perm user|group|check` e `/ac flags|clear`. A lista completa, com permissões, sai do `/help` de quem é dono.
 - **`/module enable|disable`:** fica salvo no banco (DataStore `Nucleo`) e vale para os servidores que iniciarem depois.
 - **Alertas do anti-trapaça:** quem tem `ac.notify` (moderador para cima) recebe no chat, em laranja, a 1ª sinalização de cada tipo e a cada 10 repetições.
-- **Histórico da staff:** comandos marcados com `log` vão para o console e para o sinal `executed` do motor; o histórico salvo vem no VOX-14.
+- **Histórico (`/logs`):** veja a seção abaixo.
 - **Painel de admin (VOX-36):** os remotes `Run` e `Suggest` rodam um comando e dão a dica de sintaxe pelo mesmo caminho do chat. A dica enquanto se digita os argumentos depende da caixa de chat própria do jogo, que vem com o painel (o chat padrão do Roblox não deixa ler o que está sendo digitado).
+
+## Histórico
+
+Quem da staff fez o quê, em quem, onde e quando, e os eventos importantes dos módulos ([src/server/Audit](src/server/Audit)).
+
+- **O que entra:** todo comando marcado com `log = true` (autor, comando, alvo, argumentos, motivo, cidade, horário e resultado: `ok`, `error` quando o comando recusou, `crash` quando quebrou) e o que os módulos gravam com `ctx.audit.record`.
+- **Consulta:** `/logs [jogador|módulo|staff] [período]` (coordenador+, permissão `logs.view`). Ex.: `/logs`, `/logs Chumiga 3d`, `/logs staff`, `/logs Economy 2d`. Mostra as 15 linhas mais novas, com horário UTC. O painel da staff (VOX-36) usa a mesma consulta (`registry.audit.queryAsync`).
+- **Onde fica:** DataStore `Historico`. Cada servidor grava em lotes (a cada 30 s e ao fechar), cada lote numa chave nova (`<dia>/<servidor>/<n>`), com um índice por dia (`indice:<dia>`). O que ainda não foi gravado aparece no `/logs` do próprio servidor.
+- **Ninguém apaga.** Só a retenção automática tira, uma vez por dia, os dias mais velhos que `retentionDays`.
+- **Ajustes:** chave `Historico` no painel de Configs (retenção, intervalo de gravação, maior período do `/logs`). Ela não é um módulo, então gere a seção dela no [docs/configs-painel.md](docs/configs-painel.md) passando `Audit.SETTINGS` junto dos manifestos para o `ConfigTemplate`.
 
 ## Estrutura
 
