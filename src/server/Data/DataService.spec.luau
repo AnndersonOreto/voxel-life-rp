@@ -214,6 +214,8 @@ return function(t)
 		task.wait()
 		expect.equal(player.kicked, "texto:core.data.loadFailed")
 		expect.falsy(demo.isReady(player))
+		-- Fecha o "servidor": sem isso ele fica tentando abrir a cidade a cada 30 s.
+		a.close()
 	end)
 
 	t.test("sessão tomada por outro servidor desconecta o jogador", function()
@@ -231,6 +233,10 @@ return function(t)
 		function fakeProfile.MessageHandler() end
 		function fakeProfile.EndSession(self: any)
 			self.active = false
+			-- Como a ProfileStore: avisa a última gravação logo depois de fechar.
+			task.defer(function()
+				self.OnAfterSave:Fire()
+			end)
 		end
 		local stores = function(_storeName: string): any
 			return {
@@ -252,6 +258,8 @@ return function(t)
 		ended:Fire()
 		task.wait()
 		expect.equal(player.kicked, "core.data.sessionEnded")
+		-- Fecha o "servidor": sem isso ele fica tentando abrir a cidade a cada 30 s.
+		a.close()
 	end)
 
 	t.test("saída normal não desconecta nem reclama", function()

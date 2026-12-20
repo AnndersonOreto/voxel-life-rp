@@ -26,7 +26,7 @@ Devolve uma tabela do tipo `Types.Manifest` (veja `src/shared/Core/Types.luau`):
 | `Config` | valores padrão; o módulo lê em `ctx.config` (ajustáveis ao vivo, abaixo) |
 | `ConfigRules` | limites de cada valor de `Config` (abaixo) |
 | `Permissions` | nós `modulo.acao` → `{ description = "chave.de.texto", default = "grupo" }` (abaixo) |
-| `Commands` | comandos do módulo (descrição, permissão, uso); o motor vem no VOX-12 |
+| `Commands` | comandos `/` do módulo: argumentos, subcomandos, apelidos e permissões (veja "Comandos") |
 | `DataSchema` | o que o módulo salva, por escopo, com versão e migrações (abaixo) |
 | `Remotes` | comunicação cliente ↔ servidor (abaixo) |
 
@@ -211,11 +211,50 @@ ConfigRules = {
 - **Ajuste inválido** (tipo errado, fora da faixa, chave que não existe) é ignorado e aparece no console com o motivo; o valor segue o padrão.
 - **No módulo:** leia `ctx.config.x` **na hora de usar**, não copie para uma variável no `init`: a tabela é atualizada no lugar. Se o módulo guarda algo calculado a partir da config, recalcule em `ctx.configChanged:Connect(function(chaves) ... end)`.
 - **No cliente,** `ctx.config` recebe os mesmos valores do servidor (menos os `private`), e `configChanged` também dispara.
-- **Comandos** (com o motor do VOX-12): `/config get <módulo>`, `/config set <módulo> <chave> <valor>` (vale só neste servidor até reiniciar) e `/reload config` (busca de novo no Roblox). Por baixo, usam `registry.config.get/set/clear/reload`.
+- **Comandos:** `/config get <módulo>[.chave]`, `/config set <módulo>.<chave> <valor>` (vale só neste servidor até reiniciar) e `/reload config` (busca de novo no Roblox). Por baixo, usam `registry.config.get/set/clear/reload`.
+
+## Comandos
+
+Os comandos ficam em `Commands` no manifesto, como uma árvore. O servidor trata cada um com `ctx.commands.on`:
+
+```lua
+-- Shared/init.luau
+Commands = {
+	eco = {
+		description = "eco.cmd.eco",
+		permission = "eco.balance", -- os subcomandos herdam, se não tiverem a sua
+		aliases = { "economia" },
+		subcommands = {
+			give = {
+				description = "eco.cmd.give",
+				permission = "eco.give",
+				args = {
+					{ name = "target", type = "player" },
+					{ name = "amount", type = "number", min = 1 },
+					{ name = "account", type = "choice", options = { "money", "cash" }, optional = true },
+				},
+				city = true, -- aceita [-c cidade]
+				log = true, -- vai para o histórico da staff
+			},
+		},
+	},
+},
+
+-- Server/init.luau, no init
+ctx.commands.on("eco give", function(call)
+	-- call.args.target = { userId, name, player? } (player = nil se estiver offline)
+	call.ok("eco.given", { name = call.args.target.name, amount = call.args.amount })
+end)
+```
+
+- **Tipos de argumento:** `string` (uma palavra), `text` (o resto da linha, só no fim), `player`, `city`, `choice` (`options`), `integer` e `number` (`min`, `max`), `duration` (em segundos), `boolean` (sim/não) e `list` (`of` = tipo dos itens, separados por vírgula). `label` troca o nome mostrado no uso por uma chave de texto.
+- **Respostas:** `call.reply` (normal), `call.ok` (deu certo), `call.fail` (erro), com chave de texto e variáveis; `call.raw` para listas já montadas; `call.text` traduz para quem rodou.
+- **Regras (o teste de contrato barra):** nomes em minúsculas; toda parte com `description` que existe nos textos; toda permissão declarada em `Permissions` do próprio módulo; opcionais só no fim; com subcomandos, os argumentos antes deles não podem ser opcionais nem `text`.
+- **Erros no código do comando** não derrubam nada: quem rodou vê "algo deu errado" e o erro fica no console.
 
 ## Ligar e desligar
 
-`src/shared/ModuleSwitches.luau` liga ou desliga cada módulo (vence o `enabled` do manifesto). Um módulo desligado não carrega, e quem depende dele também não, com aviso no console. O cliente só carrega o que o servidor carregou. Ligar e desligar módulos com o jogo rodando ainda não existe: precisa reiniciar o servidor.
+`src/shared/ModuleSwitches.luau` liga ou desliga cada módulo (vence o `enabled` do manifesto). Um módulo desligado não carrega, e quem depende dele também não, com aviso no console. O cliente só carrega o que o servidor carregou. A staff também liga e desliga com `/module enable|disable <módulo>` (e volta ao padrão do código com `/module reset`): fica salvo no banco e vale para os servidores que iniciarem depois. Um módulo não liga nem desliga no meio de um servidor rodando.
 
 ## Situações no console
 

@@ -1,0 +1,88 @@
+--!strict
+-- Cliente dos comandos: mostra as respostas no chat e deixa nas sugestões do chat só os
+-- comandos que o jogador pode usar.
+
+local TextChatService = game:GetService("TextChatService")
+
+local Net = require(script.Parent.Parent.Net)
+local Types = require(script.Parent.Parent.Types)
+
+local Client = {}
+
+-- Os mesmos nomes do servidor (src/server/Commands).
+Client.NET = "Commands"
+Client.FOLDER = "VoxelCommands"
+Client.REMOTES = {
+	Reply = { kind = "event", from = "server", args = { "string", "string" } },
+	UsableChanged = { kind = "event", from = "server" },
+	Run = { kind = "function", args = { "string" } },
+	Suggest = { kind = "function", args = { "string" } },
+	GetUsable = { kind = "function", args = {} },
+} :: { [string]: Types.RemoteSpec }
+
+local COLORS = { info = "#D8DEE9", ok = "#8FD694", error = "#FF8A80" }
+
+-- Escapa o texto para o rich text do chat.
+function Client.escape(text: string): string
+	local escaped = string.gsub(text, "&", "&amp;")
+	escaped = string.gsub(escaped, "<", "&lt;")
+	escaped = string.gsub(escaped, ">", "&gt;")
+	return escaped
+end
+
+function Client.start(log: Types.Logger)
+	local endpoint = Net.client(Client.NET, Client.REMOTES, log)
+
+	endpoint:on("Reply", function(text: string, kind: string)
+		local channels = TextChatService:FindFirstChild("TextChannels")
+		local channel = channels and (channels:FindFirstChild("RBXSystem") or channels:FindFirstChild("RBXGeneral"))
+		if channel and channel:IsA("TextChannel") then
+			for _, line in string.split(text, "\n") do
+				local color = COLORS[kind] or COLORS.info
+				channel:DisplaySystemMessage(`<font color="{color}">{Client.escape(line)}</font>`)
+			end
+		else
+			log:info("%s", text)
+		end
+	end)
+
+	local function refresh()
+		local ok, usable = pcall(function()
+			return endpoint:invoke("GetUsable")
+		end)
+		if not ok or type(usable) ~= "table" then
+			return
+		end
+		local allowed = {}
+		for _, name in usable do
+			allowed[name] = true
+		end
+		local folder = TextChatService:WaitForChild(Client.FOLDER, 30)
+		if folder == nil then
+			return
+		end
+		for _, command in folder:GetChildren() do
+			if command:IsA("TextChatCommand") and command.Name == command:GetAttribute("Root") then
+				command.AutocompleteVisible = allowed[command.Name] == true
+			end
+		end
+	end
+
+	endpoint:on("UsableChanged", function()
+		task.spawn(refresh)
+	end)
+	refresh()
+
+	return {
+		-- O painel de admin roda comandos pelo mesmo caminho do chat.
+		run = function(text: string): boolean
+			return endpoint:invoke("Run", text)
+		end,
+		-- Dica de sintaxe para o texto digitado: { usage, options }.
+		suggest = function(text: string): any
+			return endpoint:invoke("Suggest", text)
+		end,
+	}
+end
+
+return Client

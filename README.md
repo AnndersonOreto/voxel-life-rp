@@ -118,7 +118,7 @@ O jogo fala **português (pt-BR)** e **inglês (en)**. Nenhum texto que o jogado
 - **Plural:** duas chaves, `<chave>.one` e `<chave>.other` (e `.zero`, se quiser). Quebra de linha dentro do texto: `\n`.
 - **Testes:** o teste de contrato barra chave faltando em um dos arquivos, variável diferente, plural incompleto, chave repetida ou de módulo que não existe.
 - **Por que não a tabela de localização do Roblox:** testamos no VOX-7 e ela não chega aos servidores (nem ao Play do Studio). A experiência fica com o idioma de origem **Portuguese** e **English** como suportado, só para o nome e a descrição do jogo.
-- **Comandos (motor no VOX-12):** `/lang missing` lista o que falta traduzir e as chaves usadas sem texto; `/lang set <jogador> <pt-br|en>` troca o idioma de alguém.
+- **Comandos:** `/lang missing` lista o que falta traduzir e as chaves usadas sem texto; `/lang set <jogador> <pt-br|en>` troca o idioma de alguém.
 
 ## Dados salvos
 
@@ -136,7 +136,7 @@ Os dados ficam em perfis da [ProfileStore](https://madstudioroblox.github.io/Pro
 - **Falha ao carregar:** o jogador é desconectado com o texto `core.data.loadFailed` (nada é gravado por cima).
 - **Pedido de exclusão (RTBF):** as chaves usam o ID do usuário. No lançamento, cadastre no Creator Hub → **Data stores manager → RTBF Deletion**: *Standard Key* banco `Jogador`, chave `User_{UserId}`; e *Standard Data Store* `JogadorCidade_{UserId}`.
 - **Operações com quem não está aqui (VOX-11):** `ctx.data.sendAsync(escopo, userId, corpo, {id, notice})` manda uma mudança para a seção do módulo no perfil de alguém online aqui (aplica na hora), em outro servidor (caixa de entrada do perfil + aviso ao vivo) ou offline (aplica quando o perfil abrir). A escrita é atômica e respeita o bloqueio de sessão. Cada operação tem um ID guardado no perfil (60 dias, até 1000): repetir não duplica. `ctx.data.transactAsync(passos)` faz as duas pontas (comprador e vendedor) e desfaz as já feitas se uma falhar; o que não puder ser desfeito vai para `registry.data.unfinished()`. Avisos ("Sua casa foi vendida por $X") chegam no chat do jogador, na hora ou quando ele entrar. Detalhes no README dos módulos.
-- **Staff (comandos `/data` no VOX-12):** `inspectAsync`, `versionsAsync`, `snapshotAsync`, `rollbackAsync` e `wipeAsync` em `registry.data`. Rollback e limpeza de quem está online gravam, soltam o perfil e desconectam o jogador antes; o estado de uma cidade aberta no próprio servidor não é mexido.
+- **Staff (comandos `/data`):** `inspectAsync`, `versionsAsync`, `snapshotAsync`, `rollbackAsync` e `wipeAsync` em `registry.data`. Rollback e limpeza de quem está online gravam, soltam o perfil e desconectam o jogador antes; o estado de uma cidade aberta no próprio servidor não é mexido.
 
 ## Permissões
 
@@ -152,7 +152,7 @@ No estilo LuckPerms, com o código em [src/server/Permissions](src/server/Permis
 - **Limites por cargo** (`staff.mute.max`, `staff.jail.max`, `staff.tempban.max`), da tabela do Brief: vale o maior entre os grupos do jogador.
 - **Grupos de cargo** (ex.: `pm.comandante`): definidos e ligados pelos módulos, só enquanto o jogador está no cargo.
 - **Cliente:** o atributo `PermGroups` do Player tem os grupos diretos (ex.: `dono,default`), para tags e `/perms`.
-- **Staff (comandos `/perm` e `/perms` no VOX-12):** `registry.perms` tem `groupsOf`, `check`, `infoAsync`, `addGroupAsync`, `removeGroupAsync`, `setNodeAsync`, `unsetNodeAsync`, `groupList`, `groupNodes`, `groupCreateAsync`, `groupSetAsync`, `groupUnsetAsync`, `groupDeleteAsync` e `declared`.
+- **Staff (comandos `/perm` e `/perms`):** `registry.perms` tem `groupsOf`, `check`, `infoAsync`, `addGroupAsync`, `removeGroupAsync`, `setNodeAsync`, `unsetNodeAsync`, `groupList`, `groupNodes`, `groupCreateAsync`, `groupSetAsync`, `groupUnsetAsync`, `groupDeleteAsync` e `declared`.
 
 ## Segurança e anti-trapaça
 
@@ -160,13 +160,26 @@ No estilo LuckPerms, com o código em [src/server/Permissions](src/server/Permis
 - **Simulação compartilhada** ([src/shared/Core/Simulation.luau](src/shared/Core/Simulation.luau)): a única `BindToSimulation` do jogo. Mecânicas de movimento (veículos, armas) entram como grupo em `src/modules/<Nome>/Shared/Simulation.luau` (veja o README dos módulos).
 - **O cliente só pede:** toda ação passa pelo servidor, que confere tipos e limite de chamadas (Net) e, nos módulos, distância e cooldown (`ctx.guard`).
 - **Anti-trapaça** ([src/server/AntiCheat](src/server/AntiCheat)): só **sinaliza** para a staff na v1. Fontes: chamadas recusadas pela rede (`remote`, `spam`), movimento por amostras no servidor (`speed`, `teleport`, `noclip`), distância (`distance`) e o que os módulos sinalizarem (`money`, `item`...). Sinalizações iguais em 60 s viram uma com contagem; as últimas 50 ficam no perfil global do jogador.
-- **Staff (comandos `/ac` no VOX-12):** `registry.anticheat` tem `flagsOf`, `flagsAsync` (offline também), `online` e `clearAsync`. Permissões `ac.flags` e `ac.notify` (moderador) e `ac.clear` (administrador).
+- **Staff (comandos `/ac`):** `registry.anticheat` tem `flagsOf`, `flagsAsync` (offline também), `online` e `clearAsync`. Permissões `ac.flags` e `ac.notify` (moderador) e `ac.clear` (administrador).
+
+## Comandos
+
+Tudo o que a staff faz no jogo passa por comandos `/` no chat ([src/server/Commands](src/server/Commands)), no estilo dos plugins de Minecraft.
+
+- **No chat:** cada comando principal vira um `TextChatCommand`, então o chat do Roblox sugere os nomes enquanto você digita (PC e celular). Cada jogador só vê nas sugestões e no `/help` os comandos que pode usar. Quem não pode usar nada de um comando recebe "comando desconhecido", como se ele não existisse.
+- **Respostas:** só para quem digitou, no idioma dele, coloridas (verde deu certo, vermelho erro). Erro de digitação mostra o motivo e a linha de uso.
+- **`<jogador>`:** nome, começo do nome, nome de exibição ou ID. Quem está offline também vale (busca a conta no Roblox).
+- **Números e durações:** `1.500`, `1,5`, `2k`, `1,5m`; `30m`, `2h`, `7d`, `1d12h`. `[-c cidade]` escolhe outra cidade nos comandos que aceitam.
+- **Do núcleo:** `/help [módulo ou comando]`, `/module list|enable|disable|reset`, `/config get|set|clear`, `/reload config`, `/lang missing|set`, `/data inspect|versions|snapshot|rollback|wipe`, `/perms`, `/perm user|group|check` e `/ac flags|clear`. A lista completa, com permissões, sai do `/help` de quem é dono.
+- **`/module enable|disable`:** fica salvo no banco (DataStore `Nucleo`) e vale para os servidores que iniciarem depois.
+- **Histórico da staff:** comandos marcados com `log` vão para o console e para o sinal `executed` do motor; o histórico salvo vem no VOX-14.
+- **Painel de admin (VOX-36):** os remotes `Run` e `Suggest` rodam um comando e dão a dica de sintaxe pelo mesmo caminho do chat. A dica enquanto se digita os argumentos depende da caixa de chat própria do jogo, que vem com o painel (o chat padrão do Roblox não deixa ler o que está sendo digitado).
 
 ## Estrutura
 
 ```
 src/
-  server/        → ServerScriptService.Server          (ponto de entrada, LiveConfig, City, Data, Permissions e AntiCheat)
+  server/        → ServerScriptService.Server          (ponto de entrada, LiveConfig, City, Data, Permissions, AntiCheat e Commands)
   client/        → StarterPlayerScripts.Client         (ponto de entrada do cliente)
   shared/        → ReplicatedStorage.Shared            (código comum do núcleo)
   modules/<Nome>/

@@ -43,12 +43,16 @@ local manifest: Types.Manifest = {
 		["hello.admin"] = { description = "hello.perm.admin", default = "administrador" },
 	},
 
-	-- Comandos do módulo. O motor de comandos (VOX-12) lê esta tabela.
+	-- Comandos "/" do módulo (formato completo em src/shared/Core/Commands): argumentos
+	-- tipados, subcomandos, apelidos e a permissão. O servidor trata em ctx.commands.on.
 	Commands = {
 		hello = {
 			description = "hello.cmd.hello",
 			permission = "hello.use",
-			usage = "/hello [nome]",
+			aliases = { "ola" },
+			args = {
+				{ name = "name", type = "string", label = "hello.arg.name", optional = true },
+			},
 		},
 	},
 

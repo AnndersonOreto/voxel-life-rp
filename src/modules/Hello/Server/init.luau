@@ -66,6 +66,14 @@ function Hello.init(ctx: Types.Context)
 		end
 		return text
 	end)
+
+	-- /hello [nome]: responde só para quem digitou, no idioma dele.
+	if ctx.commands then
+		ctx.commands.on("hello", function(call)
+			local who = call.args.name or call.player.DisplayName
+			call.ok(ctx.config.greeting, { name = string.sub(who, 1, ctx.config.maxNameLength) })
+		end)
+	end
 end
 
 function Hello.start(ctx: Types.Context)

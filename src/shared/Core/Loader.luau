@@ -61,6 +61,8 @@ export type Options = {
 	permissions: Types.PermissionProvider?,
 	-- Servidor: o anti-trapaça (src/server/AntiCheat). Sem ele, ctx.guard fica nil.
 	guard: Types.GuardProvider?,
+	-- Servidor: o motor de comandos (src/server/Commands). Sem ele, ctx.commands fica nil.
+	commands: Types.CommandProvider?,
 }
 
 -- Controle da configuração ao vivo (usado pelos comandos /config e /reload config).
@@ -94,6 +96,8 @@ export type Registry = {
 	perms: any?,
 	-- Servidor: sinalizações do anti-trapaça (comandos /ac). O ponto de entrada preenche.
 	anticheat: any?,
+	-- Servidor: o motor de comandos (help, usable, runAsync). O ponto de entrada preenche.
+	commands: any?,
 }
 
 local STATUS_LABEL: { [Status]: string } = {
@@ -361,6 +365,9 @@ function Loader.run(options: Options): Registry
 				perms = if side == "Server" and options.permissions
 					then options.permissions.forModule(name, manifest.Permissions)
 					else nil,
+				commands = if side == "Server" and options.commands
+					then options.commands.forModule(name, manifest.Commands, manifest.Permissions or {})
+					else nil,
 				data = if side == "Server" and options.data
 					then options.data.forModule(name, manifest.DataSchema)
 					else nil,
@@ -451,6 +458,7 @@ function Loader.run(options: Options): Registry
 		data = nil,
 		perms = nil,
 		anticheat = nil,
+		commands = nil,
 	}
 	if side == "Server" and options.publishState ~= false then
 		registry.lang = Localization.serve(localizer, log:child("Lang"))

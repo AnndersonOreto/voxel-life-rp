@@ -51,11 +51,15 @@ export type PermissionSpec = {
 	default: string?,
 }
 
+-- Um comando (e seus subcomandos). Formato completo em src/shared/Core/Commands.
 export type CommandSpec = {
 	description: string, -- chave de texto (src/shared/Lang)
-	permission: string, -- nó de permissão, ex.: "hello.use"
-	usage: string?, -- ex.: "/hello [nome]"
+	permission: string?, -- nó de permissão; sem ele, vale o do comando de cima
 	aliases: { string }?,
+	args: { any }?,
+	subcommands: { [string]: CommandSpec }?,
+	city: boolean?, -- aceita [-c cidade]
+	log: boolean?, -- vai para o histórico da staff
 }
 
 -- Regra de um valor de configuração (ConfigRules no manifesto). O tipo vem do valor padrão.
@@ -131,6 +135,8 @@ export type Context = {
 	-- Servidor: guardas contra trapaça. near(player, alvo, distância), cooldown(player, chave,
 	-- segundos), flag(player, tipo, detalhe) e allowTeleport(player). Veja src/server/AntiCheat.
 	guard: any?,
+	-- Servidor: comandos "/" do módulo. on("caminho", fn(call)). Veja src/server/Commands.
+	commands: any?,
 	-- Servidor: dados salvos do módulo (só a seção dele, conforme o DataSchema).
 	-- player(p), global(p), city(), onPlayerReady(fn), onCityReady(fn), saveNow(p)...
 	-- Veja src/server/Data. nil no cliente e nos servidores sem serviço de dados.
@@ -141,6 +147,11 @@ export type Context = {
 export type PermissionProvider = {
 	-- Registra as permissões do manifesto e devolve o que vai em ctx.perms. Erro se forem inválidas.
 	forModule: (name: string, permissions: { [string]: PermissionSpec }?) -> any,
+}
+
+-- Quem entrega os comandos dos módulos (o motor de comandos do servidor).
+export type CommandProvider = {
+	forModule: (name: string, commands: { [string]: CommandSpec }?, declared: { [string]: any }?) -> any,
 }
 
 -- Quem entrega as guardas contra trapaça (o anti-trapaça do servidor).

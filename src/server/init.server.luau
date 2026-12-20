@@ -12,11 +12,14 @@ local ModuleSwitches = require(ReplicatedStorage.Shared.ModuleSwitches)
 
 local AntiCheat = require(script.AntiCheat)
 local City = require(script.City)
+local CommandService = require(script.Commands)
+local CoreCommands = require(script.Commands.Core)
 local Data = require(script.Data)
 local GroupStore = require(script.Permissions.GroupStore)
 local LiveConfig = require(script.LiveConfig)
 local Localization = require(ReplicatedStorage.Shared.Core.Localization)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local ModuleOverrides = require(script.ModuleOverrides)
 local Notices = require(ReplicatedStorage.Shared.Core.Notices)
 local Permissions = require(script.Permissions)
 
@@ -32,22 +35,39 @@ local permissions = Permissions.new({ data = data, groupStore = GroupStore.new(L
 -- Anti-trapaça: só sinaliza para a staff. O movimento é protegido pelo Server Authority.
 local anticheat = AntiCheat.new({ data = data, permissions = permissions, city = city and city.id })
 
+-- Comandos "/" no chat (e no painel de admin, pelo mesmo caminho).
+local commands = CommandService.new({ permissions = permissions, city = city and city.id })
+
+-- Módulos ligados/desligados por /module enable|disable (valem a partir deste início).
+local overrides = ModuleOverrides.new()
+overrides.loadAsync()
+
 local registry = Loader.run({
 	side = "Server",
 	manifests = ReplicatedStorage.Modules,
 	runtimes = ServerScriptService.Modules,
-	switches = ModuleSwitches,
+	switches = overrides.merge(ModuleSwitches),
 	-- Ajustes e textos ao vivo vindos do painel do Roblox (Creator Hub → Configs).
 	configSource = LiveConfig.new(),
 	data = data,
 	permissions = permissions,
 	guard = anticheat,
+	commands = commands,
 })
 
 -- Os perfis só começam a abrir depois que todos os módulos registraram seus esquemas.
 registry.data = data.admin
 registry.perms = permissions.admin
 registry.anticheat = anticheat.admin
+registry.commands = commands
+CoreCommands.install(commands, permissions, {
+	registry = registry,
+	overrides = overrides,
+	season = city and city.season,
+})
+commands.text = function(player: any, key: string, args: any): string
+	return registry.localizer:format(Localization.languageOf(player), key, args)
+end
 
 -- Avisos ao jogador (vendas, pagamentos e punições feitos enquanto ele estava fora).
 Notices.server(data.noticed, function(player: any, key: string, args: any): string
@@ -56,6 +76,7 @@ end, Logger.new("Notices"))
 
 permissions.start()
 anticheat.start()
+commands.start()
 data.start({
 	text = function(key: string, player: any): string
 		return registry.localizer:format(Localization.languageOf(player), key)

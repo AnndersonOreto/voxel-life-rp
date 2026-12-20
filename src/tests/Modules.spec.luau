@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Commands = require(ReplicatedStorage.Shared.Core.Commands)
 local ConfigLayer = require(ReplicatedStorage.Shared.Core.ConfigLayer)
 local Text = require(ReplicatedStorage.Shared.Core.Text)
 
@@ -108,7 +109,16 @@ return function(t)
 					expect.truthy(ptBr[spec.description], `permissão {node}: falta o texto {spec.description}`)
 				end
 				for name, command in manifest.Commands or {} do
-					expect.truthy(ptBr[command.description], `/{name}: falta o texto {command.description}`)
+					Commands.walk(name, command, function(names, chain)
+						local node = chain[#chain]
+						local label = "/" .. table.concat(names, " ")
+						expect.truthy(ptBr[node.description], `{label}: falta o texto {node.description}`)
+						for _, spec in node.args or {} do
+							if spec.label then
+								expect.truthy(ptBr[spec.label], `{label}: falta o texto {spec.label}`)
+							end
+						end
+					end)
 				end
 			end)
 
@@ -129,14 +139,12 @@ return function(t)
 				end
 			end)
 
-			-- Todo comando usa uma permissão declarada.
-			t.test("comandos usam permissões declaradas", function()
+			-- Comandos bem formados, todos com uma permissão declarada pelo módulo.
+			t.test("comandos bem declarados", function()
 				local permissions = manifest.Permissions or {}
 				for name, command in manifest.Commands or {} do
-					expect.truthy(
-						permissions[command.permission],
-						`/{name} usa {command.permission}, que não foi declarada`
-					)
+					local problem = Commands.validate(name, command, permissions)
+					expect.falsy(problem, problem)
 				end
 			end)
 		end)
