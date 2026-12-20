@@ -93,6 +93,7 @@ function Helpers.makeContext(manifest: Types.Manifest, overrides: { [string]: an
 		data = Helpers.fakeData(manifest.DataSchema),
 		perms = Helpers.fakePerms(),
 		guard = Helpers.fakeGuard(),
+		commands = Helpers.fakeCommands(),
 	}
 	local writable: any = ctx
 	for key, value in overrides or {} do
@@ -212,6 +213,31 @@ function Helpers.fakeData(schema: any): any
 		data.applied[id] = true
 		return true, nil, id
 	end
+	-- peekAsync: a seção de quem está em data.online, senão a de data.stored[escopo][userId]
+	-- (como se estivesse salva), senão nil (nunca jogou), mais os corpos mandados com
+	-- sendAsync para quem estava offline. data.peekFails = true simula o banco fora.
+	data.stored = { player = {}, global = {} } :: { [string]: { [number]: any } }
+	data.peekFails = false
+	function data.peekAsync(scope: string, userId: number): (any, { any })
+		if data.peekFails then
+			error("banco de dados fora (teste)")
+		end
+		local player = data.online[userId]
+		if player then
+			return Schema.deepCopy(sectionFor(scope, player)), {}
+		end
+		local pending = {}
+		for _, sent in data.sent do
+			if sent.scope == scope and sent.userId == userId and not data.applied[sent.id] then
+				table.insert(pending, Schema.deepCopy(sent.body))
+			end
+		end
+		local stored = data.stored[scope][userId]
+		if stored == nil and #pending > 0 and schema and schema[scope] then
+			stored = schema[scope]
+		end
+		return if stored then Schema.deepCopy(stored) else nil, pending
+	end
 	function data.transactAsync(steps: { any }, transactionId: string?): (boolean, string?, string)
 		counter += 1
 		local tx = transactionId or `fake-tx-{counter}`
@@ -259,11 +285,60 @@ function Helpers.fakePerms(): any
 	function perms.defineRole(name: string, definition: any)
 		perms.defined[name] = definition
 	end
+	-- Cargo para rankAsync: perms.ranks[player ou userId] = { peso, dono? } (padrão { 0, false }).
+	perms.ranks = {} :: { [any]: { any } }
+	function perms.rankAsync(target: any): (number?, boolean)
+		local rank = perms.ranks[target]
+		if rank == nil and type(target) ~= "number" then
+			rank = perms.ranks[target.UserId]
+		end
+		if rank == false then
+			return nil, false
+		end
+		rank = rank or { 0, false }
+		return rank[1], rank[2] == true
+	end
 	function perms.setRole(player: any, name: string, on: boolean)
 		perms.roles[player] = perms.roles[player] or {}
 		perms.roles[player][name] = if on then true else nil
 	end
 	return perms
+end
+
+-- Comandos falsos para ctx.commands: o módulo registra com on() e o teste roda com run().
+--   local replies = commands.run(player, "warn", { target = ..., reason = "..." })
+--   replies = { { kind = "ok"|"info"|"error", key, args } } (raw: { kind, text })
+function Helpers.fakeCommands(): any
+	local commands = { handlers = {} :: { [string]: (call: any) -> () } }
+	function commands.on(path: string, fn: (call: any) -> ())
+		commands.handlers[path] = fn
+	end
+	function commands.run(player: any, path: string, args: { [string]: any }?): { any }
+		local handler = commands.handlers[path]
+		assert(handler, `/{path} não foi registrado`)
+		local replies = {}
+		local function reply(kind: string)
+			return function(key: string, replyArgs: { [string]: any }?)
+				table.insert(replies, { kind = kind, key = key, args = replyArgs or {} })
+			end
+		end
+		handler({
+			player = player,
+			path = path,
+			args = args or {},
+			reply = reply("info"),
+			ok = reply("ok"),
+			fail = reply("error"),
+			raw = function(text: string, kind: string?)
+				table.insert(replies, { kind = kind or "info", text = text })
+			end,
+			text = function(key: string): string
+				return key
+			end,
+		})
+		return replies
+	end
+	return commands
 end
 
 -- Guardas falsas para ctx.guard: tudo passa até o teste mandar o contrário.

@@ -250,6 +250,38 @@ function Permissions.new(options: Options)
 			return Resolver.meta(catalog, cacheOf(player).chain, key)
 		end
 
+		-- Cargo de um jogador (online aqui, ou o UserId de qualquer um, mesmo offline): o peso
+		-- do maior grupo dele e se ele é dono. Para regras como "só pune cargo abaixo".
+		-- Devolve nil se não deu para ler os dados de quem está offline.
+		function api.rankAsync(target: any): (number?, boolean)
+			local direct: { string }
+			if type(target) == "number" then
+				local live = nil
+				for _, player in playerService:GetPlayers() do
+					if player.UserId == target then
+						live = player
+					end
+				end
+				if live then
+					direct = cacheOf(live).direct
+				else
+					local ok, info = pcall(options.data.admin.inspectAsync, "global", target)
+					if not ok then
+						return nil, false
+					end
+					local section = info and info.data and info.data.modules and info.data.modules[Permissions.SECTION]
+					local state: State? = if type(section) == "table" then section :: any else nil
+					local extra = if owners[target] then { Groups.OWNER } else {}
+					direct = Resolver.directGroups(catalog, state, clock(), extra)
+				end
+			else
+				direct = cacheOf(target).direct
+			end
+			local top = direct[1] or Groups.DEFAULT
+			local owner = table.find(direct, Groups.OWNER) ~= nil
+			return catalog[top] and catalog[top].weight or 0, owner
+		end
+
 		-- Define um grupo de cargo (ex.: "pm.comandante") com suas permissões e limites.
 		-- Chame no init. weight decide a ordem entre grupos (padrão 5).
 		function api.defineRole(

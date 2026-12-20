@@ -199,6 +199,17 @@ Painel visual da staff ([src/server/Panel](src/server/Panel) monta, [src/client/
 - **Celular e telas pequenas:** abas numa faixa no topo, painel na tela toda e linhas maiores no toque.
 - **Aba de denúncias:** entra com o VOX-18 (`/report`), que só precisa declarar os comandos.
 
+## Punições
+
+Módulo [Punish](src/modules/Punish): `/warn`, `/kick`, `/mute`, `/tempmute`, `/unmute`, `/ban`, `/tempban`, `/unban`, `/jail`, `/unjail` e `/history`. Motivo obrigatório; valem no Lobby e em todas as cidades, com o jogador online ou offline.
+
+- **Quem pune quem:** só cargo maior pune cargo menor. O dono pune qualquer um.
+- **Limites de tempo:** os do cargo (`staff.mute.max`, `staff.jail.max`, `staff.tempban.max` em [Groups.luau](src/server/Permissions/Groups.luau)). Para sempre (`/mute`, `/ban`) só sem limite (administrador para cima).
+- **Ban e tempban:** Ban API do Roblox (`Players:BanAsync`), com `BanningEnabled` ligado pelo Rojo. Derruba de qualquer servidor, pega contas alternativas e mostra o motivo e o tempo restante na tela de entrada. No Studio o ban não vale no jogo de verdade.
+- **Mute:** a mensagem de quem está mutado não é entregue a ninguém, e ele recebe um aviso com o tempo e o motivo. Comandos continuam funcionando.
+- **Prisão federal:** o tempo só corre jogando numa cidade. Enquanto o mapa não tem a cela, o jogo monta uma cela provisória bem acima do mapa; quando tiver, marque o chão da cela com a tag `VoxelJailCell`.
+- **Histórico:** fica no perfil global de cada jogador (as 100 últimas). O `/history` mostra também o que foi aplicado enquanto ele estava offline. A ficha do painel mostra as advertências, o mute e a prisão.
+
 ## Estrutura
 
 ```

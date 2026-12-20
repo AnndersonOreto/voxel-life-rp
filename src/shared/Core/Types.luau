@@ -141,8 +141,9 @@ export type Context = {
 	language: (target: any?) -> string,
 	-- Dispara quando um idioma muda. Servidor: (player, idioma). Cliente: (idioma).
 	languageChanged: any, -- Signal.Signal
-	-- Servidor: permissões. has(player, nó), limit(player, chave), defineRole(nome, def),
-	-- setRole(player, nome, ligado) e changed. Veja src/server/Permissions. nil no cliente.
+	-- Servidor: permissões. has(player, nó), limit(player, chave), rankAsync(player ou userId),
+	-- defineRole(nome, def), setRole(player, nome, ligado) e changed. Veja src/server/Permissions.
+	-- nil no cliente.
 	perms: any?,
 	-- Servidor: guardas contra trapaça. near(player, alvo, distância), cooldown(player, chave,
 	-- segundos), flag(player, tipo, detalhe) e allowTeleport(player). Veja src/server/AntiCheat.
@@ -157,7 +158,8 @@ export type Context = {
 	-- Servidor: comandos "/" do módulo. on("caminho", fn(call)). Veja src/server/Commands.
 	commands: any?,
 	-- Servidor: dados salvos do módulo (só a seção dele, conforme o DataSchema).
-	-- player(p), global(p), city(), onPlayerReady(fn), onCityReady(fn), saveNow(p)...
+	-- player(p), global(p), city(), onPlayerReady(fn), onCityReady(fn), saveNow(p),
+	-- sendAsync/transactAsync (operações) e peekAsync (ler o perfil de outro jogador)...
 	-- Veja src/server/Data. nil no cliente e nos servidores sem serviço de dados.
 	data: any?,
 }

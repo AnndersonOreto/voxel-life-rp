@@ -95,6 +95,10 @@ $project = [ordered]@{
 		Workspace = [ordered]@{
 			'$properties' = [ordered]@{ AuthorityMode = 'Server' }
 		}
+		# Ban API do Roblox (VOX-16): /ban e /tempban usam Players:BanAsync.
+		Players = [ordered]@{
+			'$properties' = [ordered]@{ BanningEnabled = $true }
+		}
 		ReplicatedStorage = [ordered]@{
 			Shared = [ordered]@{ '$path' = 'src/shared' }
 			Modules = $sharedModules

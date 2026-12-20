@@ -608,6 +608,43 @@ function DataService.new(options: Options?)
 			return connection
 		end
 
+		-- Lê (só leitura) a seção do módulo no perfil de qualquer jogador, online aqui ou
+		-- offline: uma cópia, já no formato atual (padrões e migrações), e os corpos das
+		-- operações deste módulo que ainda esperam na fila do perfil (sendAsync para quem
+		-- estava offline). Devolve (nil, {}) se o jogador nunca jogou; erro se o banco falhar.
+		function api.peekAsync(scope: Scope, userId: number): (any, { any })
+			declared(scope)
+			if scope == "city" then
+				error("peekAsync lê só os perfis dos jogadores", 2)
+			end
+			for player, session in self.sessions do
+				if player.UserId == userId and not session.left then
+					local live = section(session, scope)
+					if live then
+						return Schema.deepCopy(live), {}
+					end
+				end
+			end
+			local storeName, key = locate(scope, userId)
+			local view = storeFor(storeName):GetAsync(key)
+			if view == nil or view.Data == nil then
+				return nil, {}
+			end
+			-- A fila de mensagens da ProfileStore (campo interno da versão 1.0.3).
+			local pending = {}
+			for _, update in (view :: any).global_updates or {} do
+				local queued = type(update) == "table" and update[2]
+				if type(queued) == "table" and queued.module == name then
+					table.insert(pending, Schema.deepCopy(queued.body))
+				end
+			end
+			local root, outcome = Schema.prepare(Schema.deepCopy(view.Data), scope, { [name] = schema })
+			if outcome.failed[name] then
+				return nil, pending
+			end
+			return root.modules[name], pending
+		end
+
 		-- Trata as mensagens mandadas por sendAsync: fn(player, seção, corpo, escopo).
 		-- Devolva false para deixar a mensagem na fila (tenta de novo depois).
 		function api.onMessage(fn: (player: any, section: any, body: any, scope: Scope) -> boolean?)

@@ -122,6 +122,7 @@ local ok, problem = ctx.data.transactAsync({
 
 - **Ordem dos passos:** ponha primeiro o que pode ser recusado e é de quem está aqui (o saldo do comprador). Um passo de quem está offline só é aplicado quando ele entra, então não pode ser recusado na hora: dar dinheiro, sim; tirar dinheiro de quem está offline, só se puder ficar negativo.
 - **Avisos:** o jogador vê no chat, na hora ou quando entrar, no idioma dele. A chave vai nos arquivos de idioma do módulo.
+- **Ler o perfil de outro jogador (só leitura):** `local section, pending = ctx.data.peekAsync("global", userId)` devolve uma cópia da seção do módulo (online aqui ou offline) e os corpos das operações que ainda esperam na fila dele. Use para mostrar (ex.: `/history`); para mudar, mande uma operação.
 - **Transação que não pôde ser desfeita** aparece no console como erro e em `registry.data.unfinished()` para a staff.
 
 ## Permissões
@@ -140,6 +141,7 @@ Permissions = {
 - **Grupos padrão:** `default` → `vip`; `default` → `ajudante` → `moderador` → `coordenador` → `administrador` → `dono`.
 - **Ação em outro jogador:** declare o nó com `.others` (ex.: `eco.balance.others`) e confira os dois.
 - **No servidor:** `ctx.perms.has(p, "eco.give")` e `ctx.perms.limit(p, "staff.tempban.max")` (limites por cargo, em segundos).
+- **Cargo de alguém:** `local weight, owner = ctx.perms.rankAsync(playerOuUserId)` dá o peso do maior grupo (mesmo offline; `nil` se não deu para ler) e se é dono. Para regras como "só pune cargo abaixo".
 - **Cargos de profissão:** `ctx.perms.defineRole("pm.comandante", { nodes = { ["pm.fire"] = true } })` no `init` e `ctx.perms.setRole(p, "pm.comandante", true/false)` quando o jogador entra e sai do cargo.
 - **Testes:** `Helpers.makeContext` traz um `ctx.perms` falso: ninguém tem nada até `ctx.perms.grant(p, nó)`.
 - **Contrato:** o teste dos módulos barra nó fora do formato, nó que não começa com o nome do módulo e `default` que não é um grupo padrão.

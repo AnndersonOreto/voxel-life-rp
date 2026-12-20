@@ -11,6 +11,11 @@
         "AuthorityMode": "Server"
       }
     },
+    "Players": {
+      "$properties": {
+        "BanningEnabled": true
+      }
+    },
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"
@@ -22,6 +27,9 @@
         },
         "Hello": {
           "$path": "src/modules/Hello/Shared"
+        },
+        "Punish": {
+          "$path": "src/modules/Punish/Shared"
         }
       },
       "Packages": {
@@ -41,6 +49,9 @@
         },
         "Hello": {
           "$path": "src/modules/Hello/Server"
+        },
+        "Punish": {
+          "$path": "src/modules/Punish/Server"
         }
       },
       "ServerPackages": {
@@ -66,6 +77,9 @@
           },
           "Hello": {
             "$path": "src/modules/Hello/Client"
+          },
+          "Punish": {
+            "$path": "src/modules/Punish/Client"
           }
         }
       }
