@@ -201,7 +201,9 @@ Painel visual da staff ([src/server/Panel](src/server/Panel) monta, [src/client/
 
 ## Punições
 
-Módulo [Punish](src/modules/Punish): `/warn`, `/kick`, `/mute`, `/tempmute`, `/unmute`, `/ban`, `/tempban`, `/unban`, `/jail`, `/unjail` e `/history`. Motivo obrigatório; valem no Lobby e em todas as cidades, com o jogador online ou offline.
+Módulo [Punish](src/modules/Punish): `/warn`, `/unwarn`, `/kick`, `/mute`, `/tempmute`, `/unmute`, `/ban`, `/tempban`, `/unban`, `/jail`, `/unjail` e `/history` para a staff, e `/checkwarn` para todo jogador. Motivo obrigatório; valem no Lobby e em todas as cidades, com o jogador online ou offline.
+
+- **Advertências:** cada `/warn` soma uma advertência ativa. Na 3ª, o jogador leva um tempban automático de 1 h e o contador zera. Esse ban vale mesmo quando quem advertiu não pode dar tempban, porque é regra do jogo. `/unwarn <jogador> [quantidade]` retira advertências (1 se não disser quantas), e `/checkwarn` mostra ao jogador quantas ele tem. O limite e a duração ficam na chave `Punish` do painel de Configs (`warnLimit`, `warnBanSeconds`).
 
 - **Quem pune quem:** só cargo maior pune cargo menor. O dono pune qualquer um.
 - **Limites de tempo:** os do cargo (`staff.mute.max`, `staff.jail.max`, `staff.tempban.max` em [Groups.luau](src/server/Permissions/Groups.luau)). Para sempre (`/mute`, `/ban`) só sem limite (administrador para cima).

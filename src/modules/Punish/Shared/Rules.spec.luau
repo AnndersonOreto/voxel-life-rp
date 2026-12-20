@@ -32,6 +32,26 @@ return function(t)
 			expect.equal(Rules.muted(Rules.FOREVER, 100), true)
 		end)
 
+		t.test("advertências somam, o ban automático zera e o unwarn não fica negativo", function()
+			local section = { warns = 0, history = {} }
+			Rules.applyOp(section, { op = "warn", entry = { kind = "warn", at = 1 } }, 100, 0)
+			Rules.applyOp(section, { op = "warn", entry = { kind = "warn", at = 2 } }, 100, 0)
+			expect.equal(section.warns, 2)
+			expect.equal(Rules.warnReachesLimit(2, 3), true)
+			expect.equal(Rules.warnReachesLimit(1, 3), false)
+			Rules.applyOp(section, {
+				op = "warn",
+				entry = { kind = "warn", at = 3 },
+				banEntry = { kind = "ban", at = 3, duration = 3600 },
+			}, 100, 0)
+			expect.equal(section.warns, 0)
+			expect.equal(#section.history, 4)
+			expect.equal(section.history[4].kind, "ban")
+			section.warns = 1
+			Rules.applyOp(section, { op = "unwarn", amount = 5, entry = { kind = "unwarn", at = 4 } }, 100, 0)
+			expect.equal(section.warns, 0)
+		end)
+
 		t.test("histórico corta os mais velhos e conta por tipo", function()
 			local history = {}
 			for index = 1, 5 do

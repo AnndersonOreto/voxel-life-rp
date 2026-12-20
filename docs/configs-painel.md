@@ -86,3 +86,29 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `flushSeconds` | De quanto em quanto tempo cada servidor grava o histórico (segundos) (de 5 a 300; não vai para o jogador) | `30` |
 | `maxQueryDays` | Maior período que o /logs aceita (dias) (inteiro; de 1 a 31) | `7` |
 | `retentionDays` | Por quantos dias o histórico fica guardado (inteiro; de 7 a 3650) | `90` |
+
+## Punish
+
+- **Chave:** `Punish`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Punish. historyLimit: Quantas punições ficam guardadas por jogador (as mais velhas saem) (inteiro; de 10 a 500). Padrão: 100 | historyShown: Quantas linhas o /history mostra (inteiro; de 5 a 50). Padrão: 15 | kickWindowSeconds: Um kick para quem está em outra cidade vale por esse tempo (segundos) (inteiro; de 10 a 600; não vai para o jogador). Padrão: 60 | muteNoticeSeconds: Intervalo mínimo entre os avisos de mute para quem tenta falar (segundos) (de 2 a 120; não vai para o jogador). Padrão: 10 | warnBanSeconds: Duração do tempban automático por advertências (segundos) (inteiro; de 60 a 2592000). Padrão: 3600 | warnLimit: Advertências ativas que dão o tempban automático (o contador zera depois) (inteiro; de 1 a 20). Padrão: 3
+
+```json
+{
+  "historyLimit": 100,
+  "historyShown": 15,
+  "kickWindowSeconds": 60,
+  "muteNoticeSeconds": 10,
+  "warnBanSeconds": 3600,
+  "warnLimit": 3
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `historyLimit` | Quantas punições ficam guardadas por jogador (as mais velhas saem) (inteiro; de 10 a 500) | `100` |
+| `historyShown` | Quantas linhas o /history mostra (inteiro; de 5 a 50) | `15` |
+| `kickWindowSeconds` | Um kick para quem está em outra cidade vale por esse tempo (segundos) (inteiro; de 10 a 600; não vai para o jogador) | `60` |
+| `muteNoticeSeconds` | Intervalo mínimo entre os avisos de mute para quem tenta falar (segundos) (de 2 a 120; não vai para o jogador) | `10` |
+| `warnBanSeconds` | Duração do tempban automático por advertências (segundos) (inteiro; de 60 a 2592000) | `3600` |
+| `warnLimit` | Advertências ativas que dão o tempban automático (o contador zera depois) (inteiro; de 1 a 20) | `3` |

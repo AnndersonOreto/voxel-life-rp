@@ -130,6 +130,16 @@ local function authorize(call: any): any?
 	return target
 end
 
+-- Último registro de advertência do histórico, ou nil.
+local function lastWarn(history: { any }): any?
+	for index = #history, 1, -1 do
+		if history[index].kind == "warn" then
+			return history[index]
+		end
+	end
+	return nil
+end
+
 -- Confere a duração contra o limite do cargo (staff.<tipo>.max). seconds nil = para sempre.
 local function withinLimit(call: any, key: string, seconds: number?): boolean
 	local limit = context.perms.limit(call.player, key)
@@ -243,10 +253,98 @@ local function registerCommands(commands: any)
 		if target == nil then
 			return
 		end
+		-- Quantas advertências ativas ele já tem (online, offline ou ainda na fila).
+		local section = sectionOf(target)
+		if section == false then
+			call.fail("punish.err.lookup", { name = target.name })
+			return
+		end
+		local current = if section then section.warns or 0 else 0
+		local warnLimit = context.config.warnLimit
 		local entry = entryFor(call, "warn")
-		local notice = { key = "punish.notice.warn", args = { reason = entry.reason, by = entry.byName } }
-		if send(call, target, { op = "warn", entry = entry }, notice) then
-			call.ok("punish.warn.done", { name = target.name })
+		local body: any = { op = "warn", entry = entry }
+
+		if not Rules.warnReachesLimit(current, warnLimit) then
+			local count = current + 1
+			local notice = {
+				key = "punish.notice.warn",
+				args = { reason = entry.reason, by = entry.byName, count = count, limit = warnLimit },
+			}
+			if send(call, target, body, notice) then
+				call.ok("punish.warn.done", { name = target.name, count = count, limit = warnLimit })
+			end
+			return
+		end
+
+		-- Chegou ao limite: tempban automático (regra do jogo, não do cargo de quem advertiu).
+		local seconds = context.config.warnBanSeconds
+		local reason = context.text("punish.warn.banReason", { limit = warnLimit, reason = entry.reason })
+		local ok, problem = pcall(Punish.services.ban, {
+			UserIds = { target.userId },
+			Duration = seconds,
+			DisplayReason = string.sub(context.text("punish.ban.screen", { reason = reason }), 1, 400),
+			PrivateReason = string.sub(`{entry.byName} ({entry.by}): {reason}`, 1, 1000),
+			ExcludeAltAccounts = false,
+			ApplyToUniverse = true,
+		})
+		if not ok then
+			call.fail("punish.err.roblox", { problem = tostring(problem) })
+			return
+		end
+		body.banEntry = entryFor(call, "ban", seconds)
+		body.banEntry.reason = reason
+		send(call, target, body)
+		call.ok("punish.warn.banned", {
+			name = target.name,
+			limit = warnLimit,
+			duration = ArgTypes.formatDuration(seconds),
+		})
+	end)
+
+	commands.on("unwarn", function(call)
+		local target = authorize(call)
+		if target == nil then
+			return
+		end
+		local section = sectionOf(target)
+		if section == false then
+			call.fail("punish.err.lookup", { name = target.name })
+			return
+		end
+		local current = if section then section.warns or 0 else 0
+		local amount = math.min(call.args.amount or 1, current)
+		if amount <= 0 then
+			call.fail("punish.unwarn.none", { name = target.name })
+			return
+		end
+		local left = current - amount
+		local entry = entryFor(call, "unwarn")
+		entry.amount = amount
+		local notice = { key = "punish.notice.unwarn", args = { by = entry.byName, count = left } }
+		if send(call, target, { op = "unwarn", amount = amount, entry = entry }, notice) then
+			call.ok("punish.unwarn.done", { name = target.name, amount = amount, count = left })
+		end
+	end)
+
+	commands.on("checkwarn", function(call)
+		local section = context.data.global(call.player)
+		if section == nil then
+			call.fail("punish.err.lookup", { name = call.player.Name })
+			return
+		end
+		local count = section.warns or 0
+		call.reply("punish.checkwarn.result", {
+			count = count,
+			limit = context.config.warnLimit,
+			duration = ArgTypes.formatDuration(context.config.warnBanSeconds),
+		})
+		local last = if count > 0 then lastWarn(section.history) else nil
+		if last then
+			call.reply("punish.checkwarn.last", {
+				date = dateText(last.at),
+				by = last.byName or tostring(last.by),
+				reason = last.reason or "",
+			})
 		end
 	end)
 
@@ -377,7 +475,8 @@ local function registerCommands(commands: any)
 		call.reply("punish.history.header", {
 			name = target.name,
 			count = #history,
-			warns = Rules.count(history, "warn"),
+			warns = if section then section.warns or 0 else 0,
+			limit = context.config.warnLimit,
 		})
 		if section and Rules.muted(section.mutedUntil, now()) then
 			local untilText = if section.mutedUntil == Rules.FOREVER
@@ -398,6 +497,8 @@ local function registerCommands(commands: any)
 			local parts = { dateText(entry.at), call.text("punish.kind." .. entry.kind) }
 			if entry.duration then
 				parts[2] ..= " " .. ArgTypes.formatDuration(entry.duration)
+			elseif entry.amount then
+				parts[2] ..= ` x{entry.amount}`
 			end
 			table.insert(parts, entry.byName or tostring(entry.by))
 			if entry.reason and entry.reason ~= "" then
@@ -420,7 +521,7 @@ local function profileLines(target: any, viewer: any): { any }?
 	local lines = {
 		{
 			label = context.text("punish.profile.warns", nil, viewer),
-			value = tostring(Rules.count(section.history, "warn")),
+			value = `{section.warns or 0}/{context.config.warnLimit}`,
 		},
 	}
 	if Rules.muted(section.mutedUntil, now()) then

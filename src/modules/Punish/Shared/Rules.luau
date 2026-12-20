@@ -4,7 +4,7 @@
 local Rules = {}
 
 -- Tipos de registro no histórico.
-Rules.KINDS = { "warn", "kick", "mute", "unmute", "ban", "unban", "jail", "unjail" }
+Rules.KINDS = { "warn", "unwarn", "kick", "mute", "unmute", "ban", "unban", "jail", "unjail" }
 
 Rules.FOREVER = -1
 
@@ -72,11 +72,26 @@ function Rules.applyOp(section: any, body: any, limit: number, now: number): str
 	elseif body.op == "unjail" then
 		section.jailLeft = 0
 		section.jailReason = ""
-	elseif body.op ~= "warn" and body.op ~= "ban" and body.op ~= "unban" then
+	elseif body.op == "warn" then
+		section.warns = (section.warns or 0) + 1
+		-- Chegou ao limite: o tempban automático já foi dado; zera e registra o ban.
+		if body.banEntry then
+			Rules.addHistory(section.history, entry, limit)
+			section.warns = 0
+			entry = body.banEntry
+		end
+	elseif body.op == "unwarn" then
+		section.warns = math.max(0, (section.warns or 0) - (body.amount or 1))
+	elseif body.op ~= "ban" and body.op ~= "unban" then
 		return "operação desconhecida"
 	end
 	Rules.addHistory(section.history, entry, limit)
 	return "ok"
+end
+
+-- A próxima advertência dá o tempban automático?
+function Rules.warnReachesLimit(current: number, warnLimit: number): boolean
+	return current + 1 >= warnLimit
 end
 
 -- Como a seção vai ficar quando o jogador entrar: aplica as operações que esperam na fila

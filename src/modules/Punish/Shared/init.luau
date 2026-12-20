@@ -11,6 +11,7 @@ local PLAYER = { name = "target", type = "player" }
 local REASON = { name = "reason", type = "text", label = "punish.arg.reason" }
 local REASON_OPTIONAL = { name = "reason", type = "text", label = "punish.arg.reason", optional = true }
 local DURATION = { name = "duration", type = "duration", min = 60 }
+local AMOUNT_OPTIONAL = { name = "amount", type = "integer", min = 1, max = 100, optional = true }
 
 local manifest: Types.Manifest = {
 	name = "Punish",
@@ -22,6 +23,8 @@ local manifest: Types.Manifest = {
 		historyShown = 15,
 		kickWindowSeconds = 60,
 		muteNoticeSeconds = 10,
+		warnLimit = 3,
+		warnBanSeconds = 3600,
 	},
 
 	ConfigRules = {
@@ -50,13 +53,27 @@ local manifest: Types.Manifest = {
 			max = 120,
 			private = true,
 		},
+		warnLimit = {
+			description = "Advertências ativas que dão o tempban automático (o contador zera depois)",
+			min = 1,
+			max = 20,
+			integer = true,
+		},
+		warnBanSeconds = {
+			description = "Duração do tempban automático por advertências (segundos)",
+			min = 60,
+			max = 30 * 24 * 3600,
+			integer = true,
+		},
 	},
 
 	-- Os limites de tempo de cada cargo ficam nos grupos (staff.mute.max, staff.jail.max e
 	-- staff.tempban.max em src/server/Permissions/Groups.luau).
 	Permissions = {
 		["punish.history"] = { description = "punish.perm.history", default = "ajudante" },
+		["punish.checkwarn"] = { description = "punish.perm.checkwarn", default = "default" },
 		["punish.warn"] = { description = "punish.perm.warn", default = "ajudante" },
+		["punish.unwarn"] = { description = "punish.perm.unwarn", default = "moderador" },
 		["punish.mute"] = { description = "punish.perm.mute", default = "ajudante" },
 		["punish.unmute"] = { description = "punish.perm.unmute", default = "ajudante" },
 		["punish.kick"] = { description = "punish.perm.kick", default = "moderador" },
@@ -75,6 +92,20 @@ local manifest: Types.Manifest = {
 			aliases = { "advertir" },
 			args = { PLAYER, REASON },
 			log = true,
+		},
+		unwarn = {
+			description = "punish.cmd.unwarn",
+			icon = "🧽",
+			permission = "punish.unwarn",
+			aliases = { "perdoar" },
+			args = { PLAYER, AMOUNT_OPTIONAL },
+			log = true,
+		},
+		checkwarn = {
+			description = "punish.cmd.checkwarn",
+			icon = "🔎",
+			permission = "punish.checkwarn",
+			aliases = { "advertencias" },
 		},
 		kick = {
 			description = "punish.cmd.kick",
@@ -160,6 +191,7 @@ local manifest: Types.Manifest = {
 	-- Tudo no perfil global (vale em todas as cidades e no Lobby).
 	--   mutedUntil  fim do mute (os.time): 0 = sem mute, -1 = para sempre
 	--   jailLeft    segundos de prisão federal que faltam (só correm jogando numa cidade)
+	--   warns       advertências ativas (o /unwarn tira; zera no tempban automático)
 	--   history     { kind, at, by, byName, reason?, duration? }, mais velho primeiro
 	DataSchema = {
 		version = 1,
@@ -168,6 +200,7 @@ local manifest: Types.Manifest = {
 			muteReason = "",
 			jailLeft = 0,
 			jailReason = "",
+			warns = 0,
 			history = {},
 		},
 	},
