@@ -278,6 +278,10 @@ function Panel.new(options: Options)
 		function api.profile(fn: ProfileProvider)
 			table.insert(providers, { module = moduleName, fn = fn })
 		end
+		-- A ficha inteira de um jogador (a mesma do painel), para o /whois e afins.
+		function api.profileAsync(viewer: any, query: string): (any?, string?, { [string]: any }?)
+			return self.profileAsync(viewer, query)
+		end
 		return table.freeze(api)
 	end
 

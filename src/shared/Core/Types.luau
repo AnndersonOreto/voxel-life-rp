@@ -142,18 +142,20 @@ export type Context = {
 	-- Dispara quando um idioma muda. Servidor: (player, idioma). Cliente: (idioma).
 	languageChanged: any, -- Signal.Signal
 	-- Servidor: permissões. has(player, nó), limit(player, chave), rankAsync(player ou userId),
-	-- defineRole(nome, def), setRole(player, nome, ligado) e changed. Veja src/server/Permissions.
+	-- outranksAsync(quem age, alvo), defineRole(nome, def), setRole(player, nome, ligado) e changed. Veja src/server/Permissions.
 	-- nil no cliente.
 	perms: any?,
 	-- Servidor: guardas contra trapaça. near(player, alvo, distância), cooldown(player, chave,
-	-- segundos), flag(player, tipo, detalhe) e allowTeleport(player). Veja src/server/AntiCheat.
+	-- segundos), flag(player, tipo, detalhe), allowTeleport(player) e exempt(player, motivo,
+	-- ligado) (sem conferir o movimento, ex.: fly da staff). Veja src/server/AntiCheat.
 	guard: any?,
 	-- Servidor: histórico permanente (só leitura para a staff). record(ação, { player?, target?,
 	-- amount?, detail? }) grava um evento importante (venda de imóvel, transação grande...).
 	-- Veja src/server/Audit. nil no cliente.
 	audit: any?,
 	-- Servidor: painel de admin. profile(fn(alvo, quem pediu) -> { { label, value } }) acrescenta
-	-- linhas à ficha do jogador. Veja src/server/Panel. nil no cliente.
+	-- linhas à ficha do jogador; profileAsync(quem pede, nome ou ID) monta a ficha inteira (a
+	-- mesma do painel). Veja src/server/Panel. nil no cliente.
 	panel: any?,
 	-- Servidor: comandos "/" do módulo. on("caminho", fn(call)). Veja src/server/Commands.
 	commands: any?,

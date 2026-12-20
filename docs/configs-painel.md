@@ -112,3 +112,23 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `muteNoticeSeconds` | Intervalo mínimo entre os avisos de mute para quem tenta falar (segundos) (de 2 a 120; não vai para o jogador) | `10` |
 | `warnBanSeconds` | Duração do tempban automático por advertências (segundos) (inteiro; de 60 a 2592000) | `3600` |
 | `warnLimit` | Advertências ativas que dão o tempban automático (o contador zera depois) (inteiro; de 1 a 20) | `3` |
+
+## Staff
+
+- **Chave:** `Staff`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Staff. announceSeconds: Quanto tempo o /announce fica na tela (segundos) (de 3 a 30). Padrão: 8 | maxSpeed: Maior velocidade que o /speed aceita (studs/s; o normal é 16) (inteiro; de 16 a 500). Padrão: 150 | seenTickSeconds: De quanto em quanto tempo a última vez visto é atualizada (segundos) (inteiro; de 15 a 600; não vai para o jogador). Padrão: 60
+
+```json
+{
+  "announceSeconds": 8,
+  "maxSpeed": 150,
+  "seenTickSeconds": 60
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `announceSeconds` | Quanto tempo o /announce fica na tela (segundos) (de 3 a 30) | `8` |
+| `maxSpeed` | Maior velocidade que o /speed aceita (studs/s; o normal é 16) (inteiro; de 16 a 500) | `150` |
+| `seenTickSeconds` | De quanto em quanto tempo a última vez visto é atualizada (segundos) (inteiro; de 15 a 600; não vai para o jogador) | `60` |

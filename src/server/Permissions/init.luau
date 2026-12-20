@@ -282,6 +282,17 @@ function Permissions.new(options: Options)
 			return catalog[top] and catalog[top].weight or 0, owner
 		end
 
+		-- Quem age pode agir sobre o alvo (cargo maior, ou dono)? actor: Player; target: Player
+		-- ou UserId (mesmo offline). Devolve nil se não deu para ler o cargo de algum dos dois.
+		function api.outranksAsync(actor: any, target: any): boolean?
+			local actorWeight, actorOwner = api.rankAsync(actor)
+			local targetWeight, targetOwner = api.rankAsync(target)
+			if actorWeight == nil or targetWeight == nil then
+				return nil
+			end
+			return Resolver.outranks(actorWeight, actorOwner, targetWeight, targetOwner)
+		end
+
 		-- Define um grupo de cargo (ex.: "pm.comandante") com suas permissões e limites.
 		-- Chame no init. weight decide a ordem entre grupos (padrão 5).
 		function api.defineRole(

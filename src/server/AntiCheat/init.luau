@@ -58,6 +58,9 @@ type Track = {
 	seated: boolean,
 }
 
+-- Quem não tem o movimento conferido agora, e por quê (ex.: "fly" da staff).
+type Exemptions = { [any]: { [string]: boolean } }
+
 function AntiCheat.new(options: Options)
 	local log = options.log or Logger.new("AntiCheat")
 	local clock = options.clock or os.time
@@ -76,6 +79,7 @@ function AntiCheat.new(options: Options)
 	local pending: { [any]: { Flags.Entry } } = {}
 	local tracks: { [any]: Track } = {}
 	local cooldowns: { [any]: { [string]: number } } = {}
+	local exemptions: Exemptions = {}
 	local connections: { RBXScriptConnection } = {}
 
 	function self.flag(player: any, kind: string, detail: string, module: string?): Flags.Entry
@@ -121,6 +125,22 @@ function AntiCheat.new(options: Options)
 			track.graceUntil = monotonic() + (seconds or AntiCheat.GRACE)
 			track.sample = nil
 		end
+	end
+
+	-- Liga ou desliga a dispensa da conferência de movimento (ex.: fly e speed da staff).
+	-- Cada motivo vale até ser desligado; ao sair de todos, ganha a folga de um teleporte.
+	function self.exempt(player: any, reason: string, on: boolean)
+		local reasons = exemptions[player] or {}
+		reasons[reason] = if on then true else nil
+		exemptions[player] = if next(reasons) then reasons else nil
+		if not on then
+			self.allowTeleport(player)
+		end
+	end
+
+	-- O jogador está dispensado agora?
+	function self.isExempt(player: any): boolean
+		return exemptions[player] ~= nil
 	end
 
 	storage.onPlayerReady(function(player: any)
@@ -211,6 +231,11 @@ function AntiCheat.new(options: Options)
 			self.allowTeleport(player, seconds)
 		end
 
+		-- Dispensa o jogador da conferência de movimento enquanto `on` (motivo: "fly", "speed"...).
+		function api.exempt(player: any, reason: string, on: boolean)
+			self.exempt(player, `{moduleName}.{reason}`, on)
+		end
+
 		return table.freeze(api)
 	end
 
@@ -244,6 +269,10 @@ function AntiCheat.new(options: Options)
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if track == nil or root == nil or humanoid == nil or humanoid.Health <= 0 then
+			return
+		end
+		if exemptions[player] then
+			track.sample = nil
 			return
 		end
 		local now = monotonic()
@@ -343,6 +372,7 @@ function AntiCheat.new(options: Options)
 		playerService.PlayerRemoving:Connect(function(player: any)
 			tracks[player] = nil
 			cooldowns[player] = nil
+			exemptions[player] = nil
 			pending[player] = nil
 		end)
 		for _, player in playerService:GetPlayers() do

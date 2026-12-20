@@ -611,8 +611,9 @@ function DataService.new(options: Options?)
 		-- Lê (só leitura) a seção do módulo no perfil de qualquer jogador, online aqui ou
 		-- offline: uma cópia, já no formato atual (padrões e migrações), e os corpos das
 		-- operações deste módulo que ainda esperam na fila do perfil (sendAsync para quem
-		-- estava offline). Devolve (nil, {}) se o jogador nunca jogou; erro se o banco falhar.
-		function api.peekAsync(scope: Scope, userId: number): (any, { any })
+		-- estava offline), e se ele está com o perfil aberto em algum servidor agora (online).
+		-- Devolve (nil, {}, false) se o jogador nunca jogou; erro se o banco falhar.
+		function api.peekAsync(scope: Scope, userId: number): (any, { any }, boolean)
 			declared(scope)
 			if scope == "city" then
 				error("peekAsync lê só os perfis dos jogadores", 2)
@@ -621,15 +622,17 @@ function DataService.new(options: Options?)
 				if player.UserId == userId and not session.left then
 					local live = section(session, scope)
 					if live then
-						return Schema.deepCopy(live), {}
+						return Schema.deepCopy(live), {}, true
 					end
 				end
 			end
 			local storeName, key = locate(scope, userId)
 			local view = storeFor(storeName):GetAsync(key)
 			if view == nil or view.Data == nil then
-				return nil, {}
+				return nil, {}, false
 			end
+			-- Sessão aberta em outro servidor (a ProfileStore marca ao abrir e tira ao fechar).
+			local online = (view :: any).Session ~= nil
 			-- A fila de mensagens da ProfileStore (campo interno da versão 1.0.3).
 			local pending = {}
 			for _, update in (view :: any).global_updates or {} do
@@ -640,9 +643,9 @@ function DataService.new(options: Options?)
 			end
 			local root, outcome = Schema.prepare(Schema.deepCopy(view.Data), scope, { [name] = schema })
 			if outcome.failed[name] then
-				return nil, pending
+				return nil, pending, online
 			end
-			return root.modules[name], pending
+			return root.modules[name], pending, online
 		end
 
 		-- Trata as mensagens mandadas por sendAsync: fn(player, seção, corpo, escopo).

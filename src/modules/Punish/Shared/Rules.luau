@@ -8,18 +8,6 @@ Rules.KINDS = { "warn", "unwarn", "kick", "mute", "unmute", "ban", "unban", "jai
 
 Rules.FOREVER = -1
 
--- Quem pune precisa ter cargo maior que o do alvo. O dono pune qualquer um; ninguém pune
--- o dono, a não ser outro dono.
-function Rules.outranks(actorWeight: number, actorOwner: boolean, targetWeight: number, targetOwner: boolean): boolean
-	if actorOwner then
-		return true
-	end
-	if targetOwner then
-		return false
-	end
-	return actorWeight > targetWeight
-end
-
 -- Confere uma duração contra o limite do cargo (segundos; math.huge = sem limite).
 -- seconds nil = para sempre. Devolve nil se pode, ou a chave do problema.
 function Rules.durationProblem(seconds: number?, limit: number?): string?

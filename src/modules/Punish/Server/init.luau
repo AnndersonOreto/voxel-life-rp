@@ -117,13 +117,12 @@ local function authorize(call: any): any?
 		call.fail("punish.err.self")
 		return nil
 	end
-	local actorWeight, actorOwner = context.perms.rankAsync(call.player)
-	local targetWeight, targetOwner = context.perms.rankAsync(target.player or target.userId)
-	if actorWeight == nil or targetWeight == nil then
+	local outranks = context.perms.outranksAsync(call.player, target.player or target.userId)
+	if outranks == nil then
 		call.fail("punish.err.lookup", { name = target.name })
 		return nil
 	end
-	if not Rules.outranks(actorWeight, actorOwner, targetWeight, targetOwner) then
+	if not outranks then
 		call.fail("punish.err.rank", { name = target.name })
 		return nil
 	end

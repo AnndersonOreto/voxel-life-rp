@@ -10,6 +10,7 @@ local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 local Text = require(ReplicatedStorage.Shared.Core.Text)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
+local Resolver = require(ServerScriptService.Server.Permissions.Resolver)
 local Schema = require(ServerScriptService.Server.Data.Schema)
 
 local Helpers = {}
@@ -215,16 +216,18 @@ function Helpers.fakeData(schema: any): any
 	end
 	-- peekAsync: a seção de quem está em data.online, senão a de data.stored[escopo][userId]
 	-- (como se estivesse salva), senão nil (nunca jogou), mais os corpos mandados com
-	-- sendAsync para quem estava offline. data.peekFails = true simula o banco fora.
+	-- sendAsync para quem estava offline, e se está online (data.online aqui, ou
+	-- data.elsewhere[userId] = true em outro servidor). data.peekFails = true simula o banco fora.
 	data.stored = { player = {}, global = {} } :: { [string]: { [number]: any } }
 	data.peekFails = false
-	function data.peekAsync(scope: string, userId: number): (any, { any })
+	data.elsewhere = {} :: { [number]: boolean }
+	function data.peekAsync(scope: string, userId: number): (any, { any }, boolean)
 		if data.peekFails then
 			error("banco de dados fora (teste)")
 		end
 		local player = data.online[userId]
 		if player then
-			return Schema.deepCopy(sectionFor(scope, player)), {}
+			return Schema.deepCopy(sectionFor(scope, player)), {}, true
 		end
 		local pending = {}
 		for _, sent in data.sent do
@@ -236,7 +239,7 @@ function Helpers.fakeData(schema: any): any
 		if stored == nil and #pending > 0 and schema and schema[scope] then
 			stored = schema[scope]
 		end
-		return if stored then Schema.deepCopy(stored) else nil, pending
+		return if stored then Schema.deepCopy(stored) else nil, pending, data.elsewhere[userId] == true
 	end
 	function data.transactAsync(steps: { any }, transactionId: string?): (boolean, string?, string)
 		counter += 1
@@ -298,6 +301,14 @@ function Helpers.fakePerms(): any
 		rank = rank or { 0, false }
 		return rank[1], rank[2] == true
 	end
+	function perms.outranksAsync(actor: any, target: any): boolean?
+		local actorWeight, actorOwner = perms.rankAsync(actor)
+		local targetWeight, targetOwner = perms.rankAsync(target)
+		if actorWeight == nil or targetWeight == nil then
+			return nil
+		end
+		return Resolver.outranks(actorWeight, actorOwner, targetWeight, targetOwner)
+	end
 	function perms.setRole(player: any, name: string, on: boolean)
 		perms.roles[player] = perms.roles[player] or {}
 		perms.roles[player][name] = if on then true else nil
@@ -313,7 +324,8 @@ function Helpers.fakeCommands(): any
 	function commands.on(path: string, fn: (call: any) -> ())
 		commands.handlers[path] = fn
 	end
-	function commands.run(player: any, path: string, args: { [string]: any }?): { any }
+	-- extra entra no call (ex.: { city = "geral-2" } como se viesse de -c).
+	function commands.run(player: any, path: string, args: { [string]: any }?, extra: { [string]: any }?): { any }
 		local handler = commands.handlers[path]
 		assert(handler, `/{path} não foi registrado`)
 		local replies = {}
@@ -322,7 +334,7 @@ function Helpers.fakeCommands(): any
 				table.insert(replies, { kind = kind, key = key, args = replyArgs or {} })
 			end
 		end
-		handler({
+		local call: { [string]: any } = {
 			player = player,
 			path = path,
 			args = args or {},
@@ -335,7 +347,11 @@ function Helpers.fakeCommands(): any
 			text = function(key: string): string
 				return key
 			end,
-		})
+		}
+		for key, value in extra or {} do
+			call[key] = value
+		end
+		handler(call)
 		return replies
 	end
 	return commands
@@ -369,6 +385,12 @@ function Helpers.fakeGuard(): any
 	end
 	function guard.allowTeleport(player: any)
 		table.insert(guard.teleports, player)
+	end
+	-- guard.exempted[player][motivo] = true enquanto o anti-trapaça não confere o movimento dele.
+	guard.exempted = {} :: { [any]: { [string]: boolean } }
+	function guard.exempt(player: any, reason: string, on: boolean)
+		guard.exempted[player] = guard.exempted[player] or {}
+		guard.exempted[player][reason] = if on then true else nil
 	end
 	return guard
 end

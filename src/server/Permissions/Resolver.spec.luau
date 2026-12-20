@@ -21,6 +21,15 @@ return function(t)
 		return Resolver.check(catalog, s, Resolver.chain(catalog, direct), node, now or 100)
 	end
 
+	t.test("só cargo maior age sobre cargo menor; o dono sobre todos e só o dono sobre o dono", function()
+		expect.equal(Resolver.outranks(40, false, 20, false), true)
+		expect.equal(Resolver.outranks(40, false, 40, false), false)
+		expect.equal(Resolver.outranks(20, false, 40, false), false)
+		expect.equal(Resolver.outranks(100, true, 100, false), true)
+		expect.equal(Resolver.outranks(80, false, 100, true), false)
+		expect.equal(Resolver.outranks(100, true, 100, true), true)
+	end)
+
 	t.test("herança da staff: coordenador tem o do moderador e do default", function()
 		local catalog = Resolver.buildCatalog(DEFAULTS)
 		local direct = Resolver.directGroups(catalog, state({ coordenador = 0 }), 100)

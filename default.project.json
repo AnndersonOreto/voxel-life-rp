@@ -30,6 +30,9 @@
         },
         "Punish": {
           "$path": "src/modules/Punish/Shared"
+        },
+        "Staff": {
+          "$path": "src/modules/Staff/Shared"
         }
       },
       "Packages": {
@@ -52,6 +55,9 @@
         },
         "Punish": {
           "$path": "src/modules/Punish/Server"
+        },
+        "Staff": {
+          "$path": "src/modules/Staff/Server"
         }
       },
       "ServerPackages": {
@@ -80,6 +86,9 @@
           },
           "Punish": {
             "$path": "src/modules/Punish/Client"
+          },
+          "Staff": {
+            "$path": "src/modules/Staff/Client"
           }
         }
       }

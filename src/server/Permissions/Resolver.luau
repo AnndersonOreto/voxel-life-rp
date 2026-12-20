@@ -222,4 +222,21 @@ function Resolver.nextExpiry(state: State): number?
 	return soonest
 end
 
+-- Quem age sobre outro jogador (punir, congelar, puxar) precisa ter cargo maior que o dele.
+-- O dono age sobre qualquer um; ninguém age sobre o dono, a não ser outro dono.
+function Resolver.outranks(
+	actorWeight: number,
+	actorOwner: boolean,
+	targetWeight: number,
+	targetOwner: boolean
+): boolean
+	if actorOwner then
+		return true
+	end
+	if targetOwner then
+		return false
+	end
+	return actorWeight > targetWeight
+end
+
 return Resolver
