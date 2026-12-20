@@ -6,6 +6,11 @@
   ],
   "tree": {
     "$className": "DataModel",
+    "Workspace": {
+      "$properties": {
+        "AuthorityMode": "Server"
+      }
+    },
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"

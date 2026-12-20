@@ -91,6 +91,10 @@ $project = [ordered]@{
 	globIgnorePaths = @('**/*.md', '**/.gitkeep')
 	tree = [ordered]@{
 		'$className' = 'DataModel'
+		# Server Authority (VOX-10): vai junto com o código para todo lugar em que o Rojo conectar.
+		Workspace = [ordered]@{
+			'$properties' = [ordered]@{ AuthorityMode = 'Server' }
+		}
 		ReplicatedStorage = [ordered]@{
 			Shared = [ordered]@{ '$path' = 'src/shared' }
 			Modules = $sharedModules

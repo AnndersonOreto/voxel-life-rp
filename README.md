@@ -36,6 +36,8 @@ Passo a passo para publicar um lugar:
 
 Nunca conecte o Rojo de uma branch de trabalho (`feature/*`) num lugar da experiência oficial.
 
+**Tudo o que a oficial precisa e que não vai com o código** (painel de Configs, RTBF, conferências) fica num lugar só: o documento [Checklist da experiência oficial (antes de lançar)](https://linear.app/voxel-life/document/checklist-da-experiencia-oficial-antes-de-lancar-376f5c19bb4c) no Linear. O Claude acrescenta uma linha a cada história que criar uma tarefa lá.
+
 ## Ferramentas
 
 Todas as versões ficam fixas no `rokit.toml`. Primeira vez numa máquina, na pasta do projeto:
@@ -154,7 +156,7 @@ No estilo LuckPerms, com o código em [src/server/Permissions](src/server/Permis
 
 ## Segurança e anti-trapaça
 
-- **Server Authority ligado** (`Workspace.AuthorityMode = Server`) na DEV: o servidor roda o jogo e o cliente só prevê. Speed, fly e teleporte do personagem padrão não funcionam (testado: um teleporte feito pelo cliente é desfeito). Também liga StreamingEnabled, sinais adiados, a simulação fixa e o Input Action System. **Na oficial, ligar antes de publicar** (Workspace → AuthorityMode → Server).
+- **Server Authority ligado** (`Workspace.AuthorityMode = Server`), definido no próprio projeto do Rojo (`scripts/gerar-projeto.ps1`), então vale em todo lugar em que o Rojo conectar: o servidor roda o jogo e o cliente só prevê. Speed, fly e teleporte do personagem padrão não funcionam (testado: um teleporte feito pelo cliente é desfeito). Também liga StreamingEnabled, sinais adiados, a simulação fixa e o Input Action System. Antes de publicar a oficial, só conferir (está no checklist da oficial).
 - **Simulação compartilhada** ([src/shared/Core/Simulation.luau](src/shared/Core/Simulation.luau)): a única `BindToSimulation` do jogo. Mecânicas de movimento (veículos, armas) entram como grupo em `src/modules/<Nome>/Shared/Simulation.luau` (veja o README dos módulos).
 - **O cliente só pede:** toda ação passa pelo servidor, que confere tipos e limite de chamadas (Net) e, nos módulos, distância e cooldown (`ctx.guard`).
 - **Anti-trapaça** ([src/server/AntiCheat](src/server/AntiCheat)): só **sinaliza** para a staff na v1. Fontes: chamadas recusadas pela rede (`remote`, `spam`), movimento por amostras no servidor (`speed`, `teleport`, `noclip`), distância (`distance`) e o que os módulos sinalizarem (`money`, `item`...). Sinalizações iguais em 60 s viram uma com contagem; as últimas 50 ficam no perfil global do jogador.
