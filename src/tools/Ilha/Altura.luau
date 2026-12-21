@@ -198,6 +198,52 @@ function Altura.rio(rio: { Ponto }, x: number, z: number): (number, number, numb
 	return melhor, nivel, largura
 end
 
+-- Ruído suave e determinístico em [-1, 1] (aprox.), somando oitavas { comprimento em studs,
+-- peso }.
+function Altura.ruido(x: number, z: number, oitavas: { { number } }, semente: number): number
+	local soma, pesos = 0, 0
+	for _, o in oitavas do
+		soma += math.noise(x / o[1], z / o[1], semente + 0.37) * o[2]
+		pesos += o[2]
+	end
+	return math.clamp(soma / pesos * 2, -1, 1)
+end
+
+export type Deformacao = {
+	amplitude: number, -- quanto a costa entra ou sai, no máximo (studs)
+	oitavas: { { number } },
+	semente: number,
+	noPlano: number?, -- fração da amplitude dentro das áreas planas (pista do aeroporto)
+}
+
+-- Deixa o contorno irregular: cada célula passa a valer o que estava numa célula próxima,
+-- deslocada por um ruído (baías, pontas e prainhas). Dentro das áreas planas (plano), o
+-- deslocamento é menor, para não comer a pista do aeroporto.
+function Altura.deformar(mascara: { boolean }, grade: any, def: Deformacao?, plano: { boolean }?): { boolean }
+	if def == nil or def.amplitude <= 0 then
+		return mascara
+	end
+	local nx, nz, tamanho = grade.nx, grade.nz, grade.celula
+	local nova = table.create(nx * nz, false)
+	for k = 1, nz do
+		local z = grade.z0 + (k - 0.5) * tamanho
+		for i = 1, nx do
+			local idx = i + (k - 1) * nx
+			local x = grade.x0 + (i - 0.5) * tamanho
+			local a = def.amplitude
+			if plano and plano[idx] then
+				a *= def.noPlano or 0.25
+			end
+			local dx = Altura.ruido(x, z, def.oitavas, def.semente) * a
+			local dz = Altura.ruido(x, z, def.oitavas, def.semente + 100) * a
+			local i2 = math.clamp(math.floor((x + dx - grade.x0) / tamanho) + 1, 1, nx)
+			local k2 = math.clamp(math.floor((z + dz - grade.z0) / tamanho) + 1, 1, nz)
+			nova[idx] = mascara[i2 + (k2 - 1) * nx]
+		end
+	end
+	return nova
+end
+
 export type OpcoesGrade = { terracos: boolean? }
 
 -- A grade inteira. celula: studs por célula (padrão 8). opcoes.terracos: sobrepõe
@@ -259,6 +305,8 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 	pintar(praia, grade, praias)
 	local plano = table.create(total, false)
 	pintar(plano, grade, planos)
+	terra = Altura.deformar(terra, grade, planta.DEFORMACAO, plano)
+	praia = Altura.deformar(praia, grade, planta.DEFORMACAO_PRAIA)
 
 	local ateAgua = Altura.distancia(nx, nz, tamanho, function(idx)
 		return not terra[idx]

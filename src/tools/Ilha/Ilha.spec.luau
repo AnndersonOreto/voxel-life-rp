@@ -84,6 +84,27 @@ return function(t)
 		end
 	end)
 
+	t.test("deformação: a costa muda, mas a pista do aeroporto continua em terra", function()
+		local lisa = table.clone(Planta)
+		lisa.DEFORMACAO = nil
+		local g = Altura.grade(Planta, 16)
+		local gLisa = Altura.grade(lisa, 16)
+		local diferentes = 0
+		for idx = 1, #g.terra do
+			if g.terra[idx] ~= gLisa.terra[idx] then
+				diferentes += 1
+			end
+		end
+		expect.truthy(diferentes > 200, "a costa deformada deve mudar bastante células")
+		-- A pista inteira (x 95..130 px, y 70..590 px) continua em terra.
+		for py = 70, 590, 20 do
+			for _, px in { 95, 130 } do
+				local x, z = Altura.mundo(Planta, px, py)
+				expect.truthy(Altura.em(g, x, z) > 5, string.format("pista em (%d, %d)", px, py))
+			end
+		end
+	end)
+
 	t.test("a planta vira uma ilha com cidade plana, montanha alta e mar em volta", function()
 		local g = Altura.grade(Planta, 16)
 		local function em(px: number, py: number): number

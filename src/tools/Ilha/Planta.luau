@@ -167,10 +167,12 @@ Planta.ILHOTAS = {
 
 -- Praias (areia que desce devagar até a água, com ondas e surf).
 Planta.PRAIAS = {
+	-- (as praias passam da costa para dentro do mar: com a costa deformada, a areia vai até
+	-- a água; só a borda de cima, com a grama, conta)
 	-- praia do sudoeste, do píer
-	{ { 150, 990 }, { 300, 995 }, { 480, 990 }, { 480, 1130 }, { 150, 1130 } },
+	{ { 100, 990 }, { 300, 995 }, { 480, 990 }, { 505, 990 }, { 505, 1190 }, { 100, 1190 } },
 	-- praia do sul, abaixo da estrada da ilhota
-	{ { 530, 1008 }, { 1050, 1008 }, { 1050, 1130 }, { 530, 1130 } },
+	{ { 515, 1008 }, { 1050, 1008 }, { 1100, 1008 }, { 1100, 1190 }, { 515, 1190 } },
 }
 
 -- Áreas que ficam planas na altura da planície, sem montanha (pista do aeroporto).
@@ -196,6 +198,23 @@ Planta.RAIO = 160 -- px
 Planta.CURVA = 1.4 -- >1: encosta mais íngreme perto do topo e suave no pé
 Planta.BARRANCO = 0.25 -- parte de cada degrau que é barranco (o resto é plano)
 Planta.TERRACOS = true -- false: encosta natural, sem degraus
+
+-- Deformação da costa: o contorno acima é desenhado à mão e liso; o gerador o deixa
+-- irregular com um ruído (baías, pontas e prainhas). amplitude: quanto a costa pode entrar
+-- ou sair (studs). oitavas: { comprimento da onda em studs, peso }. semente: troque para
+-- outra costa com o mesmo jeito. Na pista do aeroporto, só "noPlano" da amplitude.
+Planta.DEFORMACAO = {
+	amplitude = 70,
+	oitavas = { { 420, 1 }, { 160, 0.6 }, { 55, 0.3 } },
+	semente = 7,
+	noPlano = 0.2,
+}
+-- A borda da areia com a grama nas praias: ondas grandes e suaves (sem o ruído fino).
+Planta.DEFORMACAO_PRAIA = {
+	amplitude = 45,
+	oitavas = { { 300, 1 }, { 120, 0.4 } },
+	semente = 11,
+}
 
 -- Rio (opcional): pontos { x px, y px, nível da água em studs, largura em studs }, da
 -- nascente até a foz. Vazio: sem rio (o dono faz o rio à mão no Studio; 21/12).
