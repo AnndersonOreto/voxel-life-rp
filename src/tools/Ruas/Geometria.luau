@@ -71,6 +71,77 @@ function Geometria.curva(pontos: { P2 }, passo: number, fechada: boolean?): ({ P
 	return saida, indices
 end
 
+-- Arredonda os cantos de uma linha quebrada: cada ponto do meio que não é fixo (os nós
+-- ficam no lugar) vira um arco de raio `raio`, menor se os trechos forem curtos. Devolve os
+-- pontos e, para cada ponto original, o índice dele na lista nova (o meio do arco).
+function Geometria.arredondar(
+	pontos: { P2 },
+	raio: number,
+	fixos: { [number]: boolean },
+	passo: number
+): ({ P2 }, { number })
+	local n = #pontos
+	local function preso(i: number): boolean
+		return i == 1 or i == n or fixos[i] == true
+	end
+	local saida: { P2 } = {}
+	local indices: { number } = {}
+	for i = 1, n do
+		local b = pontos[i]
+		local feito = false
+		if not preso(i) then
+			local a, c = pontos[i - 1], pontos[i + 1]
+			local ux, uz = a[1] - b[1], a[2] - b[2]
+			local vx, vz = c[1] - b[1], c[2] - b[2]
+			local la, lc = math.sqrt(ux * ux + uz * uz), math.sqrt(vx * vx + vz * vz)
+			if la > 1e-3 and lc > 1e-3 then
+				ux, uz, vx, vz = ux / la, uz / la, vx / lc, vz / lc
+				local theta = math.acos(math.clamp(ux * vx + uz * vz, -1, 1))
+				local giro = math.pi - theta
+				if giro > 0.05 then
+					-- um nó vizinho precisa de espaço para o cruzamento; um canto vizinho, de metade
+					local limite =
+						math.min(la * (if preso(i - 1) then 0.6 else 0.5), lc * (if preso(i + 1) then 0.6 else 0.5))
+					local r = raio
+					local tang = r * math.tan(giro / 2)
+					if tang > limite then
+						tang = limite
+						r = tang / math.tan(giro / 2)
+					end
+					local t1x, t1z = b[1] + ux * tang, b[2] + uz * tang
+					local t2x, t2z = b[1] + vx * tang, b[2] + vz * tang
+					local bx, bz = ux + vx, uz + vz
+					local bl = math.sqrt(bx * bx + bz * bz)
+					local dc = r / math.sin(theta / 2)
+					local cx, cz = b[1] + bx / bl * dc, b[2] + bz / bl * dc
+					local f1 = math.atan2(t1z - cz, t1x - cx)
+					local f2 = math.atan2(t2z - cz, t2x - cx)
+					local d = f2 - f1
+					while d > math.pi do
+						d -= 2 * math.pi
+					end
+					while d < -math.pi do
+						d += 2 * math.pi
+					end
+					local partes = math.max(2, math.ceil(math.abs(d) * r / passo))
+					local inicio = #saida + 1
+					for k = 0, partes do
+						local f = f1 + d * k / partes
+						table.insert(saida, { cx + math.cos(f) * r, cz + math.sin(f) * r })
+					end
+					indices[i] = inicio + partes // 2
+					feito = true
+				end
+			end
+		end
+		if not feito then
+			indices[i] = #saida + 1
+			table.insert(saida, b)
+		end
+	end
+	return saida, indices
+end
+
 -- Amostras a cada `passo` studs ao longo da linha (a última cai no fim exato). Devolve
 -- também a distância (s) de cada vértice da linha.
 function Geometria.amostrar(pontos: { P2 }, passo: number): ({ Amostra }, { number })

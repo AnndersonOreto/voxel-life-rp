@@ -10,6 +10,7 @@
 local Cruzamentos = {}
 
 Cruzamentos.RAIO = 9 -- raio do meio-fio nas esquinas
+Cruzamentos.RAIO_DA_CURVA = 22 -- raio do meio-fio de dentro onde duas vias só se emendam numa curva
 Cruzamentos.MINIMO = 4 -- recuo mínimo de um braço
 Cruzamentos.MAXIMO = 110 -- vias quase paralelas: o recuo para aqui (e avisa)
 Cruzamentos.FAIXA_DE_PEDESTRE = 5 -- largura da faixa de pedestre, logo depois do recuo
@@ -43,6 +44,9 @@ export type Resultado = {
 	calcadas: { { Vector3 } },
 	pedestres: { { id: any, de: number, ate: number } },
 	avisos: { string },
+	-- só nas emendas em curva: o eixo do arco, para a sinalização seguir a curva
+	arco: ((w: number, lateral: number) -> Vector3)?,
+	comprimentoDoArco: number?,
 }
 
 local function angulo(b: Braco): number
@@ -96,6 +100,88 @@ local function bezier(p0: Vector3, p1: Vector3, p2: Vector3, w: number): Vector3
 	return p0 * (m * m) + p1 * (2 * m * w) + p2 * (w * w)
 end
 
+-- Duas vias que só se emendam (sem cruzamento): a emenda é um arco, com o asfalto e as
+-- duas calçadas acompanhando a curva. Devolve false se elas seguem quase retas.
+local function emenda(centro: Vector3, a: Braco, b: Braco, res: Resultado): boolean
+	local cosTheta = math.clamp(a.dx * b.dx + a.dz * b.dz, -1, 1)
+	local theta = math.acos(cosTheta) -- ângulo entre os dois braços (pi = reto)
+	local giro = math.pi - theta
+	if giro < 0.12 then
+		return false
+	end
+	local meia = math.max(a.meia, b.meia)
+	local rc = Cruzamentos.RAIO_DA_CURVA + meia -- raio do eixo
+	local t = rc * math.tan(giro / 2)
+	if t > Cruzamentos.MAXIMO then
+		t = Cruzamentos.MAXIMO
+		rc = t / math.tan(giro / 2)
+		table.insert(res.avisos, string.format("curva fechada demais (raio %.0f)", rc - meia))
+	end
+	res.recuo[a.id] = t
+	res.recuo[b.id] = t
+	local pa, pb = a.ponto(t, 0), b.ponto(t, 0)
+	local bx, bz = a.dx + b.dx, a.dz + b.dz
+	local bl = math.sqrt(bx * bx + bz * bz)
+	local dc = rc / math.sin(theta / 2)
+	local cx, cz = centro.X + bx / bl * dc, centro.Z + bz / bl * dc
+	local fa = math.atan2(pa.Z - cz, pa.X - cx)
+	local fb = math.atan2(pb.Z - cz, pb.X - cx)
+	local d = fb - fa
+	while d > math.pi do
+		d -= 2 * math.pi
+	end
+	while d < -math.pi do
+		d += 2 * math.pi
+	end
+	local partes = math.max(4, math.ceil(math.abs(d) * rc / 5))
+	local function ponto(k: number, r: number): Vector3
+		local w = k / partes
+		local f = fa + d * w
+		local y = pa.Y + (pb.Y - pa.Y) * w
+		return Vector3.new(cx + math.cos(f) * r, y, cz + math.sin(f) * r)
+	end
+	local function faixa(lista: { { Vector3 } }, r0: (number) -> number, r1: (number) -> number)
+		for k = 0, partes - 1 do
+			local w0, w1 = k / partes, (k + 1) / partes
+			local p0, p1 = ponto(k, r0(w0)), ponto(k + 1, r0(w1))
+			local q0, q1 = ponto(k, r1(w0)), ponto(k + 1, r1(w1))
+			table.insert(lista, { p0, q0, q1 })
+			table.insert(lista, { p0, q1, p1 })
+		end
+	end
+	local function mistura(x: number, y: number): (number) -> number
+		return function(w: number): number
+			return x + (y - x) * w
+		end
+	end
+	local meiaW, calW = mistura(a.meia, b.meia), mistura(a.calcada, b.calcada)
+	-- lateral > 0: para o lado de fora da curva
+	res.arco = function(w: number, lateral: number): Vector3
+		local f = fa + d * w
+		local r = rc + lateral
+		return Vector3.new(cx + math.cos(f) * r, pa.Y + (pb.Y - pa.Y) * w, cz + math.sin(f) * r)
+	end
+	res.comprimentoDoArco = math.abs(d) * rc
+	faixa(res.asfalto, function(w)
+		return rc - meiaW(w)
+	end, function(w)
+		return rc + meiaW(w)
+	end)
+	if a.calcada > 0 or b.calcada > 0 then
+		faixa(res.calcadas, function(w)
+			return rc - meiaW(w) - calW(w)
+		end, function(w)
+			return rc - meiaW(w)
+		end)
+		faixa(res.calcadas, function(w)
+			return rc + meiaW(w)
+		end, function(w)
+			return rc + meiaW(w) + calW(w)
+		end)
+	end
+	return true
+end
+
 function Cruzamentos.calcular(centro: Vector3, lista: { Braco }): Resultado
 	local bracos = table.clone(lista)
 	table.sort(bracos, function(x, y)
@@ -104,6 +190,9 @@ function Cruzamentos.calcular(centro: Vector3, lista: { Braco }): Resultado
 	local n = #bracos
 	local res: Resultado = { bracos = bracos, recuo = {}, asfalto = {}, calcadas = {}, pedestres = {}, avisos = {} }
 	if n < 2 then
+		return res
+	end
+	if n == 2 and emenda(centro, bracos[1], bracos[2], res) then
 		return res
 	end
 	local cantos: { Canto } = {}
