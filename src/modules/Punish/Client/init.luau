@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextChatService = game:GetService("TextChatService")
 
 local ArgTypes = require(ReplicatedStorage.Shared.Core.Commands.ArgTypes)
+local Style = require(ReplicatedStorage.Shared.Style)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Punish = {}
@@ -40,10 +41,10 @@ function Punish.start(ctx: Types.Context)
 	label.AnchorPoint = Vector2.new(0.5, 0)
 	label.Position = UDim2.fromScale(0.5, 0)
 	label.Size = UDim2.fromOffset(320, 36)
-	label.BackgroundColor3 = Color3.fromRGB(120, 30, 30)
+	label.BackgroundColor3 = Style.Colors.alert
 	label.BackgroundTransparency = 0.15
 	label.TextColor3 = Color3.new(1, 1, 1)
-	label.Font = Enum.Font.GothamBold
+	label.FontFace = Style.Font
 	label.TextSize = 16
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 8)

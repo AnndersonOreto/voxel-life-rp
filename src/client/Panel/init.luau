@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local PanelForm = require(ReplicatedStorage.Shared.Core.PanelForm)
+local Style = require(ReplicatedStorage.Shared.Style)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 type Logger = Types.Logger
@@ -26,22 +27,22 @@ local COMPACT_WIDTH = 720
 local COMPACT_HEIGHT = 420
 
 local COLORS = {
-	window = Color3.fromRGB(24, 26, 33),
-	header = Color3.fromRGB(32, 35, 44),
-	row = Color3.fromRGB(40, 44, 55),
-	rowHover = Color3.fromRGB(52, 57, 71),
-	accent = Color3.fromRGB(88, 140, 255),
-	text = Color3.fromRGB(240, 242, 248),
-	muted = Color3.fromRGB(160, 166, 182),
-	input = Color3.fromRGB(18, 20, 26),
-	info = Color3.fromRGB(220, 224, 235),
-	ok = Color3.fromRGB(110, 220, 140),
-	error = Color3.fromRGB(255, 110, 110),
-	warn = Color3.fromRGB(255, 180, 90),
+	window = Style.Colors.window,
+	header = Style.Colors.header,
+	row = Style.Colors.card,
+	rowHover = Style.Colors.cardHover,
+	accent = Style.Colors.primary,
+	text = Style.Colors.text,
+	muted = Style.Colors.muted,
+	input = Style.Colors.input,
+	info = Style.Colors.info,
+	ok = Style.Colors.ok,
+	error = Style.Colors.error,
+	warn = Style.Colors.warn,
 }
 
-local REGULAR = Font.fromEnum(Enum.Font.Gotham)
-local BOLD = Font.fromEnum(Enum.Font.GothamBold)
+local REGULAR = Style.Font
+local BOLD = Style.FontBold
 
 local function make(className: string, props: { [string]: any }, children: { Instance }?): any
 	local instance = Instance.new(className)

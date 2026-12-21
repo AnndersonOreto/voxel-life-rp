@@ -6,19 +6,20 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextChatService = game:GetService("TextChatService")
 
+local Style = require(ReplicatedStorage.Shared.Style)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Cities = {}
 
 local COLORS = {
-	panel = Color3.fromRGB(24, 28, 36),
-	card = Color3.fromRGB(36, 42, 54),
-	text = Color3.fromRGB(236, 239, 244),
-	muted = Color3.fromRGB(160, 168, 184),
-	enter = Color3.fromRGB(76, 175, 80),
-	queue = Color3.fromRGB(255, 167, 38),
-	leave = Color3.fromRGB(229, 115, 115),
-	off = Color3.fromRGB(84, 90, 104),
+	panel = Style.Colors.window,
+	card = Style.Colors.card,
+	text = Style.Colors.text,
+	muted = Style.Colors.muted,
+	enter = Style.Colors.ok,
+	queue = Style.Colors.warn,
+	leave = Style.Colors.error,
+	off = Style.Colors.off,
 }
 
 local CARD_SIZE = Vector2.new(260, 236)
@@ -38,7 +39,7 @@ local function label(props: { [string]: any }): TextLabel
 	local defaults = {
 		BackgroundTransparency = 1,
 		TextColor3 = COLORS.text,
-		Font = Enum.Font.GothamMedium,
+		FontFace = Style.Font,
 		TextSize = 16,
 		TextWrapped = true,
 		Size = UDim2.new(1, 0, 0, 20),
@@ -64,9 +65,9 @@ local function setupRestart(ctx: Types.Context)
 		Position = UDim2.new(0.5, 0, 0, 8),
 		Size = UDim2.new(0.5, 0, 0, 44),
 		BackgroundTransparency = 0.1,
-		BackgroundColor3 = Color3.fromRGB(150, 60, 30),
+		BackgroundColor3 = Style.Colors.alert,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Font = Enum.Font.GothamBold,
+		FontFace = Style.Font,
 		Visible = false,
 	})
 	make("UICorner", { CornerRadius = UDim.new(0, 8), Parent = banner })
@@ -123,7 +124,7 @@ function Cities.init(ctx: Types.Context)
 	local scale = make("UIScale", { Parent = panel })
 	local title = label({
 		Parent = panel,
-		Font = Enum.Font.GothamBold,
+		FontFace = Style.Font,
 		TextSize = 26,
 		Size = UDim2.new(1, 0, 0, 34),
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -149,7 +150,7 @@ function Cities.init(ctx: Types.Context)
 		Position = UDim2.fromOffset(0, 48 + CARD_SIZE.Y + 6),
 		Size = UDim2.new(1, 0, 0, 50),
 		TextColor3 = COLORS.leave,
-		Font = Enum.Font.GothamBold,
+		FontFace = Style.Font,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Text = "",
 		Visible = false,
@@ -211,7 +212,7 @@ function Cities.init(ctx: Types.Context)
 			name = label({
 				Parent = frame,
 				LayoutOrder = 1,
-				Font = Enum.Font.GothamBold,
+				FontFace = Style.Font,
 				TextSize = 22,
 				Size = UDim2.new(1, 0, 0, 28),
 			}),
@@ -234,7 +235,7 @@ function Cities.init(ctx: Types.Context)
 				Parent = frame,
 				LayoutOrder = 5,
 				Size = UDim2.new(1, 0, 0, 44),
-				Font = Enum.Font.GothamBold,
+				FontFace = Style.Font,
 				TextSize = 18,
 				TextColor3 = COLORS.text,
 				AutoButtonColor = true,

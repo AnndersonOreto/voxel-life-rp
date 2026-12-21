@@ -26,3 +26,11 @@ Leva ~10 s. **Apaga todo o terreno do lugar antes** (peças, construções e pon
 **Retoques à mão** no terreno (com as ferramentas de terreno do Studio) se perdem ao gerar de novo. Prefira mudar a planta. O que precisar ser à mão fica para depois do mapa pronto, e cada história de mapa diz se mexeu no terreno.
 
 **Ligações que o terreno não faz** (vêm com as ruas, no VOX-25): a ponte da estrada até a ilhota da praia (oeste, y ≈ 1000 px) e o calçadão de madeira saindo do Residencial.
+
+## Materiais lisos (VOX-23)
+
+O `gerar()` também troca a textura dos materiais do terreno (grama, pedra, areia) por cor chapada, com uma MaterialVariant sem imagem para cada um em MaterialService (`LisoGrass`, `LisoRock`...). Isso vale para o lugar todo, inclusive para peças feitas com esses materiais. Para voltar às texturas sem gerar a ilha de novo:
+
+```lua
+require(game.ServerStorage.Ferramentas.Ilha).materiaisLisos(false) -- true liga de novo
+```

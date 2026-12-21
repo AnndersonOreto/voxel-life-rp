@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
+local Style = require(ReplicatedStorage.Shared.Style)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Hello = {}
@@ -98,7 +99,7 @@ function Hello.showSign(marker: any)
 		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundTransparency = 1
 		label.TextScaled = true
-		label.Font = Enum.Font.GothamBold
+		label.FontFace = Style.Font
 		label.TextStrokeTransparency = 0.3
 		label.Parent = sign
 		sign.Parent = marker.part

@@ -249,6 +249,25 @@ hello.cmd.hello = Says hello to someone
 hello.arg.name = name
 hello.marker.placa = Hello's example sign
 
+# ---------------------------------------------------------------- Time
+time.perm.view = See the city time (/time)
+time.perm.set = Change, freeze and unfreeze the city time
+time.cmd.time = Shows the city time
+time.cmd.set = Changes the city time (saved for the city)
+time.cmd.freeze = Freezes the clock at the current time
+time.cmd.unfreeze = Unfreezes the clock, which continues from where it stopped
+time.arg.hour = time (e.g. 20 or 20:30)
+time.now = It is {time} ({period}).
+time.day = day
+time.night = night
+time.isFrozen = The clock is frozen.
+time.set = City time changed to {time}.
+time.frozen = Clock frozen at {time}.
+time.unfrozen = Clock unfrozen: it is now {time}.
+time.err.hour = Invalid time: {value}. Use, for example, 20 or 20:30.
+time.err.alreadyFrozen = The clock is already frozen at {time}.
+time.err.notFrozen = The clock is not frozen.
+
 # ---------------------------------------------------------------- Cities
 cities.kind.general = General {number}
 cities.kind.experienced = Experienced {number}

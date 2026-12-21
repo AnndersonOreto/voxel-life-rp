@@ -5,6 +5,7 @@
 local TextChatService = game:GetService("TextChatService")
 
 local Net = require(script.Parent.Parent.Net)
+local Style = require(script.Parent.Parent.Parent.Style)
 local Types = require(script.Parent.Parent.Types)
 
 local Client = {}
@@ -20,7 +21,12 @@ Client.REMOTES = {
 	GetUsable = { kind = "function", args = {} },
 } :: { [string]: Types.RemoteSpec }
 
-local COLORS = { info = "#D8DEE9", ok = "#8FD694", error = "#FF8A80", warn = "#FFC46B" }
+local COLORS = {
+	info = Style.hex(Style.Colors.info),
+	ok = Style.hex(Style.Colors.ok),
+	error = Style.hex(Style.Colors.error),
+	warn = Style.hex(Style.Colors.warn),
+}
 
 -- Escapa o texto para o rich text do chat.
 function Client.escape(text: string): string

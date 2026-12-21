@@ -36,6 +36,9 @@
         },
         "Staff": {
           "$path": "src/modules/Staff/Shared"
+        },
+        "Time": {
+          "$path": "src/modules/Time/Shared"
         }
       },
       "Packages": {
@@ -64,6 +67,9 @@
         },
         "Staff": {
           "$path": "src/modules/Staff/Server"
+        },
+        "Time": {
+          "$path": "src/modules/Time/Server"
         }
       },
       "ServerPackages": {
@@ -98,6 +104,9 @@
           },
           "Staff": {
             "$path": "src/modules/Staff/Client"
+          },
+          "Time": {
+            "$path": "src/modules/Time/Client"
           }
         }
       }

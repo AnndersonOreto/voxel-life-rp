@@ -253,6 +253,25 @@ hello.cmd.hello = Diz olá para alguém
 hello.arg.name = nome
 hello.marker.placa = Placa de exemplo do Hello
 
+# ---------------------------------------------------------------- Time
+time.perm.view = Ver a hora da cidade (/time)
+time.perm.set = Mudar, parar e soltar a hora da cidade
+time.cmd.time = Mostra a hora da cidade
+time.cmd.set = Muda a hora da cidade (fica salva nela)
+time.cmd.freeze = Para o relógio na hora atual
+time.cmd.unfreeze = Solta o relógio, que continua de onde parou
+time.arg.hour = hora (ex.: 20 ou 20:30)
+time.now = São {time} ({period}).
+time.day = dia
+time.night = noite
+time.isFrozen = O relógio está parado.
+time.set = Hora da cidade mudada para {time}.
+time.frozen = Relógio parado às {time}.
+time.unfrozen = Relógio solto: agora são {time}.
+time.err.hour = Hora inválida: {value}. Use, por exemplo, 20 ou 20:30.
+time.err.alreadyFrozen = O relógio já está parado às {time}.
+time.err.notFrozen = O relógio não está parado.
+
 # ---------------------------------------------------------------- Cities
 cities.kind.general = Geral {number}
 cities.kind.experienced = Experientes {number}

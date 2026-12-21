@@ -9,7 +9,7 @@
 -- terreno se perdem; peças (construções, pontos) não são tocadas.
 --
 -- Opções: gerar({ limpar = false }) desenha por cima sem apagar; gerar({ cores = false })
--- não mexe nas cores dos materiais; gerar({ terracos = false }) faz a montanha com encosta
+-- não mexe nas cores nem nos materiais lisos (Ilha.materiaisLisos); gerar({ terracos = false }) faz a montanha com encosta
 -- natural, sem degraus (o padrão vem de Planta.TERRACOS).
 
 local Altura = require(script.Altura)
@@ -57,6 +57,32 @@ end
 function Ilha.posicao(px: number, py: number): Vector3
 	local x, z = Altura.mundo(Planta, px, py)
 	return Vector3.new(x, Altura.em(Ilha.grade(), x, z), z)
+end
+
+-- Materiais lisos (VOX-23): troca a textura dos materiais do terreno por cor chapada,
+-- com uma MaterialVariant sem imagem em MaterialService. Vale no lugar todo (também
+-- em peças com esses materiais). Para voltar às texturas: Ilha.materiaisLisos(false).
+function Ilha.materiaisLisos(ligar: boolean?, materialService: any?)
+	local service = materialService or game:GetService("MaterialService")
+	for _, info in Ilha.MATERIAIS do
+		local material = info.material
+		local nome = "Liso" .. material.Name
+		if ligar == false then
+			if service:GetBaseMaterialOverride(material) == nome then
+				service:SetBaseMaterialOverride(material, "")
+			end
+			local antiga = service:FindFirstChild(nome)
+			if antiga then
+				antiga:Destroy()
+			end
+		else
+			local variante = service:FindFirstChild(nome) or Instance.new("MaterialVariant")
+			variante.Name = nome
+			variante.BaseMaterial = material
+			variante.Parent = service
+			service:SetBaseMaterialOverride(material, nome)
+		end
+	end
 end
 
 local function aplicarCores(terrain: Terrain)
@@ -149,6 +175,7 @@ function Ilha.gerar(opcoes: Opcoes?): number
 	end
 	if opts.cores ~= false then
 		aplicarCores(terrain)
+		Ilha.materiaisLisos(true)
 	end
 	local lado = Ilha.PEDACO * Ilha.VOXEL
 	local x0 = math.floor(g.x0 / lado) * lado

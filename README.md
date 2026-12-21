@@ -182,6 +182,31 @@ Tudo o que a staff faz no jogo passa por comandos `/` no chat ([src/server/Comma
 - **Histórico (`/logs`):** veja a seção abaixo.
 - **Painel de admin (VOX-15) e chat próprio (VOX-36):** os remotes `Run` e `Suggest` rodam um comando e dão a dica de sintaxe pelo mesmo caminho do chat. A dica enquanto se digita os argumentos depende da caixa de chat própria do jogo, que vem no VOX-36 (o chat padrão do Roblox não deixa ler o que está sendo digitado).
 
+## Relógio, luz e guia de estilo (VOX-23)
+
+**Relógio da cidade** (módulo [Time](src/modules/Time)): ciclo de 24 min, com dia das 5h às 21h em 16 min e noite das 21h às 5h em 8 min (1 hora do jogo = 1 minuto). Os valores ficam no `Config` do módulo e podem ser ajustados ao vivo pela chave `Time`.
+
+- **Cada cidade tem a sua hora**, salva no estado da cidade: o restart e a troca de servidor não voltam o dia ao começo, e o `/time set` continua valendo depois do restart. A hora sai do relógio do servidor somado a um deslocamento salvo, então nada trafega pela rede a cada segundo.
+- **Comandos:** `/time` (ou `/hora`) mostra a hora para todos; `/time set <hora>` (ex.: `20` ou `20:30`), `/time freeze` e `/time unfreeze` são de administrador para cima (`time.set`).
+- **Para outros módulos:** no servidor, `Time.hour()`, `Time.isNight()`, `Time.format()` e os eventos `HourChanged(hora)`, `Dawn` e `Dusk`; no cliente, `Time.hour()`, `Time.isNight()`, `Dawn` e `Dusk`.
+- **Sol:** o sol do Roblox nasce às 6h e se põe às 18h, então a hora do jogo é convertida (`Clock.sunHour`) para o pôr do sol cair no anoitecer do jogo (21h).
+- **Luz de cada hora:** [Look.luau](src/modules/Time/Shared/Look.luau) tem os momentos do dia (noite, amanhecer rosado, dia, pôr do sol laranja), e o cliente passa suavemente de um para o outro. A noite é escura, mas dá para ver. Para mudar o visual, ajuste ali e veja no Studio com `/time set`.
+- **No lugar (só pelo Studio):** em Lighting, `LightingStyle = Soft` e `PrioritizeLightingQuality` ligado. O script do jogo não pode mudar essas duas; o servidor confere ao iniciar e avisa no console se estiverem diferentes. O resto (sombras, névoa leve, nuvens, desfoque desligado) o servidor aplica sozinho.
+- **Luzes da noite:** marque um poste, uma janela ou um modelo com a etiqueta `LuzNoturna` (CollectionService). À noite, as luzes dentro dele (PointLight, SpotLight, SurfaceLight) acendem, e as peças com o atributo `Lampada = true` viram Neon. A DEV tem um `PosteExemplo` ao lado da Praça.
+
+**Guia de estilo** ([src/shared/Style.luau](src/shared/Style.luau)): toda tela usa a fonte, as cores e os cantos daqui, sem cor ou fonte solta no código.
+
+| O quê | Valor |
+| --- | --- |
+| Fonte | Fredoka One em tudo, inclusive no chat |
+| Fundos | `window` (26, 30, 44), `header` (36, 42, 60), `card` (42, 50, 72), `input` (18, 21, 32) |
+| Textos | `text` (245, 247, 252), `muted` (165, 173, 192) |
+| Ações | `primary` azul (64, 150, 255), `ok` verde (80, 200, 95), `warn` laranja (255, 170, 40), `error` vermelho (240, 85, 85), `off` cinza (88, 96, 114) |
+| Moedas e cargos | `money` (95, 215, 105), `cash` roxo (175, 105, 255), `vip` dourado (255, 205, 50), `staff` (255, 95, 95) |
+| Cantos | 12 px (`Style.corner`), 8 px nos pequenos; contorno escuro de 2 px (`Style.stroke`) |
+| Texto | título 26, subtítulo 20, corpo 17, pequeno 14 |
+| Ícones | emoji por enquanto (arte final no VOX-105) |
+
 ## Histórico
 
 Quem da staff fez o quê, em quem, onde e quando, e os eventos importantes dos módulos ([src/server/Audit](src/server/Audit)).

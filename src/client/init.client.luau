@@ -10,8 +10,12 @@ local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local ModuleSwitches = require(ReplicatedStorage.Shared.ModuleSwitches)
 local Notices = require(ReplicatedStorage.Shared.Core.Notices)
 local Panel = require(script.Panel)
+local Style = require(ReplicatedStorage.Shared.Style)
 
 print(`[{GameInfo.name}] cliente iniciado (v{GameInfo.version})`)
+
+-- Fonte do jogo também no chat.
+Style.applyChat(game:GetService("TextChatService"))
 
 -- Avisos do servidor (vendas, pagamentos e punições feitos enquanto o jogador estava fora).
 task.spawn(Notices.client, Logger.new("Notices"))
