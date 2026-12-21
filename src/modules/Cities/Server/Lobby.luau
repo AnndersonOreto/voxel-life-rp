@@ -6,6 +6,8 @@
 --   Fila: a própria cidade chama quem é a vez (ingresso); o Lobby vê o ingresso e
 --   teleporta. Se a cidade desligou, quem esperava vai direto (e cria o servidor).
 --   Teleporte recusado por lotação: o jogador entra na fila sozinho.
+--   Manutenção e cidade bloqueada: só staff e whitelist entram; quem esperava na fila e não
+--   pode mais entrar sai dela com um aviso.
 
 local Rules = require(game:GetService("ReplicatedStorage").Modules.Cities.Rules)
 
@@ -16,8 +18,10 @@ export type Deps = {
 	config: { [string]: any },
 	now: () -> number,
 	players: () -> { any },
-	-- O que o jogador tem para entrar (horas globais, VIP, staff).
+	-- O que o jogador tem para entrar (horas globais, VIP, staff, whitelist).
 	facts: (player: any) -> Rules.Facts,
+	-- O estado das cidades (lista, manutenção, whitelist).
+	state: () -> Rules.State,
 	-- Teleporta para a cidade. Devolve false e o motivo se nem começou.
 	teleport: (player: any, cityId: string, reservedId: string) -> (boolean, string?),
 	-- Envia a lista para a tela de um jogador.
@@ -40,7 +44,11 @@ function Lobby.new(deps: Deps)
 	}
 
 	local function cities(): { Rules.CityDef }
-		return (Rules.cityList(config.cities))
+		return deps.state().cities
+	end
+
+	local function maintenance(): string?
+		return deps.state().maintenance
 	end
 
 	local function queueTtl(): number
@@ -61,13 +69,18 @@ function Lobby.new(deps: Deps)
 					config :: any,
 					facts,
 					waiting ~= nil and waiting.city == city.id,
-					player.UserId
+					player.UserId,
+					maintenance() ~= nil
 				)
 			)
 		end
 		local notice = self.notices[player]
 		self.notices[player] = nil
-		return { cities = views, moving = self.moving[player], notice = notice }
+		local closed = maintenance()
+		if closed == Rules.MAINTENANCE_DEFAULT then
+			closed = deps.text(player, "cities.maintenance.default")
+		end
+		return { cities = views, moving = self.moving[player], notice = notice, maintenance = closed }
 	end
 
 	function self.pushTo(player: any)
@@ -128,7 +141,7 @@ function Lobby.new(deps: Deps)
 		if self.moving[player] then
 			return "error", deps.text(player, "cities.err.moving")
 		end
-		local reason, args = Rules.requirement(city, deps.facts(player), config.experiencedHours)
+		local reason, args = Rules.requirement(city, deps.facts(player), config.experiencedHours, maintenance() ~= nil)
 		if reason then
 			return "blocked", deps.text(player, reason, args)
 		end
@@ -192,6 +205,20 @@ function Lobby.new(deps: Deps)
 		end
 		local now = deps.now()
 		for player, waiting in self.waiting do
+			-- Não pode mais entrar (manutenção, cidade bloqueada ou apagada): sai da fila.
+			local city = Rules.find(cities(), waiting.city)
+			local reason, args = nil, nil
+			if city == nil then
+				reason = "cities.notice.deleted"
+			else
+				reason, args =
+					Rules.requirement(city, deps.facts(player), config.experiencedHours, maintenance() ~= nil)
+			end
+			if reason then
+				self.leaveAsync(player)
+				self.notice(player, deps.text(player, reason, args))
+				continue
+			end
 			-- Cidade desligada (vai direto e cria) ou chegou a vez (ingresso da cidade).
 			local offline = not Rules.online(self.entries[waiting.city], now, config.offlineAfterSeconds)
 			if offline or registry.takeTicketAsync(player.UserId) == waiting.city then

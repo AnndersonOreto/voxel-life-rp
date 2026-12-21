@@ -47,6 +47,23 @@ return function(t)
 		expect.deepEqual(City.current(env({})), { id = "geral-1", season = 1 })
 	end)
 
+	t.test("a temporada vem do banco (o atributo vence)", function()
+		local stored = { ["servidor:abc"] = "geral-1", ["temporada:geral-1"] = 4 }
+		expect.deepEqual(
+			City.current(env({ privateServerId = "abc", stored = stored })),
+			{ id = "geral-1", season = 4 }
+		)
+		expect.deepEqual(
+			City.current(env({ privateServerId = "abc", stored = stored, attributes = { Season = 2 } })),
+			{ id = "geral-1", season = 2 }
+		)
+		local broken = { ["servidor:abc"] = "geral-1", ["temporada:geral-1"] = "x" }
+		expect.deepEqual(
+			City.current(env({ privateServerId = "abc", stored = broken })),
+			{ id = "geral-1", season = 1 }
+		)
+	end)
+
 	t.test("lugares de cada experiência", function()
 		expect.deepEqual(City.placesOf(DEV), { lobby = 106045728904385, city = 108817727480495 })
 		expect.equal(City.placesOf(1), nil)

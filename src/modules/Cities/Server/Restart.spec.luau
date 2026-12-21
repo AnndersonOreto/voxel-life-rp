@@ -52,6 +52,7 @@ return function(t)
 			clock = clock,
 			stores = stores,
 			registry = registry,
+			state = Rules.state(nil, CONFIG.cities),
 			lobbyRegistry = lobbyRegistry,
 			announced = {} :: { any },
 			locks = {} :: { boolean },
@@ -62,6 +63,9 @@ return function(t)
 		w.city = CityServer.new({
 			registry = registry(),
 			config = CONFIG,
+			state = function()
+				return w.state
+			end,
 			now = clock.now,
 			players = function()
 				return w.players
@@ -194,6 +198,9 @@ return function(t)
 			local city = CityServer.new({
 				registry = w.registry(),
 				config = config,
+				state = function()
+					return w.state
+				end,
 				now = w.clock.now,
 				players = function()
 					return {}

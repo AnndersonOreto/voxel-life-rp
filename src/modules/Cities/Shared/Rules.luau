@@ -1,11 +1,24 @@
 --!strict
 -- Regras das cidades, sem acesso a serviços (testáveis): quais cidades existem, quem pode
 -- entrar, a ordem da fila, quando ir direto e quando entrar na fila, e o que a tela mostra.
+-- Também o estado guardado no banco: a lista de cidades (com o bloqueio), a manutenção e a
+-- whitelist.
 
 local Rules = {}
 
 export type Kind = "general" | "experienced" | "vip"
-export type CityDef = { id: string, kind: Kind }
+export type CityDef = { id: string, kind: Kind, locked: boolean? }
+
+-- O que fica guardado no banco (chave "estado" do banco Cidades), já conferido.
+export type State = {
+	cities: { CityDef },
+	-- A lista veio do banco (true) ou ainda é a inicial, do painel de Configs (false).
+	stored: boolean,
+	-- Mensagem da manutenção (já filtrada), ou nil com o jogo aberto.
+	maintenance: string?,
+	-- Quem pode entrar na manutenção e nas cidades bloqueadas além da staff: userId -> nome.
+	whitelist: { [string]: string },
+}
 
 -- O que cada cidade publica no registro a cada sinal de vida.
 export type Entry = {
@@ -19,8 +32,9 @@ export type Entry = {
 	state: string?,
 }
 
--- O que o jogador tem para entrar.
-export type Facts = { hours: number, vip: boolean, bypass: boolean }
+-- O que o jogador tem para entrar. access = staff ou whitelist (entra na manutenção e nas
+-- cidades bloqueadas).
+export type Facts = { hours: number, vip: boolean, bypass: boolean, access: boolean? }
 
 export type View = {
 	id: string,
@@ -31,6 +45,7 @@ export type View = {
 	queueSize: number,
 	position: number?, -- posição do jogador na fila desta cidade
 	queued: boolean,
+	locked: boolean,
 	blocked: string?, -- chave do motivo, se não pode entrar
 	blockedArgs: { [string]: any }?,
 }
@@ -59,10 +74,55 @@ function Rules.cityList(raw: any): ({ CityDef }, { string })
 			table.insert(problems, `cidade {item.id} repetida`)
 		else
 			seen[item.id] = true
-			table.insert(list, { id = item.id, kind = item.kind })
+			table.insert(list, { id = item.id, kind = item.kind, locked = if item.locked == true then true else nil })
 		end
 	end
 	return list, problems
+end
+
+Rules.validId = validId
+
+-- Manutenção ligada sem mensagem: cada jogador vê o texto padrão no seu idioma.
+Rules.MAINTENANCE_DEFAULT = "*"
+
+-- O estado guardado, conferido. Sem lista no banco, vale a do painel (configCities).
+function Rules.state(raw: any, configCities: any): State
+	local saved = if type(raw) == "table" then raw else {}
+	local stored = type(saved.cities) == "table"
+	local cities = Rules.cityList(if stored then saved.cities else configCities)
+	local whitelist = {}
+	if type(saved.whitelist) == "table" then
+		for userId, name in saved.whitelist do
+			if type(userId) == "string" and tonumber(userId) and type(name) == "string" then
+				whitelist[userId] = name
+			end
+		end
+	end
+	local maintenance = saved.maintenance
+	return {
+		cities = cities,
+		stored = stored,
+		maintenance = if type(maintenance) == "string" and maintenance ~= "" then maintenance else nil,
+		whitelist = whitelist,
+	}
+end
+
+-- O estado como vai para o banco (a lista só é gravada depois que alguém a muda).
+function Rules.pack(state: State): { [string]: any }
+	local cities = nil
+	if state.stored then
+		cities = {}
+		for _, city in state.cities do
+			table.insert(cities, { id = city.id, kind = city.kind, locked = city.locked })
+		end
+	end
+	return { cities = cities, maintenance = state.maintenance, whitelist = state.whitelist }
+end
+
+-- /season reset: a segunda vez (com confirm) só vale se a primeira foi do mesmo staff, para a
+-- mesma cidade, há no máximo window segundos.
+function Rules.confirmed(asked: { city: string, at: number }?, cityId: string, now: number, window: number): boolean
+	return asked ~= nil and asked.city == cityId and now - asked.at <= window
 end
 
 function Rules.find(list: { CityDef }, id: string): CityDef?
@@ -74,8 +134,20 @@ function Rules.find(list: { CityDef }, id: string): CityDef?
 	return nil
 end
 
--- nil se pode entrar; senão a chave do motivo e as variáveis.
-function Rules.requirement(city: CityDef, facts: Facts, experiencedHours: number): (string?, { [string]: any }?)
+-- nil se pode entrar; senão a chave do motivo e as variáveis. maintenance = o jogo está em
+-- manutenção (só staff e whitelist entram).
+function Rules.requirement(
+	city: CityDef,
+	facts: Facts,
+	experiencedHours: number,
+	maintenance: boolean?
+): (string?, { [string]: any }?)
+	if maintenance and not facts.access then
+		return "cities.need.maintenance", nil
+	end
+	if city.locked and not facts.access then
+		return "cities.need.unlocked", nil
+	end
 	if facts.bypass then
 		return nil, nil
 	end
@@ -126,13 +198,15 @@ function Rules.view(
 	config: { offlineAfterSeconds: number, maxPlayers: number, experiencedHours: number },
 	facts: Facts,
 	queuedHere: boolean,
-	userId: number
+	userId: number,
+	maintenance: boolean?
 ): View
 	local online = Rules.online(entry, now, config.offlineAfterSeconds)
-	local blocked, blockedArgs = Rules.requirement(city, facts, config.experiencedHours)
+	local blocked, blockedArgs = Rules.requirement(city, facts, config.experiencedHours, maintenance)
 	return {
 		id = city.id,
 		kind = city.kind,
+		locked = city.locked == true,
 		players = if online then (entry :: Entry).players else 0,
 		max = if online then (entry :: Entry).max else config.maxPlayers,
 		online = online,

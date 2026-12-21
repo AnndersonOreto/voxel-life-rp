@@ -23,6 +23,8 @@ export type Deps = {
 	-- Cidade deste servidor (nil enquanto não se sabe, como no Studio antes do primeiro jogador).
 	cityId: string?,
 	facts: (player: any) -> Rules.Facts,
+	-- O estado das cidades (lista, manutenção, whitelist).
+	state: () -> Rules.State,
 	-- Manda o jogador de volta ao Lobby, com o aviso (chave de texto).
 	toLobby: (player: any, notice: string?, args: { [string]: any }?) -> (),
 	-- Dados globais do jogador (nil se ainda não carregaram).
@@ -54,6 +56,11 @@ function CityServer.new(deps: Deps)
 		migrating = false,
 		-- GUID do servidor que é a cidade agora, quando não é mais este.
 		stale = nil :: string?,
+		-- Manutenção: quando quem não tem acesso vai para o Lobby.
+		closingAt = nil :: number?,
+		sent = {} :: { [any]: boolean },
+		-- A cidade foi apagada (/city delete): todos voltaram ao Lobby.
+		deleted = false,
 	}
 	if (config.restartHours or 0) > 0 then
 		self.restartAt = self.openedAt + config.restartHours * 3600
@@ -71,9 +78,13 @@ function CityServer.new(deps: Deps)
 		return count
 	end
 
+	local function cities(): { Rules.CityDef }
+		return deps.state().cities
+	end
+
 	-- No Studio a cidade é "studio": a de verdade vem do primeiro jogador que chegar pelo Lobby.
 	function self.learnCity(cityId: any)
-		if self.cityId == nil and type(cityId) == "string" and Rules.find((Rules.cityList(config.cities)), cityId) then
+		if self.cityId == nil and type(cityId) == "string" and Rules.find(cities(), cityId) then
 			self.cityId = cityId
 			deps.log:info("esta cidade é %s (dado do teleporte)", cityId)
 		end
@@ -82,7 +93,7 @@ function CityServer.new(deps: Deps)
 	-- Um sinal de vida: chama quem é a vez e publica lotação e fila.
 	function self.beatAsync()
 		local cityId = self.cityId
-		if cityId == nil or self.migrating or self.stale then
+		if cityId == nil or self.migrating or self.stale or self.deleted then
 			return
 		end
 		local now = deps.now()
@@ -124,18 +135,26 @@ function CityServer.new(deps: Deps)
 	end
 
 	-- Quem chegou: sai dos chamados e precisa cumprir o requisito (senão volta ao Lobby).
-	function self.arrived(player: any)
+	-- Quem veio no restart já estava na cidade: não confere de novo.
+	function self.arrived(player: any, restart: boolean?)
 		self.pending[player.UserId] = nil
 		if self.stale then
 			deps.redirect(player, self.stale)
 			return
 		end
 		local cityId = self.cityId
-		local city = cityId and Rules.find((Rules.cityList(config.cities)), cityId)
+		local city = cityId and Rules.find(cities(), cityId)
 		if city == nil then
+			if cityId and self.deleted then
+				deps.toLobby(player, "cities.notice.deleted")
+			end
 			return
 		end
-		local reason, args = Rules.requirement(city, deps.facts(player), config.experiencedHours)
+		if restart then
+			return
+		end
+		local maintenance = deps.state().maintenance ~= nil
+		local reason, args = Rules.requirement(city, deps.facts(player), config.experiencedHours, maintenance)
 		if reason then
 			deps.log:info("%s não cumpre o requisito de %s: volta ao Lobby", tostring(player.Name), city.id)
 			deps.toLobby(player, reason, args)
@@ -165,13 +184,62 @@ function CityServer.new(deps: Deps)
 	function self.removed(player: any)
 		self.count(player)
 		self.counted[player] = nil
+		self.sent[player] = nil
 	end
 
 	-- Desligando: sai do registro (o Lobby vê na hora que a cidade fechou). Um servidor que
 	-- já passou a cidade adiante não apaga o sinal de vida do novo.
 	function self.closeAsync()
-		if self.cityId and not self.migrating and not self.stale then
+		if self.cityId and not self.migrating and not self.stale and not self.deleted then
 			registry.dropAsync(self.cityId)
+		end
+	end
+
+	-- Manutenção e cidade apagada (a cada sinal de vida) ---------------------------------
+
+	function self.sweep()
+		local cityId = self.cityId
+		if cityId == nil or self.migrating or self.stale then
+			return
+		end
+		local now = deps.now()
+		if Rules.find(cities(), cityId) == nil then
+			if not self.deleted then
+				self.deleted = true
+				deps.log:info("a cidade %s foi apagada: todos voltam ao Lobby", cityId)
+				registry.dropAsync(cityId)
+				for _, player in deps.players() do
+					deps.toLobby(player, "cities.notice.deleted")
+				end
+			end
+			return
+		end
+		if self.deleted then
+			-- Criada de novo com o mesmo nome antes deste servidor fechar.
+			self.deleted = false
+		end
+		if deps.state().maintenance == nil then
+			self.closingAt = nil
+			table.clear(self.sent)
+			return
+		end
+		if self.closingAt == nil then
+			self.closingAt = now + config.maintenanceKickSeconds
+			deps.announce(
+				"cities.maintenance.warn",
+				{ time = config.maintenanceKickSeconds },
+				config.maintenanceKickSeconds
+			)
+			return
+		end
+		if now < (self.closingAt :: number) then
+			return
+		end
+		for _, player in deps.players() do
+			if not self.sent[player] and not deps.facts(player).access then
+				self.sent[player] = true
+				deps.toLobby(player, "cities.need.maintenance")
+			end
 		end
 	end
 

@@ -3,11 +3,13 @@
 -- reservado único, entrar direto, fila com VIP na frente, chamada da fila, requisitos,
 -- cidade cheia no teleporte e horas globais.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local CityServer = require(script.Parent.CityServer)
 local Lobby = require(script.Parent.Lobby)
 local Registry = require(script.Parent.Registry)
+local Rules = require(ReplicatedStorage.Modules.Cities.Rules)
 
 return function(t)
 	local expect = t.expect
@@ -56,6 +58,7 @@ return function(t)
 			clock = clock,
 			stores = stores,
 			registry = registry,
+			state = Rules.state(nil, CONFIG.cities),
 			facts = {} :: { [any]: any },
 			teleported = {} :: { any },
 			pushed = {} :: { [any]: any },
@@ -70,6 +73,9 @@ return function(t)
 		w.lobby = Lobby.new({
 			registry = registry(),
 			config = CONFIG,
+			state = function()
+				return w.state
+			end,
 			now = clock.now,
 			players = function()
 				return w.lobbyPlayers
@@ -90,6 +96,9 @@ return function(t)
 		w.city = CityServer.new({
 			registry = registry(),
 			config = CONFIG,
+			state = function()
+				return w.state
+			end,
 			now = clock.now,
 			players = function()
 				return w.cityPlayers
@@ -212,6 +221,9 @@ return function(t)
 		local vipCity = CityServer.new({
 			registry = w.registry(),
 			config = CONFIG,
+			state = function()
+				return w.state
+			end,
 			now = w.clock.now,
 			players = function()
 				return {}

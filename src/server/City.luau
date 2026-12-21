@@ -10,7 +10,8 @@
 --      os dois sentidos ao criar o servidor da cidade; veja src/modules/Cities);
 --   3. no Studio, "studio";
 --   4. servidor público da Cidade (não deveria existir com o acesso seguro): "geral-1".
--- Temporada: 1 até o reset de temporadas existir; o atributo Season muda nos testes.
+-- Temporada: a do banco (chave "temporada:<id>", que o /season reset aumenta); 1 se não há.
+-- O atributo Season vence (testes). No Studio, a cidade "studio" fica na temporada 1.
 
 local DataStoreService = game:GetService("DataStoreService")
 local RunService = game:GetService("RunService")
@@ -81,6 +82,10 @@ function City.cityKey(cityId: string): string
 	return "cidade:" .. cityId
 end
 
+function City.seasonKey(cityId: string): string
+	return "temporada:" .. cityId
+end
+
 -- "lobby" ou "city".
 function City.place(env: Environment?): Place
 	local environment = env or realEnvironment()
@@ -95,28 +100,34 @@ end
 -- A cidade deste servidor, ou nil no Lobby. Pode esperar (lê o banco num servidor reservado).
 function City.current(env: Environment?): Info?
 	local environment = env or realEnvironment()
-	local season = environment.attributes.Season
-	if not Keys.validSeason(season) then
-		season = City.DEFAULT_SEASON
-	end
+	local forced = environment.attributes.Season
+	local season = if Keys.validSeason(forced) then forced :: number else City.DEFAULT_SEASON
 	if City.place(environment) == "lobby" then
 		return nil
 	end
 	local id = environment.attributes.CityId
 	if Keys.validCity(id) then
-		return { id = id :: string, season = season :: number }
+		return { id = id :: string, season = season }
+	end
+	-- A temporada guardada da cidade (o atributo vence).
+	local function seasonOf(cityId: string): number
+		if Keys.validSeason(forced) then
+			return season
+		end
+		local stored = environment.lookup(City.seasonKey(cityId))
+		return if Keys.validSeason(stored) then stored :: number else City.DEFAULT_SEASON
 	end
 	if environment.privateServerId ~= "" then
 		local found = environment.lookup(City.serverKey(environment.privateServerId))
 		if Keys.validCity(found) then
-			return { id = found :: string, season = season :: number }
+			return { id = found :: string, season = seasonOf(found) }
 		end
 		warn(`[City] servidor reservado {environment.privateServerId} sem cidade no registro`)
 	end
 	if environment.studio then
-		return { id = "studio", season = season :: number }
+		return { id = "studio", season = season }
 	end
-	return { id = "geral-1", season = season :: number }
+	return { id = "geral-1", season = seasonOf("geral-1") }
 end
 
 return City

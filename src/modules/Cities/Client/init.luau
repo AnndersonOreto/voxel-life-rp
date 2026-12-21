@@ -142,6 +142,18 @@ function Cities.init(ctx: Types.Context)
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
 	})
+	-- Manutenção: a mensagem da staff, entre os cartões e o aviso.
+	local closed = label({
+		Parent = panel,
+		Name = "Maintenance",
+		Position = UDim2.fromOffset(0, 48 + CARD_SIZE.Y + 6),
+		Size = UDim2.new(1, 0, 0, 50),
+		TextColor3 = COLORS.leave,
+		Font = Enum.Font.GothamBold,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Text = "",
+		Visible = false,
+	})
 	local message = label({
 		Parent = panel,
 		Position = UDim2.new(0, 0, 1, -40),
@@ -228,6 +240,7 @@ function Cities.init(ctx: Types.Context)
 				AutoButtonColor = true,
 			}, { make("UICorner", { CornerRadius = UDim.new(0, 10) }) }),
 			id = id,
+			frame = frame,
 			view = nil :: any,
 		}
 		card.button.Activated:Connect(function()
@@ -258,10 +271,31 @@ function Cities.init(ctx: Types.Context)
 		if latest == nil then
 			return
 		end
+		closed.Visible = type(latest.maintenance) == "string"
+		closed.Text = if closed.Visible then "🛠️ " .. latest.maintenance else ""
+		-- Cidades apagadas somem; o painel acompanha quantas há.
+		local present = {}
+		for _, view in latest.cities do
+			present[view.id] = true
+		end
+		for id, card in cards do
+			if not present[id] then
+				card.frame:Destroy()
+				cards[id] = nil
+			end
+		end
+		local count = math.max(#latest.cities, 1)
+		local width = CARD_SIZE.X * count + 16 * (count - 1) + 32
+		if panel.Size.X.Offset ~= width then
+			panel.Size = UDim2.fromOffset(math.max(width, 420), CARD_SIZE.Y + 150)
+			fit()
+		end
 		for order, view in latest.cities do
 			local card = cardFor(view.id, order)
+			card.frame.LayoutOrder = order
 			card.view = view
-			card.name.Text = ctx.text(`cities.kind.{view.kind}`, { number = string.match(view.id, "%-(%d+)$") or "" })
+			card.name.Text = (if view.locked then "🔒 " else "")
+				.. ctx.text(`cities.kind.{view.kind}`, { number = string.match(view.id, "%-(%d+)$") or "" })
 			card.requirement.Text = ctx.text(`cities.req.{view.kind}`, { hours = ctx.config.experiencedHours })
 			card.players.Text = ctx.text("cities.ui.players", { players = view.players, max = view.max })
 			if view.queued then

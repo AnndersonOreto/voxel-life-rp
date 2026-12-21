@@ -5,7 +5,9 @@
 --   MemoryStore "Fila_<cidade>" (mapa ordenado): quem espera, pela nota da fila (VIP antes).
 --   MemoryStore "Ingressos" (mapa): quem foi chamado da fila e para qual cidade.
 --   DataStore "Cidades": o servidor reservado de cada cidade ("cidade:<id>" -> GUID) e o
---     caminho de volta ("servidor:<GUID>" -> id), que a cidade lê ao iniciar.
+--     caminho de volta ("servidor:<GUID>" -> id), que a cidade lê ao iniciar; a temporada
+--     de cada cidade ("temporada:<id>" -> número); e o estado ("estado": a lista de cidades
+--     com o bloqueio, a manutenção e a whitelist).
 --
 -- O servidor reservado de cada cidade é um GUID: todo teleporte com ele cai no mesmo
 -- servidor, e se ele fechou, o próximo teleporte abre outro com o mesmo GUID. Assim nunca
@@ -27,6 +29,7 @@ Registry.QUEUE_PREFIX = "Fila_"
 Registry.TICKETS_MAP = "Ingressos"
 -- Por quanto tempo o Lobby confia no GUID que já leu (depois de um restart, ele muda).
 Registry.CACHE_SECONDS = 15
+Registry.STATE_KEY = "estado"
 
 export type Options = {
 	memory: any?, -- MemoryStoreService (os testes trocam)
@@ -73,6 +76,59 @@ function Registry.new(options: Options?)
 	end
 
 	local self = {}
+
+	-- Estado guardado (cru; Rules.state confere). nil se a leitura falhou; {} se não há.
+	function self.readStateAsync(): any
+		local ok, value = retry(function()
+			return store():GetAsync(Registry.STATE_KEY)
+		end)
+		if not ok then
+			return nil
+		end
+		return if type(value) == "table" then value else {}
+	end
+
+	-- Muda o estado: change recebe o guardado (cru, {} se não há) e devolve o novo, ou nil
+	-- para não mudar. Devolve (true, o que ficou) ou (false, problema).
+	function self.updateStateAsync(change: (any) -> any): (boolean, any)
+		local result = nil
+		local ok, problem = retry(function()
+			store():UpdateAsync(Registry.STATE_KEY, function(old: any)
+				local value = change(if type(old) == "table" then old else {})
+				result = if value == nil then old else value
+				return value
+			end)
+		end)
+		if not ok then
+			return false, tostring(problem)
+		end
+		return true, result
+	end
+
+	-- Temporada guardada da cidade (1 se não há). nil se a leitura falhou.
+	function self.seasonAsync(cityId: string): number?
+		local ok, value = retry(function()
+			return store():GetAsync(City.seasonKey(cityId))
+		end)
+		if not ok then
+			return nil
+		end
+		return if type(value) == "number" and value >= 1 then value else 1
+	end
+
+	-- Começa a próxima temporada da cidade. Devolve a nova, ou (nil, problema).
+	function self.nextSeasonAsync(cityId: string): (number?, string?)
+		local ok, value = retry(function()
+			return store():UpdateAsync(City.seasonKey(cityId), function(old: any)
+				local current = if type(old) == "number" and old >= 1 then old else 1
+				return current + 1
+			end)
+		end)
+		if not ok then
+			return nil, tostring(value)
+		end
+		return value, nil
+	end
 
 	-- Sinal de vida de todas as cidades: id -> entrada. nil se a leitura falhou.
 	function self.readAllAsync(): { [string]: any }?

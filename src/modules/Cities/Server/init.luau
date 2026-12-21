@@ -2,6 +2,8 @@
 -- Runtime do Cities no servidor. No Lobby: tela, fila e teleporte para as cidades.
 -- Na Cidade: sinal de vida, chamada da fila, requisito na chegada, horas globais, /lobby e
 -- o restart (a cada restartHours ou por /city restart), levando todos ao servidor novo.
+-- Nos dois: o estado que a staff muda pelo jogo (lista de cidades com o bloqueio,
+-- manutenção e whitelist) e as temporadas.
 
 local HttpService = game:GetService("HttpService")
 local MessagingService = game:GetService("MessagingService")
@@ -9,6 +11,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local TeleportService = game:GetService("TeleportService")
+local TextService = game:GetService("TextService")
 
 local City = require(ServerScriptService.Server.City)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
@@ -17,6 +20,7 @@ local CityServer = require(script.CityServer)
 local Lobby = require(script.Lobby)
 local Registry = require(script.Registry)
 local Rules = require(ReplicatedStorage.Modules.Cities.Rules)
+local State = require(script.State)
 
 local Cities = {}
 
@@ -24,9 +28,15 @@ local Cities = {}
 Cities.RESTART_TOPIC = "VoxelCidadeRestart"
 -- Atributo no Workspace no último trecho antes do restart (compras grandes bloqueadas).
 Cities.LOCK_ATTRIBUTE = "VoxelRestarting"
+-- Aviso entre servidores de que o estado (lista, manutenção, whitelist) mudou.
+Cities.STATE_TOPIC = "VoxelCidadesEstado"
+-- /season reset: tempo para repetir com confirm, e o aviso do restart que leva à temporada nova.
+Cities.CONFIRM_SECONDS = 60
+Cities.SEASON_RESTART_SECONDS = 60
 
 local context: Types.Context
 local registry: any
+local state: any
 local lobby: any
 local city: any
 
@@ -47,9 +57,15 @@ function Cities.purchasesLocked(): boolean
 	return city ~= nil and (city.locked or city.migrating)
 end
 
--- Cidades configuradas ({ id, kind }).
+-- Cidades que existem agora ({ id, kind, locked }): as do banco, ou as do painel até a
+-- staff mudar a lista pelo jogo.
 function Cities.list(): { Rules.CityDef }
-	return (Rules.cityList(context.config.cities))
+	return state.cities()
+end
+
+-- O jogo está em manutenção? (só staff e whitelist entram)
+function Cities.maintenance(): boolean
+	return state.current.maintenance ~= nil
 end
 
 -- Nome para mostrar: "Geral 1", "VIP 1"...
@@ -67,7 +83,12 @@ local function facts(player: any): Rules.Facts
 		hours = Cities.globalHours(player) or 0,
 		vip = perms ~= nil and perms.has(player, "cities.vip"),
 		bypass = perms ~= nil and perms.has(player, "cities.bypass"),
+		access = (perms ~= nil and perms.has(player, "cities.access")) or state.whitelisted(player.UserId),
 	}
+end
+
+local function currentState(): Rules.State
+	return state.current
 end
 
 local function teleportGroup(players: { any }, placeId: number, reservedId: string?, data: any): (boolean, string?)
@@ -112,6 +133,7 @@ local function setupLobby(ctx: Types.Context)
 		now = now,
 		players = playerList,
 		facts = facts,
+		state = currentState,
 		teleport = function(player: any, cityId: string, reservedId: string): (boolean, string?)
 			local where = places()
 			if where == nil then
@@ -132,12 +154,15 @@ local function setupLobby(ctx: Types.Context)
 		if ctx.data then
 			ctx.data.waitForPlayer(player, 10)
 		end
-		local state, text = lobby.joinAsync(player, cityId)
-		return { state = state, text = text }
+		local outcome, text = lobby.joinAsync(player, cityId)
+		return { state = outcome, text = text }
 	end)
 	ctx.net:on("LeaveQueue", function(player: Player)
 		lobby.leaveAsync(player)
 		lobby.pushTo(player)
+	end)
+	state.onChanged(function()
+		lobby.pushAll()
 	end)
 
 	local function onPlayer(player: Player)
@@ -276,6 +301,7 @@ local function setupCity(ctx: Types.Context)
 		jobId = game.JobId,
 		cityId = if cityId and Rules.find(Cities.list(), cityId) then cityId else nil,
 		facts = facts,
+		state = currentState,
 		toLobby = toLobby,
 		global = function(player: any): any
 			return ctx.data and ctx.data.global(player)
@@ -299,12 +325,13 @@ local function setupCity(ctx: Types.Context)
 		if type(data) == "table" then
 			city.learnCity(data.city)
 		end
+		local restart = type(data) == "table" and data.restart == true
 		task.spawn(function()
 			if ctx.data and not ctx.data.waitForPlayer(player, 15) then
 				return
 			end
 			city.count(player)
-			city.arrived(player)
+			city.arrived(player, restart)
 		end)
 	end
 	Players.PlayerAdded:Connect(onPlayer)
@@ -328,14 +355,15 @@ local function setupCommands(ctx: Types.Context)
 
 	local function line(call: any, def: Rules.CityDef, entry: any): string
 		local online = Rules.online(entry, now(), ctx.config.offlineAfterSeconds)
-		return call.text("cities.list.line", {
-			name = Cities.displayName(def.id, call.player),
-			id = def.id,
-			players = if online then entry.players else 0,
-			max = if online then entry.max else ctx.config.maxPlayers,
-			queue = if online then entry.queueSize or 0 else 0,
-			state = call.text(if online then "cities.state.online" else "cities.state.offline"),
-		})
+		return (if def.locked then "🔒 " else "")
+			.. call.text("cities.list.line", {
+				name = Cities.displayName(def.id, call.player),
+				id = def.id,
+				players = if online then entry.players else 0,
+				max = if online then entry.max else ctx.config.maxPlayers,
+				queue = if online then entry.queueSize or 0 else 0,
+				state = call.text(if online then "cities.state.online" else "cities.state.offline"),
+			})
 	end
 
 	local function known(call: any, cityId: string): Rules.CityDef?
@@ -428,6 +456,268 @@ local function setupCommands(ctx: Types.Context)
 		})
 	end)
 
+	-- Restart de uma cidade, aqui ou em outro servidor. false se não deu para avisar.
+	local function restartCity(cityId: string, seconds: number): boolean
+		if city and city.cityId == cityId then
+			if not city.migrating and not city.stale then
+				city.schedule(seconds)
+			end
+			return true
+		end
+		return (
+			pcall(MessagingService.PublishAsync, MessagingService, Cities.RESTART_TOPIC, {
+				city = cityId,
+				seconds = seconds,
+			})
+		)
+	end
+
+	local function locked(call: any, on: boolean)
+		local def = known(call, call.args.city)
+		if def == nil then
+			return
+		end
+		local ok, reason = state.updateAsync(function(current: Rules.State): (Rules.State?, string?)
+			local target = Rules.find(current.cities, def.id)
+			if target == nil then
+				return nil, "cities.err.unknown"
+			end
+			if (target.locked == true) == on then
+				return nil, if on then "cities.lock.already" else "cities.lock.notLocked"
+			end
+			target.locked = if on then true else nil
+			current.stored = true
+			return current, nil
+		end)
+		if not ok then
+			call.fail(reason :: string, { city = def.id, name = Cities.displayName(def.id, call.player) })
+			return
+		end
+		call.ok(if on then "cities.lock.done" else "cities.lock.undone", {
+			name = Cities.displayName(def.id, call.player),
+		})
+	end
+
+	commands.on("city lock", function(call)
+		locked(call, true)
+	end)
+
+	commands.on("city unlock", function(call)
+		locked(call, false)
+	end)
+
+	commands.on("city create", function(call)
+		local cityId: string = call.args.city
+		if not Rules.validId(cityId) then
+			call.fail("cities.err.badId", { city = cityId })
+			return
+		end
+		local ok, reason = state.updateAsync(function(current: Rules.State): (Rules.State?, string?)
+			if Rules.find(current.cities, cityId) then
+				return nil, "cities.err.exists"
+			end
+			table.insert(current.cities, { id = cityId, kind = call.args.kind })
+			current.stored = true
+			return current, nil
+		end)
+		if not ok then
+			call.fail(reason :: string, { city = cityId })
+			return
+		end
+		call.ok("cities.manage.created", { name = Cities.displayName(cityId, call.player), id = cityId })
+	end)
+
+	commands.on("city delete", function(call)
+		local cityId: string = call.args.city
+		local name = Cities.displayName(cityId, call.player)
+		local ok, reason = state.updateAsync(function(current: Rules.State): (Rules.State?, string?)
+			for index, def in current.cities do
+				if def.id == cityId then
+					table.remove(current.cities, index)
+					current.stored = true
+					return current, nil
+				end
+			end
+			return nil, "cities.err.unknown"
+		end)
+		if not ok then
+			call.fail(reason :: string, { city = cityId })
+			return
+		end
+		call.ok("cities.manage.deleted", { name = name, id = cityId })
+	end)
+
+	commands.on("maintenance", function(call)
+		local closed = state.current.maintenance
+		if closed == nil then
+			call.reply("cities.maintenance.statusOff")
+			return
+		end
+		call.reply("cities.maintenance.statusOn", {
+			message = if closed == Rules.MAINTENANCE_DEFAULT then call.text("cities.maintenance.default") else closed,
+		})
+	end)
+
+	commands.on("maintenance on", function(call)
+		local message = Rules.MAINTENANCE_DEFAULT
+		local typed = call.args.message
+		if type(typed) == "string" and typed ~= "" then
+			-- Vai aparecer para todos no Lobby: passa pelo filtro do Roblox.
+			local ok, filtered = pcall(function()
+				local result =
+					TextService:FilterStringAsync(typed, call.player.UserId, Enum.TextFilterContext.PublicChat)
+				return result:GetNonChatStringForBroadcastAsync()
+			end)
+			if not ok then
+				call.fail("cities.err.filter")
+				return
+			end
+			message = filtered
+		end
+		local ok, reason = state.updateAsync(function(current: Rules.State): (Rules.State?, string?)
+			current.maintenance = message
+			return current, nil
+		end)
+		if not ok then
+			call.fail(reason :: string)
+			return
+		end
+		call.ok("cities.maintenance.on", { time = Cities.formatTime(ctx.config.maintenanceKickSeconds, call.player) })
+	end)
+
+	commands.on("maintenance off", function(call)
+		local ok, reason = state.updateAsync(function(current: Rules.State): (Rules.State?, string?)
+			if current.maintenance == nil then
+				return nil, "cities.maintenance.alreadyOff"
+			end
+			current.maintenance = nil
+			return current, nil
+		end)
+		if not ok then
+			call.fail(reason :: string)
+			return
+		end
+		call.ok("cities.maintenance.off")
+	end)
+
+	commands.on("whitelist", function(call)
+		local names = {}
+		for _, name in state.current.whitelist do
+			table.insert(names, name)
+		end
+		if #names == 0 then
+			call.reply("cities.whitelist.empty")
+			return
+		end
+		table.sort(names, function(a: string, b: string): boolean
+			return string.lower(a) < string.lower(b)
+		end)
+		call.reply("cities.whitelist.list", { count = #names, names = table.concat(names, ", ") })
+	end)
+
+	commands.on("whitelist add", function(call)
+		local target = call.args.target
+		local key = tostring(target.userId)
+		local ok, reason = state.updateAsync(function(current: Rules.State): (Rules.State?, string?)
+			if current.whitelist[key] then
+				return nil, "cities.whitelist.already"
+			end
+			current.whitelist[key] = target.name
+			return current, nil
+		end)
+		if not ok then
+			call.fail(reason :: string, { name = target.name })
+			return
+		end
+		call.ok("cities.whitelist.added", { name = target.name })
+	end)
+
+	commands.on("whitelist remove", function(call)
+		local target = call.args.target
+		local key = tostring(target.userId)
+		local ok, reason = state.updateAsync(function(current: Rules.State): (Rules.State?, string?)
+			if current.whitelist[key] == nil then
+				return nil, "cities.whitelist.notIn"
+			end
+			current.whitelist[key] = nil
+			return current, nil
+		end)
+		if not ok then
+			call.fail(reason :: string, { name = target.name })
+			return
+		end
+		call.ok("cities.whitelist.removed", { name = target.name })
+	end)
+
+	commands.on("season", function(call)
+		local lines = {}
+		for _, def in Cities.list() do
+			local season = registry.seasonAsync(def.id)
+			table.insert(
+				lines,
+				call.text("cities.season.line", {
+					name = Cities.displayName(def.id, call.player),
+					id = def.id,
+					season = if season then season else "?",
+				})
+			)
+		end
+		if #lines == 0 then
+			call.reply("cities.season.none")
+			return
+		end
+		call.raw(table.concat(lines, "\n"))
+	end)
+
+	-- Quem pediu o reset (sem confirm) e quando: player -> { city, at }.
+	local asked: { [any]: { city: string, at: number } } = {}
+
+	commands.on("season reset", function(call)
+		local def = known(call, call.args.city)
+		if def == nil then
+			return
+		end
+		local name = Cities.displayName(def.id, call.player)
+		if call.args.confirm == nil then
+			local season = registry.seasonAsync(def.id)
+			if season == nil then
+				call.fail("cities.err.registry")
+				return
+			end
+			asked[call.player] = { city = def.id, at = now() }
+			call.reply("cities.season.ask", {
+				name = name,
+				id = def.id,
+				season = season + 1,
+				seconds = Cities.CONFIRM_SECONDS,
+			})
+			return
+		end
+		if not Rules.confirmed(asked[call.player], def.id, now(), Cities.CONFIRM_SECONDS) then
+			call.fail("cities.season.askFirst", { id = def.id })
+			return
+		end
+		asked[call.player] = nil
+		local season, problem = registry.nextSeasonAsync(def.id)
+		if season == nil then
+			ctx.log:warn("não consegui começar a temporada nova de %s: %s", def.id, tostring(problem))
+			call.fail("cities.err.registry")
+			return
+		end
+		ctx.log:info("%s começou a temporada %d de %s", tostring(call.player.Name), season, def.id)
+		local entries = registry.readAllAsync() or {}
+		local online = Rules.online(entries[def.id], now(), ctx.config.offlineAfterSeconds)
+		if online and not restartCity(def.id, Cities.SEASON_RESTART_SECONDS) then
+			call.ok("cities.season.doneNoRestart", { name = name, season = season })
+			return
+		end
+		call.ok(if online then "cities.season.doneRestart" else "cities.season.done", {
+			name = name,
+			season = season,
+			time = Cities.formatTime(Cities.SEASON_RESTART_SECONDS, call.player),
+		})
+	end)
+
 	commands.on("lobby", function(call)
 		if ctx.place == "lobby" then
 			call.reply("cities.here.lobby")
@@ -482,6 +772,18 @@ function Cities.init(ctx: Types.Context)
 		ctx.log:warn("configuração: %s", problem)
 	end
 	registry = Registry.new()
+	state = State.new({
+		registry = registry,
+		configCities = function(): any
+			return ctx.config.cities
+		end,
+		publish = function()
+			task.spawn(pcall, MessagingService.PublishAsync, MessagingService, Cities.STATE_TOPIC, now())
+		end,
+		log = ctx.log,
+	})
+	-- Antes de montar o Lobby ou a Cidade: a lista pode ter cidades criadas pelo jogo.
+	state.refreshAsync()
 	-- Ficha do jogador no painel de admin: horas globais (só de quem está neste servidor).
 	if ctx.panel then
 		ctx.panel.profile(function(target: any, viewer: any): any
@@ -506,6 +808,23 @@ function Cities.init(ctx: Types.Context)
 end
 
 function Cities.start(ctx: Types.Context)
+	-- Mudanças de estado vindas de outros servidores chegam na hora; a releitura periódica
+	-- é a garantia se uma mensagem se perder.
+	local listening = pcall(MessagingService.SubscribeAsync, MessagingService, Cities.STATE_TOPIC, function()
+		state.refreshAsync()
+	end)
+	if not listening then
+		ctx.log:warn(
+			"sem MessagingService: mudanças de manutenção, whitelist e cidades levam até %d s",
+			ctx.config.stateRefreshSeconds
+		)
+	end
+	task.spawn(function()
+		while true do
+			task.wait(ctx.config.stateRefreshSeconds)
+			state.refreshAsync()
+		end
+	end)
 	if lobby then
 		while true do
 			lobby.refreshAsync()
@@ -514,26 +833,22 @@ function Cities.start(ctx: Types.Context)
 	end
 	if city then
 		-- /city restart vindo de outro servidor.
-		local listening = pcall(
-			MessagingService.SubscribeAsync,
-			MessagingService,
-			Cities.RESTART_TOPIC,
-			function(packet)
-				local message = packet.Data
-				if type(message) == "table" and message.city == city.cityId and type(message.seconds) == "number" then
-					if not city.migrating and not city.stale then
-						city.schedule(math.clamp(message.seconds, 10, 3600))
-					end
+		local restarts = pcall(MessagingService.SubscribeAsync, MessagingService, Cities.RESTART_TOPIC, function(packet)
+			local message = packet.Data
+			if type(message) == "table" and message.city == city.cityId and type(message.seconds) == "number" then
+				if not city.migrating and not city.stale then
+					city.schedule(math.clamp(message.seconds, 10, 3600))
 				end
 			end
-		)
-		if not listening then
+		end)
+		if not restarts then
 			ctx.log:warn("sem MessagingService: /city restart só vale de dentro desta cidade")
 		end
 		city.checkStaleAsync()
 		local lastCount = now()
 		while true do
 			city.tickRestart()
+			city.sweep()
 			city.beatAsync()
 			if now() - lastCount >= 30 then
 				city.countAll()
