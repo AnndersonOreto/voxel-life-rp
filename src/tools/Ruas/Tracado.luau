@@ -1,0 +1,289 @@
+--!strict
+-- Traçado das ruas, do calçadão e da linha de trem (VOX-25), em px do esboço
+-- (voxel-life-mapa-anotado.png), como a planta da ilha. 1 px = 2,5 studs.
+--
+-- Cada via é uma lista de pontos: um nome (um nó de NOS, onde vias se cruzam) ou { x, y }.
+-- Vias que passam pelo mesmo nó se cruzam ali: as calçadas e a sinalização param antes do
+-- cruzamento. curva = true: a via passa por todos os pontos numa curva suave; sem curva,
+-- em linhas retas com cantos.
+
+local Tracado = {}
+
+Tracado.FAIXA = 14 -- largura de uma faixa (um carro tem ~8 studs; um caminhão, ~10)
+
+export type Tipo = {
+	faixas: number, -- por sentido
+	calcada: number, -- largura de cada calçada (0: sem calçada)
+	acostamento: number, -- asfalto a mais de cada lado, fora das faixas
+	rampa: number, -- subida máxima (studs por stud)
+	prioridade: number, -- quem fica por cima no cruzamento (asfalto)
+	postes: number, -- distância entre postes (0: sem postes)
+	madeira: boolean?, -- calçadão: tábuas no lugar do asfalto
+}
+
+Tracado.TIPOS = {
+	avenida = { faixas = 2, calcada = 10, acostamento = 0, rampa = 0.08, prioridade = 3, postes = 48 },
+	rua = { faixas = 1, calcada = 8, acostamento = 0, rampa = 0.12, prioridade = 2, postes = 56 },
+	estrada = { faixas = 1, calcada = 0, acostamento = 2, rampa = 0.14, prioridade = 1, postes = 80 },
+	calcadao = { faixas = 0, calcada = 0, acostamento = 8, rampa = 0.08, prioridade = 0, postes = 40, madeira = true },
+} :: { [string]: Tipo }
+
+Tracado.NOS = {
+	-- Centro (Praça 1, Agência, Banco, Prefeitura, Hospital, Hotel)
+	c_no = { 670, 404 },
+	c_ne = { 783, 404 },
+	c_o = { 670, 505 },
+	c_l = { 783, 505 },
+	c_so = { 670, 600 },
+	c_se = { 783, 600 },
+	m_jn = { 595, 505 }, -- Av. Central x Av. Industrial x Mansões x Rua do Sul
+	m_n = { 505, 394 }, -- Rua das Mansões x Estrada da Montanha
+	m_s = { 597, 600 },
+	-- Posto (21) e a saída para a Favela
+	v_topo = { 985, 470 },
+	v_alto = { 962, 490 },
+	v_meio = { 948, 505 },
+	v_base = { 915, 538 },
+	-- Residencial (Casas 11, Retorno 13)
+	r_a = { 1025, 631 },
+	r_b = { 1066, 666 },
+	r_c = { 1100, 696 },
+	r_d = { 1172, 757 },
+	r_e = { 1112, 822 },
+	r_f = { 1088, 858 },
+	r_g = { 1003, 738 },
+	r_h = { 1041, 767 },
+	-- Industrial e rural (19, 20)
+	i_x1 = { 237, 680 },
+	i_x2 = { 322, 680 },
+	i_ne = { 425, 680 },
+	i_b1 = { 237, 765 },
+	i_b2 = { 322, 765 },
+	-- Costa sul e a ilhota da praia
+	p_j = { 397, 826 }, -- Av. da Praia x Rua do Sul (Posto 21)
+	p_fim = { 945, 1000 },
+}
+
+export type Via = {
+	nome: string,
+	tipo: string,
+	pontos: { any },
+	curva: boolean?,
+	retorno: boolean?, -- termina num balão de retorno
+}
+
+Tracado.VIAS = {
+	{
+		nome = "Avenida Central",
+		tipo = "avenida",
+		pontos = { "m_jn", "c_o", "c_l", { 885, 505 }, "v_meio" },
+	},
+	{
+		nome = "Avenida Industrial",
+		tipo = "avenida",
+		curva = true,
+		pontos = {
+			"m_jn",
+			{ 550, 509 },
+			{ 520, 522 },
+			{ 505, 545 },
+			{ 497, 580 },
+			{ 482, 615 },
+			{ 452, 662 },
+			"i_ne",
+			"i_x2",
+			"i_x1",
+			{ 115, 680 },
+		},
+	},
+	{
+		nome = "Avenida do Residencial",
+		tipo = "avenida",
+		pontos = { "v_base", { 1000, 610 }, "r_a", "r_b", "r_c", "r_d" },
+	},
+	{
+		nome = "Avenida da Praia",
+		tipo = "avenida",
+		curva = true,
+		pontos = {
+			"i_b1",
+			"i_b2",
+			{ 370, 765 },
+			{ 392, 780 },
+			{ 397, 805 },
+			"p_j",
+			{ 397, 955 },
+			{ 410, 985 },
+			{ 432, 1000 },
+			{ 545, 1000 },
+			{ 745, 1000 },
+			"p_fim",
+		},
+	},
+	{ nome = "Rua Norte da Praça", tipo = "rua", curva = true, pontos = { "c_no", "c_ne", { 866, 406 }, "v_alto" } },
+	{ nome = "Rua Oeste da Praça", tipo = "rua", pontos = { "c_no", "c_o", "c_so" } },
+	{ nome = "Rua Leste da Praça", tipo = "rua", pontos = { "c_ne", "c_l", "c_se" } },
+	{ nome = "Rua do Hotel", tipo = "rua", pontos = { "m_s", "c_so", "c_se" } },
+	{ nome = "Rua do Posto", tipo = "rua", pontos = { "v_topo", "v_alto", "v_meio", "v_base" } },
+	{
+		nome = "Rua das Mansões",
+		tipo = "rua",
+		curva = true,
+		pontos = {
+			{ 415, 355 },
+			{ 385, 385 },
+			{ 360, 420 },
+			{ 350, 450 },
+			{ 353, 477 },
+			{ 372, 496 },
+			{ 400, 500 },
+			{ 425, 489 },
+			{ 442, 463 },
+			{ 457, 430 },
+			{ 477, 405 },
+			"m_n",
+			{ 530, 400 },
+			{ 555, 420 },
+			{ 575, 452 },
+			{ 588, 485 },
+			"m_jn",
+		},
+	},
+	{
+		nome = "Estrada da Montanha",
+		tipo = "estrada",
+		curva = true,
+		pontos = { "m_n", { 508, 362 }, { 522, 333 }, { 548, 315 }, { 590, 300 }, { 618, 292 } },
+	},
+	{
+		nome = "Rua do Sul",
+		tipo = "rua",
+		curva = true,
+		pontos = { "m_jn", "m_s", { 598, 690 }, { 580, 733 }, { 545, 760 }, { 470, 810 }, { 440, 822 }, "p_j" },
+	},
+	{ nome = "Rua Industrial 1", tipo = "rua", pontos = { "i_x1", "i_b1" } },
+	{ nome = "Rua Industrial 2", tipo = "rua", pontos = { "i_x2", "i_b2" } },
+	{ nome = "Rua das Casas 1", tipo = "rua", pontos = { "r_d", "r_e", "r_f" } },
+	{ nome = "Rua das Casas 2", tipo = "rua", pontos = { "r_g", "r_h", "r_e" } },
+	{ nome = "Rua das Casas 3", tipo = "rua", curva = true, pontos = { "r_a", { 1003, 656 }, "r_g" } },
+	{
+		nome = "Rua do Retorno",
+		tipo = "rua",
+		retorno = true,
+		curva = true,
+		pontos = { "r_b", { 1100, 620 }, { 1125, 587 }, { 1198, 584 } },
+	},
+	{ nome = "Rua das Casas 4", tipo = "rua", pontos = { "r_c", "r_h", { 1022, 790 } } },
+	{
+		nome = "Calçadão",
+		tipo = "calcadao",
+		curva = true,
+		pontos = { "p_fim", { 990, 975 }, { 1030, 935 }, { 1060, 897 }, "r_f" },
+	},
+} :: { Via }
+
+-- Linha de trem: um anel em volta da montanha, por fora e na altura da cidade (sentido
+-- horário, começando perto da estação da Montanha). No norte, a montanha desce até o mar:
+-- o trilho passa pela faixa baixa da costa, num corte em degraus onde o pé da montanha
+-- encosta, e por dentro do túnel.
+Tracado.TREM = {
+	bitola = 5, -- distância entre os trilhos
+	lastro = 12, -- largura da faixa de pedra
+	rampa = 0.035,
+	pontos = {
+		-- norte: na faixa baixa da costa, ao pé do primeiro terraço da montanha
+		{ 610, 99 },
+		{ 660, 98 },
+		{ 700, 94 },
+		{ 750, 93 },
+		{ 800, 94 },
+		{ 840, 97 },
+		{ 870, 104 },
+		{ 893, 118 },
+		{ 905, 132 },
+		{ 930, 142 },
+		{ 950, 152 },
+		{ 968, 162 },
+		{ 992, 172 },
+		{ 1020, 182 },
+		{ 1045, 193 },
+		{ 1062, 203 },
+		{ 1075, 213 },
+		{ 1085, 225 },
+		{ 1105, 250 },
+		{ 1135, 262 },
+		{ 1160, 273 },
+		{ 1172, 288 },
+		{ 1183, 302 },
+		{ 1198, 320 },
+		{ 1220, 342 },
+		{ 1245, 362 },
+		{ 1268, 390 },
+		{ 1288, 430 },
+		{ 1290, 470 },
+		{ 1273, 505 },
+		{ 1240, 530 },
+		{ 1190, 542 },
+		{ 1120, 550 },
+		{ 1065, 553 },
+		{ 1030, 538 },
+		{ 1000, 510 },
+		{ 965, 478 },
+		{ 930, 452 },
+		{ 900, 428 },
+		{ 870, 407 },
+		{ 830, 392 },
+		{ 790, 387 },
+		{ 727, 382 },
+		{ 670, 382 },
+		{ 610, 385 },
+		{ 580, 395 },
+		{ 560, 415 },
+		{ 540, 450 },
+		{ 518, 488 },
+		{ 500, 520 },
+		{ 490, 550 },
+		{ 465, 580 },
+		{ 430, 605 },
+		{ 380, 628 },
+		{ 330, 648 },
+		{ 280, 655 },
+		{ 240, 648 },
+		{ 210, 625 },
+		{ 190, 590 },
+		{ 180, 540 },
+		{ 180, 480 },
+		{ 190, 430 },
+		{ 205, 395 },
+		{ 225, 355 },
+		{ 250, 315 },
+		-- noroeste: contorna o fundo da baía, pela praia
+		{ 275, 292 },
+		{ 300, 282 },
+		{ 325, 272 },
+		{ 342, 255 },
+		{ 352, 238 },
+		{ 365, 222 },
+		{ 378, 208 },
+		{ 398, 190 },
+		{ 425, 170 },
+		{ 455, 150 },
+		{ 482, 133 },
+		{ 512, 119 },
+		{ 545, 108 },
+		{ 575, 101 },
+	},
+	-- Estações: onde fica no trilho e de que lado fica a plataforma (um ponto daquele lado).
+	estacoes = {
+		{ nome = "Montanha", trilho = { 655, 98 }, lado = { 655, 108 } },
+		{ nome = "Leste", trilho = { 1062, 552 }, lado = { 1050, 530 } },
+		{ nome = "Centro", trilho = { 727, 382 }, lado = { 727, 370 } },
+		{ nome = "Industrial", trilho = { 280, 655 }, lado = { 280, 667 } },
+		{ nome = "Aeroporto", trilho = { 212, 380 }, lado = { 200, 372 } },
+	},
+	-- O túnel curto: um "dente" do primeiro terraço da montanha chega até o mar e o trilho
+	-- passa por dentro dele, logo a leste da estação da Montanha.
+	tunel = { de = { 722, 93 }, ate = { 792, 94 } },
+}
+
+return Tracado

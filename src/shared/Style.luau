@@ -93,6 +93,7 @@ Style.Material = {
 	sidewalk = Enum.Material.Concrete,
 	plaza = Enum.Material.Pavement,
 	boardwalk = Enum.Material.WoodPlanks,
+	ballast = Enum.Material.Pebble, -- pedras do leito do trilho
 }
 
 -- Cores do chat (formato hex, para RichText).

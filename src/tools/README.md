@@ -25,7 +25,37 @@ Leva ~10 s. **Apaga todo o terreno do lugar antes** (peças, construções e pon
 
 **Retoques à mão** no terreno (com as ferramentas de terreno do Studio) se perdem ao gerar de novo. Por isso, quando o mapa começar a ser retocado à mão, ligue a trava (veja *Mapa feito à mão*, abaixo): o `gerar()` passa a recusar, a não ser com `gerar({ forcar = true })`.
 
-**Ligações que o terreno não faz** (vêm com as ruas, no VOX-25): a ponte da estrada até a ilhota da praia (oeste, y ≈ 1000 px) e o calçadão de madeira saindo do Residencial.
+**Ligações que o terreno não faz** ficam com as ruas (veja *Ruas e trem*, abaixo): a ponte da avenida até a ilhota da praia e o calçadão de madeira saindo do Residencial.
+
+## Ruas e trem (VOX-25)
+
+Ruas, avenidas, estradas, o calçadão e a linha de trem saem de outro gerador, que roda **depois** do da ilha. Ele aplaina o terreno embaixo das vias e põe as peças na pasta `Workspace.Ruas` (uma pasta por via). No Studio do lugar Cidade, sem Play:
+
+```lua
+local Ruas = require(game.ServerStorage.Ferramentas.Ruas)
+Ruas.gerar()                      -- peças + terreno embaixo das vias
+Ruas.gerar({ terreno = false })   -- só refaz as peças (não mexe no terreno)
+```
+
+Com a trava do mapa ligada (*Mapa feito à mão*, abaixo), `Ruas.gerar()` recusa, porque mexe no terreno; `terreno = false` continua valendo. Para refazer tudo do zero: `Ilha.gerar()` e depois `Ruas.gerar()` (o terreno de vias antigas que mudaram de lugar só some assim).
+
+- **O traçado** fica em `Ruas/Tracado.luau`, em px do esboço: os cruzamentos com nome (`NOS`), as vias (`VIAS`, cada uma com tipo e pontos) e o anel do trem (`TREM`: pontos, estações e túnel). Mudou um ponto? Gere de novo.
+- **Larguras** (faixa de 14 studs): avenida 2 + 2 faixas com calçadas (76 studs), rua 1 + 1 (44), estrada da montanha 1 + 1 sem calçada (32), calçadão de madeira (16). Ficam em `Tracado.TIPOS`.
+- **`curva = true`** numa via faz ela passar por todos os pontos numa curva suave; sem isso, ela vai reta de ponto a ponto. Use curva onde a via vira mais que uns 35°: o caminhão não cabe numa esquina fechada.
+- **Cruzamentos** são no nível: as vias se encontram nos nós com o mesmo nome, com faixa de pedestre onde a outra via tem calçada. **Pontes** aparecem sozinhas onde a via passa sobre a água, com guarda-corpo e pilares.
+- **Postes** têm a tag `LuzNoturna` e acendem à noite (VOX-23). **Estações** têm a tag `EstacaoDeTrem`.
+- **Trem:** anel de ~7.300 studs pela costa, por fora da montanha, com 5 estações (Montanha, Leste, Centro, Industrial, Aeroporto), 4 passagens de nível e um túnel curto onde um "dente" da montanha chega ao mar. Rampa máxima de 3,5%.
+
+**Teste de direção.** Depois de gerar, confira se um carro (8 × 16) e um caminhão (10 × 30) cabem em todas as faixas, sem sair da pista, subir na calçada ou bater em poste:
+
+```lua
+local Direcao = require(game.ServerStorage.Ferramentas.Ruas.Direcao)
+print(Direcao.resumo(Direcao.testar(Ruas.montar(Ruas.chaoDaIlha()))))
+```
+
+Ele não testa a conversão de uma via para outra nos cruzamentos.
+
+**Altura do terreno.** O terreno do Roblox mostra a superfície 2 studs acima da altura da planta (a cidade planejada em y = 10 aparece em y = 12). O gerador das ruas já conta com isso (`Ruas.SUPERFICIE`). Embaixo das vias, ele grava o terreno bloco a bloco (`ReadVoxels`/`WriteVoxels`), porque o `FillBlock` arredonda para blocos inteiros de 4 studs e o chão subia por cima do asfalto.
 
 ## Cores da natureza (VOX-23)
 

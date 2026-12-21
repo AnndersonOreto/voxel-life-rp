@@ -248,7 +248,7 @@ Lugares do mapa que as mecânicas usam (entregas, pontos de venda, spawns...): p
 
 ## Mapa
 
-O terreno da ilha sai de um gerador no repositório, a partir da planta aprovada: `require(game.ServerStorage.Ferramentas.Ilha).gerar()` na barra de comandos do Studio (lugar Cidade, sem Play). Escala, alturas e como mudar a forma em [src/tools/README.md](src/tools/README.md). Construções e pontos das mecânicas ficam no lugar (Studio), em `Workspace`. Depois dos retoques à mão, o mapa de verdade é o do lugar Cidade da DEV: trava do gerador, cópias de segurança (`.rbxm`, na pasta `voxel-life-rp-mapas`, fora do git) e envio para a oficial com a ferramenta `Mapa` (mesmo guia).
+O terreno da ilha sai de um gerador no repositório, a partir da planta aprovada: `require(game.ServerStorage.Ferramentas.Ilha).gerar()` na barra de comandos do Studio (lugar Cidade, sem Play). Depois dele, as ruas, avenidas e a linha de trem: `require(game.ServerStorage.Ferramentas.Ruas).gerar()`. Escala, alturas, traçado das vias e como mudar em [src/tools/README.md](src/tools/README.md). Construções e pontos das mecânicas ficam no lugar (Studio), em `Workspace`. Depois dos retoques à mão, o mapa de verdade é o do lugar Cidade da DEV: trava do gerador, cópias de segurança (`.rbxm`, na pasta `voxel-life-rp-mapas`, fora do git) e envio para a oficial com a ferramenta `Mapa` (mesmo guia).
 
 ## Punições
 
@@ -298,7 +298,7 @@ src/
     Client/      → StarterPlayerScripts.Modules.<Nome>
     Shared/      → ReplicatedStorage.Modules.<Nome>
   tests/         → ServerStorage.Tests                 (executor, dublês e exemplos de teste)
-  tools/         → ServerStorage.Ferramentas           (ferramentas do Studio: gerador da ilha e cópias do mapa)
+  tools/         → ServerStorage.Ferramentas           (ferramentas do Studio: geradores da ilha e das ruas, cópias do mapa)
 scripts/         → utilitários (gerar-projeto.ps1)
 docs/            → documentos gerados (configs-painel.md)
 ```
