@@ -9,7 +9,8 @@
 -- terreno se perdem; peças (construções, pontos) não são tocadas.
 --
 -- Opções: gerar({ limpar = false }) desenha por cima sem apagar; gerar({ cores = false })
--- não mexe nas cores dos materiais.
+-- não mexe nas cores dos materiais; gerar({ terracos = false }) faz a montanha com encosta
+-- natural, sem degraus (o padrão vem de Planta.TERRACOS).
 
 local Altura = require(script.Altura)
 local Planta = require(script.Planta)
@@ -40,11 +41,14 @@ Ilha.AGUA = {
 }
 
 local grade: Altura.Grade? = nil
+local terracosDaGrade: boolean? = nil
 
--- A grade calculada (guardada para não calcular de novo).
-function Ilha.grade(): Altura.Grade
-	if grade == nil then
-		grade = Altura.grade(Planta, 8)
+-- A grade calculada (guardada para não calcular de novo). terracos: sobrepõe
+-- Planta.TERRACOS (false = encosta natural).
+function Ilha.grade(terracos: boolean?): Altura.Grade
+	if grade == nil or terracos ~= terracosDaGrade then
+		grade = Altura.grade(Planta, 8, { terracos = terracos })
+		terracosDaGrade = terracos
 	end
 	return grade :: Altura.Grade
 end
@@ -72,6 +76,7 @@ local function escreverPedaco(terrain: Terrain, g: Altura.Grade, x0: number, z0:
 	local v = Ilha.VOXEL
 	local fundo = math.floor(Planta.ALTURA.fundo / v) * v - v
 	local alturas = table.create(n * n, 0)
+	local niveis = table.create(n * n, Altura.SEM_AGUA)
 	local mats = table.create(n * n, Enum.Material.Air)
 	local topo = 0
 	for a = 1, n do
@@ -79,9 +84,11 @@ local function escreverPedaco(terrain: Terrain, g: Altura.Grade, x0: number, z0:
 			local x = x0 + (a - 0.5) * v
 			local z = z0 + (b - 0.5) * v
 			local h = Altura.em(g, x, z)
+			local nivel = Altura.aguaEm(g, x, z)
 			alturas[a + (b - 1) * n] = h
+			niveis[a + (b - 1) * n] = nivel or Altura.SEM_AGUA
 			mats[a + (b - 1) * n] = Ilha.MATERIAIS[Altura.materialEm(g, x, z)].material
-			topo = math.max(topo, h)
+			topo = math.max(topo, h, nivel or 0)
 		end
 	end
 	local ny = math.ceil((topo - fundo) / v) + 1
@@ -94,15 +101,20 @@ local function escreverPedaco(terrain: Terrain, g: Altura.Grade, x0: number, z0:
 		end
 		for b = 1, n do
 			local h = alturas[a + (b - 1) * n]
+			local nivel = niveis[a + (b - 1) * n]
 			local mat = mats[a + (b - 1) * n]
 			for j = 1, ny do
 				local base = fundo + (j - 1) * v
 				if base + v <= h then
 					mA[j][b], oA[j][b] = mat, 1
-				elseif base < h then
+				elseif base < h and ((h - base) / v >= 0.5 or nivel < base + v) then
 					mA[j][b], oA[j][b] = mat, math.max((h - base) / v, 0.05)
-				elseif h < 0 and base < 0 then
+				elseif base < h then
+					-- Chão ocupando pouco do voxel, debaixo d'água: o voxel fica de água (senão
+					-- um fiapo de areia tomaria o lugar da água).
 					mA[j][b], oA[j][b] = Enum.Material.Water, 1
+				elseif base < nivel then
+					mA[j][b], oA[j][b] = Enum.Material.Water, math.clamp((nivel - base) / v, 0.05, 1)
 				end
 			end
 		end
@@ -111,7 +123,7 @@ local function escreverPedaco(terrain: Terrain, g: Altura.Grade, x0: number, z0:
 	terrain:WriteVoxels(regiao, v, materiais, ocupacao)
 end
 
-export type Opcoes = { limpar: boolean?, cores: boolean?, terrain: Terrain? }
+export type Opcoes = { limpar: boolean?, cores: boolean?, terrain: Terrain?, terracos: boolean? }
 
 -- Desenha a ilha inteira. Devolve quantos pedaços escreveu.
 function Ilha.gerar(opcoes: Opcoes?): number
@@ -119,7 +131,7 @@ function Ilha.gerar(opcoes: Opcoes?): number
 	local terrain = opts.terrain or workspace.Terrain
 	local inicio = os.clock()
 	grade = nil
-	local g = Ilha.grade()
+	local g = Ilha.grade(opts.terracos)
 	print(
 		string.format(
 			"[Ilha] grade %d x %d células de %d studs (%.0f x %.0f studs), topo em %.0f; calculado em %.1fs",

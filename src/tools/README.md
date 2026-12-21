@@ -14,6 +14,8 @@ Leva ~10 s. **Apaga todo o terreno do lugar antes** (peças, construções e pon
 
 - **Escala:** 1 px do esboço = 2,5 studs. Ilha de ~3.160 x 2.700 studs, com 1.500 studs de mar em volta. O centro do esboço (700, 640) é o ponto (0, 0) do mundo; o norte do esboço é −Z.
 - **Alturas:** mar em Y = 0; cidade (planície) em Y = 10; topo da montanha (18, base jump) em ~Y = 240, em terraços de 40 studs.
+- **Montanha:** em degraus (`Planta.TERRACOS = true`) ou com encosta natural (`false`). Para testar a outra sem mudar a planta: `gerar({ terracos = false })`.
+- **Rio e cachoeira:** `Planta.RIO` (pontos com nível da água e largura). O rio nasce num cânion na face sul da montanha, cai numa cachoeira até um poço e desce entre o centro e o Residencial até a baía. A queda d'água em si (cortina, espuma) é visual e vem no VOX-23/26.
 - **Pista do aeroporto:** a península oeste é plana, com ~1.300 studs de comprimento (de y = 70 a y = 590 px).
 - **A planta** fica em `Ilha/Planta.luau`, em px do esboço: contorno da costa, a ilhota da praia (Bar, Club, Palco), as praias, as áreas planas e a crista da montanha com as alturas. Mudou um ponto? Gere de novo.
 - **As regras** (descida até a costa, praias, terraços e materiais) ficam em `Ilha/Altura.luau`, com testes em `Ilha.spec.luau`.

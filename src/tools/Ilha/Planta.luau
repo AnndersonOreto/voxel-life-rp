@@ -30,6 +30,7 @@ Planta.LARGURA = {
 	areia = 16, -- faixa de areia em toda costa que não é praia
 	mar = 1500, -- quanto de mar em volta da ilha (não dá para ver a borda do alto da montanha)
 	rampaDoFundo = 120, -- até onde o fundo desce perto da costa
+	margemRio = 24, -- barranco de cada lado do rio (no alto da montanha vira a parede do cânion)
 }
 
 -- Contorno da ilha principal (sentido horário, começando no canto noroeste do aeroporto).
@@ -194,5 +195,23 @@ Planta.CRISTA = {
 Planta.RAIO = 160 -- px
 Planta.CURVA = 1.4 -- >1: encosta mais íngreme perto do topo e suave no pé
 Planta.BARRANCO = 0.25 -- parte de cada degrau que é barranco (o resto é plano)
+Planta.TERRACOS = true -- false: encosta natural, sem degraus
+
+-- Rio: nasce num cânion na face sul da montanha, cai numa cachoeira até um poço no pé da
+-- montanha e desce entre o centro e o Residencial até a baía do sul.
+-- Cada ponto: { x px, y px, nível da água em studs, largura em studs }.
+Planta.RIO = {
+	{ 872, 240, 150, 20 }, -- nascente, no cânion
+	{ 885, 275, 140, 24 },
+	{ 898, 308, 132, 26 }, -- beira da cachoeira
+	{ 910, 345, 8, 60 }, -- poço da cachoeira
+	{ 922, 385, 7, 40 },
+	{ 942, 460, 6, 40 }, -- ponte do trem (VOX-25)
+	{ 958, 550, 5, 42 }, -- ponte da avenida diagonal (VOX-25)
+	{ 970, 640, 4, 44 },
+	{ 980, 720, 3, 46 },
+	{ 990, 790, 1, 50 },
+	{ 1002, 850, 0, 60 }, -- foz, na baía
+}
 
 return Planta

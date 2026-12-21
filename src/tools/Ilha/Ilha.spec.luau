@@ -39,6 +39,41 @@ return function(t)
 		expect.equal(Altura.montanha(crista, 50, 1, 50, 60), 0)
 	end)
 
+	t.test("rio: distância, nível e largura no ponto mais perto", function()
+		local rio = { { 0, 0, 10, 20 }, { 100, 0, 0, 40 } }
+		local d, nivel, largura = Altura.rio(rio, 50, 5)
+		expect.equal(d, 5)
+		expect.equal(nivel, 5)
+		expect.equal(largura, 30)
+	end)
+
+	t.test("o rio corta a cidade com água no nível dele e deságua no mar", function()
+		local g = Altura.grade(Planta, 8)
+		local x, z = Altura.mundo(Planta, 958, 550)
+		expect.truthy(Altura.em(g, x, z) < 5)
+		expect.near(Altura.aguaEm(g, x, z) :: number, 5, 0.5)
+		-- Longe do rio, na Praça: sem água.
+		local px, pz = Altura.mundo(Planta, 725, 455)
+		expect.equal(Altura.aguaEm(g, px, pz), nil)
+		-- Mar: nível 0.
+		local mx, mz = Altura.mundo(Planta, 700, 0)
+		expect.equal(Altura.aguaEm(g, mx, mz), 0)
+	end)
+
+	t.test("encosta natural: a montanha não fica em degraus", function()
+		local g = Altura.grade(Planta, 16, { terracos = false })
+		local x, z = Altura.mundo(Planta, 830, 215)
+		expect.truthy(Altura.em(g, x, z) > 200)
+		-- Uma subida contínua: alturas diferentes a cada passo, sem patamares iguais.
+		local anterior = -math.huge
+		for py = 340, 300, -10 do
+			local ax, az = Altura.mundo(Planta, 760, py)
+			local h = Altura.em(g, ax, az)
+			expect.truthy(h > anterior + 1)
+			anterior = h
+		end
+	end)
+
 	t.test("a planta vira uma ilha com cidade plana, montanha alta e mar em volta", function()
 		local g = Altura.grade(Planta, 16)
 		local function em(px: number, py: number): number

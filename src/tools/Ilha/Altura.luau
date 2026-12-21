@@ -12,6 +12,8 @@
 
 local Altura = {}
 
+Altura.SEM_AGUA = -math.huge
+
 export type Ponto = { number }
 export type Grade = {
 	celula: number, -- studs por célula
@@ -22,6 +24,7 @@ export type Grade = {
 	altura: { number }, -- [i + (k - 1) * nx]
 	material: { string }, -- "grama", "montanha", "pedra", "areia", "fundo"
 	terra: { boolean },
+	agua: { number }, -- nível da água (mar: 0; rio: o nível do rio); SEM_AGUA onde não tem
 	maxima: number,
 }
 
@@ -177,9 +180,34 @@ function Altura.montanha(crista: { Ponto }, raio: number, curva: number, x: numb
 	return alturaTopo * (1 - u) ^ curva
 end
 
--- A grade inteira. celula: studs por célula (padrão 8).
-function Altura.grade(planta: any, celula: number?): Grade
+-- Ponto mais perto do rio: distância (studs), nível da água e largura ali (interpolados).
+-- rio: pontos { x, z, nível, largura } em studs.
+function Altura.rio(rio: { Ponto }, x: number, z: number): (number, number, number)
+	local melhor, nivel, largura = math.huge, 0, 0
+	for i = 1, #rio - 1 do
+		local a, b = rio[i], rio[i + 1]
+		local dx, dz = b[1] - a[1], b[2] - a[2]
+		local t = math.clamp(((x - a[1]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz), 0, 1)
+		local d = math.sqrt((x - a[1] - t * dx) ^ 2 + (z - a[2] - t * dz) ^ 2)
+		if d < melhor then
+			melhor = d
+			nivel = a[3] + t * (b[3] - a[3])
+			largura = a[4] + t * (b[4] - a[4])
+		end
+	end
+	return melhor, nivel, largura
+end
+
+export type OpcoesGrade = { terracos: boolean? }
+
+-- A grade inteira. celula: studs por célula (padrão 8). opcoes.terracos: sobrepõe
+-- planta.TERRACOS (false = encosta natural).
+function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 	local tamanho = celula or 8
+	local terracos = planta.TERRACOS ~= false
+	if opcoes and opcoes.terracos ~= nil then
+		terracos = opcoes.terracos
+	end
 	local alt, larg = planta.ALTURA, planta.LARGURA
 	local costa = emStuds(planta, planta.COSTA)
 	local terras = { costa }
@@ -199,6 +227,16 @@ function Altura.grade(planta: any, celula: number?): Grade
 		table.insert(crista, { x, z, p[3] })
 	end
 	local raio = planta.RAIO * planta.ESCALA
+	local rio = {}
+	local rioMin, rioMax = { math.huge, math.huge }, { -math.huge, -math.huge }
+	local margemRio = larg.margemRio or 24
+	for _, p in planta.RIO or {} do
+		local x, z = Altura.mundo(planta, p[1], p[2])
+		table.insert(rio, { x, z, p[3], p[4] })
+		local alcance = p[4] / 2 + margemRio
+		rioMin = { math.min(rioMin[1], x - alcance), math.min(rioMin[2], z - alcance) }
+		rioMax = { math.max(rioMax[1], x + alcance), math.max(rioMax[2], z + alcance) }
+	end
 
 	-- Limites: a ilha mais o mar em volta, alinhados à célula.
 	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
@@ -230,6 +268,8 @@ function Altura.grade(planta: any, celula: number?): Grade
 	end)
 
 	local altura = table.create(total, 0)
+	local agua = table.create(total, Altura.SEM_AGUA)
+	local noRio = table.create(total, false)
 	local montanhaDe = table.create(total, 0)
 	local maxima = -math.huge
 	for k = 1, nz do
@@ -248,10 +288,30 @@ function Altura.grade(planta: any, celula: number?): Grade
 				if not plano[idx] then
 					local m = Altura.montanha(crista, raio, planta.CURVA, x, z) * suave(d / 80)
 					montanhaDe[idx] = m
-					h += Altura.terraco(m, alt.degrau, planta.BARRANCO)
+					if terracos then
+						h += Altura.terraco(m, alt.degrau, planta.BARRANCO)
+					else
+						h += m
+					end
+				end
+				-- Rio: um canal em U com a água no nível do rio; dos lados, o barranco desce até
+				-- o rio (na montanha, vira a parede do cânion).
+				if #rio > 1 and x > rioMin[1] and x < rioMax[1] and z > rioMin[2] and z < rioMax[2] then
+					local dr, nivel, largura = Altura.rio(rio, x, z)
+					local meia = largura / 2
+					if dr < meia then
+						local profundidade = 3 + largura * 0.1
+						h = math.min(h, nivel - profundidade * (1 - (dr / meia) ^ 2))
+						agua[idx] = nivel
+						noRio[idx] = true
+					elseif dr < meia + margemRio then
+						local beira = nivel + 1
+						h = math.min(h, beira + (h - beira) * suave((dr - meia) / margemRio))
+					end
 				end
 			else
 				h = -1 + (alt.fundo + 1) * suave(ateTerra[idx] / larg.rampaDoFundo)
+				agua[idx] = 0
 			end
 			altura[idx] = h
 			maxima = math.max(maxima, h)
@@ -263,7 +323,7 @@ function Altura.grade(planta: any, celula: number?): Grade
 	for k = 1, nz do
 		for i = 1, nx do
 			local idx = i + (k - 1) * nx
-			if not terra[idx] then
+			if not terra[idx] or noRio[idx] then
 				material[idx] = "fundo"
 			elseif praia[idx] or ateAgua[idx] < larg.areia then
 				material[idx] = "areia"
@@ -275,7 +335,9 @@ function Altura.grade(planta: any, celula: number?): Grade
 					local gz = (altura[idx + nx] - altura[idx - nx]) / (2 * tamanho)
 					inclinacao = math.sqrt(gx * gx + gz * gz)
 				end
-				if inclinacao > 0.55 then
+				-- Pedra só onde é íngreme: nos degraus, o barranco; na encosta natural, que é
+				-- inclinada em toda parte, só o que é bem íngreme (perto do topo e no cânion).
+				if inclinacao > (if terracos then 0.55 else 0.95) then
 					material[idx] = "pedra"
 				elseif montanhaDe[idx] > 40 and h > alt.planicie + alt.degrau then
 					material[idx] = "montanha"
@@ -287,6 +349,7 @@ function Altura.grade(planta: any, celula: number?): Grade
 	grade.altura = altura
 	grade.material = material
 	grade.terra = terra
+	grade.agua = agua
 	grade.maxima = maxima
 	return grade :: Grade
 end
@@ -302,6 +365,17 @@ function Altura.em(grade: Grade, x: number, z: number): number
 	local a, b = grade.altura[base], grade.altura[base + 1]
 	local c, d = grade.altura[base + grade.nx], grade.altura[base + grade.nx + 1]
 	return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz
+end
+
+-- Nível da água na célula que contém (X, Z), ou nil se ali não tem água.
+function Altura.aguaEm(grade: Grade, x: number, z: number): number?
+	local i = math.clamp(math.floor((x - grade.x0) / grade.celula) + 1, 1, grade.nx)
+	local k = math.clamp(math.floor((z - grade.z0) / grade.celula) + 1, 1, grade.nz)
+	local nivel = grade.agua[i + (k - 1) * grade.nx]
+	if nivel == Altura.SEM_AGUA then
+		return nil
+	end
+	return nivel
 end
 
 -- Material da célula que contém (X, Z).
