@@ -250,6 +250,15 @@ Lugares do mapa que as mecânicas usam (entregas, pontos de venda, spawns...): p
 
 O terreno da ilha sai de um gerador no repositório, a partir da planta aprovada: `require(game.ServerStorage.Ferramentas.Ilha).gerar()` na barra de comandos do Studio (lugar Cidade, sem Play). Depois dele, as ruas, avenidas e a linha de trem: `require(game.ServerStorage.Ferramentas.Ruas).gerar()`. Escala, alturas, traçado das vias e como mudar em [src/tools/README.md](src/tools/README.md). Construções e pontos das mecânicas ficam no lugar (Studio), em `Workspace`. Depois dos retoques à mão, o mapa de verdade é o do lugar Cidade da DEV: trava do gerador, cópias de segurança (`.rbxm`, na pasta `voxel-life-rp-mapas`, fora do git) e envio para a oficial com a ferramenta `Mapa` (mesmo guia).
 
+## Ponte de içamento
+
+A ponte da Avenida da Praia até a ilhota (Bar, Club, Palco) tem um vão que sobe para os barcos passarem (módulo [Bridge](src/modules/Bridge), modelo feito pelo gerador de ruas). A staff (a partir de moderador, permissão `bridge.operate`) usa `/bridge` (ou `/ponte`) para ver o estado, `/bridge up` para subir e `/bridge down` para descer.
+
+- **Subir:** os sinais piscam e as cancelas fecham; o vão só sobe vazio (espera até 20 s e desiste, abrindo as cancelas de novo). Enquanto o vão não está embaixo, paredes invisíveis nas pontas impedem que alguém pule a cancela e caia.
+- **Descer:** o vão desce e, quando chega, as cancelas abrem e os sinais apagam. Dá para inverter no meio do caminho.
+- **Tempos** (cancelas, subida, espera, pisca-pisca) no `Config` do módulo, ajustáveis ao vivo pela chave `Bridge`.
+- **Para outros módulos** (os barcos, quando existirem): `Bridge.raise()`, `Bridge.lower()`, `Bridge.state()` e o evento `StateChanged(estado)`.
+
 ## Punições
 
 Módulo [Punish](src/modules/Punish): `/warn`, `/unwarn`, `/kick`, `/mute`, `/tempmute`, `/unmute`, `/ban`, `/tempban`, `/unban`, `/jail`, `/unjail` e `/history` para a staff, e `/checkwarn` para todo jogador. Motivo obrigatório; valem no Lobby e em todas as cidades, com o jogador online ou offline.

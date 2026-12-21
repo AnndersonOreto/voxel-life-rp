@@ -623,3 +623,25 @@ report.notify.new = 🚩 Report #{id}: {reporter} reported {target} in {place}: 
 report.notice.closed = Your report #{id} against {target} was reviewed by the staff. Thank you!
 report.notice.closedNote = Your report #{id} against {target} was reviewed by the staff: {note}
 report.profile.open = Open reports against them
+
+# ---------------------------------------------------------------- Bridge
+bridge.perm.operate = Raise and lower the lift bridge
+bridge.cmd.bridge = Shows whether the lift bridge is down, moving or raised
+bridge.cmd.up = Raises the lift bridge (the gates close first)
+bridge.cmd.down = Lowers the lift bridge and opens the gates
+bridge.state.down = down, open to traffic
+bridge.state.closing = closing the gates
+bridge.state.rising = rising
+bridge.state.up = raised
+bridge.state.lowering = lowering
+bridge.state.opening = opening the gates
+bridge.status = Lift bridge: {state}.
+bridge.none = There is no lift bridge in this city.
+bridge.up = Gates closing: the bridge rises next.
+bridge.down = The bridge is lowering. The gates open when it arrives.
+bridge.waiting = Someone is on the span: the bridge rises once it is clear.
+bridge.raised = The bridge is raised.
+bridge.lowered = The bridge is down and the gates are open.
+bridge.err.alreadyUp = The bridge is already raised or rising.
+bridge.err.alreadyDown = The bridge is already down or lowering.
+bridge.err.occupied = The bridge did not rise: the span did not clear in time, and the gates opened again.

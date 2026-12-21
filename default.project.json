@@ -22,6 +22,9 @@
       },
       "Modules": {
         "$className": "Folder",
+        "Bridge": {
+          "$path": "src/modules/Bridge/Shared"
+        },
         "Cities": {
           "$path": "src/modules/Cities/Shared"
         },
@@ -53,6 +56,9 @@
       },
       "Modules": {
         "$className": "Folder",
+        "Bridge": {
+          "$path": "src/modules/Bridge/Server"
+        },
         "Cities": {
           "$path": "src/modules/Cities/Server"
         },

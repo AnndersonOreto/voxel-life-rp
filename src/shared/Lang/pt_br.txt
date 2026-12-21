@@ -627,3 +627,25 @@ report.notify.new = 🚩 Denúncia #{id}: {reporter} denunciou {target} em {plac
 report.notice.closed = Sua denúncia #{id} contra {target} foi analisada pela staff. Obrigado!
 report.notice.closedNote = Sua denúncia #{id} contra {target} foi analisada pela staff: {note}
 report.profile.open = Denúncias abertas contra ele
+
+# ---------------------------------------------------------------- Bridge
+bridge.perm.operate = Subir e descer a ponte de içamento
+bridge.cmd.bridge = Mostra se a ponte de içamento está baixa, subindo ou erguida
+bridge.cmd.up = Sobe a ponte de içamento (as cancelas fecham antes)
+bridge.cmd.down = Desce a ponte de içamento e abre as cancelas
+bridge.state.down = baixa, aberta ao trânsito
+bridge.state.closing = fechando as cancelas
+bridge.state.rising = subindo
+bridge.state.up = erguida
+bridge.state.lowering = descendo
+bridge.state.opening = abrindo as cancelas
+bridge.status = Ponte de içamento: {state}.
+bridge.none = Não há ponte de içamento nesta cidade.
+bridge.up = Cancelas fechando: a ponte sobe em seguida.
+bridge.down = A ponte está descendo. As cancelas abrem quando ela chegar.
+bridge.waiting = Tem gente em cima do vão: a ponte sobe quando ele ficar vazio.
+bridge.raised = A ponte está erguida.
+bridge.lowered = A ponte desceu e as cancelas abriram.
+bridge.err.alreadyUp = A ponte já está erguida ou subindo.
+bridge.err.alreadyDown = A ponte já está baixa ou descendo.
+bridge.err.occupied = A ponte não subiu: o vão não ficou vazio a tempo, e as cancelas abriram de novo.

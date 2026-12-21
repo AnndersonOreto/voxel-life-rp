@@ -69,6 +69,7 @@ export type Via = {
 	pontos: { any },
 	curva: boolean?,
 	retorno: boolean?, -- termina num balão de retorno
+	levadica: boolean?, -- a ponte mais comprida da via vira uma ponte de içamento
 }
 
 Tracado.VIAS = {
@@ -104,6 +105,7 @@ Tracado.VIAS = {
 		nome = "Avenida da Praia",
 		tipo = "avenida",
 		curva = true,
+		levadica = true, -- a ponte até a ilhota sobe para os barcos passarem
 		pontos = {
 			"i_b1",
 			"i_b2",

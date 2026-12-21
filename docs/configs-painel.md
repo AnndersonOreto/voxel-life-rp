@@ -6,6 +6,28 @@ Uma chave por módulo, **tipo JSON**, com todos os valores. Para mudar um valor,
 
 Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experiência → **Configs**. Faça nas duas experiências (DEV e oficial).
 
+## Bridge
+
+- **Chave:** `Bridge`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Bridge. blinkSeconds: Intervalo do pisca-pisca dos sinais (de 0.2 a 2). Padrão: 0.5 | clearSeconds: Quanto esperar o vão ficar vazio antes de desistir de subir (de 5 a 120). Padrão: 20 | gateSeconds: Segundos para as cancelas fecharem (ou abrirem) (de 2 a 30). Padrão: 6 | liftSeconds: Segundos para o vão subir (ou descer) inteiro (de 4 a 120). Padrão: 15
+
+```json
+{
+  "blinkSeconds": 0.5,
+  "clearSeconds": 20,
+  "gateSeconds": 6,
+  "liftSeconds": 15
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `blinkSeconds` | Intervalo do pisca-pisca dos sinais (de 0.2 a 2) | `0.5` |
+| `clearSeconds` | Quanto esperar o vão ficar vazio antes de desistir de subir (de 5 a 120) | `20` |
+| `gateSeconds` | Segundos para as cancelas fecharem (ou abrirem) (de 2 a 30) | `6` |
+| `liftSeconds` | Segundos para o vão subir (ou descer) inteiro (de 4 a 120) | `15` |
+
 ## Cities
 
 - **Chave:** `Cities`
@@ -178,3 +200,25 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `nearbyStuds` | Distância (studs) para listar quem estava perto (de 0 a 500; não vai para o jogador) | `50` |
 | `retentionDays` | Por quantos dias as denúncias fechadas ficam guardadas (inteiro; de 7 a 365; não vai para o jogador) | `90` |
 | `sameTargetSeconds` | Tempo para denunciar de novo a mesma pessoa (segundos) (inteiro; de 0 a 86400) | `600` |
+
+## Time
+
+- **Chave:** `Time`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Time. dawn: Hora em que amanhece (0 a 23) (de 0 a 23). Padrão: 5 | dayMinutes: Minutos reais do dia (do amanhecer ao anoitecer) (de 1 a 240). Padrão: 16 | dusk: Hora em que anoitece (1 a 24) (de 1 a 24). Padrão: 21 | nightMinutes: Minutos reais da noite (de 1 a 240). Padrão: 8
+
+```json
+{
+  "dawn": 5,
+  "dayMinutes": 16,
+  "dusk": 21,
+  "nightMinutes": 8
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `dawn` | Hora em que amanhece (0 a 23) (de 0 a 23) | `5` |
+| `dayMinutes` | Minutos reais do dia (do amanhecer ao anoitecer) (de 1 a 240) | `16` |
+| `dusk` | Hora em que anoitece (1 a 24) (de 1 a 24) | `21` |
+| `nightMinutes` | Minutos reais da noite (de 1 a 240) | `8` |
