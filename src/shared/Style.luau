@@ -1,6 +1,10 @@
 --!strict
--- Guia de estilo de todas as telas: cores, fonte, cantos e tamanhos.
--- Toda interface usa daqui (nada de cor ou fonte solta no código). Resumo no README.
+-- Guia de estilo do jogo: telas (cores, fonte, cantos, tamanhos) e mundo (paleta e
+-- materiais do que é construído). Nada de cor ou fonte solta no código. Resumo no README.
+--
+-- Visual (decisão de 21/12): tudo em tons PASTEL, que combinam entre si.
+--   * Natureza e chão (terreno, grama, pedra, areia, ruas, calçadas): com textura.
+--   * O que é construído (prédios, carros, móveis, postes, placas): cores lisas.
 --
 --   local Style = require(ReplicatedStorage.Shared.Style)
 --   label.FontFace = Style.Font
@@ -18,7 +22,7 @@ end
 Style.Font = Font.new("rbxasset://fonts/families/FredokaOne.json")
 Style.FontBold = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold)
 
--- Paleta: painéis azul-escuros e cores vivas e lisas, no estilo Minecraft.
+-- Paleta das telas: painéis azul-escuros com destaques em tons pastel.
 Style.Colors = {
 	-- fundos
 	window = rgb(26, 30, 44), -- janela, painel
@@ -31,20 +35,55 @@ Style.Colors = {
 	muted = rgb(165, 173, 192),
 	info = rgb(220, 226, 238),
 	-- ações e estados
-	primary = rgb(64, 150, 255), -- botão principal, destaque
-	ok = rgb(80, 200, 95), -- confirmar, entrar, sucesso
-	warn = rgb(255, 170, 40), -- atenção, fila
-	error = rgb(240, 85, 85), -- erro, sair, perigo
-	off = rgb(88, 96, 114), -- desligado, indisponível
+	primary = rgb(120, 175, 245), -- botão principal, destaque
+	ok = rgb(120, 205, 140), -- confirmar, entrar, sucesso
+	warn = rgb(245, 190, 110), -- atenção, fila
+	error = rgb(240, 130, 130), -- erro, sair, perigo
+	off = rgb(96, 104, 122), -- desligado, indisponível
 	-- moedas e cargos
-	money = rgb(95, 215, 105), -- dinheiro do jogo
-	cash = rgb(175, 105, 255), -- Cash (comprado com Robux)
-	vip = rgb(255, 205, 50),
-	staff = rgb(255, 95, 95),
+	money = rgb(130, 210, 140), -- dinheiro do jogo
+	cash = rgb(190, 160, 245), -- Cash (comprado com Robux)
+	vip = rgb(245, 215, 120),
+	staff = rgb(240, 140, 140),
 	-- avisos de tela cheia
-	alert = rgb(150, 45, 35), -- punição, manutenção
-	announce = rgb(35, 75, 150), -- anúncio da staff
+	alert = rgb(150, 70, 70), -- punição, manutenção
+	announce = rgb(60, 90, 150), -- anúncio da staff
 	outline = rgb(10, 12, 20), -- contorno dos blocos
+}
+
+-- Paleta do mundo construído (prédios, carros, móveis, postes, placas), em tons pastel.
+-- Paredes claras, fachadas e detalhes em pastel, e alguns tons fortes só para estrutura.
+Style.World = {
+	-- paredes e fundos
+	branco = rgb(242, 240, 234),
+	creme = rgb(238, 228, 208),
+	bege = rgb(222, 206, 182),
+	cinzaClaro = rgb(204, 206, 210),
+	-- fachadas e detalhes
+	menta = rgb(172, 216, 196),
+	azul = rgb(164, 198, 228),
+	rosa = rgb(236, 188, 192),
+	pessego = rgb(244, 202, 164),
+	lilas = rgb(198, 184, 226),
+	amarelo = rgb(244, 226, 156),
+	salvia = rgb(176, 194, 154),
+	-- estrutura e acabamentos
+	telha = rgb(178, 108, 92),
+	madeira = rgb(160, 124, 94),
+	grafite = rgb(72, 76, 86),
+	vidro = rgb(140, 170, 190),
+}
+
+-- Materiais. Construído: liso (SmoothPlastic), Glass nas janelas e Neon só no que é luz.
+-- Chão (ruas, calçadas, praças, estacionamentos, calçadão): materiais com textura.
+Style.Material = {
+	built = Enum.Material.SmoothPlastic,
+	glass = Enum.Material.Glass,
+	light = Enum.Material.Neon,
+	street = Enum.Material.Asphalt,
+	sidewalk = Enum.Material.Concrete,
+	plaza = Enum.Material.Pavement,
+	boardwalk = Enum.Material.WoodPlanks,
 }
 
 -- Cores do chat (formato hex, para RichText).

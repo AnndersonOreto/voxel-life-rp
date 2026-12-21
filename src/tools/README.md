@@ -27,10 +27,10 @@ Leva ~10 s. **Apaga todo o terreno do lugar antes** (peças, construções e pon
 
 **Ligações que o terreno não faz** (vêm com as ruas, no VOX-25): a ponte da estrada até a ilhota da praia (oeste, y ≈ 1000 px) e o calçadão de madeira saindo do Residencial.
 
-## Materiais lisos (VOX-23)
+## Cores da natureza (VOX-23)
 
-O `gerar()` também troca a textura dos materiais do terreno (grama, pedra, areia) por cor chapada, com uma MaterialVariant sem imagem para cada um em MaterialService (`LisoGrass`, `LisoRock`...). Isso vale para o lugar todo, inclusive para peças feitas com esses materiais. Para voltar às texturas sem gerar a ilha de novo:
+O terreno é natureza: tem textura, tufos de grama e cores naturais, um pouco suaves para combinar com a paleta pastel do jogo. Cores lisas são só para o que é construído (veja o README principal). Para trocar as cores sem desenhar a ilha de novo, mude `Ilha.MATERIAIS` e rode:
 
 ```lua
-require(game.ServerStorage.Ferramentas.Ilha).materiaisLisos(false) -- true liga de novo
+require(game.ServerStorage.Ferramentas.Ilha).aplicarCores()
 ```

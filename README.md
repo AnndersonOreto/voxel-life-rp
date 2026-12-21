@@ -194,15 +194,22 @@ Tudo o que a staff faz no jogo passa por comandos `/` no chat ([src/server/Comma
 - **No lugar (só pelo Studio):** em Lighting, `LightingStyle = Soft` e `PrioritizeLightingQuality` ligado. O script do jogo não pode mudar essas duas; o servidor confere ao iniciar e avisa no console se estiverem diferentes. O resto (sombras, névoa leve, nuvens, desfoque desligado) o servidor aplica sozinho.
 - **Luzes da noite:** marque um poste, uma janela ou um modelo com a etiqueta `LuzNoturna` (CollectionService). À noite, as luzes dentro dele (PointLight, SpotLight, SurfaceLight) acendem, e as peças com o atributo `Lampada = true` viram Neon. A DEV tem um `PosteExemplo` ao lado da Praça.
 
-**Guia de estilo** ([src/shared/Style.luau](src/shared/Style.luau)): toda tela usa a fonte, as cores e os cantos daqui, sem cor ou fonte solta no código.
+**Visual do mundo** (decisão de 21/12): tudo em **tons pastel**, que combinam entre si.
+
+- **Natureza e chão têm textura:** o terreno (grama com tufos, pedra, areia) e também as ruas, calçadas, praças e o calçadão, que são chão.
+- **O que é construído tem cores lisas:** prédios, casas, carros, móveis, postes e placas, em `SmoothPlastic` com a paleta `Style.World` (paredes claras, fachadas pastel). `Glass` nas janelas e `Neon` só no que é luz.
+- **Materiais do chão** (`Style.Material`): ruas em `Asphalt`, calçadas em `Concrete`, praças em `Pavement`, calçadão em `WoodPlanks`.
+
+**Guia de estilo** ([src/shared/Style.luau](src/shared/Style.luau)): toda tela e toda construção usam a fonte, as cores e os cantos daqui, sem cor ou fonte solta no código.
 
 | O quê | Valor |
 | --- | --- |
 | Fonte | Fredoka One em tudo, inclusive no chat |
-| Fundos | `window` (26, 30, 44), `header` (36, 42, 60), `card` (42, 50, 72), `input` (18, 21, 32) |
+| Fundos das telas | `window` (26, 30, 44), `header` (36, 42, 60), `card` (42, 50, 72), `input` (18, 21, 32) |
 | Textos | `text` (245, 247, 252), `muted` (165, 173, 192) |
-| Ações | `primary` azul (64, 150, 255), `ok` verde (80, 200, 95), `warn` laranja (255, 170, 40), `error` vermelho (240, 85, 85), `off` cinza (88, 96, 114) |
-| Moedas e cargos | `money` (95, 215, 105), `cash` roxo (175, 105, 255), `vip` dourado (255, 205, 50), `staff` (255, 95, 95) |
+| Ações (pastel) | `primary` azul (120, 175, 245), `ok` verde (120, 205, 140), `warn` laranja (245, 190, 110), `error` vermelho (240, 130, 130), `off` cinza (96, 104, 122) |
+| Moedas e cargos | `money` (130, 210, 140), `cash` lilás (190, 160, 245), `vip` dourado (245, 215, 120), `staff` (240, 140, 140) |
+| Mundo construído (`Style.World`) | paredes `branco`, `creme`, `bege`, `cinzaClaro`; fachadas `menta`, `azul`, `rosa`, `pessego`, `lilas`, `amarelo`, `salvia`; estrutura `telha`, `madeira`, `grafite`; `vidro` |
 | Cantos | 12 px (`Style.corner`), 8 px nos pequenos; contorno escuro de 2 px (`Style.stroke`) |
 | Texto | título 26, subtítulo 20, corpo 17, pequeno 14 |
 | Ícones | emoji por enquanto (arte final no VOX-105) |

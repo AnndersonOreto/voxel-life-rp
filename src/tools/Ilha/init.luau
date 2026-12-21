@@ -9,7 +9,7 @@
 -- terreno se perdem; peças (construções, pontos) não são tocadas.
 --
 -- Opções: gerar({ limpar = false }) desenha por cima sem apagar; gerar({ cores = false })
--- não mexe nas cores nem nos materiais lisos (Ilha.materiaisLisos); gerar({ terracos = false }) faz a montanha com encosta
+-- não mexe nas cores dos materiais; gerar({ terracos = false }) faz a montanha com encosta
 -- natural, sem degraus (o padrão vem de Planta.TERRACOS).
 
 local Altura = require(script.Altura)
@@ -23,13 +23,15 @@ Ilha.Altura = Altura
 Ilha.VOXEL = 4 -- resolução do terreno do Roblox (studs)
 Ilha.PEDACO = 64 -- colunas por lado em cada escrita (64 x 4 = 256 studs)
 
--- Materiais do terreno e as cores lisas de cada um (estilo low poly, cores vivas).
+-- Materiais do terreno e a cor de cada um. A natureza tem textura e cores naturais,
+-- um pouco suaves (pastel) para combinar com a paleta; o que é construído (prédios,
+-- carros, objetos) é que tem cores lisas (decisão de 21/12, README › Visual).
 Ilha.MATERIAIS = {
-	grama = { material = Enum.Material.Grass, cor = Color3.fromRGB(106, 190, 70) },
-	montanha = { material = Enum.Material.LeafyGrass, cor = Color3.fromRGB(78, 150, 60) },
-	pedra = { material = Enum.Material.Rock, cor = Color3.fromRGB(140, 140, 150) },
-	areia = { material = Enum.Material.Sand, cor = Color3.fromRGB(240, 215, 140) },
-	fundo = { material = Enum.Material.Sandstone, cor = Color3.fromRGB(200, 180, 120) },
+	grama = { material = Enum.Material.Grass, cor = Color3.fromRGB(122, 162, 86) },
+	montanha = { material = Enum.Material.LeafyGrass, cor = Color3.fromRGB(104, 140, 76) },
+	pedra = { material = Enum.Material.Rock, cor = Color3.fromRGB(156, 150, 142) },
+	areia = { material = Enum.Material.Sand, cor = Color3.fromRGB(232, 214, 168) },
+	fundo = { material = Enum.Material.Sandstone, cor = Color3.fromRGB(200, 184, 140) },
 }
 
 Ilha.AGUA = {
@@ -59,37 +61,14 @@ function Ilha.posicao(px: number, py: number): Vector3
 	return Vector3.new(x, Altura.em(Ilha.grade(), x, z), z)
 end
 
--- Materiais lisos (VOX-23): troca a textura dos materiais do terreno por cor chapada,
--- com uma MaterialVariant sem imagem em MaterialService. Vale no lugar todo (também
--- em peças com esses materiais). Para voltar às texturas: Ilha.materiaisLisos(false).
-function Ilha.materiaisLisos(ligar: boolean?, materialService: any?)
-	local service = materialService or game:GetService("MaterialService")
-	for _, info in Ilha.MATERIAIS do
-		local material = info.material
-		local nome = "Liso" .. material.Name
-		if ligar == false then
-			if service:GetBaseMaterialOverride(material) == nome then
-				service:SetBaseMaterialOverride(material, "")
-			end
-			local antiga = service:FindFirstChild(nome)
-			if antiga then
-				antiga:Destroy()
-			end
-		else
-			local variante = service:FindFirstChild(nome) or Instance.new("MaterialVariant")
-			variante.Name = nome
-			variante.BaseMaterial = material
-			variante.Parent = service
-			service:SetBaseMaterialOverride(material, nome)
-		end
-	end
-end
-
-local function aplicarCores(terrain: Terrain)
+-- Aplica as cores da natureza e da água no terreno, sem desenhar de novo:
+--   require(game.ServerStorage.Ferramentas.Ilha).aplicarCores()
+function Ilha.aplicarCores(alvo: Terrain?)
+	local terrain: Terrain = alvo or workspace.Terrain
 	for _, info in Ilha.MATERIAIS do
 		terrain:SetMaterialColor(info.material, info.cor)
 	end
-	terrain.Decoration = false -- sem tufos de grama: cores lisas
+	terrain.Decoration = true -- tufos de grama: a natureza fica viva
 	terrain.WaterColor = Ilha.AGUA.cor
 	terrain.WaterTransparency = Ilha.AGUA.transparencia
 	terrain.WaterReflectance = Ilha.AGUA.reflexo
@@ -174,8 +153,7 @@ function Ilha.gerar(opcoes: Opcoes?): number
 		terrain:Clear()
 	end
 	if opts.cores ~= false then
-		aplicarCores(terrain)
-		Ilha.materiaisLisos(true)
+		Ilha.aplicarCores(terrain)
 	end
 	local lado = Ilha.PEDACO * Ilha.VOXEL
 	local x0 = math.floor(g.x0 / lado) * lado

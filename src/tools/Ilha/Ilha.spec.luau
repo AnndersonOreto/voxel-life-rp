@@ -135,17 +135,4 @@ return function(t)
 		local x1 = Altura.mundo(Planta, 1330, 0)
 		expect.near(x1 - x0, 3160, 10)
 	end)
-
-	-- Roda no Play: o que muda aqui não fica salvo no lugar.
-	t.test("materiais lisos: liga e desliga", function()
-		local Ilha = require(script.Parent)
-		local service = game:GetService("MaterialService")
-		Ilha.materiaisLisos(true)
-		expect.equal(service:GetBaseMaterialOverride(Enum.Material.Rock), "LisoRock")
-		expect.truthy(service:FindFirstChild("LisoGrass") ~= nil)
-		Ilha.materiaisLisos(false)
-		expect.equal(service:GetBaseMaterialOverride(Enum.Material.Rock), "")
-		expect.equal(service:FindFirstChild("LisoGrass"), nil)
-		Ilha.materiaisLisos(true)
-	end)
 end
