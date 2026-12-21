@@ -1,0 +1,230 @@
+--!strict
+-- Geometria de um cruzamento (VOX-25): cada via que chega ao nó é um "braço" (direção
+-- saindo do nó, meia largura do asfalto, largura da calçada). O cruzamento calcula:
+--   * o recuo de cada braço (até onde a via vai; dali para dentro é o miolo do cruzamento);
+--   * o miolo de asfalto, em triângulos;
+--   * os cantos de calçada entre braços vizinhos, com o meio-fio arredondado;
+--   * onde pintar a faixa de pedestre em cada braço.
+-- Só contas: quem monta as peças é o init. As posições são Vector3 (Y = altura do chão).
+
+local Cruzamentos = {}
+
+Cruzamentos.RAIO = 9 -- raio do meio-fio nas esquinas
+Cruzamentos.MINIMO = 4 -- recuo mínimo de um braço
+Cruzamentos.MAXIMO = 110 -- vias quase paralelas: o recuo para aqui (e avisa)
+Cruzamentos.FAIXA_DE_PEDESTRE = 5 -- largura da faixa de pedestre, logo depois do recuo
+
+export type Braco = {
+	id: any,
+	dx: number, -- direção saindo do nó (unitária, no plano)
+	dz: number,
+	meia: number, -- meia largura do asfalto
+	calcada: number,
+	-- ponto do braço a t studs do nó, deslocado `lateral` para a esquerda de quem sai do nó
+	ponto: (t: number, lateral: number) -> Vector3,
+}
+
+export type Canto = {
+	a: Braco,
+	b: Braco,
+	angulo: number,
+	convexo: boolean,
+	tOa: number?, -- onde as bordas de fora (calçada) se cruzam, ao longo de a e de b
+	tOb: number?,
+	tIa: number?, -- onde os meios-fios se cruzam
+	tIb: number?,
+	raio: number,
+}
+
+export type Resultado = {
+	bracos: { Braco }, -- em ordem de ângulo
+	recuo: { [any]: number },
+	asfalto: { { Vector3 } },
+	calcadas: { { Vector3 } },
+	pedestres: { { id: any, de: number, ate: number } },
+	avisos: { string },
+}
+
+local function angulo(b: Braco): number
+	return math.atan2(b.dz, b.dx)
+end
+
+-- Cruza as retas p + d * t e q + e * u (no plano). Devolve t e u.
+local function cruzar(
+	px: number,
+	pz: number,
+	dx: number,
+	dz: number,
+	qx: number,
+	qz: number,
+	ex: number,
+	ez: number
+): (number?, number?)
+	local det = dx * -ez - dz * -ex
+	if math.abs(det) < 1e-9 then
+		return nil, nil
+	end
+	local rx, rz = qx - px, qz - pz
+	local t = (rx * -ez - rz * -ex) / det
+	local u = (dx * rz - dz * rx) / det
+	return t, u
+end
+
+-- Canto entre o braço a e o próximo (b), girando no sentido do ângulo crescente. O lado
+-- de a voltado para b é a esquerda de a; o de b voltado para a é a direita de b.
+local function canto(a: Braco, b: Braco, ang: number): Canto
+	local c: Canto = { a = a, b = b, angulo = ang, convexo = ang < math.pi - 0.35, raio = 0 }
+	if not c.convexo then
+		return c
+	end
+	-- esquerda de a: (-dz, dx); direita de b: (dz, -dx)
+	local function linhas(oa: number, ob: number): (number?, number?)
+		return cruzar(-a.dz * oa, a.dx * oa, a.dx, a.dz, b.dz * ob, -b.dx * ob, b.dx, b.dz)
+	end
+	c.tOa, c.tOb = linhas(a.meia + a.calcada, b.meia + b.calcada)
+	c.tIa, c.tIb = linhas(a.meia, b.meia)
+	c.raio = Cruzamentos.RAIO
+	return c
+end
+
+local function tangente(c: Canto): number
+	return c.raio / math.tan(c.angulo / 2)
+end
+
+local function bezier(p0: Vector3, p1: Vector3, p2: Vector3, w: number): Vector3
+	local m = 1 - w
+	return p0 * (m * m) + p1 * (2 * m * w) + p2 * (w * w)
+end
+
+function Cruzamentos.calcular(centro: Vector3, lista: { Braco }): Resultado
+	local bracos = table.clone(lista)
+	table.sort(bracos, function(x, y)
+		return angulo(x) < angulo(y)
+	end)
+	local n = #bracos
+	local res: Resultado = { bracos = bracos, recuo = {}, asfalto = {}, calcadas = {}, pedestres = {}, avisos = {} }
+	if n < 2 then
+		return res
+	end
+	local cantos: { Canto } = {}
+	local pedido: { [any]: number } = {}
+	for _, b in bracos do
+		pedido[b.id] = Cruzamentos.MINIMO
+	end
+	for k = 1, n do
+		local a, b = bracos[k], bracos[k % n + 1]
+		local ang = angulo(b) - angulo(a)
+		if ang <= 1e-6 then
+			ang += 2 * math.pi
+		end
+		local c = canto(a, b, ang)
+		if c.convexo and c.tOa and c.tOb and c.tIa and c.tIb then
+			local tg = tangente(c)
+			pedido[a.id] = math.max(pedido[a.id], c.tOa, c.tIa + tg)
+			pedido[b.id] = math.max(pedido[b.id], c.tOb, c.tIb + tg)
+		end
+		cantos[k] = c
+	end
+	for _, b in bracos do
+		local t = pedido[b.id]
+		if t > Cruzamentos.MAXIMO then
+			table.insert(res.avisos, string.format("braço %s quase paralelo a outro (recuo %.0f)", tostring(b.id), t))
+			t = Cruzamentos.MAXIMO
+		end
+		res.recuo[b.id] = t
+	end
+
+	-- Contorno do miolo (asfalto), no sentido do ângulo; e os cantos de calçada.
+	local contorno: { Vector3 } = {}
+	for k = 1, n do
+		local c = cantos[k]
+		local a, b = c.a, c.b
+		local ta, tb = res.recuo[a.id], res.recuo[b.id]
+		table.insert(contorno, a.ponto(ta, -a.meia))
+		local ain = a.ponto(ta, a.meia)
+		table.insert(contorno, ain)
+		local bin = b.ponto(tb, -b.meia)
+		local curva: { Vector3 } = {}
+		if c.convexo and c.tIa and c.tIb then
+			local tg = tangente(c)
+			local tA = math.min(c.tIa + tg, ta)
+			local tB = math.min(c.tIb + tg, tb)
+			local pA, pB = a.ponto(tA, a.meia), b.ponto(tB, -b.meia)
+			-- o canto dos meios-fios, na altura média dos dois pontos de tangência
+			local ix = a.ponto(c.tIa, a.meia)
+			local iy = (pA.Y + pB.Y) / 2
+			local pI = Vector3.new(ix.X, iy, ix.Z)
+			table.insert(curva, pA)
+			for _, w in { 0.2, 0.4, 0.6, 0.8 } do
+				table.insert(curva, bezier(pA, pI, pB, w))
+			end
+			table.insert(curva, pB)
+		end
+		for _, p in curva do
+			table.insert(contorno, p)
+		end
+		-- calçada do canto
+		if a.calcada > 0 and b.calcada > 0 then
+			local aout = a.ponto(ta, a.meia + a.calcada)
+			local bout = b.ponto(tb, -(b.meia + b.calcada))
+			if c.convexo and c.tOa and #curva > 0 then
+				local o = a.ponto(c.tOa :: number, a.meia + a.calcada)
+				o = Vector3.new(o.X, (aout.Y + bout.Y) / 2, o.Z)
+				-- polígono: aout, o, bout, bin, curva (de b para a), ain; leque a partir de o
+				local anel = { bout, bin }
+				for j = #curva, 1, -1 do
+					table.insert(anel, curva[j])
+				end
+				table.insert(anel, ain)
+				table.insert(anel, aout)
+				for j = 1, #anel - 1 do
+					table.insert(res.calcadas, { o, anel[j], anel[j + 1] })
+				end
+			elseif not c.convexo and c.angulo < 1.6 * math.pi then
+				table.insert(res.calcadas, { ain, aout, bout })
+				table.insert(res.calcadas, { ain, bout, bin })
+			end
+		elseif (a.calcada > 0 or b.calcada > 0) and #curva > 0 then
+			-- só um lado tem calçada (ex.: rua com calçada x estrada sem): a calçada dobra a
+			-- esquina pelo meio-fio e termina no começo da via sem calçada
+			local largura = math.max(a.calcada, b.calcada)
+			local foraA = Vector3.new(-a.dz, 0, a.dx)
+			local foraB = Vector3.new(b.dz, 0, -b.dx)
+			local dentro: { Vector3 } = {}
+			local normais: { Vector3 } = {}
+			if a.calcada > 0 then
+				table.insert(dentro, ain)
+				table.insert(normais, foraA)
+			end
+			for j, p in curva do
+				local w = (j - 1) / (#curva - 1)
+				table.insert(dentro, p)
+				table.insert(normais, (foraA * (1 - w) + foraB * w).Unit)
+			end
+			if b.calcada > 0 then
+				table.insert(dentro, bin)
+				table.insert(normais, foraB)
+			end
+			for j = 1, #dentro - 1 do
+				local p, q = dentro[j], dentro[j + 1]
+				local po, qo = p + normais[j] * largura, q + normais[j + 1] * largura
+				table.insert(res.calcadas, { p, po, qo })
+				table.insert(res.calcadas, { p, qo, q })
+			end
+		end
+	end
+	for j = 1, #contorno do
+		table.insert(res.asfalto, { centro, contorno[j], contorno[j % #contorno + 1] })
+	end
+	if n >= 3 then
+		for _, b in bracos do
+			if b.calcada > 0 then
+				local t = res.recuo[b.id]
+				table.insert(res.pedestres, { id = b.id, de = t + 0.5, ate = t + 0.5 + Cruzamentos.FAIXA_DE_PEDESTRE })
+			end
+		end
+	end
+	return res
+end
+
+return Cruzamentos

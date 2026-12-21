@@ -22,6 +22,7 @@ Direcao.DEGRAU = 1.2 -- maior diferença de altura entre os cantos do veículo
 
 local PISTA = {
 	Asfalto = true,
+	Cruzamento = true,
 	Retorno = true,
 	Faixa = true,
 	FaixaDePedestre = true,
@@ -92,10 +93,10 @@ function Direcao.testar(rede: any, pasta: Instance?): Relatorio
 				-- estaria virando para a outra via.
 				local inicio, final = 0, total
 				for _, c in via.cortes do
-					if c.s < 1 then
-						inicio = math.max(inicio, c.d)
-					elseif c.s > total - 1 then
-						final = math.min(final, total - c.d)
+					if c.de <= 1 then
+						inicio = math.max(inicio, c.ate)
+					elseif c.ate >= total - 1 then
+						final = math.min(final, c.de)
 					end
 				end
 				local s = inicio + meio + 2

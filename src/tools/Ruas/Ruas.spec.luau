@@ -2,6 +2,7 @@
 -- Testes do gerador de ruas e trilhos (VOX-25): contas da geometria, cruzamentos, pontes,
 -- passagens de nível e o traçado real sobre a ilha planejada.
 
+local Cruzamentos = require(script.Parent.Cruzamentos)
 local Direcao = require(script.Parent.Direcao)
 local Geometria = require(script.Parent.Geometria)
 local Ruas = require(script.Parent)
@@ -98,7 +99,7 @@ return function(t)
 		expect.equal(outro, -1)
 	end)
 
-	t.test("cruzamento em X: mesma altura e recorte dos dois lados", function()
+	t.test("cruzamento em X: cada braço recua até as calçadas se cruzarem", function()
 		local tracado = {
 			NOS = { x = { 0, 0 } },
 			VIAS = {
@@ -108,19 +109,28 @@ return function(t)
 		}
 		local rede = Ruas.montar(chaoPlano(), tracado, identidade)
 		local a, b = viaPorNome(rede, "A"), viaPorNome(rede, "B")
-		expect.equal(#a.cortes, 1)
-		expect.equal(#b.cortes, 1)
-		expect.equal(a.cortes[1].lado, 0)
+		expect.equal(#rede.cruzamentos, 1)
+		local _, totalA = Ruas.larguras(Tracado.TIPOS.rua)
 		local _, totalB = Ruas.larguras(Tracado.TIPOS.avenida)
-		expect.truthy(math.abs(a.cortes[1].d - (totalB / 2 + 2)) < 0.5)
-		expect.truthy(math.abs(a.cortes[1].s - 200) < 1e-6)
-		-- calçadas da rua A param no cruzamento
-		local livres = Ruas.livres(a, 1)
-		expect.equal(#livres, 2)
-		expect.truthy(livres[1][2] < 200 - totalB / 2)
+		-- a rua A para onde começa a calçada da avenida B (e vice-versa), nos dois braços
+		local livresA = Ruas.livres(a, { "no" })
+		expect.equal(#livresA, 2)
+		expect.truthy(math.abs(livresA[1][2] - (200 - totalB / 2)) < 0.5)
+		expect.truthy(math.abs(livresA[2][1] - (200 + totalB / 2)) < 0.5)
+		-- a avenida B para onde começa a calçada da rua, ou antes, se o meio-fio arredondado
+		-- precisar de mais espaço
+		local asfaltoA = Ruas.larguras(Tracado.TIPOS.rua)
+		local recuoB = math.max(totalA / 2, asfaltoA / 2 + Cruzamentos.RAIO)
+		local livresB = Ruas.livres(b, { "no" })
+		expect.truthy(math.abs(livresB[1][2] - (200 - recuoB)) < 0.5)
+		-- miolo de asfalto e quatro cantos de calçada; faixa de pedestre nos quatro braços
+		local geo = rede.cruzamentos[1].geo
+		expect.truthy(#geo.asfalto >= 8)
+		expect.truthy(#geo.calcadas >= 4 * 4)
+		expect.equal(#geo.pedestres, 4)
 	end)
 
-	t.test("cruzamento em T: só o lado da rua que chega é recortado", function()
+	t.test("cruzamento em T: a rua que atravessa tem calçada contínua do lado sem braço", function()
 		local tracado = {
 			NOS = { x = { 0, 0 } },
 			VIAS = {
@@ -129,11 +139,17 @@ return function(t)
 			},
 		}
 		local rede = Ruas.montar(chaoPlano(), tracado, identidade)
-		local a = viaPorNome(rede, "A")
-		-- A vai para +X; a normal esquerda é (0, -1): B está à esquerda
-		expect.equal(a.cortes[1].lado, 1)
-		expect.equal(#Ruas.livres(a, -1), 1)
-		expect.equal(#Ruas.livres(a, 1), 2)
+		local geo = rede.cruzamentos[1].geo
+		expect.equal(#geo.bracos, 3)
+		-- dois cantos com curva e o lado reto (dois triângulos) fechando a calçada
+		local retos = 0
+		for _, tri in geo.calcadas do
+			if tri[1].Z > 0 and tri[2].Z > 0 and tri[3].Z > 0 then
+				retos += 1
+			end
+		end
+		expect.equal(retos, 2)
+		expect.equal(#geo.pedestres, 3)
 	end)
 
 	t.test("ponte sobre a água fica acima do nível do mar", function()
@@ -170,6 +186,7 @@ return function(t)
 		local r = viaPorNome(rede, "R")
 		expect.equal(trem.cruzamentos, 2)
 		expect.equal(#r.cortes, 2)
+		expect.equal(r.cortes[1].tipo, "trem")
 		local algum = false
 		for i, c in trem.cruza do
 			if c then
