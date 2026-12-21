@@ -6,13 +6,16 @@
 -- Leva uns minutos; o progresso aparece no Output. Depois salve o lugar (Ctrl+S).
 --
 -- ATENÇÃO: apaga TODO o terreno do lugar antes de desenhar. Retoques feitos à mão no
--- terreno se perdem; peças (construções, pontos) não são tocadas.
+-- terreno se perdem; peças (construções, pontos) não são tocadas. Depois que o mapa é
+-- marcado como retocado à mão (Ferramentas.Mapa, VOX-115), gerar() recusa, a não ser com
+-- gerar({ forcar = true }).
 --
 -- Opções: gerar({ limpar = false }) desenha por cima sem apagar; gerar({ cores = false })
 -- não mexe nas cores dos materiais; gerar({ terracos = false }) faz a montanha com encosta
 -- natural, sem degraus (o padrão vem de Planta.TERRACOS).
 
 local Altura = require(script.Altura)
+local Mapa = require(script.Parent.Mapa)
 local Planta = require(script.Planta)
 
 local Ilha = {}
@@ -128,12 +131,20 @@ local function escreverPedaco(terrain: Terrain, g: Altura.Grade, x0: number, z0:
 	terrain:WriteVoxels(regiao, v, materiais, ocupacao)
 end
 
-export type Opcoes = { limpar: boolean?, cores: boolean?, terrain: Terrain?, terracos: boolean? }
+export type Opcoes = { limpar: boolean?, cores: boolean?, terrain: Terrain?, terracos: boolean?, forcar: boolean? }
 
 -- Desenha a ilha inteira. Devolve quantos pedaços escreveu.
 function Ilha.gerar(opcoes: Opcoes?): number
 	local opts = opcoes or {}
 	local terrain = opts.terrain or workspace.Terrain
+	if Mapa.retocado(terrain.Parent) and not opts.forcar then
+		error(
+			"[Ilha] o mapa foi retocado à mão (Workspace."
+				.. Mapa.ATRIBUTO
+				.. "): gerar de novo apaga os retoques. Faça uma cópia antes (Mapa.exportar) e, se tiver certeza, use gerar({ forcar = true }).",
+			0
+		)
+	end
 	local inicio = os.clock()
 	grade = nil
 	local g = Ilha.grade(opts.terracos)
