@@ -1,0 +1,314 @@
+--!strict
+-- Alturas e materiais da ilha a partir da Planta (funções puras, testáveis).
+--
+-- Monta uma grade de células (padrão: 8 studs) com a altura do chão (ou do fundo do mar)
+-- e o material de cada célula. O gerador (init.luau) lê a grade em colunas de 4 studs.
+--
+-- Como a altura sai:
+--   terra: planície (10), descendo até a costa (2) numa faixa de 40 studs; nas praias,
+--          descendo devagar até a água (1) numa faixa de 160 studs;
+--          + montanha: perto da crista, a altura do topo; caindo até o raio; em terraços.
+--   água:  o fundo desce de -1 na beira até -30 a 120 studs da costa.
+
+local Altura = {}
+
+export type Ponto = { number }
+export type Grade = {
+	celula: number, -- studs por célula
+	x0: number, -- X do canto oeste da grade (studs)
+	z0: number, -- Z do canto norte da grade (studs)
+	nx: number,
+	nz: number,
+	altura: { number }, -- [i + (k - 1) * nx]
+	material: { string }, -- "grama", "montanha", "pedra", "areia", "fundo"
+	terra: { boolean },
+	maxima: number,
+}
+
+-- px do esboço → studs do mundo.
+function Altura.mundo(planta: any, px: number, py: number): (number, number)
+	return (px - planta.CENTRO[1]) * planta.ESCALA, (py - planta.CENTRO[2]) * planta.ESCALA
+end
+
+local function emStuds(planta: any, poligono: { Ponto }): { Ponto }
+	local lista = {}
+	for _, p in poligono do
+		local x, z = Altura.mundo(planta, p[1], p[2])
+		table.insert(lista, { x, z })
+	end
+	return lista
+end
+
+-- O ponto (x, z) está dentro do polígono? (par-ímpar)
+function Altura.dentro(poligono: { Ponto }, x: number, z: number): boolean
+	local dentro = false
+	local n = #poligono
+	local j = n
+	for i = 1, n do
+		local a, b = poligono[i], poligono[j]
+		if (a[2] > z) ~= (b[2] > z) then
+			local cruza = a[1] + (z - a[2]) / (b[2] - a[2]) * (b[1] - a[1])
+			if x < cruza then
+				dentro = not dentro
+			end
+		end
+		j = i
+	end
+	return dentro
+end
+
+-- Marca na máscara as células cujo centro está dentro de algum dos polígonos (por linhas).
+local function pintar(mascara: { boolean }, grade: any, poligonos: { { Ponto } })
+	for k = 1, grade.nz do
+		local z = grade.z0 + (k - 0.5) * grade.celula
+		for _, poligono in poligonos do
+			local cortes = {}
+			local n = #poligono
+			local j = n
+			for i = 1, n do
+				local a, b = poligono[i], poligono[j]
+				if (a[2] > z) ~= (b[2] > z) then
+					table.insert(cortes, a[1] + (z - a[2]) / (b[2] - a[2]) * (b[1] - a[1]))
+				end
+				j = i
+			end
+			table.sort(cortes)
+			for c = 1, #cortes - 1, 2 do
+				local i0 = math.max(1, math.ceil((cortes[c] - grade.x0) / grade.celula + 0.5))
+				local i1 = math.min(grade.nx, math.floor((cortes[c + 1] - grade.x0) / grade.celula + 0.5))
+				for i = i0, i1 do
+					mascara[i + (k - 1) * grade.nx] = true
+				end
+			end
+		end
+	end
+end
+
+-- Distância (studs, aproximada em 8 direções) de cada célula até a célula mais perto em que
+-- alvo(célula) é verdadeiro. Duas passadas (chanfro).
+function Altura.distancia(nx: number, nz: number, celula: number, alvo: (number) -> boolean): { number }
+	local grande = math.huge
+	local d = table.create(nx * nz, grande)
+	local reto, diagonal = celula, celula * math.sqrt(2)
+	for idx = 1, nx * nz do
+		if alvo(idx) then
+			d[idx] = 0
+		end
+	end
+	for k = 1, nz do
+		for i = 1, nx do
+			local idx = i + (k - 1) * nx
+			local v = d[idx]
+			if i > 1 then
+				v = math.min(v, d[idx - 1] + reto)
+			end
+			if k > 1 then
+				v = math.min(v, d[idx - nx] + reto)
+				if i > 1 then
+					v = math.min(v, d[idx - nx - 1] + diagonal)
+				end
+				if i < nx then
+					v = math.min(v, d[idx - nx + 1] + diagonal)
+				end
+			end
+			d[idx] = v
+		end
+	end
+	for k = nz, 1, -1 do
+		for i = nx, 1, -1 do
+			local idx = i + (k - 1) * nx
+			local v = d[idx]
+			if i < nx then
+				v = math.min(v, d[idx + 1] + reto)
+			end
+			if k < nz then
+				v = math.min(v, d[idx + nx] + reto)
+				if i < nx then
+					v = math.min(v, d[idx + nx + 1] + diagonal)
+				end
+				if i > 1 then
+					v = math.min(v, d[idx + nx - 1] + diagonal)
+				end
+			end
+			d[idx] = v
+		end
+	end
+	return d
+end
+
+local function suave(t: number): number
+	t = math.clamp(t, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+-- Corta uma altura em terraços: cada degrau é plano e sobe num barranco no fim (barranco =
+-- parte da subida que é barranco; padrão 0.35).
+function Altura.terraco(valor: number, degrau: number, parteBarranco: number?): number
+	if valor <= 0 then
+		return 0
+	end
+	local nivel = math.floor(valor / degrau)
+	local f = valor / degrau - nivel
+	local barranco = parteBarranco or 0.35
+	if f > 1 - barranco then
+		return (nivel + suave((f - (1 - barranco)) / barranco)) * degrau
+	end
+	return nivel * degrau
+end
+
+-- Altura da montanha (antes dos terraços) num ponto: a crista é uma linha com alturas.
+function Altura.montanha(crista: { Ponto }, raio: number, curva: number, x: number, z: number): number
+	local melhor, alturaTopo = math.huge, 0
+	for i = 1, #crista - 1 do
+		local a, b = crista[i], crista[i + 1]
+		local dx, dz = b[1] - a[1], b[2] - a[2]
+		local t = math.clamp(((x - a[1]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz), 0, 1)
+		local px, pz = a[1] + t * dx, a[2] + t * dz
+		local d = math.sqrt((x - px) ^ 2 + (z - pz) ^ 2)
+		if d < melhor then
+			melhor = d
+			alturaTopo = a[3] + t * (b[3] - a[3])
+		end
+	end
+	local u = melhor / raio
+	if u >= 1 then
+		return 0
+	end
+	return alturaTopo * (1 - u) ^ curva
+end
+
+-- A grade inteira. celula: studs por célula (padrão 8).
+function Altura.grade(planta: any, celula: number?): Grade
+	local tamanho = celula or 8
+	local alt, larg = planta.ALTURA, planta.LARGURA
+	local costa = emStuds(planta, planta.COSTA)
+	local terras = { costa }
+	for _, ilhota in planta.ILHOTAS do
+		table.insert(terras, emStuds(planta, ilhota))
+	end
+	local praias, planos = {}, {}
+	for _, p in planta.PRAIAS do
+		table.insert(praias, emStuds(planta, p))
+	end
+	for _, p in planta.PLANOS do
+		table.insert(planos, emStuds(planta, p))
+	end
+	local crista = {}
+	for _, p in planta.CRISTA do
+		local x, z = Altura.mundo(planta, p[1], p[2])
+		table.insert(crista, { x, z, p[3] })
+	end
+	local raio = planta.RAIO * planta.ESCALA
+
+	-- Limites: a ilha mais o mar em volta, alinhados à célula.
+	local minX, maxX, minZ, maxZ = math.huge, -math.huge, math.huge, -math.huge
+	for _, poligono in terras do
+		for _, p in poligono do
+			minX, maxX = math.min(minX, p[1]), math.max(maxX, p[1])
+			minZ, maxZ = math.min(minZ, p[2]), math.max(maxZ, p[2])
+		end
+	end
+	local x0 = math.floor((minX - larg.mar) / tamanho) * tamanho
+	local z0 = math.floor((minZ - larg.mar) / tamanho) * tamanho
+	local nx = math.ceil((maxX + larg.mar - x0) / tamanho)
+	local nz = math.ceil((maxZ + larg.mar - z0) / tamanho)
+	local grade: any = { celula = tamanho, x0 = x0, z0 = z0, nx = nx, nz = nz }
+	local total = nx * nz
+
+	local terra = table.create(total, false)
+	pintar(terra, grade, terras)
+	local praia = table.create(total, false)
+	pintar(praia, grade, praias)
+	local plano = table.create(total, false)
+	pintar(plano, grade, planos)
+
+	local ateAgua = Altura.distancia(nx, nz, tamanho, function(idx)
+		return not terra[idx]
+	end)
+	local ateTerra = Altura.distancia(nx, nz, tamanho, function(idx)
+		return terra[idx]
+	end)
+
+	local altura = table.create(total, 0)
+	local montanhaDe = table.create(total, 0)
+	local maxima = -math.huge
+	for k = 1, nz do
+		local z = z0 + (k - 0.5) * tamanho
+		for i = 1, nx do
+			local idx = i + (k - 1) * nx
+			local x = x0 + (i - 0.5) * tamanho
+			local h
+			if terra[idx] then
+				local d = ateAgua[idx]
+				if praia[idx] then
+					h = alt.praia + (alt.planicie - alt.praia) * suave(d / larg.praia)
+				else
+					h = alt.costa + (alt.planicie - alt.costa) * suave(d / larg.costa)
+				end
+				if not plano[idx] then
+					local m = Altura.montanha(crista, raio, planta.CURVA, x, z) * suave(d / 80)
+					montanhaDe[idx] = m
+					h += Altura.terraco(m, alt.degrau, planta.BARRANCO)
+				end
+			else
+				h = -1 + (alt.fundo + 1) * suave(ateTerra[idx] / larg.rampaDoFundo)
+			end
+			altura[idx] = h
+			maxima = math.max(maxima, h)
+		end
+	end
+
+	-- Material: areia nas praias e na beira; pedra nos barrancos; grama mais escura no alto.
+	local material = table.create(total, "grama")
+	for k = 1, nz do
+		for i = 1, nx do
+			local idx = i + (k - 1) * nx
+			if not terra[idx] then
+				material[idx] = "fundo"
+			elseif praia[idx] or ateAgua[idx] < larg.areia then
+				material[idx] = "areia"
+			else
+				local h = altura[idx]
+				local inclinacao = 0
+				if i > 1 and i < nx and k > 1 and k < nz then
+					local gx = (altura[idx + 1] - altura[idx - 1]) / (2 * tamanho)
+					local gz = (altura[idx + nx] - altura[idx - nx]) / (2 * tamanho)
+					inclinacao = math.sqrt(gx * gx + gz * gz)
+				end
+				if inclinacao > 0.55 then
+					material[idx] = "pedra"
+				elseif montanhaDe[idx] > 40 and h > alt.planicie + alt.degrau then
+					material[idx] = "montanha"
+				end
+			end
+		end
+	end
+
+	grade.altura = altura
+	grade.material = material
+	grade.terra = terra
+	grade.maxima = maxima
+	return grade :: Grade
+end
+
+-- Altura no ponto (X, Z) em studs, interpolando as 4 células em volta.
+function Altura.em(grade: Grade, x: number, z: number): number
+	local fx = (x - grade.x0) / grade.celula - 0.5
+	local fz = (z - grade.z0) / grade.celula - 0.5
+	local i = math.clamp(math.floor(fx), 0, grade.nx - 2)
+	local k = math.clamp(math.floor(fz), 0, grade.nz - 2)
+	local tx, tz = math.clamp(fx - i, 0, 1), math.clamp(fz - k, 0, 1)
+	local base = (i + 1) + k * grade.nx
+	local a, b = grade.altura[base], grade.altura[base + 1]
+	local c, d = grade.altura[base + grade.nx], grade.altura[base + grade.nx + 1]
+	return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz
+end
+
+-- Material da célula que contém (X, Z).
+function Altura.materialEm(grade: Grade, x: number, z: number): string
+	local i = math.clamp(math.floor((x - grade.x0) / grade.celula) + 1, 1, grade.nx)
+	local k = math.clamp(math.floor((z - grade.z0) / grade.celula) + 1, 1, grade.nz)
+	return grade.material[i + (k - 1) * grade.nx]
+end
+
+return Altura

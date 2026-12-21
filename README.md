@@ -214,6 +214,10 @@ Lugares do mapa que as mecânicas usam (entregas, pontos de venda, spawns...): p
 - **Painel de admin:** aba **Pontos**, com os mesmos comandos.
 - **Validador no Studio:** `require(game.ServerScriptService.Server.Markers).validateStudio()` na barra de comandos.
 
+## Mapa
+
+O terreno da ilha sai de um gerador no repositório, a partir da planta aprovada: `require(game.ServerStorage.Ferramentas.Ilha).gerar()` na barra de comandos do Studio (lugar Cidade, sem Play). Escala, alturas e como mudar a forma em [src/tools/README.md](src/tools/README.md). Construções e pontos das mecânicas ficam no lugar (Studio), em `Workspace`.
+
 ## Punições
 
 Módulo [Punish](src/modules/Punish): `/warn`, `/unwarn`, `/kick`, `/mute`, `/tempmute`, `/unmute`, `/ban`, `/tempban`, `/unban`, `/jail`, `/unjail` e `/history` para a staff, e `/checkwarn` para todo jogador. Motivo obrigatório; valem no Lobby e em todas as cidades, com o jogador online ou offline.
@@ -262,6 +266,7 @@ src/
     Client/      → StarterPlayerScripts.Modules.<Nome>
     Shared/      → ReplicatedStorage.Modules.<Nome>
   tests/         → ServerStorage.Tests                 (executor, dublês e exemplos de teste)
+  tools/         → ServerStorage.Ferramentas           (ferramentas do Studio: gerador da ilha)
 scripts/         → utilitários (gerar-projeto.ps1)
 docs/            → documentos gerados (configs-painel.md)
 ```

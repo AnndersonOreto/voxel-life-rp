@@ -1,0 +1,198 @@
+--!strict
+-- Planta da ilha (VOX-22): o esboço aprovado, traçado à mão, em PIXELS da imagem
+-- "voxel-life-mapa-anotado.png" (Brief › Planta da cidade). O gerador converte para studs.
+--
+-- Escala: 1 px do esboço = 2,5 studs. O centro da imagem (700, 640) vira o ponto (0, 0)
+-- do mundo; x da imagem → X do mundo, y da imagem (para baixo) → Z do mundo (sul = +Z).
+-- Tamanho da ilha: ~3.160 x 2.700 studs (de 66 a 1330 px em x e de 42 a 1122 px em y).
+--
+-- Para mudar a forma: edite os pontos abaixo (em px, olhando o esboço com uma grade) e
+-- gere de novo (veja src/tools/README.md).
+
+local Planta = {}
+
+Planta.ESCALA = 2.5 -- studs por px do esboço
+Planta.CENTRO = { 700, 640 } -- px do esboço que vira X = 0, Z = 0
+
+-- Alturas em studs (o nível do mar é Y = 0).
+Planta.ALTURA = {
+	planicie = 10, -- chão da cidade
+	costa = 2, -- na linha da costa
+	praia = 1, -- areia na beira da água
+	fundo = -30, -- fundo do mar longe da costa
+	degrau = 40, -- altura de cada terraço da montanha
+}
+
+-- Larguras em studs.
+Planta.LARGURA = {
+	costa = 40, -- faixa em que o chão desce da planície até a costa
+	praia = 160, -- faixa em que a praia desce até a água
+	areia = 16, -- faixa de areia em toda costa que não é praia
+	mar = 1500, -- quanto de mar em volta da ilha (não dá para ver a borda do alto da montanha)
+	rampaDoFundo = 120, -- até onde o fundo desce perto da costa
+}
+
+-- Contorno da ilha principal (sentido horário, começando no canto noroeste do aeroporto).
+Planta.COSTA = {
+	-- aeroporto (península a oeste)
+	{ 75, 45 },
+	{ 150, 42 },
+	{ 230, 45 },
+	{ 300, 47 },
+	{ 307, 100 },
+	{ 310, 150 },
+	{ 308, 200 },
+	{ 270, 220 },
+	{ 235, 240 },
+	{ 205, 270 },
+	{ 197, 300 },
+	{ 210, 314 },
+	{ 245, 305 },
+	-- costa norte (pé da montanha)
+	{ 290, 272 },
+	{ 330, 235 },
+	{ 370, 195 },
+	{ 420, 160 },
+	{ 480, 125 },
+	{ 550, 100 },
+	{ 620, 85 },
+	{ 700, 74 },
+	{ 780, 74 },
+	{ 840, 88 },
+	{ 900, 118 },
+	{ 960, 150 },
+	{ 1020, 180 },
+	{ 1060, 205 },
+	{ 1100, 232 },
+	{ 1150, 258 },
+	{ 1200, 290 },
+	{ 1240, 318 },
+	-- costa leste (Favela e Residencial)
+	{ 1282, 345 },
+	{ 1300, 380 },
+	{ 1318, 420 },
+	{ 1330, 470 },
+	{ 1327, 520 },
+	{ 1300, 553 },
+	{ 1292, 600 },
+	{ 1262, 618 },
+	{ 1245, 640 },
+	{ 1240, 665 },
+	{ 1224, 688 },
+	{ 1222, 700 },
+	{ 1230, 730 },
+	{ 1222, 765 },
+	{ 1210, 800 },
+	{ 1192, 840 },
+	{ 1165, 880 },
+	{ 1140, 900 },
+	{ 1105, 912 },
+	{ 1070, 905 },
+	{ 1052, 888 },
+	-- baía do sul (entre a cidade e a ilha da praia)
+	{ 1040, 865 },
+	{ 1020, 835 },
+	{ 980, 798 },
+	{ 940, 775 },
+	{ 900, 763 },
+	{ 800, 765 },
+	{ 700, 792 },
+	{ 600, 822 },
+	{ 510, 858 },
+	{ 482, 900 },
+	-- sudoeste (praia do píer, Artigos de pesca, Restaurante)
+	{ 470, 950 },
+	{ 468, 1000 },
+	{ 470, 1060 },
+	{ 458, 1085 },
+	{ 440, 1105 },
+	{ 400, 1118 },
+	{ 350, 1122 },
+	{ 300, 1115 },
+	{ 230, 1105 },
+	{ 200, 1090 },
+	{ 185, 1045 },
+	{ 160, 1000 },
+	{ 140, 960 },
+	{ 128, 940 },
+	{ 140, 910 },
+	{ 170, 890 },
+	{ 220, 875 },
+	{ 235, 850 },
+	{ 225, 825 },
+	{ 190, 800 },
+	{ 130, 790 },
+	{ 90, 770 },
+	{ 70, 740 },
+	-- costa oeste (ao lado da pista)
+	{ 66, 650 },
+	{ 68, 600 },
+	{ 70, 500 },
+	{ 70, 400 },
+	{ 72, 300 },
+	{ 73, 200 },
+	{ 74, 100 },
+}
+
+-- Ilha da praia do sul (Bar, Club, Palco). Liga-se à ilha principal pela estrada (ponte a
+-- oeste, em y ≈ 1000) e pelo calçadão de madeira (a leste, vindo do Residencial): VOX-25.
+Planta.ILHOTAS = {
+	{
+		{ 545, 960 },
+		{ 560, 935 },
+		{ 600, 928 },
+		{ 640, 925 },
+		{ 700, 922 },
+		{ 780, 925 },
+		{ 800, 915 },
+		{ 830, 890 },
+		{ 870, 878 },
+		{ 920, 880 },
+		{ 960, 900 },
+		{ 1000, 940 },
+		{ 1040, 980 },
+		{ 1040, 1020 },
+		{ 1000, 1050 },
+		{ 950, 1095 },
+		{ 900, 1110 },
+		{ 800, 1115 },
+		{ 700, 1105 },
+		{ 600, 1095 },
+		{ 570, 1075 },
+		{ 548, 1040 },
+		{ 540, 1000 },
+	},
+}
+
+-- Praias (areia que desce devagar até a água, com ondas e surf).
+Planta.PRAIAS = {
+	-- praia do sudoeste, do píer
+	{ { 150, 990 }, { 300, 995 }, { 480, 990 }, { 480, 1130 }, { 150, 1130 } },
+	-- praia do sul, abaixo da estrada da ilhota
+	{ { 530, 1008 }, { 1050, 1008 }, { 1050, 1130 }, { 530, 1130 } },
+}
+
+-- Áreas que ficam planas na altura da planície, sem montanha (pista do aeroporto).
+Planta.PLANOS = {
+	{ { 60, 35 }, { 320, 35 }, { 320, 215 }, { 250, 250 }, { 205, 320 }, { 60, 640 } },
+}
+
+-- Montanha em ferradura: a crista passa por estes pontos (px), com a altura do topo em
+-- studs. O chão desce da crista até "raio" px de distância. A altura é cortada em
+-- terraços (ALTURA.degrau). O topo (base jump) fica perto do 18 do esboço.
+Planta.CRISTA = {
+	{ 300, 520, 40 }, -- pé oeste, perto das Mansões
+	{ 330, 400, 90 },
+	{ 420, 280, 140 },
+	{ 560, 215, 190 },
+	{ 700, 200, 220 }, -- MONTANHA
+	{ 830, 215, 240 }, -- topo (18, base jump)
+	{ 960, 255, 190 }, -- minas (15) e mineradora (16)
+	{ 1080, 320, 130 }, -- Favela
+	{ 1180, 420, 70 }, -- pé leste
+}
+Planta.RAIO = 160 -- px
+Planta.CURVA = 1.4 -- >1: encosta mais íngreme perto do topo e suave no pé
+Planta.BARRANCO = 0.25 -- parte de cada degrau que é barranco (o resto é plano)
+
+return Planta

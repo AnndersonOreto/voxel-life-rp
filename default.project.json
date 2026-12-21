@@ -75,6 +75,9 @@
     "ServerStorage": {
       "Tests": {
         "$path": "src/tests"
+      },
+      "Ferramentas": {
+        "$path": "src/tools"
       }
     },
     "StarterPlayer": {

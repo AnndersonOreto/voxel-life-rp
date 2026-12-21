@@ -111,6 +111,8 @@ $project = [ordered]@{
 		}
 		ServerStorage = [ordered]@{
 			Tests = [ordered]@{ '$path' = 'src/tests' }
+			# Ferramentas do Studio (gerador da ilha...). Só no servidor; os jogadores não recebem.
+			Ferramentas = [ordered]@{ '$path' = 'src/tools' }
 		}
 		StarterPlayer = [ordered]@{
 			StarterPlayerScripts = [ordered]@{

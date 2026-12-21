@@ -57,6 +57,7 @@ local function roots(): { Instance }
 			ServerScriptService:FindFirstChild("Server"),
 			ServerScriptService:FindFirstChild("Modules"),
 			ServerStorage:FindFirstChild("Tests"),
+			ServerStorage:FindFirstChild("Ferramentas"),
 		} :: { Instance? }
 	do
 		if root then
