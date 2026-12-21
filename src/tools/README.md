@@ -29,7 +29,7 @@ Leva ~10 s. **Apaga todo o terreno do lugar antes** (peças, construções e pon
 
 ## Cores da natureza (VOX-23)
 
-O terreno é natureza: tem textura, tufos de grama e cores naturais, um pouco suaves para combinar com a paleta pastel do jogo. Cores lisas são só para o que é construído (veja o README principal). Para trocar as cores sem desenhar a ilha de novo, mude `Ilha.MATERIAIS` e rode:
+O terreno é natureza: tem textura, tufos de grama e as cores do Minecraft (grama das planícies, pedra, areia e a água azul). Cores lisas são só para o que é construído (veja o README principal). Para trocar as cores sem desenhar a ilha de novo, mude `Ilha.MATERIAIS` e rode:
 
 ```lua
 require(game.ServerStorage.Ferramentas.Ilha).aplicarCores()

@@ -2,7 +2,7 @@
 -- Guia de estilo do jogo: telas (cores, fonte, cantos, tamanhos) e mundo (paleta e
 -- materiais do que é construído). Nada de cor ou fonte solta no código. Resumo no README.
 --
--- Visual (decisão de 21/12): tudo em tons PASTEL, que combinam entre si.
+-- Visual (decisão de 21/12): tudo nos tons do Minecraft, numa paleta só.
 --   * Natureza e chão (terreno, grama, pedra, areia, ruas, calçadas): com textura.
 --   * O que é construído (prédios, carros, móveis, postes, placas): cores lisas.
 --
@@ -22,7 +22,7 @@ end
 Style.Font = Font.new("rbxasset://fonts/families/FredokaOne.json")
 Style.FontBold = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold)
 
--- Paleta das telas: painéis azul-escuros com destaques em tons pastel.
+-- Paleta das telas: painéis azul-escuros e destaques em cores vivas, no estilo Minecraft.
 Style.Colors = {
 	-- fundos
 	window = rgb(26, 30, 44), -- janela, painel
@@ -35,43 +35,52 @@ Style.Colors = {
 	muted = rgb(165, 173, 192),
 	info = rgb(220, 226, 238),
 	-- ações e estados
-	primary = rgb(120, 175, 245), -- botão principal, destaque
-	ok = rgb(120, 205, 140), -- confirmar, entrar, sucesso
-	warn = rgb(245, 190, 110), -- atenção, fila
-	error = rgb(240, 130, 130), -- erro, sair, perigo
-	off = rgb(96, 104, 122), -- desligado, indisponível
+	primary = rgb(64, 150, 255), -- botão principal, destaque
+	ok = rgb(80, 200, 95), -- confirmar, entrar, sucesso
+	warn = rgb(255, 170, 40), -- atenção, fila
+	error = rgb(240, 85, 85), -- erro, sair, perigo
+	off = rgb(88, 96, 114), -- desligado, indisponível
 	-- moedas e cargos
-	money = rgb(130, 210, 140), -- dinheiro do jogo
-	cash = rgb(190, 160, 245), -- Cash (comprado com Robux)
-	vip = rgb(245, 215, 120),
-	staff = rgb(240, 140, 140),
+	money = rgb(95, 215, 105), -- dinheiro do jogo
+	cash = rgb(175, 105, 255), -- Cash (comprado com Robux)
+	vip = rgb(255, 205, 50),
+	staff = rgb(255, 95, 95),
 	-- avisos de tela cheia
-	alert = rgb(150, 70, 70), -- punição, manutenção
-	announce = rgb(60, 90, 150), -- anúncio da staff
+	alert = rgb(150, 45, 35), -- punição, manutenção
+	announce = rgb(35, 75, 150), -- anúncio da staff
 	outline = rgb(10, 12, 20), -- contorno dos blocos
 }
 
--- Paleta do mundo construído (prédios, carros, móveis, postes, placas), em tons pastel.
--- Paredes claras, fachadas e detalhes em pastel, e alguns tons fortes só para estrutura.
+-- Paleta do mundo construído (prédios, carros, móveis, postes, placas), nos tons do
+-- Minecraft: as 16 cores dos blocos de concreto e lã, mais as dos blocos de construção.
 Style.World = {
-	-- paredes e fundos
-	branco = rgb(242, 240, 234),
-	creme = rgb(238, 228, 208),
-	bege = rgb(222, 206, 182),
-	cinzaClaro = rgb(204, 206, 210),
-	-- fachadas e detalhes
-	menta = rgb(172, 216, 196),
-	azul = rgb(164, 198, 228),
-	rosa = rgb(236, 188, 192),
-	pessego = rgb(244, 202, 164),
-	lilas = rgb(198, 184, 226),
-	amarelo = rgb(244, 226, 156),
-	salvia = rgb(176, 194, 154),
-	-- estrutura e acabamentos
-	telha = rgb(178, 108, 92),
-	madeira = rgb(160, 124, 94),
-	grafite = rgb(72, 76, 86),
-	vidro = rgb(140, 170, 190),
+	-- 16 cores (concreto e lã)
+	branco = rgb(207, 213, 214),
+	cinzaClaro = rgb(125, 125, 115),
+	cinza = rgb(55, 58, 62),
+	preto = rgb(8, 10, 15),
+	marrom = rgb(96, 60, 32),
+	vermelho = rgb(142, 33, 33),
+	laranja = rgb(224, 97, 1),
+	amarelo = rgb(241, 175, 21),
+	lima = rgb(94, 169, 24),
+	verde = rgb(73, 91, 36),
+	ciano = rgb(21, 119, 136),
+	azulClaro = rgb(36, 137, 199),
+	azul = rgb(45, 47, 143),
+	roxo = rgb(100, 32, 156),
+	magenta = rgb(169, 48, 159),
+	rosa = rgb(214, 101, 143),
+	-- blocos de construção
+	quartzo = rgb(236, 230, 223),
+	pedra = rgb(125, 125, 125),
+	tijolo = rgb(150, 97, 83),
+	terracota = rgb(152, 94, 67),
+	arenito = rgb(216, 203, 155),
+	carvalho = rgb(162, 130, 78),
+	abeto = rgb(115, 85, 49),
+	betula = rgb(192, 175, 121),
+	vidro = rgb(170, 210, 230),
 }
 
 -- Materiais. Construído: liso (SmoothPlastic), Glass nas janelas e Neon só no que é luz.

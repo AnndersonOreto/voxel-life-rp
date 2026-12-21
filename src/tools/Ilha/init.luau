@@ -23,19 +23,19 @@ Ilha.Altura = Altura
 Ilha.VOXEL = 4 -- resolução do terreno do Roblox (studs)
 Ilha.PEDACO = 64 -- colunas por lado em cada escrita (64 x 4 = 256 studs)
 
--- Materiais do terreno e a cor de cada um. A natureza tem textura e cores naturais,
--- um pouco suaves (pastel) para combinar com a paleta; o que é construído (prédios,
--- carros, objetos) é que tem cores lisas (decisão de 21/12, README › Visual).
+-- Materiais do terreno e a cor de cada um, nos tons do Minecraft (grama das planícies,
+-- pedra, areia). A natureza tem textura; o que é construído (prédios, carros, objetos)
+-- é que tem cores lisas (decisão de 21/12, README › Visual).
 Ilha.MATERIAIS = {
-	grama = { material = Enum.Material.Grass, cor = Color3.fromRGB(122, 162, 86) },
-	montanha = { material = Enum.Material.LeafyGrass, cor = Color3.fromRGB(104, 140, 76) },
-	pedra = { material = Enum.Material.Rock, cor = Color3.fromRGB(156, 150, 142) },
-	areia = { material = Enum.Material.Sand, cor = Color3.fromRGB(232, 214, 168) },
-	fundo = { material = Enum.Material.Sandstone, cor = Color3.fromRGB(200, 184, 140) },
+	grama = { material = Enum.Material.Grass, cor = Color3.fromRGB(121, 192, 90) },
+	montanha = { material = Enum.Material.LeafyGrass, cor = Color3.fromRGB(89, 160, 60) },
+	pedra = { material = Enum.Material.Rock, cor = Color3.fromRGB(125, 125, 125) },
+	areia = { material = Enum.Material.Sand, cor = Color3.fromRGB(219, 207, 163) },
+	fundo = { material = Enum.Material.Sandstone, cor = Color3.fromRGB(216, 203, 155) },
 }
 
 Ilha.AGUA = {
-	cor = Color3.fromRGB(40, 150, 200),
+	cor = Color3.fromRGB(63, 118, 228), -- azul da água do Minecraft
 	transparencia = 0.6,
 	reflexo = 0.4,
 	ondas = 0.15,
