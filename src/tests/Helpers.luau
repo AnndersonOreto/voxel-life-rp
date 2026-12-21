@@ -187,6 +187,18 @@ function Helpers.fakeData(schema: any): any
 	function data.unready(player: any)
 		notReady[player] = true
 	end
+	-- releaseAsync/releaseCityAsync: data.released lista os jogadores soltos; data.cityReleased.
+	data.released = {} :: { any }
+	data.cityReleased = false
+	function data.releaseAsync(player: any): boolean
+		table.insert(data.released, player)
+		notReady[player] = true
+		return true
+	end
+	function data.releaseCityAsync(): boolean
+		data.cityReleased = true
+		return true
+	end
 
 	-- Operações (sendAsync/transactAsync): data.sent lista { scope, userId, body, options }.
 	-- Quem estiver em data.online[userId] = player recebe na hora (no onMessage do módulo);

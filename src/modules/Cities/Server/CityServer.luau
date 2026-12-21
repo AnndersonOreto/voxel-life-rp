@@ -1,6 +1,11 @@
 --!strict
 -- O servidor de uma Cidade: avisa que está viva (lotação e fila), chama quem é a vez da
 -- fila quando abre vaga, confere o requisito de quem chega e soma as horas globais.
+--
+-- Restart: restartHours depois de abrir (ou quando a staff pede), com avisos antes. Na hora,
+-- troca o GUID da cidade no registro e leva todos para o servidor novo (deps.migrate). Um
+-- servidor que não é mais o da cidade (stale) não avisa que está vivo e manda quem chega
+-- para o atual.
 
 local Rules = require(game:GetService("ReplicatedStorage").Modules.Cities.Rules)
 
@@ -23,6 +28,13 @@ export type Deps = {
 	-- Dados globais do jogador (nil se ainda não carregaram).
 	global: (player: any) -> any,
 	log: any,
+	-- Restart
+	serverId: string, -- o GUID deste servidor ("" fora de um servidor reservado)
+	newId: () -> string,
+	announce: (key: string, args: { [string]: any }?, seconds: number?) -> (), -- aviso a todos
+	setLocked: (on: boolean) -> (), -- último minuto: compras grandes bloqueadas
+	migrate: (serverId: string) -> (), -- leva todos para o servidor com esse GUID
+	redirect: (player: any, serverId: string) -> (), -- manda um jogador para o servidor atual
 }
 
 function CityServer.new(deps: Deps)
@@ -35,7 +47,17 @@ function CityServer.new(deps: Deps)
 		-- Última contagem de horas de cada jogador.
 		counted = {} :: { [any]: number },
 		lastEntry = nil :: any,
+		openedAt = deps.now(),
+		restartAt = nil :: number?,
+		warned = {} :: { [number]: boolean },
+		locked = false,
+		migrating = false,
+		-- GUID do servidor que é a cidade agora, quando não é mais este.
+		stale = nil :: string?,
 	}
+	if (config.restartHours or 0) > 0 then
+		self.restartAt = self.openedAt + config.restartHours * 3600
+	end
 
 	local function pendingCount(now: number): number
 		local count = 0
@@ -60,7 +82,7 @@ function CityServer.new(deps: Deps)
 	-- Um sinal de vida: chama quem é a vez e publica lotação e fila.
 	function self.beatAsync()
 		local cityId = self.cityId
-		if cityId == nil then
+		if cityId == nil or self.migrating or self.stale then
 			return
 		end
 		local now = deps.now()
@@ -95,6 +117,7 @@ function CityServer.new(deps: Deps)
 			queue = snapshot,
 			queueSize = queueSize,
 			jobId = deps.jobId,
+			restartAt = self.restartAt,
 		}
 		self.lastEntry = entry
 		registry.beatAsync(cityId, entry, config.offlineAfterSeconds * 3)
@@ -103,6 +126,10 @@ function CityServer.new(deps: Deps)
 	-- Quem chegou: sai dos chamados e precisa cumprir o requisito (senão volta ao Lobby).
 	function self.arrived(player: any)
 		self.pending[player.UserId] = nil
+		if self.stale then
+			deps.redirect(player, self.stale)
+			return
+		end
 		local cityId = self.cityId
 		local city = cityId and Rules.find((Rules.cityList(config.cities)), cityId)
 		if city == nil then
@@ -140,10 +167,86 @@ function CityServer.new(deps: Deps)
 		self.counted[player] = nil
 	end
 
-	-- Desligando: sai do registro (o Lobby vê na hora que a cidade fechou).
+	-- Desligando: sai do registro (o Lobby vê na hora que a cidade fechou). Um servidor que
+	-- já passou a cidade adiante não apaga o sinal de vida do novo.
 	function self.closeAsync()
-		if self.cityId then
+		if self.cityId and not self.migrating and not self.stale then
 			registry.dropAsync(self.cityId)
+		end
+	end
+
+	-- Restart -----------------------------------------------------------------------------
+
+	-- Quanto falta para o restart (nil = sem restart marcado).
+	function self.restartIn(): number?
+		return if self.restartAt then math.max(self.restartAt - deps.now(), 0) else nil
+	end
+
+	-- Marca o restart para daqui a seconds (staff) e avisa já.
+	function self.schedule(seconds: number)
+		self.restartAt = deps.now() + seconds
+		self.warned = Rules.skipWarnings(Rules.warnings(config.restartWarnings), seconds)
+		for _, warning in Rules.warnings(config.restartWarnings) do
+			if seconds <= warning then
+				self.warned[warning] = true
+			end
+		end
+		deps.announce("cities.restart.warn", { time = seconds }, seconds)
+	end
+
+	-- Este servidor ainda é a cidade? Se o registro aponta para outro, passa a redirecionar.
+	function self.checkStaleAsync()
+		local cityId = self.cityId
+		if cityId == nil or deps.serverId == "" then
+			return
+		end
+		local current = registry.currentIdAsync(cityId)
+		if current and current ~= deps.serverId then
+			self.stale = current
+			deps.log:warn("este servidor não é mais a %s: quem chegar vai para o atual", cityId)
+		end
+	end
+
+	-- Troca o GUID e leva todos. Se o registro falhar, tenta de novo em 30 s.
+	function self.migrateAsync()
+		local cityId = self.cityId
+		if cityId == nil or self.migrating then
+			return
+		end
+		self.migrating = true
+		if not self.locked then
+			self.locked = true
+			deps.setLocked(true)
+		end
+		local current, problem = registry.rotateAsync(cityId, deps.serverId, deps.newId())
+		if current == nil then
+			deps.log:warn("restart da %s adiado: o registro falhou (%s)", cityId, tostring(problem))
+			self.migrating = false
+			self.restartAt = deps.now() + 30
+			return
+		end
+		self.stale = current
+		registry.dropAsync(cityId)
+		deps.log:info("restart da %s: levando %d jogadores", cityId, #deps.players())
+		deps.migrate(current)
+	end
+
+	-- Um passo do relógio do restart (a cada sinal de vida): avisos, bloqueio e a troca.
+	function self.tickRestart()
+		if self.restartAt == nil or self.migrating or self.stale or self.cityId == nil then
+			return
+		end
+		local left = self.restartAt - deps.now()
+		if left > 0 and Rules.dueWarning(Rules.warnings(config.restartWarnings), left, self.warned) then
+			deps.announce("cities.restart.warn", { time = left }, left)
+		end
+		local locked = left <= config.restartLockSeconds
+		if locked ~= self.locked then
+			self.locked = locked
+			deps.setLocked(locked)
+		end
+		if left <= 0 then
+			self.migrateAsync()
 		end
 	end
 

@@ -7,9 +7,11 @@
 --   DataStore "Cidades": o servidor reservado de cada cidade ("cidade:<id>" -> GUID) e o
 --     caminho de volta ("servidor:<GUID>" -> id), que a cidade lê ao iniciar.
 --
--- O servidor reservado de cada cidade é sempre o mesmo GUID: todo teleporte com ele cai no
--- mesmo servidor, e se ele fechou, o próximo teleporte abre outro com o mesmo GUID. Assim
--- nunca existem dois servidores da mesma cidade, e o primeiro a entrar cria.
+-- O servidor reservado de cada cidade é um GUID: todo teleporte com ele cai no mesmo
+-- servidor, e se ele fechou, o próximo teleporte abre outro com o mesmo GUID. Assim nunca
+-- existem dois servidores da mesma cidade, e o primeiro a entrar cria. No restart, a cidade
+-- troca o GUID (rotateAsync) e leva os jogadores para o servidor novo; quem chegar no
+-- antigo é mandado para o novo.
 
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
@@ -23,11 +25,14 @@ local Registry = {}
 Registry.CITIES_MAP = "Cidades"
 Registry.QUEUE_PREFIX = "Fila_"
 Registry.TICKETS_MAP = "Ingressos"
+-- Por quanto tempo o Lobby confia no GUID que já leu (depois de um restart, ele muda).
+Registry.CACHE_SECONDS = 15
 
 export type Options = {
 	memory: any?, -- MemoryStoreService (os testes trocam)
 	store: any?, -- DataStore "Cidades" (os testes trocam)
 	newId: (() -> string)?,
+	clock: (() -> number)?,
 }
 
 export type QueueItem = { userId: number, vip: boolean, at: number, sortKey: number }
@@ -55,7 +60,8 @@ function Registry.new(options: Options?)
 	local cities = memory:GetSortedMap(Registry.CITIES_MAP)
 	local tickets = memory:GetHashMap(Registry.TICKETS_MAP)
 	local queues: { [string]: any } = {}
-	local reserved: { [string]: string } = {}
+	local clock = opts.clock or os.clock
+	local reserved: { [string]: { id: string, at: number } } = {}
 
 	local function store(): any
 		return opts.store or DataStoreService:GetDataStore(City.STORE)
@@ -97,8 +103,9 @@ function Registry.new(options: Options?)
 
 	-- O GUID do servidor reservado da cidade (cria na primeira vez, com os dois sentidos gravados).
 	function self.reservedIdAsync(cityId: string): (string?, string?)
-		if reserved[cityId] then
-			return reserved[cityId], nil
+		local cached = reserved[cityId]
+		if cached and clock() - cached.at < Registry.CACHE_SECONDS then
+			return cached.id, nil
 		end
 		local ok, id = retry(function()
 			return store():UpdateAsync(City.cityKey(cityId), function(old: any)
@@ -122,8 +129,50 @@ function Registry.new(options: Options?)
 		if not linked then
 			return nil, tostring(problem)
 		end
-		reserved[cityId] = id
+		reserved[cityId] = { id = id, at = clock() }
 		return id, nil
+	end
+
+	-- O GUID atual da cidade, lido agora (sem cache). nil se não há ou o banco falhou.
+	function self.currentIdAsync(cityId: string): string?
+		local ok, id = retry(function()
+			return store():GetAsync(City.cityKey(cityId))
+		end)
+		return if ok and type(id) == "string" and id ~= "" then id else nil
+	end
+
+	-- Restart: troca o GUID da cidade de fromId para toId (só se ainda for fromId; se outro
+	-- servidor já trocou, fica o dele) e grava o caminho de volta do novo. Devolve o GUID que
+	-- vale agora, ou (nil, problema).
+	function self.rotateAsync(cityId: string, fromId: string, toId: string): (string?, string?)
+		local ok, id = retry(function()
+			return store():UpdateAsync(City.cityKey(cityId), function(old: any)
+				if type(old) == "string" and old ~= "" and old ~= fromId then
+					return nil -- já trocaram: fica o que está
+				end
+				return toId
+			end)
+		end)
+		if not ok then
+			return nil, tostring(id)
+		end
+		local current = if type(id) == "string" then id else self.currentIdAsync(cityId)
+		if current == nil then
+			return nil, "sem GUID depois da troca"
+		end
+		local linked, problem = retry(function()
+			store():UpdateAsync(City.serverKey(current), function(old: any)
+				if old == cityId then
+					return nil
+				end
+				return cityId
+			end)
+		end)
+		if not linked then
+			return nil, tostring(problem)
+		end
+		reserved[cityId] = { id = current, at = clock() }
+		return current, nil
 	end
 
 	-- Fila

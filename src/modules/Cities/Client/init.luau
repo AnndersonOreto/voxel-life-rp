@@ -1,9 +1,10 @@
 --!strict
 -- Runtime do Cities no cliente: a tela do Lobby com as cidades (lotação, requisito, fila,
--- botão Entrar). Na Cidade não mostra nada.
+-- botão Entrar). Na Cidade: os avisos de restart (chat e uma faixa com a contagem).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextChatService = game:GetService("TextChatService")
 
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
@@ -49,8 +50,54 @@ local function label(props: { [string]: any }): TextLabel
 	return make("TextLabel", defaults)
 end
 
+-- Aviso de restart: linha no chat e uma faixa no alto da tela, contando até a hora.
+local function setupRestart(ctx: Types.Context)
+	local gui = make("ScreenGui", {
+		Name = "VoxelRestart",
+		ResetOnSpawn = false,
+		ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets,
+		DisplayOrder = 45,
+	})
+	local banner = label({
+		Name = "Banner",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 8),
+		Size = UDim2.new(0.5, 0, 0, 44),
+		BackgroundTransparency = 0.1,
+		BackgroundColor3 = Color3.fromRGB(150, 60, 30),
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Font = Enum.Font.GothamBold,
+		Visible = false,
+	})
+	make("UICorner", { CornerRadius = UDim.new(0, 8), Parent = banner })
+	make("UISizeConstraint", { MaxSize = Vector2.new(560, 80), Parent = banner })
+	banner.Parent = gui
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+	local token = 0
+	ctx.net:on("Restart", function(text: string, seconds: number)
+		local channels = TextChatService:FindFirstChild("TextChannels")
+		local channel = channels and (channels:FindFirstChild("RBXSystem") or channels:FindFirstChild("RBXGeneral"))
+		if channel and channel:IsA("TextChannel") then
+			channel:DisplaySystemMessage(text)
+		end
+		token += 1
+		local mine = token
+		banner.Text = text
+		banner.Visible = true
+		-- Fica na tela 10 s; no último minuto (ou na hora), até o fim.
+		local shown = if seconds > 0 and seconds <= 60 then seconds + 5 else 10
+		task.delay(shown, function()
+			if token == mine then
+				banner.Visible = false
+			end
+		end)
+	end)
+end
+
 function Cities.init(ctx: Types.Context)
 	if ctx.place ~= "lobby" then
+		setupRestart(ctx)
 		return
 	end
 	local player = Players.LocalPlayer

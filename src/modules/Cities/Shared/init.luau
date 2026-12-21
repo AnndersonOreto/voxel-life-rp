@@ -26,6 +26,12 @@ local manifest: Types.Manifest = {
 		lobbyRefreshSeconds = 3,
 		queueMinutes = 10,
 		ticketSeconds = 60,
+		-- Restart: horas depois de abrir (0 = sem restart automático), avisos (segundos antes)
+		-- e o último trecho em que compras grandes ficam bloqueadas.
+		restartHours = 3,
+		restartWarnings = { 600, 300, 60 },
+		restartLockSeconds = 60,
+		restartKickSeconds = 90,
 	},
 
 	ConfigRules = {
@@ -71,6 +77,25 @@ local manifest: Types.Manifest = {
 			max = 300,
 			private = true,
 		},
+		restartHours = {
+			description = "Horas depois de abrir para a cidade reiniciar (0 = sem restart automático)",
+			min = 0,
+			max = 48,
+		},
+		restartWarnings = { description = "Avisos antes do restart, em segundos (ex.: [600, 300, 60])" },
+		restartLockSeconds = {
+			description = "Nos últimos segundos antes do restart, compras grandes ficam bloqueadas",
+			min = 0,
+			max = 600,
+			integer = true,
+		},
+		restartKickSeconds = {
+			description = "Quem não foi levado ao servidor novo nesse tempo sai do jogo com um aviso (segundos)",
+			min = 30,
+			max = 600,
+			integer = true,
+			private = true,
+		},
 	},
 
 	Permissions = {
@@ -80,6 +105,7 @@ local manifest: Types.Manifest = {
 		["cities.list"] = { description = "cities.perm.list", default = "moderador" },
 		["cities.queue.list"] = { description = "cities.perm.queueList", default = "moderador" },
 		["cities.queue.skip"] = { description = "cities.perm.queueSkip", default = "administrador" },
+		["cities.restart"] = { description = "cities.perm.restart", default = "administrador" },
 	},
 
 	Commands = {
@@ -95,6 +121,23 @@ local manifest: Types.Manifest = {
 					icon = "📊",
 					permission = "cities.list",
 					args = { { name = "city", type = "city" } },
+				},
+				restart = {
+					description = "cities.cmd.restart",
+					icon = "🔄",
+					permission = "cities.restart",
+					args = {
+						{ name = "city", type = "city" },
+						{
+							name = "warning",
+							type = "duration",
+							min = 10,
+							max = 3600,
+							optional = true,
+							label = "cities.arg.warning",
+						},
+					},
+					log = true,
 				},
 			},
 		},
@@ -136,6 +179,8 @@ local manifest: Types.Manifest = {
 		Cities = { kind = "event", from = "server", args = { "table" } },
 		-- Lobby: entrar numa cidade (vai direto ou entra na fila). Devolve { state, text }.
 		Join = { kind = "function", args = { "string" }, rateLimit = { limit = 5, per = 10 } },
+		-- Cidade: aviso de restart (texto já no idioma do jogador, segundos que faltam; 0 = agora).
+		Restart = { kind = "event", from = "server", args = { "string", "number" } },
 		-- Lobby: sair da fila.
 		LeaveQueue = { kind = "event", from = "client", args = {}, rateLimit = { limit = 5, per = 10 } },
 	},

@@ -500,6 +500,19 @@ function DataService.new(options: Options?)
 		end
 	end
 
+	-- Libera o perfil da cidade e espera a última gravação (o restart, antes do servidor
+	-- novo da mesma cidade abrir). Os módulos param de ver os dados da cidade aqui.
+	function self.releaseCityAsync(): boolean
+		local profile = self.cityProfile
+		if profile == nil or not profile:IsActive() then
+			return true
+		end
+		local done = profile.OnAfterSave
+		self.cityProfile = nil
+		profile:EndSession()
+		return waitSignal(done, DataService.RELEASE_TIMEOUT)
+	end
+
 	-- Libera os perfis de um jogador e espera a última gravação (antes de trocar de cidade).
 	function self.releaseAsync(player: any): boolean
 		local session = self.sessions[player]
@@ -764,6 +777,18 @@ function DataService.new(options: Options?)
 		end
 
 		-- Grava agora (ex.: logo depois de uma compra com Robux).
+		-- Grava e solta os dados do jogador aqui, esperando a gravação (true se gravou). Só
+		-- para quem vai levar o jogador a outro servidor (ex.: o restart da cidade): depois
+		-- disso, nenhum módulo vê mais os dados dele neste servidor.
+		function api.releaseAsync(player: any): boolean
+			return self.releaseAsync(player)
+		end
+
+		-- O mesmo para o perfil da cidade (o restart, antes do servidor novo abrir).
+		function api.releaseCityAsync(): boolean
+			return self.releaseCityAsync()
+		end
+
 		function api.saveNow(player: any)
 			local session = sessionFor(player)
 			if session then

@@ -144,4 +144,42 @@ function Rules.view(
 	}
 end
 
+-- Os avisos do restart que valem (só números positivos; um ajuste errado vira lista vazia).
+function Rules.warnings(value: any): { number }
+	local list = {}
+	if type(value) == "table" then
+		for _, seconds in value do
+			if type(seconds) == "number" and seconds > 0 then
+				table.insert(list, seconds)
+			end
+		end
+	end
+	return list
+end
+
+-- Restart: qual aviso dar agora. warnings = segundos antes (ex.: { 600, 300, 60 }),
+-- left = quanto falta, warned = os já dados (marca aqui). Devolve true se é hora de avisar
+-- (um aviso só, mesmo que vários tenham vencido juntos).
+function Rules.dueWarning(warnings: { number }, left: number, warned: { [number]: boolean }): boolean
+	local due = false
+	for _, seconds in warnings do
+		if left <= seconds and not warned[seconds] then
+			warned[seconds] = true
+			due = true
+		end
+	end
+	return due
+end
+
+-- Restart manual com aviso de N segundos: os avisos maiores que N já contam como dados.
+function Rules.skipWarnings(warnings: { number }, seconds: number): { [number]: boolean }
+	local warned = {}
+	for _, warning in warnings do
+		if warning > seconds then
+			warned[warning] = true
+		end
+	end
+	return warned
+end
+
 return Rules
