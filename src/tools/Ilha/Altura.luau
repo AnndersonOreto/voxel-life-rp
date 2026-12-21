@@ -260,12 +260,15 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 	for _, ilhota in planta.ILHOTAS do
 		table.insert(terras, emStuds(planta, ilhota))
 	end
-	local praias, planos = {}, {}
+	local praias, planos, semDeformar = {}, {}, {}
 	for _, p in planta.PRAIAS do
 		table.insert(praias, emStuds(planta, p))
 	end
 	for _, p in planta.PLANOS do
 		table.insert(planos, emStuds(planta, p))
+	end
+	for _, p in planta.SEM_DEFORMAR or {} do
+		table.insert(semDeformar, emStuds(planta, p))
 	end
 	local crista = {}
 	for _, p in planta.CRISTA do
@@ -305,7 +308,10 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 	pintar(praia, grade, praias)
 	local plano = table.create(total, false)
 	pintar(plano, grade, planos)
-	terra = Altura.deformar(terra, grade, planta.DEFORMACAO, plano)
+	-- Na pista do aeroporto e nas áreas SEM_DEFORMAR, a costa quase não se mexe.
+	local calma = table.clone(plano)
+	pintar(calma, grade, semDeformar)
+	terra = Altura.deformar(terra, grade, planta.DEFORMACAO, calma)
 	praia = Altura.deformar(praia, grade, planta.DEFORMACAO_PRAIA)
 
 	local ateAgua = Altura.distancia(nx, nz, tamanho, function(idx)

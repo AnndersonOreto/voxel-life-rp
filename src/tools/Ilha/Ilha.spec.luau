@@ -120,6 +120,11 @@ return function(t)
 		-- Mar longe da costa e a baía do sul: água.
 		expect.truthy(em(700, 0) < 0)
 		expect.truthy(em(750, 850) < 0)
+		-- Enseada entre o distrito comercial (9) e a Igreja (14): água; Prédios (12) e Igreja: terra.
+		expect.truthy(em(899, 705) < 0)
+		expect.truthy(em(900, 740) < 0)
+		expect.near(em(870, 610), Planta.ALTURA.planicie, 0.5)
+		expect.near(em(940, 700), Planta.ALTURA.planicie, 0.5)
 		-- Ilhota da praia (Bar e Club): terra.
 		expect.truthy(em(720, 960) > 0)
 		-- Praia do sul: areia.

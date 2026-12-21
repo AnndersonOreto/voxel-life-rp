@@ -94,8 +94,16 @@ Planta.COSTA = {
 	{ 1040, 865 },
 	{ 1020, 835 },
 	{ 980, 798 },
-	{ 940, 775 },
-	{ 900, 763 },
+	-- enseada pequena entre o distrito comercial (9) e a Igreja (14) (pedido de 21/12)
+	{ 956, 780 },
+	{ 932, 771 },
+	{ 918, 751 },
+	{ 913, 713 },
+	{ 904, 694 },
+	{ 894, 692 },
+	{ 885, 708 },
+	{ 870, 751 },
+	{ 841, 766 },
 	{ 800, 765 },
 	{ 700, 792 },
 	{ 600, 822 },
@@ -208,6 +216,11 @@ Planta.DEFORMACAO = {
 	oitavas = { { 420, 1 }, { 160, 0.6 }, { 55, 0.3 } },
 	semente = 7,
 	noPlano = 0.2,
+}
+-- Áreas em que a costa segue o desenho, quase sem deformação (só "noPlano" da amplitude,
+-- como na pista do aeroporto): a enseada entre o distrito comercial e a Igreja.
+Planta.SEM_DEFORMAR = {
+	{ { 825, 670 }, { 965, 670 }, { 995, 810 }, { 815, 800 } },
 }
 -- A borda da areia com a grama nas praias: ondas grandes e suaves (sem o ruído fino).
 Planta.DEFORMACAO_PRAIA = {
