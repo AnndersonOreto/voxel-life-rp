@@ -22,6 +22,8 @@ local GroupStore = require(script.Permissions.GroupStore)
 local LiveConfig = require(script.LiveConfig)
 local Localization = require(ReplicatedStorage.Shared.Core.Localization)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local MarkerCommands = require(script.Markers.Commands)
+local Markers = require(script.Markers)
 local ModuleOverrides = require(script.ModuleOverrides)
 local Notices = require(ReplicatedStorage.Shared.Core.Notices)
 local Panel = require(script.Panel)
@@ -76,6 +78,9 @@ local panel = Panel.new({
 	end,
 })
 
+-- Pontos das mecânicas no mapa (Workspace/Marcadores), com os ajustes da staff (/pontos).
+local markers = Markers.new({ log = Logger.new("Pontos") })
+
 -- Módulos ligados/desligados por /module enable|disable (valem a partir deste início).
 local overrides = ModuleOverrides.new()
 overrides.loadAsync()
@@ -96,6 +101,9 @@ registry = Loader.run({
 	panel = panel,
 	chat = chat,
 	commands = commands,
+	markers = markers,
+	-- Os pontos são lidos depois que todos declararam os seus tipos, antes do start.
+	beforeStart = markers.start,
 })
 
 -- Os perfis só começam a abrir depois que todos os módulos registraram seus esquemas.
@@ -117,6 +125,7 @@ end
 -- Todo comando de staff (log = true) vai para o histórico, com o resultado.
 commands.executed:Connect(audit.recordCommand)
 AuditCommands.install(commands, permissions, audit, { registry = registry })
+MarkerCommands.install(commands, permissions, markers, { guard = anticheat.forModule(MarkerCommands.MODULE) })
 panel.install()
 
 -- Alertas do anti-trapaça no chat de quem tem ac.notify (na 1ª vez e a cada 10 repetições).

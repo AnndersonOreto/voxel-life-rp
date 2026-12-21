@@ -57,6 +57,24 @@ local manifest: Types.Manifest = {
 		},
 	},
 
+	-- Tipos de ponto no mapa (veja src/server/Markers). O ponto é uma peça em
+	-- Workspace/Marcadores/Hello com a etiqueta "Marcador" e os atributos modulo = "Hello",
+	-- tipo = "placa", id = "hello-placa-1" (único no jogo) e, se quiser, os campos abaixo
+	-- (valor inicial). A staff ajusta os campos no jogo: /pontos set hello-placa-1 texto Oi!
+	-- Campos: type (string, number, boolean, choice), default, min, max, integer, options.
+	-- min do tipo: quantos pontos precisam existir no mapa (o validador avisa).
+	Markers = {
+		placa = {
+			description = "hello.marker.placa",
+			min = 0,
+			fields = {
+				texto = { type = "string", default = "Olá, cidade!", max = 60 },
+				cor = { type = "choice", options = { "branco", "amarelo", "verde" }, default = "branco" },
+				ativo = { type = "boolean", default = true },
+			},
+		},
+	},
+
 	-- Os textos (as chaves acima e as usadas no código) ficam em src/shared/Lang,
 	-- na seção "Hello" de pt_br.txt e en_us.txt.
 

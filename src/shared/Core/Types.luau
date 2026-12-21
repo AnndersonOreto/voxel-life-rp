@@ -95,6 +95,9 @@ export type Manifest = {
 	DataSchema: { [string]: any }?,
 	-- Nome -> definição dos remotes do módulo.
 	Remotes: { [string]: RemoteSpec }?,
+	-- Tipos de ponto do mapa (entregas, vendas...) com os campos de cada um. Veja
+	-- src/server/Markers/Rules.luau.
+	Markers: { [string]: any }?,
 }
 
 export type Side = "Server" | "Client"
@@ -164,6 +167,10 @@ export type Context = {
 	-- Servidor: comandos "/" do módulo. on("caminho", fn(call)) e notify(permissão, chave, args)
 	-- (aviso no chat de todos neste servidor com a permissão). Veja src/server/Commands.
 	commands: any?,
+	-- Servidor: os pontos do mapa do módulo (Markers do manifesto). get(tipo), all(), find(id),
+	-- of(módulo, tipo), onAdded(fn), onRemoved(fn), onChanged(fn(ponto, campo)). Prontos no
+	-- start. Veja src/server/Markers. nil no cliente.
+	markers: any?,
 	-- Servidor: dados salvos do módulo (só a seção dele, conforme o DataSchema).
 	-- player(p), global(p), city(), onPlayerReady(fn), onCityReady(fn), saveNow(p),
 	-- sendAsync/transactAsync (operações) e peekAsync (ler o perfil de outro jogador)...

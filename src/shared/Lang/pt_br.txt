@@ -193,6 +193,55 @@ core.cmd.ac.noneFor = {name} não tem sinalizações.
 core.cmd.ac.header = Sinalizações de {name} ({count}, as mais novas primeiro):
 core.cmd.ac.cleared = Sinalizações de {name} apagadas.
 
+# Pontos das mecânicas (/pontos)
+core.panel.tab.markers = Pontos
+core.node.markersView = Ver os pontos das mecânicas (/pontos)
+core.node.markersTp = Ir até um ponto (/pontos tp)
+core.node.markersEdit = Ajustar os pontos deste módulo (/pontos set e reset)
+core.node.markersClean = Limpar ajustes de pontos que saíram do mapa
+core.cmd.type.marker = ponto
+core.cmd.type.markerKind = tipo
+core.cmd.type.markerField = campo
+core.cmd.type.radius = raio
+core.cmd.markers = Pontos das mecânicas perto de você
+core.cmd.markers.near = Pontos a até um raio (em studs) de você
+core.cmd.markers.list = Pontos de um módulo
+core.cmd.markers.info = Campos de um ponto (Studio e ajuste do jogo)
+core.cmd.markers.set = Ajusta um campo de um ponto em todas as cidades
+core.cmd.markers.reset = Volta um ponto (ou um campo) ao valor do Studio
+core.cmd.markers.tp = Leva você até um ponto
+core.cmd.markers.check = Confere todos os pontos do mapa
+core.markers.near.none = Nenhum ponto a até {radius} studs.
+core.markers.near.header = {count} ponto(s) a até {radius} studs:
+core.markers.list.none = {module} não tem pontos no mapa.
+core.markers.list.header = Pontos de {module} ({count}):
+core.markers.more = ... e mais {count}
+core.markers.info.header = Ponto {id} ({kind}) em {position}
+core.markers.info.noFields = Este tipo de ponto não tem campos.
+core.markers.info.adjusted = (ajustado no jogo; Studio: {studio})
+core.markers.set.done = {id}: {field} agora é {value} (em todas as cidades).
+core.markers.reset.field = {id}: {field} voltou ao valor do Studio.
+core.markers.reset.all = {id}: todos os campos voltaram ao valor do Studio.
+core.markers.tp.done = Você foi até o ponto {id}.
+core.markers.check.ok = Tudo certo com os {count} ponto(s) do mapa.
+core.markers.check.problems = {count} problema(s) nos pontos:
+core.markers.err.unknown = Não existe o ponto {id}. Use /pontos para ver os ids perto de você.
+core.markers.err.module = Nenhum módulo com pontos se chama {module}.
+core.markers.err.field = O ponto {id} não tem o campo {field}. Veja os campos com /pontos info {id}.
+core.markers.err.noEdit = Você não pode ajustar os pontos de {module}.
+core.markers.err.noCharacter = Você precisa estar com o personagem no mapa.
+core.markers.err.noAdjust = Esse ponto não tem ajuste do jogo para voltar.
+core.markers.err.store = Não deu para salvar agora. Tente de novo em instantes.
+core.markers.err.string = {field} precisa ser um texto.
+core.markers.err.long = {field} tem texto demais.
+core.markers.err.number = {field} precisa ser um número.
+core.markers.err.integer = {field} precisa ser um número inteiro.
+core.markers.err.range = {field} precisa ficar entre {min} e {max}.
+core.markers.err.boolean = {field} precisa ser sim ou não.
+core.markers.err.choice = {field} precisa ser uma destas opções: {options}.
+core.markers.err.type = {field} tem um tipo que o jogo não conhece.
+core.markers.err.filter = Não deu para conferir o texto agora. Tente de novo.
+
 # ---------------------------------------------------------------- Hello
 hello.greeting = Olá, {name}!
 hello.seen.one = Você já recebeu {count} cumprimento
@@ -202,6 +251,7 @@ hello.perm.use = Usar o /hello
 hello.perm.admin = Administrar o módulo Hello
 hello.cmd.hello = Diz olá para alguém
 hello.arg.name = nome
+hello.marker.placa = Placa de exemplo do Hello
 
 # ---------------------------------------------------------------- Cities
 cities.kind.general = Geral {number}

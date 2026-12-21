@@ -74,6 +74,10 @@ export type Options = {
 	chat: Types.ChatProvider?,
 	-- Servidor: o motor de comandos (src/server/Commands). Sem ele, ctx.commands fica nil.
 	commands: Types.CommandProvider?,
+	-- Servidor: os pontos do mapa (src/server/Markers). Sem ele, ctx.markers fica nil.
+	markers: any?,
+	-- Chamado depois do init de todos e antes do start (ex.: ler os pontos do mapa).
+	beforeStart: (() -> ())?,
 }
 
 -- Controle da configuração ao vivo (usado pelos comandos /config e /reload config).
@@ -157,7 +161,7 @@ local function validateManifest(instanceName: string, value: any): string?
 	if value.Locale ~= nil then
 		return "Locale saiu do manifesto: os textos ficam em src/shared/Lang"
 	end
-	for _, field in { "Config", "ConfigRules", "Permissions", "Commands", "DataSchema", "Remotes" } do
+	for _, field in { "Config", "ConfigRules", "Permissions", "Commands", "DataSchema", "Remotes", "Markers" } do
 		if value[field] ~= nil and type(value[field]) ~= "table" then
 			return `{field} precisa ser uma tabela`
 		end
@@ -413,6 +417,9 @@ function Loader.run(options: Options): Registry
 				data = if side == "Server" and options.data
 					then options.data.forModule(name, manifest.DataSchema)
 					else nil,
+				markers = if side == "Server" and options.markers
+					then options.markers.forModule(name, manifest.Markers)
+					else nil,
 			}
 			contexts[name] = ctx
 			modules[name] = runtime
@@ -555,6 +562,10 @@ function Loader.run(options: Options): Registry
 			watch(holder)
 		end
 		serverState.ChildAdded:Connect(watch)
+	end
+
+	if options.beforeStart then
+		options.beforeStart()
 	end
 
 	-- 5. start, cada um na sua thread

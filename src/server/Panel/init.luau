@@ -48,6 +48,7 @@ local PLAYER_GROUPS = { default = true, vip = true }
 local CORE_TITLES = {
 	Core = "core.panel.tab.core",
 	Historico = "core.panel.tab.logs",
+	Pontos = "core.panel.tab.markers",
 }
 
 -- Textos da tela (vão prontos no idioma de cada um).

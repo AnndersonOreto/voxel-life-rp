@@ -203,6 +203,17 @@ Painel visual da staff ([src/server/Panel](src/server/Panel) monta, [src/client/
 - **Celular e telas pequenas:** abas numa faixa no topo, painel na tela toda e linhas maiores no toque.
 - **Aba de denúncias:** entra com o VOX-18 (`/report`), que só precisa declarar os comandos.
 
+## Pontos das mecânicas
+
+Lugares do mapa que as mecânicas usam (entregas, pontos de venda, spawns...): peças com a etiqueta `Marcador` em `Workspace/Marcadores/<Módulo>/`, posicionadas no Studio. Cada módulo declara os tipos de ponto e os campos (ex.: `preco`) no manifesto. Guia completo em [src/modules/README.md](src/modules/README.md#pontos-no-mapa-ctxmarkers).
+
+- **Ajustar no jogo, sem publicar:** `/pontos set <id> <campo> <valor>` muda um campo (confere tipo e limites) e vale na hora em todas as cidades e temporadas. `/pontos reset <id> [campo]` volta ao valor do Studio. Ordem: padrão do manifesto < atributo no Studio < ajuste do jogo.
+- **Ver:** `/pontos` (perto de você), `/pontos near <raio>`, `/pontos list <módulo> [tipo]`, `/pontos info <id>` (o que vale, e o valor do Studio ao lado do que foi ajustado), `/pontos tp <id>`, `/pontos check` (validador).
+- **Permissões:** `markers.view` e `markers.tp` (moderador+); `markers.edit.<módulo>` (administrador+, um nó por módulo, para dar a alguém só os pontos de uma profissão); `markers.clean` (administrador+, limpa ajuste de ponto que saiu do mapa).
+- **Onde fica:** DataStore `Pontos`, chave `ajustes` (`id → campo → valor`). Os outros servidores recebem o aviso na hora (MessagingService `VoxelPontos`) e releem a cada 60 s. Todo `set` e `reset` vai para o histórico (`/logs staff`). Textos digitados passam pelo filtro do Roblox.
+- **Painel de admin:** aba **Pontos**, com os mesmos comandos.
+- **Validador no Studio:** `require(game.ServerScriptService.Server.Markers).validateStudio()` na barra de comandos.
+
 ## Punições
 
 Módulo [Punish](src/modules/Punish): `/warn`, `/unwarn`, `/kick`, `/mute`, `/tempmute`, `/unmute`, `/ban`, `/tempban`, `/unban`, `/jail`, `/unjail` e `/history` para a staff, e `/checkwarn` para todo jogador. Motivo obrigatório; valem no Lobby e em todas as cidades, com o jogador online ou offline.
@@ -243,7 +254,7 @@ Módulo [Staff](src/modules/Staff). Cada comando segue o cargo (padrões em par�
 
 ```
 src/
-  server/        → ServerScriptService.Server          (ponto de entrada, LiveConfig, City, Data, Permissions, AntiCheat e Commands)
+  server/        → ServerScriptService.Server          (ponto de entrada, LiveConfig, City, Data, Permissions, AntiCheat, Commands e Markers)
   client/        → StarterPlayerScripts.Client         (ponto de entrada do cliente)
   shared/        → ReplicatedStorage.Shared            (código comum do núcleo)
   modules/<Nome>/

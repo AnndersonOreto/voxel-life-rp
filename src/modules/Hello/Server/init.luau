@@ -13,6 +13,13 @@ local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Hello = {}
 
+-- Cores da placa de exemplo (campo cor dos pontos "placa").
+Hello.COLORS = {
+	branco = Color3.fromRGB(255, 255, 255),
+	amarelo = Color3.fromRGB(255, 220, 80),
+	verde = Color3.fromRGB(120, 230, 120),
+}
+
 -- Evento público: (player, texto)
 Hello.Greeted = Signal.new()
 
@@ -76,7 +83,50 @@ function Hello.init(ctx: Types.Context)
 	end
 end
 
+-- Mostra (ou atualiza) o texto de uma placa acima do ponto. Os valores vêm sempre de
+-- marker.fields, nunca do código: assim a staff muda no jogo e a placa acompanha.
+function Hello.showSign(marker: any)
+	local sign = marker.part:FindFirstChild("HelloPlaca")
+	if sign == nil then
+		sign = Instance.new("BillboardGui")
+		sign.Name = "HelloPlaca"
+		sign.Size = UDim2.fromOffset(240, 50)
+		sign.StudsOffset = Vector3.new(0, 3, 0)
+		sign.MaxDistance = 120
+		local label = Instance.new("TextLabel")
+		label.Name = "Texto"
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.TextScaled = true
+		label.Font = Enum.Font.GothamBold
+		label.TextStrokeTransparency = 0.3
+		label.Parent = sign
+		sign.Parent = marker.part
+	end
+	local label = sign:FindFirstChild("Texto") :: TextLabel
+	label.Text = marker.fields.texto
+	label.TextColor3 = Hello.COLORS[marker.fields.cor] or Hello.COLORS.branco
+	sign.Enabled = marker.fields.ativo
+end
+
 function Hello.start(ctx: Types.Context)
+	-- Pontos de exemplo: as placas do Hello no mapa (se houver).
+	if ctx.markers then
+		for _, marker in ctx.markers.get("placa") do
+			Hello.showSign(marker)
+		end
+		ctx.markers.onAdded(function(marker: any)
+			if marker.kind == "placa" then
+				Hello.showSign(marker)
+			end
+		end)
+		ctx.markers.onChanged(function(marker: any)
+			if marker.kind == "placa" then
+				Hello.showSign(marker)
+			end
+		end)
+	end
+
 	ctx.languageChanged:Connect(function(player: Player, language: string)
 		ctx.log:info("%s agora joga em %s", player.Name, language)
 	end)

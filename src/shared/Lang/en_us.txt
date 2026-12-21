@@ -189,6 +189,55 @@ core.cmd.ac.noneFor = {name} has no flags.
 core.cmd.ac.header = {name}'s flags ({count}, newest first):
 core.cmd.ac.cleared = {name}'s flags cleared.
 
+# Mechanic points (/pontos)
+core.panel.tab.markers = Points
+core.node.markersView = See mechanic points (/pontos)
+core.node.markersTp = Go to a point (/pontos tp)
+core.node.markersEdit = Adjust this module's points (/pontos set and reset)
+core.node.markersClean = Clear adjustments of points removed from the map
+core.cmd.type.marker = point
+core.cmd.type.markerKind = kind
+core.cmd.type.markerField = field
+core.cmd.type.radius = radius
+core.cmd.markers = Mechanic points near you
+core.cmd.markers.near = Points within a radius (in studs) of you
+core.cmd.markers.list = A module's points
+core.cmd.markers.info = A point's fields (Studio and in-game adjustment)
+core.cmd.markers.set = Adjusts a point's field in every city
+core.cmd.markers.reset = Returns a point (or one field) to its Studio value
+core.cmd.markers.tp = Takes you to a point
+core.cmd.markers.check = Checks every point on the map
+core.markers.near.none = No points within {radius} studs.
+core.markers.near.header = {count} point(s) within {radius} studs:
+core.markers.list.none = {module} has no points on the map.
+core.markers.list.header = {module} points ({count}):
+core.markers.more = ... and {count} more
+core.markers.info.header = Point {id} ({kind}) at {position}
+core.markers.info.noFields = This kind of point has no fields.
+core.markers.info.adjusted = (adjusted in game; Studio: {studio})
+core.markers.set.done = {id}: {field} is now {value} (in every city).
+core.markers.reset.field = {id}: {field} is back to its Studio value.
+core.markers.reset.all = {id}: every field is back to its Studio value.
+core.markers.tp.done = You went to point {id}.
+core.markers.check.ok = All {count} point(s) on the map are fine.
+core.markers.check.problems = {count} problem(s) with the points:
+core.markers.err.unknown = There is no point {id}. Use /pontos to see the ids near you.
+core.markers.err.module = No module with points is called {module}.
+core.markers.err.field = Point {id} has no field {field}. See its fields with /pontos info {id}.
+core.markers.err.noEdit = You can't adjust {module} points.
+core.markers.err.noCharacter = Your character needs to be on the map.
+core.markers.err.noAdjust = That point has no in-game adjustment to undo.
+core.markers.err.store = Couldn't save right now. Try again in a moment.
+core.markers.err.string = {field} must be text.
+core.markers.err.long = {field} has too much text.
+core.markers.err.number = {field} must be a number.
+core.markers.err.integer = {field} must be a whole number.
+core.markers.err.range = {field} must be between {min} and {max}.
+core.markers.err.boolean = {field} must be yes or no.
+core.markers.err.choice = {field} must be one of: {options}.
+core.markers.err.type = {field} has a type the game doesn't know.
+core.markers.err.filter = Couldn't check the text right now. Try again.
+
 # ---------------------------------------------------------------- Hello
 hello.greeting = Hello, {name}!
 hello.seen.one = You have received {count} greeting
@@ -198,6 +247,7 @@ hello.perm.use = Use /hello
 hello.perm.admin = Manage the Hello module
 hello.cmd.hello = Says hello to someone
 hello.arg.name = name
+hello.marker.placa = Hello's example sign
 
 # ---------------------------------------------------------------- Cities
 cities.kind.general = General {number}

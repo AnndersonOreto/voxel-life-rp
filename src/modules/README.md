@@ -299,6 +299,66 @@ Devolva `nil` quando não houver nada a mostrar. Se a função der erro, a ficha
 
 - **Ler a ficha pelo código:** `local profile, problem, args = ctx.panel.profileAsync(quemVê, "nome ou UserId")` devolve `{ userId, name, online, lines = { { label, value } } }`, com as mesmas regras do painel. É o que o `/whois` usa.
 
+## Pontos no mapa (`ctx.markers`)
+
+Toda posição e todo valor que a staff pode querer mudar (onde fica a entrega, o preço do ponto de venda, se está ligado) ficam num **ponto** do mapa, nunca no código. O Hello tem o exemplo completo (`placa`).
+
+**1. Declare os tipos de ponto no manifesto** (`Markers`), com os campos de cada tipo:
+
+```lua
+Markers = {
+	venda = {
+		description = "loja.marker.venda", -- chave de texto
+		min = 1, -- quantos precisam existir no mapa (o validador avisa)
+		fields = {
+			produto = { type = "string", default = "Água", max = 40 },
+			preco = { type = "number", default = 10, min = 1, max = 1000000, integer = true },
+			ativo = { type = "boolean", default = true },
+			estilo = { type = "choice", options = { "npc", "circulo", "placa" }, default = "placa" },
+		},
+	},
+	entrega = { description = "loja.marker.entrega" }, -- tipo sem campos: só a posição
+},
+```
+
+Tipos de campo: `string` (`max`, padrão 200 letras), `number` (`min`, `max`, `integer`), `boolean` e `choice` (`options`). Nomes de tipo em minúsculas (`a-z`, `0-9`, `_`). Os campos `modulo`, `tipo` e `id` são reservados. Tipo errado no manifesto: o módulo não carrega e o motivo aparece no console.
+
+**2. Coloque os pontos no Studio** (convenção):
+
+- Uma peça invisível e ancorada (`Transparency = 1`, `CanCollide`, `CanTouch` e `CanQuery` desligados) em `Workspace/Marcadores/<Módulo>/`. O nome da peça é o próprio id.
+- Etiqueta (Tags) **`Marcador`** e os atributos `modulo` (nome do módulo, ex.: `Hello`), `tipo` (ex.: `placa`) e `id`.
+- **id único no jogo todo**, no formato `<módulo>-<tipo>-<n>` em minúsculas: `transportador-entrega-3`, `loja-venda-1`. É o id que a staff usa nos comandos e que fica nos ajustes salvos; não troque o id de um ponto que já foi ajustado no jogo.
+- Os campos do tipo também podem ir como atributos (é o valor inicial). Sem atributo, vale o `default`.
+- Mover o ponto é só arrastar a peça no Studio e publicar.
+
+**3. Use no runtime** (os pontos estão prontos no `start`):
+
+```lua
+function Loja.start(ctx)
+	for _, ponto in ctx.markers.get("venda") do
+		-- ponto = { id, module, kind, part, position, fields = { produto, preco, ... } }
+		criarVenda(ponto)
+	end
+	ctx.markers.onAdded(criarVenda) -- ponto novo (ex.: peça colocada com o jogo rodando no Studio)
+	ctx.markers.onRemoved(tirarVenda)
+	ctx.markers.onChanged(function(ponto, campo)
+		-- a staff mudou um campo (/pontos set), em qualquer servidor: ponto.fields já tem o valor novo
+	end)
+end
+```
+
+Também: `ctx.markers.all()` (todos do módulo), `ctx.markers.find(id)` (de qualquer módulo) e `ctx.markers.of("OutroModulo", "tipo")`. Leia `ponto.fields` **na hora de usar** (o preço pode ter mudado). Texto de campo `string` já chega filtrado pelo Roblox quando vem do jogo.
+
+**4. Ajustes no jogo:** a staff vê e muda os campos com `/pontos` (veja o README principal). Quem pode ajustar os pontos de um módulo: `markers.edit.<módulo>` (ex.: `markers.edit.hello`; administrador para cima por padrão; `markers.edit.*` para todos). O jeito de interagir com o ponto (NPC, círculo no chão, placa) vem da história "Pontos de interação" (VOX-113); aqui o módulo só guarda o `estilo`, se quiser.
+
+**5. Validador:** no Studio, sem dar Play, na barra de comandos:
+
+```lua
+require(game.ServerScriptService.Server.Markers).validateStudio()
+```
+
+Lista pontos sem id, com id repetido, de módulo ou tipo desconhecido, com campo fora da regra ou com atributo que o tipo não tem, e tipos com menos pontos que o `min`. No jogo, `/pontos check` faz o mesmo e mostra também os ajustes de pontos que saíram do mapa.
+
 ## Ligar e desligar
 
 `src/shared/ModuleSwitches.luau` liga ou desliga cada módulo (vence o `enabled` do manifesto). Um módulo desligado não carrega, e quem depende dele também não, com aviso no console. O cliente só carrega o que o servidor carregou. A staff também liga e desliga com `/module enable|disable <módulo>` (e volta ao padrão do código com `/module reset`): fica salvo no banco e vale para os servidores que iniciarem depois. Um módulo não liga nem desliga no meio de um servidor rodando.
