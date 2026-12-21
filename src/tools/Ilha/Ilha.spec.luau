@@ -47,11 +47,21 @@ return function(t)
 		expect.equal(largura, 30)
 	end)
 
-	t.test("o rio corta a cidade com água no nível dele e deságua no mar", function()
-		local g = Altura.grade(Planta, 8)
+	t.test("um rio na planta corta a cidade com água no nível dele e deságua no mar", function()
+		local planta = table.clone(Planta)
+		planta.RIO = {
+			{ 872, 240, 150, 20 },
+			{ 910, 345, 8, 60 },
+			{ 958, 550, 5, 42 },
+			{ 1002, 850, 0, 60 },
+		}
+		local g = Altura.grade(planta, 8)
 		local x, z = Altura.mundo(Planta, 958, 550)
 		expect.truthy(Altura.em(g, x, z) < 5)
 		expect.near(Altura.aguaEm(g, x, z) :: number, 5, 0.5)
+		-- Sem rio na planta: ali é chão seco.
+		local seco = Altura.grade(Planta, 16)
+		expect.equal(Altura.aguaEm(seco, x, z), nil)
 		-- Longe do rio, na Praça: sem água.
 		local px, pz = Altura.mundo(Planta, 725, 455)
 		expect.equal(Altura.aguaEm(g, px, pz), nil)
