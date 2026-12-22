@@ -41,7 +41,7 @@ Com a trava do mapa ligada (*Mapa feito à mão*, abaixo), `Ruas.gerar()` recusa
 
 - **O traçado** fica em `Ruas/Tracado.luau`, em px do esboço: os cruzamentos com nome (`NOS`), as vias (`VIAS`, cada uma com tipo e pontos) e o anel do trem (`TREM`: pontos, estações e túnel). Mudou um ponto? Gere de novo.
 - **Larguras** (faixa de 14 studs): avenida 2 + 2 faixas com calçadas (76 studs), rua 1 + 1 (44), estrada da montanha 1 + 1 sem calçada (32), calçadão de madeira (16). Ficam em `Tracado.TIPOS`.
-- **`curva = true`** numa via faz ela passar por todos os pontos numa curva suave. Sem isso, ela vai reta de ponto a ponto, e cada dobra fora de um nó vira um arco (raio do meio-fio de dentro: 30 studs, `Ruas.RAIO_DAS_DOBRAS`).
+- **`curva = true`** numa via faz ela passar por todos os pontos numa curva suave. Sem isso, ela vai reta de ponto a ponto, e cada dobra fora de um nó vira um arco (raio do meio-fio de dentro: 30 studs, `Ruas.RAIO_DAS_DOBRAS`, ou o `raio` da via). A **Rua do Comércio** (o U pelo distrito comercial) usa `raio = 55`: com 30, o caminhão de entrega subia na calçada nas curvas de 90°.
 - **Emenda:** um nó com só duas vias (uma rua que vira outra) é uma curva, não um cruzamento: asfalto, calçadas e sinalização seguem o arco (raio do meio-fio de dentro: 22 studs), sem faixa de pedestre.
 - **Balão de retorno** (`retorno = true`): asfalto redondo no fim da via, com calçada em volta.
 - **Cruzamentos** são no nível: as vias se encontram nos nós com o mesmo nome (`Ruas/Cruzamentos.luau`). Cada via para no ponto exato em que a calçada da vizinha começa; o meio do cruzamento é um asfalto único, com o meio-fio arredondado (raio de 9 studs) e a calçada dobrando a esquina. Faixas de pedestre aparecem em cada braço com calçada, quando o nó tem 3 vias ou mais. Se uma via chega quase paralela a outra, o gerador avisa no Output (`[Ruas] … recuo limitado`). **Pontes** aparecem sozinhas onde a via passa sobre a água, com guarda-corpo e pilares.
@@ -64,6 +64,25 @@ print(Direcao.resumo(Direcao.testar(Ruas.montar(Ruas.chaoDaIlha()))))
 Ele não testa a conversão de uma via para outra nos cruzamentos.
 
 **Altura do terreno.** O terreno do Roblox mostra a superfície 2 studs acima da altura da planta (a cidade planejada em y = 10 aparece em y = 12). O gerador das ruas já conta com isso (`Ruas.SUPERFICIE`). Embaixo das vias, ele grava o terreno bloco a bloco (`ReadVoxels`/`WriteVoxels`), porque o `FillBlock` arredonda para blocos inteiros de 4 studs e o chão subia por cima do asfalto.
+
+## Lotes das construções (VOX-25)
+
+Uma peça para cada construção do esboço (Prefeitura, Casa 12, Terreno 3...), com o nome, o tipo e a frente virada para a rua. **Quem constrói lê a posição e o tamanho de cada construção destas peças, no lugar**, e não do código. Se você mexer numa rua à mão, arraste o lote junto: a construção segue o lote. Roda **depois** das ruas, no Studio do lugar Cidade, sem Play:
+
+```lua
+local Lotes = require(game.ServerStorage.Ferramentas.Lotes)
+Lotes.gerar()                    -- cria os lotes que faltam; os que já existem ficam onde estão
+Lotes.gerar({ refazer = true })  -- refaz todos pela lista (desfaz o que foi arrastado à mão)
+Lotes.conferir()                 -- confere os lotes como estão no lugar
+Lotes.ler()                      -- a lista dos lotes do lugar (para quem constrói)
+```
+
+- **No lugar:** `Workspace.Lotes/<distrito>/<id>`, com a etiqueta `Lote`. Cada lote é uma placa fina, meio transparente, na cor do distrito, com o nome escrito em cima e uma **faixa branca na borda da frente** (a porta fica desse lado). A frente é a face Front da peça (`LookVector`). Tamanho: X = largura da frente, Z = fundo.
+- **Atributos:** `id`, `nome`, `tipo` (servico, casa, terreno, empresa, predio, posto, trabalho, ...), `distrito`, `historia` (a história que constrói ali), `pino` (o número do esboço), `nota`, `via` (a rua da frente), `area` e `agua`.
+- **No jogo** o servidor tira a pasta `Lotes` do Workspace logo ao iniciar: ninguém vê os lotes.
+- **A lista** fica em `Lotes/Lista.luau`, em px do esboço: um lote de frente para uma via (`via` + `em`), uma fileira de lotes iguais ao longo de uma via (`fileira`) ou um lote solto (`centro` + `angulo`), para áreas e para o que ainda não tem rua. O gerador encosta o lote na calçada (4 studs de recuo) e o vira para a rua.
+- **O conferidor** (`Lotes.conferir()`, e o `gerar()` no fim) acusa como **erro** lote em cima de via, do trilho, de uma estação (do lado da plataforma), na água ou encavalado com outro; e como **aviso** lote com desnível de mais de 6 studs (vai precisar de base ou de aplainar o chão) e lote solto a mais de 60 studs da via mais perto. Áreas (`area = true`: Praça, floresta, fazendas, Favela, pista) podem ter ruas e lotes dentro e só são conferidas quanto à água.
+- **Contagem:** 93 lotes. 25 casas (7 mansões, 5 na encosta, 13 no Residencial), 2 prédios (40 apartamentos), 15 terrenos, 10 empresas (9 no distrito comercial e o Restaurante), os prédios do centro, a costa, a montanha, a Favela, a zona industrial e rural, o aeroporto e os 3 postos. O teste `lista real` confere a contagem e que não há erro.
 
 ## Cores da natureza (VOX-23)
 

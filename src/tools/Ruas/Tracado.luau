@@ -70,6 +70,7 @@ export type Via = {
 	curva: boolean?,
 	retorno: boolean?, -- termina num balão de retorno
 	levadica: boolean?, -- a ponte mais comprida da via vira uma ponte de içamento
+	raio: number?, -- raio do meio-fio de dentro nas dobras (padrão: Ruas.RAIO_DAS_DOBRAS)
 }
 
 Tracado.VIAS = {
@@ -125,6 +126,14 @@ Tracado.VIAS = {
 	{ nome = "Rua Oeste da Praça", tipo = "rua", pontos = { "c_no", "c_o", "c_so" } },
 	{ nome = "Rua Leste da Praça", tipo = "rua", pontos = { "c_ne", "c_l", "c_se" } },
 	{ nome = "Rua do Hotel", tipo = "rua", pontos = { "m_s", "c_so", "c_se" } },
+	-- U pelo distrito comercial (9): desce da Rua Oeste da Praça e volta pela Rua Leste. Os
+	-- lotes de empresa ficam dos dois lados dela (pedido de 21/12).
+	{
+		nome = "Rua do Comércio",
+		tipo = "rua",
+		raio = 55, -- cantos bem abertos: o caminhão de entrega cabe na faixa de dentro
+		pontos = { "c_so", { 670, 700 }, { 783, 700 }, "c_se" },
+	},
 	{ nome = "Rua do Posto", tipo = "rua", pontos = { "v_topo", "v_alto", "v_base" } },
 	{
 		nome = "Rua das Mansões",

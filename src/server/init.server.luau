@@ -32,6 +32,12 @@ local Text = require(ReplicatedStorage.Shared.Core.Text)
 
 print(`[{GameInfo.name}] servidor iniciado (v{GameInfo.version})`)
 
+-- Lotes das construções (VOX-25): são um guia do Studio e não aparecem no jogo.
+local lotes = workspace:FindFirstChild("Lotes")
+if lotes then
+	lotes.Parent = ServerStorage
+end
+
 -- Lobby ou Cidade (pelo lugar) e qual cidade. A cidade decide quais dados de cidade este servidor abre.
 local place = City.place()
 local city = City.current()

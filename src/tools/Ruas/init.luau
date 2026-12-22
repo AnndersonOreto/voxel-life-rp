@@ -221,7 +221,7 @@ local function montarVia(
 			fixos[i] = true
 		end
 		local asfalto = Ruas.larguras(t)
-		linha, idx = Geometria.arredondar(pts, asfalto / 2 + Ruas.RAIO_DAS_DOBRAS, fixos, 6)
+		linha, idx = Geometria.arredondar(pts, asfalto / 2 + (def.raio or Ruas.RAIO_DAS_DOBRAS), fixos, 6)
 	end
 	local am, sv = Geometria.amostrar(linha, Ruas.PASSO)
 	local alvo, ponte = {}, {}
