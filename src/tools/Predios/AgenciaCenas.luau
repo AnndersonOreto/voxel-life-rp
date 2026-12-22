@@ -847,24 +847,6 @@ function cenas.assassino(o)
 	m:enfeite("Maleta", -2.1, -1.7, 1.6, 1.8, -0.15, 0.05, World.latao)
 end
 
--- Lugar reservado: a silhueta de quem ainda vai chegar.
-function Cenas.reserva(o: Kit.Obra)
-	local sombra = World.cinza:Lerp(World.preto, 0.5)
-	o:enfeite("Piso", -3.6, 3.6, 0, 0.08, 0.6, 6.3, World.cinza)
-	local m = em(o, 0, 0.08, 3)
-	Cenas.manequim(m, {
-		camisa = sombra,
-		manga = sombra,
-		calca = sombra,
-		sapato = sombra,
-		pele = sombra,
-		cabelo = sombra,
-	})
-	m:letreiro("?", 0, 3.1, -0.5, 1.7, 1.7, sombra, World.amarelo)
-	engradado(o, -2.5, 0.08, 5, 1.9, 1.7, 1.9)
-	engradado(o, 2.4, 0.08, 5.1, 2, 2.2, 1.8)
-end
-
 -- O piloto fica no palco do meio do saguão, visto por todos os lados.
 function cenas.piloto(o)
 	Cenas.manequim(o, {

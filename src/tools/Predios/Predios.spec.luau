@@ -282,6 +282,42 @@ return function(t)
 		modelo:Destroy()
 	end)
 
+	t.test("agência: abre espaço sozinha quando entram profissões novas", function()
+		local antes = #AgenciaProfissoes.LISTA
+		for i = 1, 5 do
+			table.insert(AgenciaProfissoes.LISTA, {
+				id = `nova{i}`,
+				nome = "Nova",
+				grupo = if i <= 3 then "honestas" else "criminosas",
+				level = i * 5,
+				salario = "$ 0",
+				descricao = "Teste",
+			})
+		end
+		local alvo = lote("agencia", "servico", 0, 164, 160)
+		local ok, erro = pcall(function()
+			local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+			local vagas: { [string]: Vector3 } = {}
+			for _, d in modelo:GetDescendants() do
+				if d:IsA("BasePart") and d:GetAttribute("tipo") == "vagas" then
+					local onde = alvo.cf:PointToObjectSpace(d.Position)
+					vagas[d:GetAttribute("profissao") :: string] = Vector3.new(onde.X, Agencia.PISO + 3, onde.Z)
+				end
+			end
+			for i = 1, 5 do
+				expect.truthy(vagas[`nova{i}`])
+			end
+			livreEm(modelo, alvo.cf, vagas)
+			modelo:Destroy()
+		end)
+		for i = #AgenciaProfissoes.LISTA, antes + 1, -1 do
+			table.remove(AgenciaProfissoes.LISTA, i)
+		end
+		if not ok then
+			error(erro)
+		end
+	end)
+
 	t.test("agência: cada seção em ordem de level, sem perder nenhuma profissão", function()
 		local total = 0
 		for grupo in AgenciaProfissoes.GRUPOS do
@@ -293,14 +329,14 @@ return function(t)
 			end
 		end
 		expect.equal(total, #AgenciaProfissoes.LISTA)
-		-- enche as paredes em ordem e reserva o que sobra
-		local h, g = AgenciaProfissoes.doGrupo("honestas"), AgenciaProfissoes.doGrupo("governamentais")
-		local paredes = Agencia.distribuir({ g, h }, { 5, #h })
-		expect.equal(paredes[1][1].profissao, g[1])
-		expect.equal(paredes[1][#g + 1].profissao, h[1])
-		expect.equal(paredes[2][#h].profissao, nil)
+		-- reparte pelas paredes sem passar do que cabe em cada uma
+		for n = 0, Agencia.lugares(49) + Agencia.lugares(85) do
+			local partes = Agencia.repartir(n, { 49, 85 })
+			expect.equal(partes[1] + partes[2], n)
+			expect.truthy(partes[1] <= Agencia.lugares(49) and partes[2] <= Agencia.lugares(85))
+		end
 		-- sem lugar, avisa em vez de sumir com a profissão
-		expect.falsy((pcall(Agencia.distribuir, { h }, { #h - 1 })))
+		expect.falsy((pcall(Agencia.repartir, 17, { 49, 85 })))
 	end)
 
 	t.test("prefeitura: dá para chegar a tudo, do Congresso no subsolo ao gabinete no topo", function()

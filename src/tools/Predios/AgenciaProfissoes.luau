@@ -22,21 +22,24 @@ export type Profissao = {
 	vip: boolean?,
 	descricao: string,
 }
-export type Grupo = { nome: string, cor: Color3, letra: Color3 }
+-- `luz`: cor dos filetes e das telas acesas (sem ela, a cor da seção)
+export type Grupo = { nome: string, cor: Color3, letra: Color3, luz: Color3? }
 
 local Profissoes = {}
 
 Profissoes.GRUPOS = {
-	honestas = { nome = "HONESTAS", cor = World.lima:Lerp(World.ciano, 0.35), letra = World.branco },
+	honestas = {
+		nome = "HONESTAS",
+		cor = World.cinza:Lerp(World.cinzaClaro, 0.3),
+		letra = World.branco,
+		luz = World.branco,
+	},
 	governamentais = { nome = "GOVERNAMENTAIS", cor = World.azul, letra = World.branco },
 	criminosas = { nome = "CRIMINOSAS", cor = World.vermelho, letra = World.branco },
 	vip = { nome = "VIP", cor = World.amarelo:Lerp(World.latao, 0.35), letra = World.preto },
 } :: { [string]: Grupo }
 
 Profissoes.ORDEM = { "honestas", "governamentais", "criminosas", "vip" }
-
--- Lugares ainda sem profissão, à espera das próximas.
-Profissoes.RESERVA = { nome = "EM BREVE", cor = World.quartzo, letra = World.cinza } :: Grupo
 
 local LISTA: { Profissao } = {
 	{

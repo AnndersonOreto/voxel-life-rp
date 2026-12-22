@@ -32,7 +32,7 @@ end
 
 -- Mural com o caminho das seções, no gramado ao lado da entrada. De noite acende.
 local function mural(o: Kit.Obra)
-	local fundo = World.cinza
+	local fundo = World.preto
 	o:caixa("Base", -5, 5, -0.5, 0.5, -1, 1, World.quartzo)
 	for _, x in { -4.6, 4.6 } do
 		o:caixa("Poste", x - 0.3, x + 0.3, 0.5, 13.2, -0.35, 0.35, World.preto)

@@ -3,14 +3,14 @@
 -- as profissões, uma ao lado da outra, em ordem de level dentro da seção.
 --
 --   Quem entra vê, em volta do saguão:
---     esquerda e fundo  honestas (verde)
+--     esquerda e fundo  honestas (cinza escuro)
 --     direita, no fundo governamentais (azul)
 --     direita, na frente criminosas (vermelho)
 --     meio              vip (dourado), num palco com o avião pendurado em cima
 --
 --   Cada profissão tem um expositor: a cena com o manequim (AgenciaCenas), o painel com as
 --   informações (AgenciaProfissoes) e um totem na frente, no ponto `vagas`. Para incluir uma
---   profissão, basta a lista e a cena: ela ocupa um dos lugares reservados ("em breve").
+--   profissão, basta a lista e a cena: os expositores se ajustam para abrir espaço.
 --
 -- Lote de 164 x 160; o prédio tem 110 x 68. Coordenadas da obra (Kit): z = -80 é a calçada da
 -- Rua Oeste da Praça, x = 82 é o lado da Avenida Central (estacionamento e Empresa 4).
@@ -58,16 +58,16 @@ local TESTEIRA = 16
 local ORDEM = Profissoes.ORDEM
 
 -- As paredes com expositores, na ordem em que o jogador dá a volta: meio da borda da frente,
--- giro e comprimento. As seções de um lado enchem as paredes uma atrás da outra; os lugares
--- que sobram no fim ficam reservados ("em breve") para as próximas profissões.
-type Parede = { x: number, z: number, graus: number, comprimento: number }
+-- giro e comprimento. As seções de um lado enchem as paredes uma atrás da outra. As paredes
+-- `extra` (ao lado da entrada) só abrem quando as profissões não couberem mais nas outras.
+type Parede = { x: number, z: number, graus: number, comprimento: number, extra: boolean? }
 type Lado = { grupos: { string }, paredes: { Parede } }
 local LADOS: { Lado } = {
 	{
 		-- esquerda de quem entra: ao lado da entrada, parede lateral e fundo
 		grupos = { "honestas" },
 		paredes = {
-			{ x = 38, z = -31, graus = 180, comprimento = 16 },
+			{ x = 38, z = -31, graus = 180, comprimento = 16, extra = true },
 			{ x = 46, z = -6.5, graus = 90, comprimento = 49 },
 			{ x = 2.5, z = 19, graus = 0, comprimento = 85 },
 		},
@@ -77,7 +77,7 @@ local LADOS: { Lado } = {
 		grupos = { "governamentais", "criminosas" },
 		paredes = {
 			{ x = -46, z = -8, graus = -90, comprimento = 46 },
-			{ x = -38, z = -31, graus = 180, comprimento = 16 },
+			{ x = -38, z = -31, graus = 180, comprimento = 16, extra = true },
 		},
 	},
 }
@@ -210,14 +210,6 @@ local function painel(o: Kit.Obra, p: Profissoes.Profissao, y: number, z: number
 	end
 end
 
-local function painelDaReserva(o: Kit.Obra, y: number, z: number, largura: number, altura: number)
-	local r = Profissoes.RESERVA
-	local g = { nome = r.nome, cor = World.cinza, letra = World.branco }
-	local _, fundo = placaDoPainel(o, "Em breve", g, y, z, largura, altura)
-	texto(fundo, "Interrogacao", "?", World.cinza, 0.3, 0.27, 0.4, 0.4)
-	descricao(fundo, "Uma nova profissão vai chegar à cidade.", 0.7, 0.26)
-end
-
 ---------------------------------------------------------------------------------------------
 -- Expositores
 
@@ -234,13 +226,12 @@ local function vaga(o: Kit.Obra, p: Profissoes.Profissao, x: number, y: number, 
 	o:ponto("vagas", x, y, z, graus):SetAttribute("profissao", p.id)
 end
 
--- Origem no piso do saguão, no meio da borda da frente; o fundo fica em +Z. Sem profissão, é
--- um lugar reservado.
-local function expositor(o: Kit.Obra, p: Profissoes.Profissao?, largura: number)
-	local g = if p then Profissoes.GRUPOS[p.grupo] else Profissoes.RESERVA
+-- Origem no piso do saguão, no meio da borda da frente; o fundo fica em +Z.
+local function expositor(o: Kit.Obra, p: Profissoes.Profissao, largura: number)
+	local g = Profissoes.GRUPOS[p.grupo]
 	local m = largura / 2
 	o:caixa("Tablado", -m, m, 0, 0.5, 1.2, FUNDO, World.branco)
-	o:enfeite("Filete", -m, m, 0.12, 0.34, 1.12, 1.2, g.cor, LUZ)
+	o:enfeite("Filete", -m, m, 0.12, 0.34, 1.12, 1.2, g.luz or g.cor, LUZ)
 	o:caixa("Fundo", -m, m, 0.5, VAO, FUNDO - 0.2, FUNDO, g.cor)
 	for _, s in { -1, 1 } do
 		o:caixa("Divisoria", s * m - 0.2, s * m + 0.2, 0, VAO, 3.6, FUNDO, g.cor:Lerp(World.branco, 0.12))
@@ -249,19 +240,12 @@ local function expositor(o: Kit.Obra, p: Profissoes.Profissao?, largura: number)
 	-- forro com a luz da cena
 	o:enfeite("Forro", -m, m, VAO - 0.2, VAO, 0, FUNDO, World.branco)
 	o:luminaria(0, VAO - 0.2, 2, largura - 1.6, 0.5, 13, 0.32, true)
-	local palco = em(o:grupo("Cena"), 0, 0.5, 1.4)
-	local larguraDoPainel = math.min(largura - 0.9, 8)
-	if not p then
-		Cenas.reserva(palco)
-		painelDaReserva(o, 9.7, 7, larguraDoPainel, 5.8)
-		return
-	end
 	local cena = Cenas.LISTA[p.id]
 	if cena then
-		cena(palco)
+		cena(em(o:grupo("Cena"), 0, 0.5, 1.4))
 	end
-	painel(o, p, 9.7, 7, larguraDoPainel, 5.8)
-	totem(em(o, -m + 1.3, 0, -0.2), g.cor)
+	painel(o, p, 9.7, 7, math.min(largura - 0.9, 8), 5.8)
+	totem(em(o, -m + 1.3, 0, -0.2), g.luz or g.cor)
 	vaga(o, p, 0, 3, -3, 180)
 end
 
@@ -270,78 +254,104 @@ function Agencia.lugares(comprimento: number): number
 	return math.floor(comprimento / LARGURA_MINIMA + 0.001)
 end
 
-export type Lugar = { grupo: string?, profissao: Profissoes.Profissao? }
-
--- Enche as paredes com as seções, uma atrás da outra. O que sobra fica reservado (sem grupo).
-function Agencia.distribuir(filas: { { Profissoes.Profissao } }, lugares: { number }): { { Lugar } }
-	local fila: { Profissoes.Profissao } = {}
-	for _, f in filas do
-		table.move(f, 1, #f, #fila + 1, fila)
+-- Reparte `n` profissões pelas paredes na proporção do comprimento, sem passar do que cabe.
+function Agencia.repartir(n: number, comprimentos: { number }): { number }
+	local total, cabem = 0, 0
+	for _, c in comprimentos do
+		total += c
+		cabem += Agencia.lugares(c)
 	end
-	local saida: { { Lugar } } = {}
-	local proximo = 1
-	for _, n in lugares do
-		local parede: { Lugar } = {}
-		for _ = 1, n do
-			local p = fila[proximo]
-			proximo += 1
-			table.insert(parede, if p then { grupo = p.grupo, profissao = p } else {})
-		end
-		table.insert(saida, parede)
+	if n > cabem then
+		error(`Agência: {n - cabem} profissões sem lugar; é hora da ala nova (ver src/tools/README.md)`)
 	end
-	if #fila >= proximo then
-		error(`Agência: {#fila - proximo + 1} profissões sem lugar; é hora da ala nova (ver src/tools/README.md)`)
+	local saida, resto = {}, n
+	for _, c in comprimentos do
+		local k = math.min(math.floor(n * c / total), Agencia.lugares(c))
+		table.insert(saida, k)
+		resto -= k
+	end
+	for i = #saida, 1, -1 do
+		local k = math.min(resto, Agencia.lugares(comprimentos[i]) - saida[i])
+		saida[i] += k
+		resto -= k
 	end
 	return saida
 end
 
+-- As paredes usadas para `n` profissões: as extras só entram quando faltar lugar.
+local function paredesPara(lado: Lado, n: number): ({ Parede }, boolean)
+	local usadas: { Parede } = {}
+	local cabem = 0
+	for _, p in lado.paredes do
+		if not p.extra then
+			table.insert(usadas, p)
+			cabem += Agencia.lugares(p.comprimento)
+		end
+	end
+	if n <= cabem then
+		return usadas, false
+	end
+	return lado.paredes, true
+end
+
 local function secoes(o: Kit.Obra)
-	for _, lado in LADOS do
-		local filas, lugares = {}, {}
+	for i, lado in LADOS do
+		local fila: { Profissoes.Profissao } = {}
 		for _, grupo in lado.grupos do
-			table.insert(filas, Profissoes.doGrupo(grupo))
+			local f = Profissoes.doGrupo(grupo)
+			table.move(f, 1, #f, #fila + 1, fila)
 		end
-		for _, parede in lado.paredes do
-			table.insert(lugares, Agencia.lugares(parede.comprimento))
+		local paredes, cheio = paredesPara(lado, #fila)
+		local comprimentos: { number } = {}
+		for _, p in paredes do
+			table.insert(comprimentos, p.comprimento)
 		end
-		for i, lista in Agencia.distribuir(filas, lugares) do
-			local t = lado.paredes[i]
-			local largura = t.comprimento / #lista
+		local antes = 0
+		for w, quantos in Agencia.repartir(#fila, comprimentos) do
+			local t = paredes[w]
+			local largura = t.comprimento / math.max(quantos, 1)
 			local k = 1
-			while k <= #lista do
+			while k <= quantos do
 				-- um trecho por seção em cada parede
-				local grupo = lista[k].grupo
+				local grupo = fila[antes + k].grupo
 				local ate = k
-				while ate < #lista and lista[ate + 1].grupo == grupo do
+				while ate < quantos and fila[antes + ate + 1].grupo == grupo do
 					ate += 1
 				end
-				local g = if grupo then Profissoes.GRUPOS[grupo] else Profissoes.RESERVA
-				local parede = em(o:grupo(`Secao_{grupo or "reserva"}`), t.x, PISO, t.z, t.graus)
+				local g = Profissoes.GRUPOS[grupo]
+				local parede = em(o:grupo(`Secao_{grupo}`), t.x, PISO, t.z, t.graus)
 				-- o primeiro fica à esquerda de quem olha (+x)
 				local x1 = t.comprimento / 2 - (k - 1) * largura
 				local x0 = t.comprimento / 2 - ate * largura
 				for n = k, ate do
-					local p = lista[n].profissao
+					local p = fila[antes + n]
 					local x = t.comprimento / 2 - (n - 0.5) * largura
-					expositor(em(parede:grupo(`Expositor_{if p then p.id else "reserva"}`), x, 0, 0), p, largura)
+					expositor(em(parede:grupo(`Expositor_{p.id}`), x, 0, 0), p, largura)
 				end
 				parede:caixa("Testeira", x0, x1, VAO, TESTEIRA, -0.2, FUNDO, g.cor)
 				parede:enfeite("Filete", x0, x1, VAO + 0.1, VAO + 0.35, -0.3, -0.2, World.branco, LUZ)
 				parede:letreiro(g.nome, (x0 + x1) / 2, VAO + 1.65, -0.2, x1 - x0, 2.4, g.cor, g.letra)
 				-- faixa da cor da seção no piso, na frente dos expositores
-				if grupo then
-					parede:enfeite("Faixa", x0, x1, 0.06, 0.1, -5, -0.4, g.cor)
-					parede:enfeite("Faixa", x0, x1, 0.06, 0.11, -5.6, -5.3, g.cor)
-				end
+				parede:enfeite("Faixa", x0, x1, 0.06, 0.1, -5, -0.4, g.cor)
+				parede:enfeite("Faixa", x0, x1, 0.06, 0.11, -5.6, -5.3, g.cor)
 				k = ate + 1
 			end
+			antes += quantos
+		end
+		-- canto da entrada: mais expositores ou, enquanto não precisa, um lugar de espera
+		local s = if i == 1 then 1 else -1
+		if cheio then
+			local x0, x1 = P.lados(s, 46, 54)
+			local cor = Profissoes.GRUPOS[lado.grupos[#lado.grupos]].cor
+			o:caixa("Quina", x0, x1, PISO, PISO + TESTEIRA, -39, -31, cor)
+		else
+			Moveis.planta(em(o, s * 33, PISO, -36.6), 7)
+			Moveis.planta(em(o, s * 51, PISO, -36.4), 7)
+			Moveis.sofa(em(o, s * 42, PISO, -36.8, 180), 9, ESCURO)
 		end
 	end
-	-- quinas entre as paredes
-	local h = Profissoes.GRUPOS.honestas.cor
-	o:caixa("Quina", 45, 54, PISO, PISO + TESTEIRA, 18, 27, h)
-	o:caixa("Quina", 46, 54, PISO, PISO + TESTEIRA, -39, -31, h)
-	o:caixa("Quina", -54, -46, PISO, PISO + TESTEIRA, -39, -31, Profissoes.RESERVA.cor)
+	-- quina entre a parede lateral e o fundo
+	o:caixa("Quina", 45, 54, PISO, PISO + TESTEIRA, 18, 27, Profissoes.GRUPOS.honestas.cor)
 end
 
 -- Palco redondo do meio: a profissão VIP nos dois lados de um painel, com o avião em cima.
