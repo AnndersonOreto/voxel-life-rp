@@ -121,9 +121,10 @@ Lista.LOTES = {
 		distrito = "Centro",
 		historia = "VOX-29",
 		via = "Avenida Central",
-		em = { 833, 540 },
-		frente = 90,
-		fundo = 75,
+		em = { 832, 540 },
+		frente = 194,
+		fundo = 135,
+		nota = "esquina com a Rua Leste: 3 andares, heliponto, ambulâncias, jardim e estacionamento",
 	},
 	{
 		id = "hotel",

@@ -6,6 +6,7 @@ local AgenciaCenas = require(script.Parent.AgenciaCenas)
 local AgenciaProfissoes = require(script.Parent.AgenciaProfissoes)
 local Elevador = require(script.Parent.Elevador)
 local Fachada = require(script.Parent.Fachada)
+local Hospital = require(script.Parent.Hospital)
 local Kit = require(script.Parent.Kit)
 local Lotes = require(script.Parent.Parent.Lotes)
 local Plenarios = require(script.Parent.PrefeituraPlenarios)
@@ -480,8 +481,103 @@ return function(t)
 		modelo:Destroy()
 	end)
 
+	t.test("hospital: dá para chegar a todas as salas, às macas e ao heliponto", function()
+		local alvo = lote("hospital", "servico", 0, 194, 135)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local cf = alvo.cf
+		local n = Hospital.NIVEIS
+		local t1, t2, t3, topo = n.terreo + 3, n.a2 + 3, n.a3 + 3, n.cobertura + 3
+		local lugares = {
+			caminho = Vector3.new(0, 3, -60),
+			embarque = Vector3.new(0, 3.2, -37),
+			entrada = Vector3.new(0, t1, -21.5),
+			recepcao = Vector3.new(0, t1, -0.6),
+			atrasDoBalcao = Vector3.new(0, t1, 9),
+			planoDeSaude = Vector3.new(12.8, t1, -10.6),
+			caixaEletronico = Vector3.new(-16.3, t1, 0),
+			portaDaEmergencia = Vector3.new(-22, t1, 10),
+			portaDaAmbulancia = Vector3.new(-55.5, t1, 0),
+			enfermagem = Vector3.new(-38, t1, 4.4),
+			portaDosExames = Vector3.new(-44.5, t1, 17),
+			raioX = Vector3.new(-37.6, t1, 26),
+			portaDaReanimacao = Vector3.new(-28.4, t1, 17),
+			reanimacao = Vector3.new(-28.4, t1, 21.5),
+			frenteDaReanimacao = Vector3.new(-28.4, t1, 13.6),
+			portaDaFarmacia = Vector3.new(22, t1, -3.3),
+			balcaoDaFarmacia = Vector3.new(39.4, t1, -11),
+			farmaceutico = Vector3.new(47, t1, -11),
+			lanchonete = Vector3.new(41, t1, 12),
+			portaDaLanchonete = Vector3.new(22, t1, 8.6),
+			portaDoJardim = Vector3.new(55.5, t1, 20),
+			banheiro1 = Vector3.new(-15.3, t1, 17.7),
+			banheiro2 = Vector3.new(-15.3, t1, 25.1),
+			portaDosFundos = Vector3.new(0, t1, 29.5),
+			chegadaDaEscada2 = Vector3.new(22.2, t2, 13),
+			chegadaDaEscada3 = Vector3.new(22.2, t3, 13),
+			portaDoTeto = Vector3.new(22, topo, 14.8),
+			corredor2 = Vector3.new(-50, t2, 10),
+			corredor3 = Vector3.new(50, t3, 10),
+			cirurgia1 = Vector3.new(-43.75, t2, 14.8),
+			cirurgia2 = Vector3.new(-20.75, t2, 14.8),
+			uti = Vector3.new(40.25, t2, 14.8),
+			laboratorio = Vector3.new(-43.6, t3, 24.4),
+			medicos = Vector3.new(-24.6, t3, 24),
+			fisioterapia = Vector3.new(41, t3, 17),
+			diretoria = Vector3.new(44.8, t3, 5),
+		}
+		for i, x in { -44, -22, 22, 44 } do
+			lugares[`quarto{i}`] = Vector3.new(x, t2, 5)
+			lugares[`meioDoQuarto{i}`] = Vector3.new(x, t2, -8)
+		end
+		for i, x in { -44.8, -22.8, 22.8 } do
+			lugares[`consultorio{i}`] = Vector3.new(x, t3, 5)
+		end
+		for i, x in { -4.8, 4.8 } do
+			for nivel, y in n do
+				lugares[`elevador{i}_{nivel}`] = Vector3.new(x, y + 3, 12)
+			end
+		end
+		livreEm(modelo, cf, lugares)
+		local pontos = contar(modelo)
+		expect.equal(pontos.maca, 5)
+		expect.equal(pontos.reanimacao, 2)
+		expect.equal(pontos.leito, 12)
+		expect.equal(pontos.uti, 3)
+		expect.equal(pontos.cirurgia, 2)
+		expect.equal(pontos.consulta, 2)
+		expect.equal(pontos.ambulancia, 3)
+		expect.equal(pontos.vaga, 16)
+		expect.equal(pontos.vaga_reservada, 2)
+		for _, tipo in
+			{ "recepcao", "triagem", "farmacia", "plano_de_saude", "plano_max", "uniforme_medico", "heliponto" }
+		do
+			expect.equal(pontos[tipo], 1)
+		end
+		-- os pontos de uso ficam livres, e em cima do heliponto não há nada
+		for _, p in modelo:GetDescendants() do
+			local tipo = p:GetAttribute("tipo")
+			if p:IsA("BasePart") and tipo then
+				local rel = cf:PointToObjectSpace(p.Position)
+				if tipo == "vaga" or tipo == "vaga_reservada" then
+					expect.equal(bloqueio(modelo, cf, Vector3.new(rel.X, 4, rel.Z), Vector3.new(8, 6, 14)), nil)
+				elseif tipo == "heliponto" then
+					expect.equal(bloqueio(modelo, cf, rel + Vector3.new(0, 20, 0), Vector3.new(30, 38, 30)), nil)
+				elseif table.find({ "consulta", "plano_max", "diretoria", "senha", "maquina_de_lanches" }, tipo) then
+					livreEm(modelo, cf, { [tipo] = rel })
+				end
+			end
+		end
+		-- as duas entradas da alça, a das ambulâncias e a do estacionamento
+		for _, c in { { -46.5, -68, 10, 6 }, { 46.5, -68, 10, 6 }, { -98, -10, 6, 14 }, { -98, 42, 6, 12 } } do
+			expect.equal(bloqueio(modelo, cf, Vector3.new(c[1], 4, c[2]), Vector3.new(c[3], 7, c[4])), nil)
+		end
+		local mx, frente, tras = alcance(modelo, cf)
+		expect.truthy(mx <= 97 + 16 and frente <= 67.5 + 18 and tras <= 67.5 + 1)
+		modelo:Destroy()
+	end)
+
 	t.test("lote sem planta não é construído", function()
-		local alvo = lote("hospital", "servico", 0, 100, 70)
+		local alvo = lote("sem-planta", "servico", 0, 100, 70)
 		expect.equal(Predios.montar(alvo, { alvo }, 10), nil)
 	end)
 end

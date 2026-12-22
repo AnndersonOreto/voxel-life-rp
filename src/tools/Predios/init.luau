@@ -17,6 +17,7 @@ local Banco = require(script.Banco)
 local Empresa = require(script.Empresa)
 local Estacionamento = require(script.Estacionamento)
 local Fachada = require(script.Fachada)
+local Hospital = require(script.Hospital)
 local Lotes = require(script.Parent.Lotes)
 local Prefeitura = require(script.Prefeitura)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
@@ -59,6 +60,7 @@ Predios.PLANTAS = {
 			Empresa.construir(modelo, cf, Empresa.CLARA)
 		end,
 	},
+	hospital = { construir = Hospital.construir, semChao = true },
 	prefeitura = { construir = Prefeitura.construir, semChao = true, subsolo = Prefeitura.SUBSOLO },
 } :: { [string]: Planta }
 
