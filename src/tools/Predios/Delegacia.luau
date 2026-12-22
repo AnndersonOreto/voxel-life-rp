@@ -1,16 +1,19 @@
 --!strict
 -- Delegacia (VOX-29): prédio de concreto claro e azul-escuro, com a carceragem embaixo.
 --
---   Subsolo  celas federais e refeitório atrás da grade; estande de tiro; depósito de provas.
---   Térreo   recepção; fiança, advogados e parlatório; 4 celas comuns; fichamento e
---            interrogatório; garagem das viaturas.
+--   Subsolo  prisão federal (solitárias); estande de tiro; depósito de provas.
+--   Térreo   recepção; fiança, advogados e parlatório; entrada da prisão, com portões em
+--            camadas; fichamento e interrogatório; garagem das viaturas.
 --   2º andar cursos, operações, investigação e comando na frente; arsenal, vestiário e
 --            Grupamento Aéreo (GAM) atrás.
 --   Teto     heliponto da Polícia e antena.
+--   Fundos   pavilhão da prisão comum, com o pátio murado (DelegaciaPrisao).
 --
--- Lote de 150 x 120, com o meio em (0, 0). z negativo = Rua do Sul; x negativo = Avenida
--- Central. O lado de fora (praça, estacionamento, pátio das viaturas e pátio dos presos)
--- fica em DelegaciaPatio; grades, celas, armas e viatura em DelegaciaMoveis.
+-- Lote de 150 x 120, com o meio em (0, 0). z negativo = Rua do Sul; x negativo = Avenida Central;
+-- z positivo = Avenida Industrial. A quadra vai além do lote, até x = 188 e até a avenida (áreas
+-- delegacia-patio e delegacia-prisao). O lado de fora (praça, estacionamento do público e o
+-- pátio murado da Polícia) fica em DelegaciaPatio; grades, celas, armas e viatura em
+-- DelegaciaMoveis.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -23,6 +26,7 @@ local P = require(script.Parent.PrefeituraPecas)
 local Patio = require(script.Parent.DelegaciaPatio)
 local PatioPecas = require(script.Parent.PatioPecas)
 local Pecas = require(script.Parent.Parent.Ruas.Pecas)
+local Prisao = require(script.Parent.DelegaciaPrisao)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
 
 local World = Style.World
@@ -40,7 +44,7 @@ local BRANCO = World.quartzo
 local PEDRA = World.cinza:Lerp(World.cinzaClaro, 0.45) -- revestimento do térreo
 local PAREDE = World.quartzo
 local CONCRETO = World.cinzaClaro
-local em, placa = P.em, D.placa
+local em, placa, vao, porta, piso = P.em, D.placa, D.vao, D.porta, D.piso
 
 local SUB = -14
 local PISO = 1
@@ -57,12 +61,12 @@ local NORTE, SUL = 4, 14.8 -- paredes do corredor
 local ESCADA = { 4, 20, 14.5, 29.5 }
 local LESTE = 20.3 -- parede entre a escada e a ala leste
 local OESTE = -4.9 -- parede entre as celas e o elevador
-local GRADE = -6.4 -- grade que fecha a carceragem, no corredor
+local GRADE = -6.4 -- primeiro portão da prisão, no corredor
 local HELI = { x = -24, z = 1, m = 17 }
 
 -- Terreno que sai para o subsolo: x0, x1, y0, y1, z0, z1.
 Delegacia.SUBSOLO = { -X - 5, X + 5, SUB - 6, -0.6, ZF - 5, ZT + 5 }
--- Gramado entre o lote e a Avenida Central.
+-- O que a quadra ocupa fora do lote.
 Delegacia.ALEM = Patio.ALEM
 
 local function grande(p: Part, pontos: number?)
@@ -73,32 +77,8 @@ local function grande(p: Part, pontos: number?)
 	end
 end
 
-local function vao(a: number, b: number, y: number): Kit.Vao
-	return { a, b, y, y + 8.4 }
-end
-
-local function porta(o: Kit.Obra, eixo: string, pos: number, v: Kit.Vao, inverte: boolean?)
-	o:portaNoVao(eixo, pos, v, World.cinza, AZUL, false, inverte)
-end
-
 local function luz(o: Kit.Obra, x: number, y: number, z: number, brilho: number?, lz: number?)
 	o:luminaria(x, y + 13, z, 5, lz or 1, 20, brilho or 0.2, true)
-end
-
-local function piso(
-	o: Kit.Obra,
-	x0: number,
-	x1: number,
-	z0: number,
-	z1: number,
-	y: number,
-	cor: Color3,
-	mat: Enum.Material?
-)
-	local p = o:enfeite("Piso", x0, x1, y, y + 0.06, z0, z1, cor, mat)
-	if mat then
-		p.Transparency = 0.25
-	end
 end
 
 -- Barrado azul na parede, do lado `lado`, com um friso em cima.
@@ -168,7 +148,6 @@ end
 
 -- Vãos dos portões da garagem, na parede leste.
 local PORTOES = { { -1.8, 7.2 }, { 8.9, 17.9 }, { 19.6, 28.6 } }
-local PASSAGEM = { -45.3, -40.3 } -- porta dos presos para o pátio
 
 local function casca(o: Kit.Obra)
 	local furo: { Kit.Vao } = { { ESCADA[1], ESCADA[2], ESCADA[3], ESCADA[4] } }
@@ -225,18 +204,9 @@ local function casca(o: Kit.Obra)
 		f:enfeite("Batente", -m - 0.4, m + 0.4, PISO + 10, PISO + 10.5, -0.7, 0.7, World.amarelo)
 		em(o, X + 0.5, PISO + 11.9, (v[1] + v[2]) / 2, -90):letreiro(tostring(i), 0, 0, 0, 3, 1.8, AZUL, World.branco)
 	end
-	local fundos = { PASSAGEM[1], PASSAGEM[2], PISO, PISO + 8.4 }
 	local servico = { 23, 27.4, PISO, PISO + 8.4 }
-	local celas: { Kit.Vao } = {}
-	for i = 0, 3 do
-		local x = -35.2 + i * 8.65
-		table.insert(celas, { x - 2, x + 2, PISO + 8.6, PISO + 10.8 })
-	end
-	paredeDeFora(o, "x", ZT, -X - 0.5, X + 0.5, PISO, A2, PEDRA, celas, { fundos, servico })
-	for _, v in celas do
-		D.barrasDeJanela(o, "x", ZT + 0.45, v)
-	end
-	porta(o, "x", ZT, fundos)
+	paredeDeFora(o, "x", ZT, -X - 0.5, X + 0.5, PISO, A2, PEDRA, {}, { Prisao.PASSAGEM, Prisao.AQUARIO, servico })
+	porta(o, "x", ZT, Prisao.PASSAGEM)
 	porta(o, "x", ZT, servico)
 
 	-- 2º andar: faixas de vidro
@@ -329,7 +299,7 @@ local function nucleo(o: Kit.Obra)
 		placa(g, "Escada", 12, y + 10.6, 14.4, 0, 6)
 	end
 	Elevador.construir(em(g, -0.8, 0, 18), "Delegacia", {
-		{ nome = "Carceragem", sigla = "S", y = SUB, teto = PISO - LAJE },
+		{ nome = "Prisão federal", sigla = "S", y = SUB, teto = PISO - LAJE },
 		{ nome = "Térreo", sigla = "T", y = PISO, teto = A2 - LAJE },
 		{ nome = "Comando", sigla = "2", y = A2, teto = COB - LAJE },
 		{ nome = "Heliponto", sigla = "H", y = COB, teto = COB + 11 },
@@ -463,40 +433,6 @@ local function fianca(o: Kit.Obra)
 	H.longarina(em(o, -40.6, y, -24.2, 180), 3, AZUL)
 	luz(o, -39, y, -18)
 	luz(o, -39, y, -3)
-end
-
--- Fechamento da carceragem no corredor: grade com porta e a parede em cima.
-local function portaoDaCarceragem(o: Kit.Obra, y: number)
-	D.grade(o, "z", GRADE, NORTE + 0.3, 14.5, y, y + 10, { 7, 11 })
-	o:caixa("Verga", GRADE - 0.3, GRADE + 0.3, y + 10, y + 13, NORTE + 0.3, 14.5, PAREDE)
-	o:caixa("Parede", GRADE - 0.3, OESTE - 0.3, y, y + 13, 14.5, 15.1, PAREDE)
-end
-
-local function celas(o: Kit.Obra)
-	local y = PISO
-	piso(o, -45.4, GRADE, NORTE + 0.3, SUL, y, World.cinzaClaro)
-	portaoDaCarceragem(o, y)
-	placa(o, "Celas", GRADE + 0.4, y + 11.4, 9.4, -90, 6)
-	local L = 8.65
-	local x0 = OESTE - 0.3 - 4 * L
-	for i = 1, 4 do
-		local x = x0 + (i - 0.5) * L
-		D.cela(em(o, x, y, SUL), L, ZT - 0.5 - SUL, 10, "cela_comum", tostring(i), World.laranja)
-		o:parede("z", x - L / 2, SUL, ZT - 0.5, y, y + 13, 0.5, PAREDE)
-		o:luminaria(x, y + 13, 23, 2.4, 1, 13, 0.16, true)
-	end
-	o:caixa("Verga", x0, OESTE - 0.3, y + 10, y + 13, SUL - 0.2, SUL + 0.2, PAREDE)
-	-- passagem para o pátio
-	placa(o, "Pátio", (PASSAGEM[1] + PASSAGEM[2]) / 2, y + 10, ZT - 0.7, 0, 4)
-	-- mesa do carcereiro
-	local m = em(o, -20, y, 7.6, 180)
-	Moveis.escrivaninha(m, 6, World.cinza)
-	Moveis.cadeira(em(m, 0, 0, 2.6), World.preto)
-	o:ponto("carcereiro", -20, y + 3, 11.2, 0)
-	D.bancoLongo(em(o, -31, y, NORTE + 1.4), 9)
-	for _, x in { -39, -26, -13 } do
-		luz(o, x, y, 9.4)
-	end
 end
 
 local function fichamento(o: Kit.Obra)
@@ -793,12 +729,11 @@ end
 ---------------------------------------------------------------------------------------------
 -- Subsolo
 
-local function carceragem(o: Kit.Obra)
+local function subsolo(o: Kit.Obra)
 	local y = SUB
 	-- corredor até o fim da ala leste
 	local estande = vao(38, 42.4, y)
-	local comer = { -40, -28, y, y + 9 }
-	o:parede("x", NORTE, -X + 0.5, X - 0.5, y, 0, 0.6, PAREDE, { estande, comer })
+	o:parede("x", NORTE, -17.6, X - 0.5, y, 0, 0.6, PAREDE, { estande })
 	porta(o, "x", NORTE, estande, true)
 	placa(o, "Estande de tiro", 40.2, y + 9.9, NORTE + 0.4, 180, 8)
 	barrado(o, "x", NORTE + 0.3, 1, GRADE, X - 0.5, y, { estande })
@@ -811,56 +746,7 @@ local function carceragem(o: Kit.Obra)
 		luz(o, x, y, 9.4, 0.22)
 	end
 
-	-- celas federais
-	local f = o:grupo("Federal")
-	piso(f, -45.4, GRADE, NORTE + 0.3, SUL, y, World.cinza)
-	portaoDaCarceragem(f, y)
-	em(f, GRADE + 0.4, y + 11.5, 9.4, -90):letreiro("PRISÃO FEDERAL", 0, 0, 0, 9.4, 1.7, World.vermelho, World.branco)
-	f:enfeite("Limite", -45.4, GRADE - 0.4, y + 0.06, y + 0.1, 12.4, 12.8, World.amarelo)
-	local L = (X - 0.5 + OESTE - 0.3) / 4
-	for i = 1, 4 do
-		local x = -X + 0.5 + (i - 0.5) * L
-		D.cela(em(f, x, y, SUL), L, ZT - 0.5 - SUL, 10, "cela_federal", `F{i}`, World.vermelho)
-		if i > 1 then
-			f:parede("z", x - L / 2, SUL, ZT - 0.5, y, 0, 0.6, CONCRETO)
-		end
-		f:luminaria(x, y + 13, 23, 2.4, 1, 13, 0.18, true)
-	end
-	f:caixa("Verga", -X + 0.5, OESTE - 0.3, y + 10, 0, SUL - 0.2, SUL + 0.2, PAREDE)
-	for _, x in { -39, -26, -13 } do
-		luz(f, x, y, 9, 0.22)
-	end
-
-	-- refeitório
-	local r = o:grupo("Refeitorio")
-	piso(r, -45.4, -17.3, -25.4, 3.7, y, World.cinzaClaro)
 	o:parede("z", -17, ZF + 0.5, NORTE - 0.3, y, 0, 0.6, PAREDE)
-	for _, z in { -6.6, -14 } do
-		D.refeitorio(em(r, -33, y, z), 12)
-	end
-	local b = em(r, -28, y, -22.6, 180)
-	b:caixa("Balcao", -8, 8, 0, 3.2, -1, 1, World.cinzaClaro)
-	b:enfeite("Tampo", -8.2, 8.2, 3.2, 3.45, -1.3, 1, World.cinza)
-	for i = 0, 4 do
-		local cor = ({ World.laranja, World.lima, World.branco, World.marrom, World.amarelo })[i + 1]
-		b:enfeite("Cuba", -7.2 + i * 3, -5 + i * 3, 3.45, 3.6, -0.8, 0.6, cor)
-	end
-	b:enfeite("Protetor", -8, 8, 5.2, 5.4, -1.1, 0.4, World.cinza)
-	for _, x in { -7.8, 7.8 } do
-		b:enfeite("Protetor", x - 0.1, x + 0.1, 3.4, 5.3, -0.1, 0.1, World.cinza)
-	end
-	b:ponto("refeitorio", 0, 3, -3.4, 180)
-	-- trabalho dos presos: dobrar roupa
-	local t = em(r, -20.6, y, -4, 90)
-	D.mesaDeAco(t, 9, 3)
-	for i = -1, 1 do
-		t:enfeite("Roupa", i * 2.8 - 0.9, i * 2.8 + 0.9, 3.1, 3.9 + i * 0.2, -0.8, 0.8, World.laranja)
-	end
-	t:ponto("trabalho_do_preso", 0, 3, -4, 180)
-	for _, x in { -39, -26 } do
-		luz(r, x, y, -14, 0.22)
-		luz(r, x, y, -3, 0.18)
-	end
 
 	-- estande: atira-se de x = 34 para oeste
 	local e = o:grupo("Estande")
@@ -1042,11 +928,15 @@ function Delegacia.construir(modelo: Model, cf: CFrame)
 	paredesDoTerreo(t:grupo("Paredes"))
 	recepcao(t:grupo("Recepcao"))
 	fianca(t:grupo("Fianca"))
-	celas(t:grupo("Celas"))
+	Prisao.entrada(t:grupo("EntradaDaPrisao"))
 	fichamento(t:grupo("Fichamento"))
 	garagem(t:grupo("Garagem"))
 	comando(o:grupo("Comando"))
-	carceragem(o:grupo("Subsolo"))
+	local s = o:grupo("Subsolo")
+	subsolo(s)
+	Prisao.federal(s:grupo("Federal"))
+	Prisao.pavilhao(o:grupo("Pavilhao"))
+	Prisao.patio(o:grupo("PatioDaPrisao"))
 	cobertura(o:grupo("Cobertura"))
 	Patio.construir(o:grupo("Patio"))
 end

@@ -29,17 +29,19 @@ Predios.PASTA = "Predios"
 
 -- Planta própria de um lote. `construir` recebe o modelo e o CFrame do meio do lote, na
 -- altura da calçada. `semChao`: a planta faz o próprio calçamento. `subsolo`: caixas
--- { x0, x1, y0, y1, z0, z1 } tiradas do terreno (em coordenadas da obra). `alem`: área
--- { x0, x1, z0, z1 } fora do lote que a planta também ocupa (perde a grama do terreno).
+-- { x0, x1, y0, y1, z0, z1 } tiradas do terreno (em coordenadas da obra). `alem`: áreas
+-- { x0, x1, z0, z1 } fora do lote que a planta também ocupa (perdem a grama do terreno).
+-- `lotes`: lotes-área da mesma quadra, sem prédio próprio (a placa deles some junto).
 export type Planta = {
 	construir: (Model, CFrame) -> (),
 	semChao: boolean?,
 	subsolo: { { number } }?,
-	alem: { number }?,
+	alem: { { number } }?,
+	lotes: { string }?,
 }
 
 Predios.PLANTAS = {
-	agencia = { construir = Agencia.construir, alem = Agencia.ALEM },
+	agencia = { construir = Agencia.construir, alem = { Agencia.ALEM } },
 	["agencia-estacionamento"] = {
 		construir = function(modelo: Model, cf: CFrame)
 			Estacionamento.construir(modelo, cf, "Agência")
@@ -56,6 +58,7 @@ Predios.PLANTAS = {
 		semChao = true,
 		subsolo = { Delegacia.SUBSOLO },
 		alem = Delegacia.ALEM,
+		lotes = { "delegacia-patio", "delegacia-prisao" },
 	},
 	["empresa-3"] = {
 		construir = function(modelo: Model, cf: CFrame)
@@ -270,7 +273,9 @@ function Predios.gerar(opcoes: Opcoes?): number
 		tirarGrama(lote, y, { -mx, mx, -mz, mz })
 		local planta = Predios.PLANTAS[lote.id]
 		if planta and planta.alem then
-			tirarGrama(lote, y, planta.alem)
+			for _, area in planta.alem do
+				tirarGrama(lote, y, area)
+			end
 		end
 		if planta and planta.subsolo then
 			for _, caixa in planta.subsolo do
@@ -281,6 +286,11 @@ function Predios.gerar(opcoes: Opcoes?): number
 		feitos += 1
 		pecas += #modelo:GetDescendants()
 		Lotes.esconder(lote.id, true)
+		if planta and planta.lotes then
+			for _, id in planta.lotes do
+				Lotes.esconder(id, true)
+			end
+		end
 		if feitos % 5 == 0 then
 			task.wait()
 		end

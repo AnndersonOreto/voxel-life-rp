@@ -31,6 +31,31 @@ function D.placa(o: Kit.Obra, texto: string, x: number, y: number, z: number, gr
 	em(o, x, y, z, graus):letreiro(texto, 0, 0, 0, largura, 1.5, AZUL, World.branco)
 end
 
+-- Vão de porta: de a até b, com 8,4 de altura.
+function D.vao(a: number, b: number, y: number): Kit.Vao
+	return { a, b, y, y + 8.4 }
+end
+
+function D.porta(o: Kit.Obra, eixo: string, pos: number, v: Kit.Vao, inverte: boolean?)
+	o:portaNoVao(eixo, pos, v, World.cinza, AZUL, false, inverte)
+end
+
+function D.piso(
+	o: Kit.Obra,
+	x0: number,
+	x1: number,
+	z0: number,
+	z1: number,
+	y: number,
+	cor: Color3,
+	mat: Enum.Material?
+)
+	local p = o:enfeite("Piso", x0, x1, y, y + 0.06, z0, z1, cor, mat)
+	if mat then
+		p.Transparency = 0.25
+	end
+end
+
 ---------------------------------------------------------------------------------------------
 -- Grades e celas
 
@@ -131,7 +156,8 @@ function D.cela(
 	altura: number,
 	tipo: string,
 	numero: string,
-	manta: Color3
+	manta: Color3,
+	numeroEmCima: boolean? -- false: o número fica na frente das barras (teto baixo)
 )
 	local m = largura / 2
 	D.grade(o, "x", 0, -m, m, 0, altura, { -m + 0.4, -m + 4.6 })
@@ -142,7 +168,38 @@ function D.cela(
 	o:enfeite("Prateleira", -m + 0.4, -m + 2.6, 5, 5.2, fundo - 0.9, fundo - 0.1, ACO)
 	o:enfeite("Caneca", -m + 0.8, -m + 1.2, 5.2, 5.7, fundo - 0.7, fundo - 0.3, World.azulClaro)
 	o:ponto(tipo, m - 5, 3, fundo - 4.8, 0)
-	em(o, 0, altura + 1.2, -0.3):letreiro(numero, 0, 0, 0, 2.4, 1.6, AZUL, World.branco)
+	if numeroEmCima == false then
+		em(o, 2.4, altura - 1.4, -0.3):letreiro(numero, 0, 0, 0, 2.2, 1.5, AZUL, World.branco)
+	else
+		em(o, 0, altura + 1.2, -0.3):letreiro(numero, 0, 0, 0, 2.4, 1.6, AZUL, World.branco)
+	end
+end
+
+-- Solitária: parede cheia, porta de aço, visor estreito e portinhola da comida. Como a cela:
+-- a frente fica em z = 0 e ela se abre para +Z. A cama é de concreto.
+function D.solitaria(o: Kit.Obra, largura: number, fundo: number, altura: number, tipo: string, numero: string)
+	local m = largura / 2
+	local escuro = World.cinzaClaro:Lerp(World.cinza, 0.35)
+	local v = { -m + 0.7, -m + 4.3, 0, 7.8 }
+	local visor = { 0.9, 2.7, 4.6, 5.2 }
+	o:parede("x", 0, -m, m, 0, altura, 0.8, escuro, { v, visor })
+	o:portaNoVao("x", 0, v, ACO, World.cinza, false)
+	o:vidro(visor[1], visor[2], visor[3], visor[4], -0.1, 0.1).Color = World.vidroEscuro
+	o:enfeite("Visor", visor[1] - 0.2, visor[2] + 0.2, visor[3] - 0.2, visor[3], -0.6, -0.4, ACO)
+	o:enfeite("Visor", visor[1] - 0.2, visor[2] + 0.2, visor[4], visor[4] + 0.2, -0.6, -0.4, ACO)
+	-- portinhola da comida, com a bandeja
+	o:enfeite("Portinhola", 0.8, 2.8, 2.6, 3.4, -0.5, -0.4, World.cinza)
+	o:enfeite("Portinhola", 0.7, 2.9, 2.4, 2.6, -1.2, -0.4, ACO)
+	o:enfeite("Bandeja", 1, 2.6, 2.6, 2.7, -1.1, -0.5, World.laranja)
+	em(o, 1.8, 6.7, -0.4):letreiro(numero, 0, 0, 0, 2.2, 1.4, World.vermelho, World.branco)
+	-- cama de concreto, vaso de aço e uma luz só
+	o:caixa("Cama", m - 3.1, m - 0.3, 0, 1.5, fundo - 7, fundo - 0.4, escuro)
+	o:caixa("Colchao", m - 3, m - 0.4, 1.5, 1.8, fundo - 6.9, fundo - 0.5, World.cinzaClaro)
+	o:enfeite("Travesseiro", m - 2.7, m - 0.7, 1.8, 2.1, fundo - 1.7, fundo - 0.7, World.quartzo)
+	o:caixa("Vaso", -m + 0.4, -m + 2, 0, 1.5, fundo - 2.2, fundo - 0.8, METAL)
+	o:caixa("Vaso", -m + 0.3, -m + 2.1, 0, 3.2, fundo - 0.8, fundo - 0.3, METAL)
+	o:luminaria(0, altura, fundo / 2, 1.2, 1.2, 11, 0.22, false)
+	o:ponto(tipo, -m + 2, 3, fundo - 3.8, 0)
 end
 
 ---------------------------------------------------------------------------------------------
