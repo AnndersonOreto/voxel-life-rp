@@ -171,12 +171,61 @@ return function(t)
 		end
 		expect.equal(conta.casa, 25) -- Mansões, encosta e Residencial
 		expect.equal(conta.terreno, 15)
-		expect.equal(conta.empresa, 10) -- 9 no distrito comercial e o Restaurante
+		expect.equal(conta.empresa, 10) -- cada uma num canto da cidade
 		expect.equal(conta.predio, 2) -- 40 apartamentos
 		expect.equal(conta.posto, 3)
 		local rel = Lotes.verificar(lotes, rede, chao)
 		if #rel.erros > 0 then
 			error(table.concat(rel.erros, "\n"))
+		end
+	end)
+
+	t.test("fachadas: enchem a rua dos dois lados, crescem até o vizinho e respeitam o que existe", function()
+		local chao = chaoPlano()
+		local rede = redeReta(chao)
+		-- um lote da lista no meio do lado de cima (z < 0)
+		local existentes = Lotes.calcular(rede, chao, {
+			com(base("banco"), { via = "R", em = { 200, -40 }, frente = 60, fundo = 40 }),
+		})
+		local novas = Lotes.preencher(rede, chao, existentes, {
+			{ via = "R", fundo = 50, frentes = { 40 }, distrito = "Teste", historia = "VOX-0", fundoMax = 80 },
+		}, 1)
+		expect.truthy(#novas >= 12)
+		expect.equal(novas[1].id, "fachada-1")
+		local todos = table.clone(existentes)
+		for _, f in novas do
+			expect.equal(f.tipo, "fachada")
+			expect.truthy(f.fundo <= 80)
+			table.insert(todos, f)
+		end
+		-- sem erro: nada em cima da rua nem encavalado (nem no banco)
+		local rel = Lotes.verificar(todos, rede, chao)
+		if #rel.erros > 0 then
+			error(table.concat(rel.erros, "\n"))
+		end
+		-- sem vizinhos atrás, crescem até o máximo; e cobrem a rua quase inteira
+		local frente = 0
+		for _, f in novas do
+			expect.equal(f.fundo, 80)
+			frente += f.largura
+		end
+		expect.truthy(frente >= 2 * 400 - 60 - 2 * 40)
+	end)
+
+	t.test("lista real com fachadas: quadras cheias e nenhum erro", function()
+		local chao = Ruas.chaoDaIlha()
+		local rede = Ruas.montar(chao)
+		local lotes = Lotes.completo(rede, chao)
+		local fachadas = 0
+		for _, l in lotes do
+			if l.tipo == "fachada" then
+				fachadas += 1
+			end
+		end
+		expect.truthy(fachadas >= 200)
+		local rel = Lotes.verificar(lotes, rede, chao)
+		if #rel.erros > 0 then
+			error(table.concat(rel.erros, "\n", 1, math.min(#rel.erros, 10)))
 		end
 	end)
 end

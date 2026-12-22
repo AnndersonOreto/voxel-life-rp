@@ -36,10 +36,18 @@ Lotes.SEM_RUA = 60 -- lote solto a mais que isso da via mais perto: aviso
 Lotes.FOLGA_TRILHO = 9 -- do eixo do trilho (metade do lastro e um pouco)
 Lotes.FOLGA_ESTACAO = 40 -- do eixo do trilho, perto das estações (plataforma e bilheteria)
 Lotes.TRECHO_ESTACAO = 70 -- quanto do trilho, de cada lado do meio da estação, conta como estação
+Lotes.PASSO_FACHADA = 4 -- onde uma fachada não cabe, tenta de novo um pouco adiante
+Lotes.FRENTE_MINIMA = 24 -- fachada mais estreita (nas esquinas)
+Lotes.FUNDO_MINIMO = 30 -- fachada mais rasa
+Lotes.FUNDO_MAXIMO = 140 -- até onde uma fachada cresce para o miolo da quadra
+Lotes.PASSO_FUNDO = 10
+Lotes.LARGURA_MAXIMA = 90 -- até onde uma fachada alarga para fechar frestas
+Lotes.PASSO_LADO = 4
 
 Lotes.CORES = {
 	Centro = Style.World.azulClaro,
-	["Comércio"] = Style.World.roxo,
+	["Comércio"] = Style.World.magenta,
+	Empresas = Style.World.roxo,
 	["Mansões"] = Style.World.amarelo,
 	Encosta = Style.World.laranja,
 	Residencial = Style.World.lima,
@@ -266,80 +274,143 @@ local function amostras(lote: Lote): { { number } }
 	return lista
 end
 
--- Confere os lotes: lote em cima de via, do trilho ou de uma estação, lotes encavalados,
--- lote na água (erros); desnível grande e lote solto longe de qualquer via (avisos).
--- As áreas (area = true) só são conferidas quanto à água.
-function Lotes.verificar(lotes: { Lote }, rede: Ruas.Rede, chao: Ruas.Chao): Relatorio
-	local erros, avisos = {}, {}
+-- Onde não pode ter lote: as amostras das vias (com a meia largura) e do trilho (com a
+-- folga; perto das estações, a folga maior vale só do lado da plataforma), numa grade para
+-- achar depressa as que ficam perto de um lote.
+type Obstaculo = { x: number, z: number, meia: number, oque: string, nx: number?, nz: number? }
+export type Contexto = { celula: number, grade: { [number]: { Obstaculo } }, maior: number, vias: { Ruas.Via } }
+
+local CELULA = 40
+
+local function chave(i: number, k: number): number
+	return i * 65536 + k
+end
+
+function Lotes.contexto(rede: Ruas.Rede): Contexto
+	local ctx: Contexto = { celula = CELULA, grade = {}, maior = 0, vias = rede.vias }
+	local function por(o: Obstaculo)
+		local c = chave(math.floor(o.x / CELULA), math.floor(o.z / CELULA))
+		local lista = ctx.grade[c]
+		if not lista then
+			lista = {}
+			ctx.grade[c] = lista
+		end
+		table.insert(lista, o)
+		ctx.maior = math.max(ctx.maior, o.meia)
+	end
+	for _, via in rede.vias do
+		for _, a in via.am do
+			por({ x = a.x, z = a.z, meia = via.total / 2, oque = "a " .. via.nome })
+		end
+	end
 	local trem = rede.trem
-	-- estações: onde ficam no trilho e de que lado (normal esquerda * lado = da plataforma)
-	local estacoes: { { s: number, nx: number, nz: number } } = {}
 	if trem then
+		local estacoes = {}
 		for _, e in trem.estacoes do
 			local a = trem.am[math.max(e.i - 1, 1)]
 			local b = trem.am[math.min(e.i + 1, #trem.am)]
 			local nx, nz = Geometria.normal(b.x - a.x, b.z - a.z)
 			table.insert(estacoes, { s = trem.am[e.i].s, nx = nx * e.lado, nz = nz * e.lado })
 		end
-	end
-	for _, lote in lotes do
-		-- água e desnível
-		local naAgua, minY, maxY = false, math.huge, -math.huge
-		for _, p in amostras(lote) do
-			if chao.agua(p[1], p[2]) then
-				naAgua = true
+		for _, a in trem.am do
+			local o: Obstaculo = { x = a.x, z = a.z, meia = Lotes.FOLGA_TRILHO, oque = "o trilho" }
+			for _, e in estacoes do
+				if math.abs(a.s - e.s) <= Lotes.TRECHO_ESTACAO then
+					o.meia, o.oque, o.nx, o.nz = Lotes.FOLGA_ESTACAO, "uma estação de trem", e.nx, e.nz
+					break
+				end
 			end
-			local y = chao.altura(p[1], p[2])
-			minY, maxY = math.min(minY, y), math.max(maxY, y)
+			por(o)
 		end
+	end
+	return ctx
+end
+
+-- O que o lote invade (via, trilho, estação) e quanto, em studs.
+local function invasoes(lote: Lote, ctx: Contexto): { [string]: number }
+	local c = lote.cf.Position
+	local raio = math.sqrt(lote.largura ^ 2 + lote.fundo ^ 2) / 2 + ctx.maior
+	local pior: { [string]: number } = {}
+	for i = math.floor((c.X - raio) / ctx.celula), math.floor((c.X + raio) / ctx.celula) do
+		for k = math.floor((c.Z - raio) / ctx.celula), math.floor((c.Z + raio) / ctx.celula) do
+			local lista = ctx.grade[chave(i, k)]
+			if not lista then
+				continue
+			end
+			for _, o in lista do
+				local meia, oque = o.meia, o.oque
+				if o.nx and (c.X - o.x) * o.nx + (c.Z - o.z) * (o.nz :: number) <= 0 then
+					-- do outro lado da plataforma: só a folga do trilho
+					meia, oque = Lotes.FOLGA_TRILHO, "o trilho"
+				end
+				local entra = meia - Lotes.distancia(lote, o.x, o.z)
+				if entra > (pior[oque] or 0) then
+					pior[oque] = entra
+				end
+			end
+		end
+	end
+	return pior
+end
+
+-- Chão do lote: se alguma parte fica na água e o desnível (maior - menor altura).
+local function chaoDoLote(lote: Lote, chao: Ruas.Chao): (boolean, number)
+	local naAgua, minY, maxY = false, math.huge, -math.huge
+	for _, p in amostras(lote) do
+		if chao.agua(p[1], p[2]) then
+			naAgua = true
+		end
+		local y = chao.altura(p[1], p[2])
+		minY, maxY = math.min(minY, y), math.max(maxY, y)
+	end
+	return naAgua, maxY - minY
+end
+
+local function perto(a: Lote, b: Lote): boolean
+	local d = (a.cf.Position - b.cf.Position).Magnitude
+	return d < (math.sqrt(a.largura ^ 2 + a.fundo ^ 2) + math.sqrt(b.largura ^ 2 + b.fundo ^ 2)) / 2
+end
+
+-- Confere os lotes: lote em cima de via, do trilho ou de uma estação, lotes encavalados,
+-- lote na água (erros); desnível grande e lote solto longe de qualquer via (avisos).
+-- As áreas (area = true) só são conferidas quanto à água.
+function Lotes.verificar(lotes: { Lote }, rede: Ruas.Rede, chao: Ruas.Chao, contexto: Contexto?): Relatorio
+	local erros, avisos = {}, {}
+	local ctx = contexto or Lotes.contexto(rede)
+	for _, lote in lotes do
+		local naAgua, desnivel = chaoDoLote(lote, chao)
 		if naAgua and not lote.agua then
 			table.insert(erros, `{lote.id}: parte do lote fica na água`)
 		end
 		if lote.area then
 			continue
 		end
-		if maxY - minY > Lotes.DESNIVEL then
-			table.insert(avisos, string.format("%s: desnível de %.0f studs no lote", lote.id, maxY - minY))
+		if desnivel > Lotes.DESNIVEL then
+			table.insert(avisos, string.format("%s: desnível de %.0f studs no lote", lote.id, desnivel))
 		end
-		-- vias
-		local maisPerto = math.huge
-		for _, via in rede.vias do
-			local menor = math.huge
-			for _, a in via.am do
-				menor = math.min(menor, Lotes.distancia(lote, a.x, a.z))
-			end
-			local folga = menor - via.total / 2
-			maisPerto = math.min(maisPerto, folga)
-			if folga < -0.5 then
-				table.insert(erros, string.format("%s: invade a %s (%.0f studs)", lote.id, via.nome, -folga))
+		local pior = invasoes(lote, ctx)
+		local nomes = {}
+		for oque, entra in pior do
+			if entra > 0.5 then
+				table.insert(nomes, oque)
 			end
 		end
-		if lote.via == nil and maisPerto > Lotes.SEM_RUA then
-			table.insert(avisos, string.format("%s: sem rua (a via mais perto fica a %.0f studs)", lote.id, maisPerto))
+		table.sort(nomes)
+		for _, oque in nomes do
+			table.insert(erros, string.format("%s: invade %s (%.0f studs)", lote.id, oque, pior[oque]))
 		end
-		-- trilho e estações
-		if trem then
-			local pior, ondeEstacao = 0, false
-			for _, a in trem.am do
-				local raio = Lotes.FOLGA_TRILHO
-				local perto = false
-				for _, e in estacoes do
-					-- só do lado da plataforma; do outro lado, vale a folga do trilho
-					local c = lote.cf.Position
-					local doLado = (c.X - a.x) * e.nx + (c.Z - a.z) * e.nz > 0
-					if doLado and math.abs(a.s - e.s) <= Lotes.TRECHO_ESTACAO then
-						raio, perto = Lotes.FOLGA_ESTACAO, true
-						break
-					end
-				end
-				local entra = raio - Lotes.distancia(lote, a.x, a.z)
-				if entra > pior then
-					pior, ondeEstacao = entra, perto
+		if lote.via == nil then
+			local maisPerto = math.huge
+			for _, via in ctx.vias do
+				for _, a in via.am do
+					maisPerto = math.min(maisPerto, Lotes.distancia(lote, a.x, a.z) - via.total / 2)
 				end
 			end
-			if pior > 0.5 then
-				local oque = if ondeEstacao then "uma estação de trem" else "o trilho"
-				table.insert(erros, string.format("%s: invade %s (%.0f studs)", lote.id, oque, pior))
+			if maisPerto > Lotes.SEM_RUA then
+				table.insert(
+					avisos,
+					string.format("%s: sem rua (a via mais perto fica a %.0f studs)", lote.id, maisPerto)
+				)
 			end
 		end
 	end
@@ -351,12 +422,191 @@ function Lotes.verificar(lotes: { Lote }, rede: Ruas.Rede, chao: Ruas.Chao): Rel
 		end
 		for k = i + 1, #lotes do
 			local b = lotes[k]
-			if not b.area and Lotes.sobrepoem(a, b) then
+			if not b.area and perto(a, b) and Lotes.sobrepoem(a, b) then
 				table.insert(erros, `{a.id} e {b.id} se sobrepõem`)
 			end
 		end
 	end
 	return { erros = erros, avisos = avisos, total = #lotes }
+end
+
+export type Regra = {
+	via: string,
+	fundo: number,
+	frentes: { number },
+	distrito: string,
+	historia: string,
+	nota: string?,
+	fundoMin: number?, -- fundo mais raso aceito (padrão Lotes.FUNDO_MINIMO); `fundo` é o mais fundo
+	fundoMax: number?, -- até onde cresce para o miolo da quadra (padrão Lotes.FUNDO_MAXIMO)
+	larguraMax: number?, -- até onde alarga para fechar frestas (padrão Lotes.LARGURA_MAXIMA)
+	lado: { number }?, -- só o lado deste ponto (px); sem: os dois lados
+}
+
+-- Enche as quadras: ao longo de cada via das regras, dos dois lados, põe prédios de
+-- fachada colados um no outro (larguras de `frentes`, em rodízio), onde couberem: sem
+-- invadir via, trilho ou estação, sem água, sem desnível grande e sem encostar em nenhum
+-- lote que já existe (nem nas áreas). Devolve os lotes novos, numerados a partir de `inicio`.
+function Lotes.preencher(
+	rede: Ruas.Rede,
+	chao: Ruas.Chao,
+	existentes: { Lote },
+	regras: { Regra },
+	inicio: number?,
+	mundo: Mundo?,
+	contexto: Contexto?
+): { Lote }
+	local ctx = contexto or Lotes.contexto(rede)
+	local paraMundo = mundo or mundoPadrao
+	local todos = table.clone(existentes)
+	local novos: { Lote } = {}
+	local limites: { [Lote]: { number } } = {} -- fundo e largura máximos de cada fachada
+	local n = inicio or 1
+	local function cabe(lote: Lote): boolean
+		local naAgua, desnivel = chaoDoLote(lote, chao)
+		if naAgua or desnivel > Lotes.DESNIVEL then
+			return false
+		end
+		for _, entra in invasoes(lote, ctx) do
+			if entra > 0 then
+				return false
+			end
+		end
+		for _, outro in todos do
+			if perto(lote, outro) and Lotes.sobrepoem(lote, outro) then
+				return false
+			end
+		end
+		return true
+	end
+	for _, r in regras do
+		local via = viaPorNome(rede, r.via)
+		if not via then
+			continue
+		end
+		local lados = { 1, -1 }
+		if r.lado then
+			local lx, lz = paraMundo(r.lado[1], r.lado[2])
+			lados = { ladoDe(via, Lotes.projetar(via, lx, lz), lx, lz) }
+		end
+		for _, lado in lados do
+			local s, k = 0, 0
+			local fundoMin = r.fundoMin or Lotes.FUNDO_MINIMO
+			while s + Lotes.FRENTE_MINIMA <= via.comprimento do
+				-- a largura da vez; se não couber (esquina, curva), tenta mais estreito. Para
+				-- cada largura, o fundo mais comprido que couber (enche a quadra até o meio).
+				local achado: Lote? = nil
+				local w = r.frentes[(k % #r.frentes) + 1]
+				while w >= Lotes.FRENTE_MINIMA and not achado do
+					if s + w <= via.comprimento then
+						local f = r.fundo
+						while f >= fundoMin do
+							local lote = novoLote({
+								tipo = "fachada",
+								distrito = r.distrito,
+								historia = r.historia,
+								nota = r.nota,
+								frente = w,
+								fundo = f,
+							}, `fachada-{n}`, `Fachada {n}`, Lotes.naVia(via, s + w / 2, lado, f, chao), via.nome)
+							if cabe(lote) then
+								achado = lote
+								break
+							end
+							f -= 10
+						end
+					end
+					w -= 8
+				end
+				if achado then
+					table.insert(todos, achado)
+					table.insert(novos, achado)
+					limites[achado] = { r.fundoMax or Lotes.FUNDO_MAXIMO, r.larguraMax or Lotes.LARGURA_MAXIMA }
+					n += 1
+					k += 1
+					s += achado.largura
+				else
+					s += Lotes.PASSO_FACHADA
+				end
+			end
+		end
+	end
+	-- Enche o miolo das quadras: as fachadas crescem para os fundos, todas juntas (10 studs
+	-- por rodada), até encostarem umas nas outras, num lote da lista, numa rua ou no limite.
+	local parouFundo: { [Lote]: boolean } = {}
+	local cresceu = true
+	while cresceu do
+		cresceu = false
+		for idx, lote in novos do
+			if parouFundo[lote] or lote.fundo + Lotes.PASSO_FUNDO > limites[lote][1] then
+				continue
+			end
+			local f = lote.fundo + Lotes.PASSO_FUNDO
+			local maior = table.clone(lote)
+			maior.fundo = f
+			maior.cf = lote.cf * CFrame.new(0, 0, Lotes.PASSO_FUNDO / 2) -- a frente fica; cresce para trás (+Z)
+			-- confere contra todos menos ele mesmo
+			local antes = table.find(todos, lote)
+			if antes then
+				table.remove(todos, antes)
+			end
+			if cabe(maior) then
+				novos[idx] = maior
+				limites[maior] = limites[lote]
+				table.insert(todos, maior)
+				cresceu = true
+			else
+				parouFundo[lote] = true
+				table.insert(todos, lote)
+			end
+		end
+	end
+	-- Fecha as frestas entre vizinhos: cada fachada alarga para os lados (4 studs por vez,
+	-- um lado de cada vez) até encostar em alguém ou chegar a LARGURA_MAXIMA.
+	local parado: { [Lote]: { [number]: boolean } } = {}
+	cresceu = true
+	while cresceu do
+		cresceu = false
+		for idx, lote in novos do
+			for _, lado in { 1, -1 } do
+				local trava = parado[lote]
+				if (trava and trava[lado]) or lote.largura + Lotes.PASSO_LADO > limites[lote][2] then
+					continue
+				end
+				local maior = table.clone(lote)
+				maior.largura = lote.largura + Lotes.PASSO_LADO
+				maior.cf = lote.cf * CFrame.new(lado * Lotes.PASSO_LADO / 2, 0, 0)
+				local antes = table.find(todos, lote)
+				if antes then
+					table.remove(todos, antes)
+				end
+				if cabe(maior) then
+					novos[idx] = maior
+					parado[maior] = trava
+					limites[maior] = limites[lote]
+					table.insert(todos, maior)
+					lote = maior
+					cresceu = true
+				else
+					table.insert(todos, lote)
+					trava = trava or {}
+					trava[lado] = true
+					parado[lote] = trava
+				end
+			end
+		end
+	end
+	return novos
+end
+
+-- Os lotes da lista e as fachadas que enchem as quadras em volta deles.
+function Lotes.completo(rede: Ruas.Rede, chao: Ruas.Chao): ({ Lote }, { string })
+	local ctx = Lotes.contexto(rede)
+	local lotes, problemas = Lotes.calcular(rede, chao)
+	for _, f in Lotes.preencher(rede, chao, lotes, Lista.PREENCHER, 1, nil, ctx) do
+		table.insert(lotes, f)
+	end
+	return lotes, problemas
 end
 
 function Lotes.resumo(rel: Relatorio): string
@@ -382,8 +632,11 @@ local function criarPeca(lote: Lote, pai: Instance): Part
 	p.CanTouch = false
 	p.CastShadow = false
 	p.Material = Enum.Material.SmoothPlastic
-	p.Color = Lotes.CORES[lote.distrito] or Style.World.branco
-	p.Transparency = if lote.area then 0.75 else 0.35
+	-- fachadas em cinza; as construções da lista na cor do distrito
+	p.Color = if lote.tipo == "fachada"
+		then Style.World.cinzaClaro
+		else Lotes.CORES[lote.distrito] or Style.World.branco
+	p.Transparency = if lote.area then 0.75 elseif lote.tipo == "fachada" then 0.5 else 0.3
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p:SetAttribute("id", lote.id)
@@ -466,56 +719,70 @@ end
 
 export type Opcoes = { refazer: boolean?, pasta: Instance? }
 
--- Cria em Workspace.Lotes os lotes que faltam. Os que já existem (mesmo id) ficam onde
--- estão, a não ser com refazer = true. Depois confere tudo e mostra no Output.
+local function pastaDe(pai: Instance, nome: string): Instance
+	local f = pai:FindFirstChild(nome)
+	if not f then
+		f = Instance.new("Folder")
+		f.Name = nome
+		f.Parent = pai
+	end
+	return f :: Instance
+end
+
+-- Cria em Workspace.Lotes os lotes da lista que faltam e enche as quadras com fachadas
+-- onde ainda há espaço. Os lotes que já existem (mesmo id, inclusive fachadas) ficam onde
+-- estão; com refazer = true, apaga todos e faz de novo. Depois confere tudo no Output.
 function Lotes.gerar(opcoes: Opcoes?): Relatorio
 	local opts = opcoes or {}
 	local inicio = os.clock()
 	local chao = Ruas.chaoDaIlha()
 	local rede = Ruas.montar(chao)
+	local ctx = Lotes.contexto(rede)
 	local lotes, problemas = Lotes.calcular(rede, chao)
 	for _, p in problemas do
 		warn("[Lotes] " .. p)
 	end
-	local raiz = opts.pasta or workspace:FindFirstChild(Lotes.PASTA)
-	if not raiz then
-		local f = Instance.new("Folder")
-		f.Name = Lotes.PASTA
-		f.Parent = workspace
-		raiz = f
+	local pasta = opts.pasta or pastaDe(workspace, Lotes.PASTA)
+	if opts.refazer then
+		pasta:ClearAllChildren()
 	end
-	local pasta = raiz :: Instance
-	local existentes: { [string]: Instance } = {}
-	for _, p in pasta:GetDescendants() do
-		local id = p:GetAttribute("id")
-		if p:IsA("BasePart") and type(id) == "string" then
-			existentes[id] = p
-		end
+	local existentes: { [string]: boolean } = {}
+	for _, l in Lotes.ler(pasta) do
+		existentes[l.id] = true
 	end
 	local criados, mantidos = 0, 0
 	for _, lote in lotes do
-		local velho = existentes[lote.id]
-		if velho and not opts.refazer then
+		if existentes[lote.id] then
 			mantidos += 1
 			continue
 		end
-		if velho then
-			velho:Destroy()
-		end
-		local distrito = pasta:FindFirstChild(lote.distrito)
-		if not distrito then
-			local f = Instance.new("Folder")
-			f.Name = lote.distrito
-			f.Parent = pasta
-			distrito = f
-		end
-		criarPeca(lote, distrito :: Instance)
+		criarPeca(lote, pastaDe(pasta, lote.distrito))
 		criados += 1
 	end
+	-- fachadas: em volta de tudo o que já está no lugar, numeradas depois da última
+	local noLugar = Lotes.ler(pasta)
+	local ultima = 0
+	for _, l in noLugar do
+		local n = tonumber(string.match(l.id, "^fachada%-(%d+)$"))
+		if n then
+			ultima = math.max(ultima, n)
+		end
+	end
+	local fachadas = Lotes.preencher(rede, chao, noLugar, Lista.PREENCHER, ultima + 1, nil, ctx)
+	local pastaFachadas = pastaDe(pasta, "Fachadas")
+	for _, f in fachadas do
+		criarPeca(f, pastaDe(pastaFachadas, f.distrito))
+	end
 	print(
-		string.format("[Lotes] %d criados, %d mantidos onde estavam (%.1f s)", criados, mantidos, os.clock() - inicio)
+		string.format(
+			"[Lotes] %d criados, %d fachadas novas, %d mantidos onde estavam (%.1f s)",
+			criados,
+			#fachadas,
+			mantidos,
+			os.clock() - inicio
+		)
 	)
-	local rel = Lotes.verificar(Lotes.ler(pasta), rede, chao)
+	local rel = Lotes.verificar(Lotes.ler(pasta), rede, chao, ctx)
 	print(Lotes.resumo(rel))
 	return rel
 end
