@@ -787,6 +787,28 @@ function Lotes.gerar(opcoes: Opcoes?): Relatorio
 	return rel
 end
 
+-- Esconde (ou mostra) a placa de um lote, para não atravessar o prédio construído nele. A
+-- peça continua no lugar: posição, tamanho e atributos valem do mesmo jeito.
+function Lotes.esconder(id: string, sim: boolean, pasta: Instance?)
+	local raiz = pasta or workspace:FindFirstChild(Lotes.PASTA)
+	if not raiz then
+		return
+	end
+	for _, p in raiz:GetDescendants() do
+		if p:IsA("BasePart") and p:GetAttribute("id") == id then
+			p.Transparency = if sim
+				then 1
+				elseif p:GetAttribute("area") then 0.75
+				elseif p:GetAttribute("tipo") == "fachada" then 0.5
+				else 0.3
+			local rotulo = p:FindFirstChild("Rotulo")
+			if rotulo and rotulo:IsA("SurfaceGui") then
+				rotulo.Enabled = not sim
+			end
+		end
+	end
+end
+
 -- Confere os lotes como estão no lugar (com as mudanças feitas à mão).
 function Lotes.conferir(pasta: Instance?): Relatorio
 	local chao = Ruas.chaoDaIlha()

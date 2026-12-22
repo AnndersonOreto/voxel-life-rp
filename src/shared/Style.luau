@@ -80,7 +80,9 @@ Style.World = {
 	carvalho = rgb(162, 130, 78),
 	abeto = rgb(115, 85, 49),
 	betula = rgb(192, 175, 121),
+	latao = rgb(168, 126, 58), -- metal dourado (corrimão, moldura, maçaneta)
 	vidro = rgb(170, 210, 230),
+	vidroEscuro = rgb(52, 74, 92), -- janela vista de fora, em prédio sem interior
 }
 
 -- Materiais. Construído: liso (SmoothPlastic), Glass nas janelas e Neon só no que é luz.

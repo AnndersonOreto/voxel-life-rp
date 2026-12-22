@@ -86,6 +86,24 @@ Lotes.ler()                      -- a lista dos lotes do lugar (para quem constr
 - **As 10 empresas** ficam cada uma num canto da cidade (Industrial, Sul, centro, Rua do Comércio, Residencial, praia), para terem distâncias diferentes até o depósito de mercadorias e valores diferentes na negociação.
 - **Contagem:** 93 lotes da lista e cerca de 250 fachadas. 25 casas (7 mansões, 5 na encosta, 13 no Residencial), 2 prédios (40 apartamentos), 15 terrenos, 10 empresas, os prédios do centro, a costa, a montanha, a Favela, a zona industrial e rural, o aeroporto e os 3 postos. Os testes `lista real` conferem a contagem e que não há erro, com e sem as fachadas.
 
+## Prédios (VOX-29)
+
+Constrói os prédios nos lotes, no estilo de cidade americana, low poly e com cores lisas. Roda depois dos lotes, no Studio do lugar Cidade, sem Play:
+
+```lua
+local Predios = require(game.ServerStorage.Ferramentas.Predios)
+Predios.gerar({ ids = { "banco", "fachada-9" } })    -- só estes lotes
+Predios.gerar({ ids = { "banco" }, refazer = true }) -- constrói de novo (desfaz retoques à mão)
+```
+
+- **No lugar:** `Workspace.Predios/<distrito>/<id do lote>`. Prédio que já existe não é tocado sem `refazer`. A placa do lote construído fica invisível (`Lotes.esconder`), mas continua valendo.
+- **`Kit.luau`:** as peças comuns (caixas, colunas, frontão, toldo, letreiro, portas, luminárias), em coordenadas do prédio: x = largura, y = altura a partir da calçada, z = fundo, com a rua em -Z.
+- **`Fachada.luau`:** prédio sem interior, de 2 a 6 andares. Cores, altura, loja do térreo, escada de incêndio e caixa d'água saem do id do lote, então o mesmo lote sai sempre igual. Lado sem vizinho ganha janelas.
+- **Prédios com interior:** um arquivo por prédio (`Banco.luau`), registrado em `Predios.PLANTAS` com o id do lote.
+- **Luz:** a etiqueta `LuzNoturna` só vai nas fachadas (janelas que acendem à noite). Num prédio com interior ela apagaria as luzes de dentro durante o dia.
+- **Portas** (etiqueta `Porta`) guardam a dobradiça, o lado e o ângulo em atributos; por enquanto ficam abertas. **Pontos de função** (etiqueta `PontoDoPredio`, atributo `tipo`: `caixa`, `gerencia`, `cofre`) marcam onde as mecânicas vão funcionar.
+- **Grama:** o terreno debaixo do prédio vira concreto (só o material), senão os tufos furam o piso.
+
 ## Cores da natureza (VOX-23)
 
 O terreno é natureza: tem textura, tufos de grama e as cores do Minecraft (grama das planícies, pedra, areia e a água azul). Cores lisas são só para o que é construído (veja o README principal). Para trocar as cores sem desenhar a ilha de novo, mude `Ilha.MATERIAIS` e rode:
