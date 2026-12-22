@@ -20,6 +20,7 @@ local Kit = require(script.Parent.Kit)
 local Moveis = require(script.Parent.Moveis)
 local P = require(script.Parent.PrefeituraPecas)
 local Patio = require(script.Parent.HospitalPatio)
+local PatioPecas = require(script.Parent.PatioPecas)
 local Pecas = require(script.Parent.Parent.Ruas.Pecas)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
 
@@ -791,13 +792,13 @@ local function heliponto(o: Kit.Obra)
 		for i, x in { -M + 0.5, -5.5, 5.5 } do
 			local l = f:enfeite("Lampada", x - 0.3, x + 0.3, y, y + 0.55, -M + 0.1, -M + 0.7, World.lima)
 			if i == 1 then
-				Patio.luz(l, 18, 0.7)
+				PatioPecas.luz(l, 18, 0.7)
 			else
 				l:SetAttribute("Lampada", true)
 			end
 		end
 	end
-	Patio.noite(g)
+	PatioPecas.noite(g)
 end
 
 local function cobertura(o: Kit.Obra)

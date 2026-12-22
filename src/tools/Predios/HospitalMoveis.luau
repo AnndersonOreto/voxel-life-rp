@@ -141,13 +141,13 @@ function H.cortina(o: Kit.Obra, comprimento: number, altura: number)
 end
 
 -- Cadeiras de espera numa barra só.
-function H.longarina(o: Kit.Obra, n: number)
+function H.longarina(o: Kit.Obra, n: number, cor: Color3?)
 	local m = n * 1.3
 	o:enfeite("Longarina", -m, m, 1, 1.25, 0, 0.3, METAL)
 	for i = 1, n do
 		local x = -m + (i - 0.5) * 2.6
-		o:caixa("Assento", x - 1.15, x + 1.15, 1.4, 1.75, -1.1, 1, VERDE)
-		o:caixa("Assento", x - 1.15, x + 1.15, 1.9, 4.2, 0.95, 1.25, VERDE)
+		o:caixa("Assento", x - 1.15, x + 1.15, 1.4, 1.75, -1.1, 1, cor or VERDE)
+		o:caixa("Assento", x - 1.15, x + 1.15, 1.9, 4.2, 0.95, 1.25, cor or VERDE)
 	end
 	for _, x in { -m + 1.3, m - 1.3 } do
 		o:enfeite("Pe", x - 0.12, x + 0.12, 0, 1.4, 0, 0.3, METAL)
@@ -221,10 +221,10 @@ function H.maquina(o: Kit.Obra, cor: Color3)
 end
 
 -- Armários de aço da sala dos médicos.
-function H.vestiario(o: Kit.Obra, n: number)
+function H.vestiario(o: Kit.Obra, n: number, cor: Color3?, outra: Color3?)
 	for i = 1, n do
 		local x = (i - (n + 1) / 2) * 2.2
-		o:caixa("Armario", x - 1.08, x + 1.08, 0, 7, -1, 1, if i % 2 == 0 then VERDE else H.LENCOL)
+		o:caixa("Armario", x - 1.08, x + 1.08, 0, 7, -1, 1, if i % 2 == 0 then cor or VERDE else outra or H.LENCOL)
 		for k = 0, 2 do
 			o:enfeite("Fresta", x - 0.6, x + 0.6, 5.7 + k * 0.3, 5.8 + k * 0.3, -1.05, -1, World.cinza)
 		end
@@ -408,14 +408,14 @@ function H.bola(o: Kit.Obra, diametro: number, cor: Color3)
 end
 
 -- Mesa redonda da lanchonete com três cadeiras.
-function H.mesaRedonda(o: Kit.Obra)
+function H.mesaRedonda(o: Kit.Obra, cor: Color3?)
 	o:coluna("Pe", 0, 0, 0, 0.2, 2, World.cinza, false)
 	o:coluna("Pe", 0, 0, 0.2, 2.8, 0.4, World.cinza)
 	o:coluna("Mesa", 0, 0, 2.8, 3.1, 4.4, World.betula)
 	for i = 0, 2 do
 		local c = o:em(CFrame.Angles(0, i * 2 * math.pi / 3, 0) * CFrame.new(0, 0, 3.1))
-		c:caixa("Cadeira", -0.95, 0.95, 1.5, 1.8, -0.9, 0.9, VERDE)
-		c:caixa("Cadeira", -0.95, 0.95, 1.8, 4, 0.7, 0.95, VERDE)
+		c:caixa("Cadeira", -0.95, 0.95, 1.5, 1.8, -0.9, 0.9, cor or VERDE)
+		c:caixa("Cadeira", -0.95, 0.95, 1.8, 4, 0.7, 0.95, cor or VERDE)
 		for _, x in { -0.75, 0.75 } do
 			c:enfeite("Pe", x - 0.1, x + 0.1, 0, 1.5, -0.75, -0.55, World.cinza)
 			c:enfeite("Pe", x - 0.1, x + 0.1, 0, 1.5, 0.6, 0.8, World.cinza)

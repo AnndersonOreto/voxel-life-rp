@@ -3,19 +3,18 @@
 -- ambulâncias a oeste (Rua Leste), jardim de descanso a leste e estacionamento nos fundos.
 -- Coordenadas da obra do Hospital (ver Hospital.luau); o chão fica em y = 0.
 
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local H = require(script.Parent.HospitalMoveis)
 local Kit = require(script.Parent.Kit)
 local Moveis = require(script.Parent.Moveis)
 local P = require(script.Parent.PrefeituraPecas)
+local PatioPecas = require(script.Parent.PatioPecas)
 local Pecas = require(script.Parent.Parent.Ruas.Pecas)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
 
 local World = Style.World
 local Mat = Style.Material
-local GRAMA = Enum.Material.Grass
 local FLORES = { World.branco, World.amarelo, World.rosa }
 local VERDE = H.VERDE
 
@@ -24,53 +23,8 @@ local Patio = {}
 local em = P.em
 local PISO = 1
 
--- Luz só de noite: marca a lâmpada e põe o ponto de luz; `noite` põe a etiqueta no grupo.
-function Patio.luz(peca: BasePart, alcance: number, brilho: number)
-	peca:SetAttribute("Lampada", true)
-	local luz = Instance.new("PointLight")
-	luz.Range = alcance
-	luz.Brightness = brilho
-	luz.Color = Color3.fromRGB(240, 246, 255)
-	luz.Enabled = false
-	luz.Parent = peca
-end
-
-function Patio.noite(grupo: Kit.Obra)
-	CollectionService:AddTag(grupo.pai, Kit.TAG_LUZ)
-end
-
-local function gramado(o: Kit.Obra, x0: number, x1: number, z0: number, z1: number)
-	o:caixa("Meio-fio", x0, x1, -0.6, 0.3, z0, z1, World.cinzaClaro)
-	o:enfeite("Gramado", x0 + 0.4, x1 - 0.4, 0, 0.42, z0 + 0.4, z1 - 0.4, World.lima, GRAMA)
-end
-
-local function cerca(o: Kit.Obra, x0: number, x1: number, z0: number, z1: number)
-	o:caixa("CercaViva", x0, x1, 0.2, 2.4, z0, z1, World.folha, GRAMA)
-end
-
-local function asfalto(o: Kit.Obra, x0: number, x1: number, z0: number, z1: number)
-	o:caixa("Asfalto", x0, x1, -1, 0.03, z0, z1, World.cinza, Mat.street)
-end
-
-local function linha(o: Kit.Obra, x0: number, x1: number, z0: number, z1: number, cor: Color3?)
-	o:enfeite("Linha", x0, x1, 0.03, 0.07, z0, z1, cor or World.branco)
-end
-
--- Entrada de carros: a obra vem na beira do lote, com a rua em -Z. `calcada`: distância da
--- beira do lote até o meio-fio da rua.
-local function entrada(o: Kit.Obra, meia: number, calcada: number)
-	o:caixa("Entrada", -meia, meia, -1, 0.03, -4, 0, World.cinza, Mat.street)
-	o:enfeite("Entrada", -meia, meia, -0.02, 0.03, -calcada, -4, World.cinzaClaro, Mat.sidewalk)
-	Pecas.cunha(
-		o.pai,
-		"GuiaRebaixada",
-		Vector3.new(meia * 2, 0.7, 3),
-		o.cf * CFrame.new(0, -0.33, -calcada - 1.5),
-		World.cinzaClaro,
-		Mat.sidewalk,
-		true
-	)
-end
+local gramado, cerca, asfalto = PatioPecas.gramado, PatioPecas.cerca, PatioPecas.asfalto
+local linha, entrada = PatioPecas.linha, PatioPecas.entrada
 
 local function totem(o: Kit.Obra, linhas: { { any } })
 	o:caixa("Totem", -3.4, 3.4, 0, 12, -0.5, 0.5, World.quartzo)
@@ -124,9 +78,9 @@ local function frente(o: Kit.Obra)
 	c:letreiro("ENTRADA PRINCIPAL", 0, 15.3, -44.8, 24, 2.4, VERDE, World.branco)
 	local g = c:grupo("LuzDoEmbarque")
 	for _, x in { -12, 0, 12 } do
-		Patio.luz(g:enfeite("Lampada", x - 2, x + 2, 12.05, 12.2, -36, -35.2, World.branco), 20, 0.3)
+		PatioPecas.luz(g:enfeite("Lampada", x - 2, x + 2, 12.05, 12.2, -36, -35.2, World.branco), 20, 0.3)
 	end
-	Patio.noite(g)
+	PatioPecas.noite(g)
 
 	-- jardim entre a avenida e a alça
 	o:caixa("Caminho", -5.5, 5.5, -1, 0.1, -71.5, -44, World.quartzo, Mat.sidewalk)
@@ -181,9 +135,9 @@ local function ambulancias(o: Kit.Obra)
 	em(c, -78, 0, 0, 90):letreiro("EMERGÊNCIA", 0, 13.6, 0, 19.4, 3, World.vermelho, World.branco)
 	local g = c:grupo("LuzDaEmergencia")
 	for _, x in { -71, -62 } do
-		Patio.luz(g:enfeite("Lampada", x - 0.5, x + 0.5, 12.2, 12.4, -3, 3, World.branco), 20, 0.4)
+		PatioPecas.luz(g:enfeite("Lampada", x - 0.5, x + 0.5, 12.2, 12.4, -3, 3, World.branco), 20, 0.4)
 	end
-	Patio.noite(g)
+	PatioPecas.noite(g)
 	-- três vagas; as duas do fundo com ambulância parada, a da porta livre
 	for i, z in { 0, 16, 27 } do
 		for _, d in { -5, 5 } do

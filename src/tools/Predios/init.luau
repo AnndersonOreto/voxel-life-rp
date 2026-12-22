@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Agencia = require(script.Agencia)
 local Banco = require(script.Banco)
+local Delegacia = require(script.Delegacia)
 local Empresa = require(script.Empresa)
 local Estacionamento = require(script.Estacionamento)
 local Fachada = require(script.Fachada)
@@ -49,6 +50,12 @@ Predios.PLANTAS = {
 		construir = function(modelo: Model, cf: CFrame)
 			Estacionamento.construir(modelo, cf, "Banco")
 		end,
+	},
+	delegacia = {
+		construir = Delegacia.construir,
+		semChao = true,
+		subsolo = { Delegacia.SUBSOLO },
+		alem = Delegacia.ALEM,
 	},
 	["empresa-3"] = {
 		construir = function(modelo: Model, cf: CFrame)

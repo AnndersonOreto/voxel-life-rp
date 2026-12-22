@@ -4,6 +4,7 @@
 local Agencia = require(script.Parent.Agencia)
 local AgenciaCenas = require(script.Parent.AgenciaCenas)
 local AgenciaProfissoes = require(script.Parent.AgenciaProfissoes)
+local Delegacia = require(script.Parent.Delegacia)
 local Elevador = require(script.Parent.Elevador)
 local Fachada = require(script.Parent.Fachada)
 local Hospital = require(script.Parent.Hospital)
@@ -573,6 +574,105 @@ return function(t)
 		end
 		local mx, frente, tras = alcance(modelo, cf)
 		expect.truthy(mx <= 97 + 16 and frente <= 67.5 + 18 and tras <= 67.5 + 1)
+		modelo:Destroy()
+	end)
+
+	t.test("delegacia: dá para chegar às celas, ao arsenal, ao comando e ao heliponto", function()
+		local alvo = lote("delegacia", "servico", 0, 150, 120)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local cf = alvo.cf
+		local n = Delegacia.NIVEIS
+		local s, t1, t2, topo = n.subsolo + 3, n.terreo + 3, n.a2 + 3, n.cobertura + 3
+		local lugares = {
+			caminho = Vector3.new(0, 3, -50),
+			entrada = Vector3.new(0, t1, -26),
+			recepcao = Vector3.new(0, t1, -8),
+			atrasDoBalcao = Vector3.new(-2.7, t1, 1.6),
+			portaDoAtendente = Vector3.new(0, t1, 4),
+			passagemDaRecepcao = Vector3.new(14, t1, 4),
+			portaDaFianca = Vector3.new(-18, t1, -12.2),
+			portaDoParlatorio = Vector3.new(-32, t1, -19.8),
+			portaDoPreso = Vector3.new(-42.2, t1, 4),
+			gradeDasCelas = Vector3.new(-6.4, t1, 9),
+			depoisDaGrade = Vector3.new(-10.5, t1, 9),
+			corredorDasCelas = Vector3.new(-24, t1, 11.6),
+			portaDoPatio = Vector3.new(-42.6, t1, 30),
+			portaDoFichamento = Vector3.new(20.3, t1, -8.2),
+			portaDoInterrogatorio = Vector3.new(33, t1, -7.2),
+			portaDaObservacao = Vector3.new(33, t1, -21.4),
+			fichamentoParaGaragem = Vector3.new(28.2, t1, -3),
+			portaDaGaragem = Vector3.new(20.3, t1, 9.4),
+			portaDeServico = Vector3.new(25.2, t1, 30),
+			gradeFederal = Vector3.new(-6.4, s, 9),
+			refeitorio = Vector3.new(-34, s, 4),
+			portaDoEstande = Vector3.new(40.2, s, 4),
+			portaDasProvas = Vector3.new(26.2, s, 14.8),
+			chegadaDaEscada1 = Vector3.new(16.2, t1, 13),
+			chegadaDaEscada2 = Vector3.new(16.2, t2, 13),
+			portaDoTeto = Vector3.new(16.1, topo, 14.8),
+			cursos = Vector3.new(-23.8, t2, 4),
+			operacoes = Vector3.new(0.6, t2, 4),
+			investigacao = Vector3.new(17.8, t2, 4),
+			comandante = Vector3.new(26.2, t2, 4),
+			arsenal = Vector3.new(-29.8, t2, 14.8),
+			vestiario = Vector3.new(-9.8, t2, 14.8),
+			gam = Vector3.new(24.2, t2, 14.8),
+		}
+		for nivel, y in n do
+			lugares[`elevador_{nivel}`] = Vector3.new(-0.8, y + 3, 12.4)
+		end
+		livreEm(modelo, cf, lugares)
+		local pontos = contar(modelo)
+		expect.equal(pontos.cela_comum, 4)
+		expect.equal(pontos.cela_federal, 4)
+		expect.equal(pontos.viatura, 3)
+		expect.equal(pontos.vaga_de_viatura, 7)
+		expect.equal(pontos.tiro, 5)
+		expect.equal(pontos.vaga, 5)
+		expect.equal(pontos.vaga_reservada, 1)
+		for _, tipo in
+			{
+				"recepcao",
+				"denuncia",
+				"fianca",
+				"advogado",
+				"visita",
+				"preso_em_visita",
+				"fichamento",
+				"interrogatorio",
+				"uniforme_policial",
+				"arsenal",
+				"coletes",
+				"curso",
+				"central_190",
+				"comandante",
+				"gam",
+				"heliponto",
+				"banho_de_sol",
+			}
+		do
+			expect.equal(pontos[tipo], 1)
+		end
+		local carros = { "vaga", "vaga_reservada", "viatura", "vaga_de_viatura" }
+		for _, p in modelo:GetDescendants() do
+			local tipo = p:GetAttribute("tipo")
+			if p:IsA("BasePart") and tipo then
+				local rel = cf:PointToObjectSpace(p.Position)
+				if tipo == "vaga" or tipo == "vaga_reservada" then
+					expect.equal(bloqueio(modelo, cf, Vector3.new(rel.X, 4, rel.Z), Vector3.new(13, 6, 8)), nil)
+				elseif tipo == "heliponto" then
+					expect.equal(bloqueio(modelo, cf, rel + Vector3.new(0, 20, 0), Vector3.new(30, 38, 30)), nil)
+				elseif not table.find(carros, tipo) then
+					livreEm(modelo, cf, { [tipo] = rel })
+				end
+			end
+		end
+		-- a vaga do meio da garagem, a entrada do público e a das viaturas (com a cancela aberta)
+		for _, c in { { 36, 13.4, 17, 7 }, { -72.5, -61, 11, 8 }, { 67.4, -52, 11, 14 }, { 58, 13.4, 14, 8 } } do
+			expect.equal(bloqueio(modelo, cf, Vector3.new(c[1], 4.4, c[2]), Vector3.new(c[3], 6, c[4])), nil)
+		end
+		local mx, frente, tras = alcance(modelo, cf)
+		expect.truthy(mx <= 101 + 1 and frente <= 60 + 16 and tras <= 60 + 1)
 		modelo:Destroy()
 	end)
 

@@ -147,9 +147,9 @@ Lista.LOTES = {
 		historia = "VOX-29",
 		pino = 8,
 		via = "Rua do Sul",
-		em = { 560, 560 },
-		frente = 80,
-		fundo = 85,
+		em = { 560, 561 },
+		frente = 150,
+		fundo = 120,
 		nota = "heliponto da Polícia no teto (pino 8)",
 	},
 	{
