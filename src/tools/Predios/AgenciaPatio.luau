@@ -1,13 +1,15 @@
 --!strict
--- O lado de fora da Agência de Empregos (VOX-29): jardim da frente com a estátua do
--- Trabalhador, praça dos food trucks, pátio de treinamento coberto, área de descanso e bosque.
+-- O lado de fora da Agência de Empregos (VOX-29): jardim da frente com o mural
+-- das seções, praça dos food trucks, pátio de treinamento coberto, área de descanso e bosque.
 -- Coordenadas da obra da Agência (ver Agencia.luau); o chão fica em y = 0.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Kit = require(script.Parent.Kit)
 local Moveis = require(script.Parent.Moveis)
 local P = require(script.Parent.PrefeituraPecas)
+local Profissoes = require(script.Parent.AgenciaProfissoes)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
 
 local World = Style.World
@@ -28,35 +30,47 @@ local function cerca(o: Kit.Obra, x0: number, x1: number, z0: number, z1: number
 	o:caixa("CercaViva", x0, x1, 0.2, 2.5, z0, z1, World.folha, GRAMA)
 end
 
--- Trabalhador de bronze, de capacete, com a maleta numa mão e a marreta no ombro.
-local function estatua(o: Kit.Obra)
-	local b = World.latao:Lerp(World.marrom, 0.45)
-	o:caixa("Pedestal", -4, 4, 0, 0.8, -4, 4, World.cinzaClaro)
-	o:caixa("Pedestal", -3.2, 3.2, 0.8, 1.6, -3.2, 3.2, World.quartzo)
-	o:caixa("Pedestal", -2.2, 2.2, 1.6, 6, -2.2, 2.2, World.quartzo)
-	o:caixa("Pedestal", -2.6, 2.6, 6, 6.6, -2.6, 2.6, World.cinzaClaro)
-	o:letreiro("A quem faz a cidade", 0, 4, -2.2, 4, 1.5, World.latao, World.preto)
-	local f = em(o, 0, 6.6, 0)
-	f:enfeite("Estatua", -1.05, -0.15, 0, 2.7, -0.9, 0.1, b)
-	f:enfeite("Estatua", 0.15, 1.05, 0, 2.7, -0.2, 0.8, b)
-	f:enfeite("Estatua", -1.2, 1.2, 2.7, 5.4, -0.6, 0.6, b)
-	f:enfeite("Estatua", -0.65, 0.65, 5.5, 6.9, -0.65, 0.65, b)
-	f:enfeite("Estatua", -0.8, 0.8, 6.6, 7.3, -0.8, 0.8, b)
-	f:enfeite("Estatua", -0.8, 0.8, 6.6, 6.8, -1.3, -0.8, b)
-	f:enfeite("Estatua", 1.2, 2, 2.7, 5.3, -0.4, 0.4, b)
-	f:enfeite("Estatua", 1, 2.2, 1, 2.6, -1.1, 1.1, b)
-	f:enfeite("Estatua", -2, -1.2, 4.4, 5.3, -1.5, 0.4, b)
-	f:barra("Estatua", Vector3.new(-1.6, 4.9, -1.6), Vector3.new(-1.6, 7.2, 2), 0.35, 0.35, b)
-	f:enfeite("Estatua", -2.3, -0.9, 6.5, 7.6, 1.5, 2.4, b)
+-- Mural com o caminho das seções, no gramado ao lado da entrada. De noite acende.
+local function mural(o: Kit.Obra)
+	local fundo = World.cinza
+	o:caixa("Base", -5, 5, -0.5, 0.5, -1, 1, World.quartzo)
+	for _, x in { -4.6, 4.6 } do
+		o:caixa("Poste", x - 0.3, x + 0.3, 0.5, 13.2, -0.35, 0.35, World.preto)
+	end
+	o:caixa("Mural", -4.3, 4.3, 1.4, 12.6, -0.25, 0.25, fundo)
+	o:enfeite("Cobertura", -5.3, 5.3, 13.2, 13.6, -1.5, 0.7, World.carvalho, Enum.Material.WoodPlanks)
+	o:letreiro("Escolha a sua profissão", 0, 11.2, -0.25, 8, 1.9, fundo, World.branco)
+	local onde = {
+		honestas = "à esquerda e no fundo",
+		governamentais = "à direita, no fundo",
+		criminosas = "à direita, na frente",
+		vip = "no palco do meio",
+	}
+	for i, grupo in Profissoes.ORDEM do
+		local g = Profissoes.GRUPOS[grupo]
+		local y = 11 - i * 2.15
+		o:letreiro(g.nome, 0, y + 0.3, -0.25, 7.8, 1.15, g.cor, g.letra)
+		o:letreiro(onde[grupo] or "", 0, y - 0.65, -0.25, 7.8, 0.7, fundo, World.branco)
+	end
+	local l = o:grupo("LuzDoMural")
+	local lampada = l:enfeite("Lampada", -4, 4, 12.95, 13.2, -1.3, -1, World.betula)
+	lampada:SetAttribute("Lampada", true)
+	local luz = Instance.new("PointLight")
+	luz.Range = 14
+	luz.Brightness = 0.9
+	luz.Color = Color3.fromRGB(255, 236, 208)
+	luz.Enabled = false
+	luz.Parent = lampada
+	CollectionService:AddTag(l.pai, Kit.TAG_LUZ)
 end
 
 local function jardim(o: Kit.Obra)
-	-- calçamento claro até a escadaria, que abre em volta da estátua
+	-- calçamento claro até a escadaria
 	o:caixa("Caminho", -11, 11, -0.6, 0.08, -80, -51, World.quartzo, Mat.sidewalk)
-	for _, z in { -78, -72, -52.5 } do
+	for _, z in { -78, -71.6, -65.2, -58.8, -52.5 } do
 		o:enfeite("Faixa", -11, 11, 0, 0.13, z - 0.5, z + 0.5, World.verde)
 	end
-	estatua(em(o, 0, 0, -62))
+	mural(em(o, 19, 0.3, -54, 35))
 	for _, s in { -1, 1 } do
 		local function a(x: number, y: number): (number, number)
 			return P.lados(s, x, y)
@@ -67,14 +81,17 @@ local function jardim(o: Kit.Obra)
 		x0, x1 = a(12.6, 13.8)
 		cerca(o, x0, x1, -76.6, -54)
 		for i, p in { { 20, -70 }, { 32, -70 }, { 44, -70 }, { 50, -52 } } do
-			Moveis.arvore(em(o, s * p[1], 0.3, p[2], i * 35), 14 + i % 2 * 2, 8)
+			-- a primeira do lado do mural fica de fora, para não tampar a vista de quem chega
+			if s < 0 or i > 1 then
+				Moveis.arvore(em(o, s * p[1], 0.3, p[2], i * 35), 14 + i % 2 * 2, 8)
+			end
 		end
 		Moveis.canteiro(em(o, s * 34, 0.3, -58), 22, 4, FLORES)
 		Moveis.canteiro(em(o, s * 34, 0.3, -46), 34, 2.8, FLORES)
 		Moveis.bancoDePraca(em(o, s * 9.4, 0.1, -68, s * 90))
 		Moveis.bancoDePraca(em(o, s * 9.4, 0.1, -56, s * 90))
 		Moveis.poste(em(o, s * 10, 0.1, -74), 10)
-		Moveis.poste(em(o, s * 10, 0.1, -62), 10)
+		Moveis.poste(em(o, s * 10, 0.1, -51.9), 10)
 		-- bandeiras
 		o:coluna("Mastro", s * 26, -64, 0.3, 26, 0.5, World.cinzaClaro)
 		o:enfeite(

@@ -248,7 +248,7 @@ return function(t)
 		local y = Agencia.PISO + 3
 		livreEm(modelo, alvo.cf, {
 			calcada = Vector3.new(0, 3, -76),
-			voltaDaEstatua = Vector3.new(6.2, 3, -62),
+			jardim = Vector3.new(0, 3, -62),
 			entrada = Vector3.new(0, y, -39.5),
 			recepcao = Vector3.new(-19, y, -32.4),
 			ladoDoPalco = Vector3.new(16, y, -7),
@@ -293,9 +293,14 @@ return function(t)
 			end
 		end
 		expect.equal(total, #AgenciaProfissoes.LISTA)
-		local partes = Agencia.repartir(15, { 49, 85 })
-		expect.equal(partes[1], 5)
-		expect.equal(partes[2], 10)
+		-- enche as paredes em ordem e reserva o que sobra
+		local h, g = AgenciaProfissoes.doGrupo("honestas"), AgenciaProfissoes.doGrupo("governamentais")
+		local paredes = Agencia.distribuir({ g, h }, { 5, #h })
+		expect.equal(paredes[1][1].profissao, g[1])
+		expect.equal(paredes[1][#g + 1].profissao, h[1])
+		expect.equal(paredes[2][#h].profissao, nil)
+		-- sem lugar, avisa em vez de sumir com a profissão
+		expect.falsy((pcall(Agencia.distribuir, { h }, { #h - 1 })))
 	end)
 
 	t.test("prefeitura: dá para chegar a tudo, do Congresso no subsolo ao gabinete no topo", function()

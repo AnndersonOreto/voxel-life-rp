@@ -543,9 +543,9 @@ end
 function cenas.jornalista(o)
 	-- banca com pilhas de jornal
 	o:enfeite("Piso", -3.6, 3.6, 0, 0.08, 0.6, 6.3, World.cinzaClaro)
-	o:caixa("Banca", -3.5, 0.3, 0, 1.6, 4.6, 6.2, World.verde)
-	o:caixa("Banca", -3.5, 0.3, 1.6, 5.4, 5.9, 6.3, World.verde)
-	o:enfeite("Banca", -3.7, 0.5, 5.3, 5.6, 4.4, 6.3, World.verde:Lerp(World.preto, 0.3))
+	o:caixa("Banca", -3.5, 0.3, 0, 1.6, 4.6, 6.2, World.azul)
+	o:caixa("Banca", -3.5, 0.3, 1.6, 5.4, 5.9, 6.3, World.azul)
+	o:enfeite("Banca", -3.7, 0.5, 5.3, 5.6, 4.4, 6.3, World.azul:Lerp(World.preto, 0.3))
 	o:letreiro("JORNAL", -1.6, 4.75, 5.9, 3.2, 0.9, World.branco, World.preto)
 	for i = 0, 2 do
 		local x = -2.9 + i * 1.2
@@ -648,8 +648,8 @@ function cenas.aposentado(o)
 		end
 	end
 	-- guarda-sol e coqueiro
-	o:coluna("GuardaSol", -3.2, 4.6, 0, 5.2, 0.16, World.branco, false)
-	P.casca(em(o, -2.9, 0, 4.4), { { 1.9, 4.7 }, { 0, 5.7 } }, 8, 0.1, World.laranja)
+	o:coluna("GuardaSol", -2.1, 4.4, 0, 5.2, 0.16, World.branco, false)
+	P.casca(em(o, -2.1, 0, 4.4), { { 1.6, 4.7 }, { 0, 5.7 } }, 8, 0.1, World.laranja)
 	o:barra("Coqueiro", Vector3.new(3.1, 0, 5.4), Vector3.new(2.6, 4.9, 5.5), 0.5, 0.5, World.marrom)
 	for i = 0, 5 do
 		local a = i * math.pi / 3
@@ -845,6 +845,24 @@ function cenas.assassino(o)
 	m:enfeite("Sobretudo", -1.06, 1.06, 0.9, 2.3, -0.2, 0.62, World.preto)
 	m:enfeite("Maleta", -2.7, -1.1, 0.6, 1.6, -0.3, 0.2, World.cinza)
 	m:enfeite("Maleta", -2.1, -1.7, 1.6, 1.8, -0.15, 0.05, World.latao)
+end
+
+-- Lugar reservado: a silhueta de quem ainda vai chegar.
+function Cenas.reserva(o: Kit.Obra)
+	local sombra = World.cinza:Lerp(World.preto, 0.5)
+	o:enfeite("Piso", -3.6, 3.6, 0, 0.08, 0.6, 6.3, World.cinza)
+	local m = em(o, 0, 0.08, 3)
+	Cenas.manequim(m, {
+		camisa = sombra,
+		manga = sombra,
+		calca = sombra,
+		sapato = sombra,
+		pele = sombra,
+		cabelo = sombra,
+	})
+	m:letreiro("?", 0, 3.1, -0.5, 1.7, 1.7, sombra, World.amarelo)
+	engradado(o, -2.5, 0.08, 5, 1.9, 1.7, 1.9)
+	engradado(o, 2.4, 0.08, 5.1, 2, 2.2, 1.8)
 end
 
 -- O piloto fica no palco do meio do saguão, visto por todos os lados.

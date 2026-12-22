@@ -3,14 +3,14 @@
 -- as profissões, uma ao lado da outra, em ordem de level dentro da seção.
 --
 --   Quem entra vê, em volta do saguão:
---     esquerda e fundo  honestas (cinza claro)
+--     esquerda e fundo  honestas (verde)
 --     direita, no fundo governamentais (azul)
 --     direita, na frente criminosas (vermelho)
 --     meio              vip (dourado), num palco com o avião pendurado em cima
 --
 --   Cada profissão tem um expositor: a cena com o manequim (AgenciaCenas), o painel com as
---   informações (AgenciaProfissoes) e um totem na frente, no ponto `vagas`. Os expositores
---   dividem a parede sozinhos: para incluir uma profissão, basta a lista e a cena.
+--   informações (AgenciaProfissoes) e um totem na frente, no ponto `vagas`. Para incluir uma
+--   profissão, basta a lista e a cena: ela ocupa um dos lugares reservados ("em breve").
 --
 -- Lote de 164 x 160; o prédio tem 110 x 68. Coordenadas da obra (Kit): z = -80 é a calçada da
 -- Rua Oeste da Praça, x = 82 é o lado da Avenida Central (estacionamento e Empresa 4).
@@ -55,17 +55,34 @@ local FUNDO = 8
 local VAO = 13
 local TESTEIRA = 16
 
-local ORDEM = { "honestas", "governamentais", "criminosas", "vip" }
+local ORDEM = Profissoes.ORDEM
 
--- Trechos de parede com expositores: meio da borda da frente, giro e comprimento. Os da
--- mesma seção seguem na ordem em que o jogador dá a volta no saguão.
-type Trecho = { grupo: string, x: number, z: number, graus: number, comprimento: number }
-local TRECHOS: { Trecho } = {
-	{ grupo = "honestas", x = 46, z = -6.5, graus = 90, comprimento = 49 },
-	{ grupo = "honestas", x = 2.5, z = 19, graus = 0, comprimento = 85 },
-	{ grupo = "governamentais", x = -46, z = 3.8, graus = -90, comprimento = 18.4 },
-	{ grupo = "criminosas", x = -46, z = -19.2, graus = -90, comprimento = 27.6 },
+-- As paredes com expositores, na ordem em que o jogador dá a volta: meio da borda da frente,
+-- giro e comprimento. As seções de um lado enchem as paredes uma atrás da outra; os lugares
+-- que sobram no fim ficam reservados ("em breve") para as próximas profissões.
+type Parede = { x: number, z: number, graus: number, comprimento: number }
+type Lado = { grupos: { string }, paredes: { Parede } }
+local LADOS: { Lado } = {
+	{
+		-- esquerda de quem entra: ao lado da entrada, parede lateral e fundo
+		grupos = { "honestas" },
+		paredes = {
+			{ x = 38, z = -31, graus = 180, comprimento = 16 },
+			{ x = 46, z = -6.5, graus = 90, comprimento = 49 },
+			{ x = 2.5, z = 19, graus = 0, comprimento = 85 },
+		},
+	},
+	{
+		-- direita, do fundo para a entrada
+		grupos = { "governamentais", "criminosas" },
+		paredes = {
+			{ x = -46, z = -8, graus = -90, comprimento = 46 },
+			{ x = -38, z = -31, graus = 180, comprimento = 16 },
+		},
+	},
 }
+-- largura mínima de um expositor (as cenas usam 7,2)
+local LARGURA_MINIMA = 8
 local PALCO = { x = 0, z = -7 }
 
 ---------------------------------------------------------------------------------------------
@@ -111,15 +128,19 @@ local function bloco(pai: Instance, cor: Color3, x: number, y: number, w: number
 	return f
 end
 
--- Placa com nome, level, salário, estudo, VIP e descrição, virada para -Z. (x, y) é o meio.
-local function painel(o: Kit.Obra, p: Profissoes.Profissao, y: number, z: number, largura: number, altura: number)
-	local g = Profissoes.GRUPOS[p.grupo]
+-- Placa vazia com a faixa do título, virada para -Z, e o fundo onde vão as informações.
+local function placaDoPainel(
+	o: Kit.Obra,
+	titulo: string,
+	g: Profissoes.Grupo,
+	y: number,
+	z: number,
+	largura: number,
+	altura: number
+): (Part, Frame)
 	local m = largura / 2
 	o:enfeite("Moldura", -m - 0.15, m + 0.15, y - altura / 2 - 0.15, y + altura / 2 + 0.15, z, z + 0.2, ESCURO)
 	local placa = o:enfeite("Painel", -m, m, y - altura / 2, y + altura / 2, z - 0.2, z, World.branco)
-	placa:SetAttribute("profissao", p.id)
-	CollectionService:AddTag(placa, Agencia.TAG_PAINEL)
-
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -137,45 +158,64 @@ local function painel(o: Kit.Obra, p: Profissoes.Profissao, y: number, z: number
 	topo.BackgroundColor3 = g.cor
 	topo.BorderSizePixel = 0
 	topo.Parent = fundo
-	texto(topo, "Nome", p.nome, g.letra, 0.04, 0.12, 0.92, 0.76)
+	texto(topo, "Nome", titulo, g.letra, 0.04, 0.12, 0.92, 0.76)
+	gui.Parent = placa
+	return placa, fundo
+end
+
+-- Texto corrido, com um tamanho máximo para as descrições ficarem parecidas entre os painéis.
+local function descricao(fundo: Frame, t: string, y: number, h: number)
+	local r = texto(fundo, "Descricao", t, World.preto, 0.05, y, 0.9, h)
+	local limite = Instance.new("UITextSizeConstraint")
+	limite.MaxTextSize = 44
+	limite.Parent = r
+end
+
+-- Nome, level, salário e descrição. Estudo e VIP só aparecem em quem precisa.
+local function painel(o: Kit.Obra, p: Profissoes.Profissao, y: number, z: number, largura: number, altura: number)
+	local g = Profissoes.GRUPOS[p.grupo]
+	local placa, fundo = placaDoPainel(o, p.nome, g, y, z, largura, altura)
+	placa:SetAttribute("profissao", p.id)
+	CollectionService:AddTag(placa, Agencia.TAG_PAINEL)
 
 	local preto, cinza = World.preto, World.cinza
-	local claro = World.cinzaClaro:Lerp(World.branco, 0.6)
-	local level = bloco(fundo, g.cor, 0.03, 0.26, 0.27, 0.27)
+	local level = bloco(fundo, g.cor, 0.03, 0.26, 0.27, 0.28)
 	texto(level, "Rotulo", "LEVEL", g.letra, 0.08, 0.06, 0.84, 0.26)
 	texto(level, "Level", tostring(p.level), g.letra, 0.08, 0.32, 0.84, 0.62)
-	local salario = bloco(fundo, claro, 0.33, 0.26, 0.64, 0.27)
+	local salario = bloco(fundo, World.cinzaClaro:Lerp(World.branco, 0.6), 0.33, 0.26, 0.64, 0.28)
 	texto(salario, "Rotulo", "SALÁRIO POR HORA", cinza, 0.05, 0.07, 0.9, 0.22)
 	texto(salario, "Salario", p.salario, preto, 0.05, 0.28, 0.9, if p.extra then 0.42 else 0.6)
 	if p.extra then
 		texto(salario, "Extra", p.extra, cinza, 0.05, 0.71, 0.9, 0.22)
 	end
 
-	-- o que é exigido fica em destaque; o que não é, apagado
-	local estudo = bloco(fundo, if p.estudo then World.laranja else claro, 0.03, 0.56, 0.455, 0.12)
-	texto(
-		estudo,
-		"Estudo",
-		if p.estudo then "Exige faculdade" else "Não exige estudo",
-		if p.estudo then preto else cinza,
-		0.05,
-		0.14,
-		0.9,
-		0.72
-	)
-	local vip = bloco(fundo, if p.vip then World.amarelo else claro, 0.515, 0.56, 0.455, 0.12)
-	texto(
-		vip,
-		"Vip",
-		if p.vip then "Só para VIP" else "Não precisa de VIP",
-		if p.vip then preto else cinza,
-		0.05,
-		0.14,
-		0.9,
-		0.72
-	)
-	texto(fundo, "Descricao", p.descricao, preto, 0.04, 0.71, 0.92, 0.26)
-	gui.Parent = placa
+	local tags: { { nome: string, texto: string, cor: Color3 } } = {}
+	if p.estudo then
+		table.insert(tags, { nome = "Estudo", texto = "Requer estudo", cor = World.laranja })
+	end
+	if p.vip then
+		table.insert(tags, { nome = "Vip", texto = "Exclusivo VIP", cor = World.amarelo })
+	end
+	local largo = 0.455
+	for i, tag in tags do
+		-- uma tag fica no meio; duas, lado a lado
+		local x = if #tags == 1 then 0.5 - largo / 2 else 0.03 + (i - 1) * 0.485
+		local b = bloco(fundo, tag.cor, x, 0.575, largo, 0.13)
+		texto(b, tag.nome, tag.texto, preto, 0.05, 0.12, 0.9, 0.76)
+	end
+	if #tags > 0 then
+		descricao(fundo, p.descricao, 0.73, 0.25)
+	else
+		descricao(fundo, p.descricao, 0.58, 0.38)
+	end
+end
+
+local function painelDaReserva(o: Kit.Obra, y: number, z: number, largura: number, altura: number)
+	local r = Profissoes.RESERVA
+	local g = { nome = r.nome, cor = World.cinza, letra = World.branco }
+	local _, fundo = placaDoPainel(o, "Em breve", g, y, z, largura, altura)
+	texto(fundo, "Interrogacao", "?", World.cinza, 0.3, 0.27, 0.4, 0.4)
+	descricao(fundo, "Uma nova profissão vai chegar à cidade.", 0.7, 0.26)
 end
 
 ---------------------------------------------------------------------------------------------
@@ -194,9 +234,10 @@ local function vaga(o: Kit.Obra, p: Profissoes.Profissao, x: number, y: number, 
 	o:ponto("vagas", x, y, z, graus):SetAttribute("profissao", p.id)
 end
 
--- Origem no piso do saguão, no meio da borda da frente; o fundo fica em +Z.
-local function expositor(o: Kit.Obra, p: Profissoes.Profissao, largura: number)
-	local g = Profissoes.GRUPOS[p.grupo]
+-- Origem no piso do saguão, no meio da borda da frente; o fundo fica em +Z. Sem profissão, é
+-- um lugar reservado.
+local function expositor(o: Kit.Obra, p: Profissoes.Profissao?, largura: number)
+	local g = if p then Profissoes.GRUPOS[p.grupo] else Profissoes.RESERVA
 	local m = largura / 2
 	o:caixa("Tablado", -m, m, 0, 0.5, 1.2, FUNDO, World.branco)
 	o:enfeite("Filete", -m, m, 0.12, 0.34, 1.12, 1.2, g.cor, LUZ)
@@ -208,69 +249,99 @@ local function expositor(o: Kit.Obra, p: Profissoes.Profissao, largura: number)
 	-- forro com a luz da cena
 	o:enfeite("Forro", -m, m, VAO - 0.2, VAO, 0, FUNDO, World.branco)
 	o:luminaria(0, VAO - 0.2, 2, largura - 1.6, 0.5, 13, 0.32, true)
+	local palco = em(o:grupo("Cena"), 0, 0.5, 1.4)
+	local larguraDoPainel = math.min(largura - 0.9, 8)
+	if not p then
+		Cenas.reserva(palco)
+		painelDaReserva(o, 9.7, 7, larguraDoPainel, 5.8)
+		return
+	end
 	local cena = Cenas.LISTA[p.id]
 	if cena then
-		cena(em(o:grupo("Cena"), 0, 0.5, 1.4))
+		cena(palco)
 	end
-	painel(o, p, 9.7, 7, math.min(largura - 0.9, 8), 5.8)
+	painel(o, p, 9.7, 7, larguraDoPainel, 5.8)
 	totem(em(o, -m + 1.3, 0, -0.2), g.cor)
 	vaga(o, p, 0, 3, -3, 180)
 end
 
--- Reparte as profissões da seção pelos trechos dela, na proporção do comprimento.
-function Agencia.repartir(n: number, comprimentos: { number }): { number }
-	local total = 0
-	for _, c in comprimentos do
-		total += c
+-- Quantos expositores cabem numa parede.
+function Agencia.lugares(comprimento: number): number
+	return math.floor(comprimento / LARGURA_MINIMA + 0.001)
+end
+
+export type Lugar = { grupo: string?, profissao: Profissoes.Profissao? }
+
+-- Enche as paredes com as seções, uma atrás da outra. O que sobra fica reservado (sem grupo).
+function Agencia.distribuir(filas: { { Profissoes.Profissao } }, lugares: { number }): { { Lugar } }
+	local fila: { Profissoes.Profissao } = {}
+	for _, f in filas do
+		table.move(f, 1, #f, #fila + 1, fila)
 	end
-	local saida, resto = {}, n
-	for i, c in comprimentos do
-		local k = if i == #comprimentos then resto else math.min(resto, math.floor(n * c / total))
-		table.insert(saida, k)
-		resto -= k
+	local saida: { { Lugar } } = {}
+	local proximo = 1
+	for _, n in lugares do
+		local parede: { Lugar } = {}
+		for _ = 1, n do
+			local p = fila[proximo]
+			proximo += 1
+			table.insert(parede, if p then { grupo = p.grupo, profissao = p } else {})
+		end
+		table.insert(saida, parede)
+	end
+	if #fila >= proximo then
+		error(`Agência: {#fila - proximo + 1} profissões sem lugar; é hora da ala nova (ver src/tools/README.md)`)
 	end
 	return saida
 end
 
 local function secoes(o: Kit.Obra)
-	for _, grupo in ORDEM do
-		local meus: { Trecho } = {}
-		local comprimentos: { number } = {}
-		for _, t in TRECHOS do
-			if t.grupo == grupo then
-				table.insert(meus, t)
-				table.insert(comprimentos, t.comprimento)
-			end
+	for _, lado in LADOS do
+		local filas, lugares = {}, {}
+		for _, grupo in lado.grupos do
+			table.insert(filas, Profissoes.doGrupo(grupo))
 		end
-		if #meus == 0 then
-			continue
+		for _, parede in lado.paredes do
+			table.insert(lugares, Agencia.lugares(parede.comprimento))
 		end
-		local g = Profissoes.GRUPOS[grupo]
-		local lista = Profissoes.doGrupo(grupo)
-		local proximo = 1
-		for i, n in Agencia.repartir(#lista, comprimentos) do
-			local t = meus[i]
-			local parede = em(o:grupo(`Secao_{grupo}`), t.x, PISO, t.z, t.graus)
-			local largura = t.comprimento / math.max(n, 1)
-			for k = 1, n do
-				local p = lista[proximo]
-				proximo += 1
+		for i, lista in Agencia.distribuir(filas, lugares) do
+			local t = lado.paredes[i]
+			local largura = t.comprimento / #lista
+			local k = 1
+			while k <= #lista do
+				-- um trecho por seção em cada parede
+				local grupo = lista[k].grupo
+				local ate = k
+				while ate < #lista and lista[ate + 1].grupo == grupo do
+					ate += 1
+				end
+				local g = if grupo then Profissoes.GRUPOS[grupo] else Profissoes.RESERVA
+				local parede = em(o:grupo(`Secao_{grupo or "reserva"}`), t.x, PISO, t.z, t.graus)
 				-- o primeiro fica à esquerda de quem olha (+x)
-				local x = t.comprimento / 2 - (k - 0.5) * largura
-				expositor(em(parede:grupo(`Expositor_{p.id}`), x, 0, 0), p, largura)
+				local x1 = t.comprimento / 2 - (k - 1) * largura
+				local x0 = t.comprimento / 2 - ate * largura
+				for n = k, ate do
+					local p = lista[n].profissao
+					local x = t.comprimento / 2 - (n - 0.5) * largura
+					expositor(em(parede:grupo(`Expositor_{if p then p.id else "reserva"}`), x, 0, 0), p, largura)
+				end
+				parede:caixa("Testeira", x0, x1, VAO, TESTEIRA, -0.2, FUNDO, g.cor)
+				parede:enfeite("Filete", x0, x1, VAO + 0.1, VAO + 0.35, -0.3, -0.2, World.branco, LUZ)
+				parede:letreiro(g.nome, (x0 + x1) / 2, VAO + 1.65, -0.2, x1 - x0, 2.4, g.cor, g.letra)
+				-- faixa da cor da seção no piso, na frente dos expositores
+				if grupo then
+					parede:enfeite("Faixa", x0, x1, 0.06, 0.1, -5, -0.4, g.cor)
+					parede:enfeite("Faixa", x0, x1, 0.06, 0.11, -5.6, -5.3, g.cor)
+				end
+				k = ate + 1
 			end
-			local m = t.comprimento / 2
-			parede:caixa("Testeira", -m - 0.2, m + 0.2, VAO, TESTEIRA, -0.2, FUNDO, g.cor)
-			parede:enfeite("Filete", -m, m, VAO + 0.1, VAO + 0.35, -0.3, -0.2, World.branco, LUZ)
-			parede:letreiro(g.nome, 0, VAO + 1.65, -0.2, t.comprimento, 2.4, g.cor, g.letra)
-			-- faixa da cor da seção no piso, na frente dos expositores
-			parede:enfeite("Faixa", -m, m, 0.06, 0.1, -5, -0.4, g.cor)
-			parede:enfeite("Faixa", -m, m, 0.06, 0.11, -5.6, -5.3, g.cor)
 		end
 	end
-	-- quina entre os dois trechos das honestas
+	-- quinas entre as paredes
 	local h = Profissoes.GRUPOS.honestas.cor
 	o:caixa("Quina", 45, 54, PISO, PISO + TESTEIRA, 18, 27, h)
+	o:caixa("Quina", 46, 54, PISO, PISO + TESTEIRA, -39, -31, h)
+	o:caixa("Quina", -54, -46, PISO, PISO + TESTEIRA, -39, -31, Profissoes.RESERVA.cor)
 end
 
 -- Palco redondo do meio: a profissão VIP nos dois lados de um painel, com o avião em cima.
@@ -285,25 +356,32 @@ local function palcoVip(o: Kit.Obra)
 	c:coluna("Palco", 0, 0, 1, 1.08, 12.4, World.preto, false)
 	c:caixa("Torre", -4.6, 4.6, 1, TESTEIRA + 1, -0.7, 0.7, g.cor)
 	c:enfeite("Torre", -4.75, 4.75, 1, TESTEIRA + 1.2, -0.3, 0.3, World.preto)
-	for _, p in Profissoes.doGrupo("vip") do
-		for _, graus in { 0, 180 } do
-			local lado = em(c, 0, 0, 0, graus)
-			painel(lado, p, 10.6, -0.9, 8, 5.8)
-			lado:letreiro(g.nome, 0, 15.2, -0.7, 7, 2.2, World.preto, World.amarelo)
-			lado:enfeite("Filete", -4.2, 4.2, 13.75, 13.95, -0.8, -0.7, World.amarelo, LUZ)
-			vaga(lado, p, 0, 3, -14.6, 180)
-			totem(em(lado, -3, 1, -5), g.cor)
+	-- um lado para cada profissão; com uma só, ela aparece nos dois
+	local lista = Profissoes.doGrupo("vip")
+	assert(#lista <= 2, "Agência: o palco VIP só tem dois lados; é hora da ala nova (ver src/tools/README.md)")
+	for i, graus in { 0, 180 } do
+		local p = lista[i] or lista[1]
+		if not p then
+			continue
 		end
+		local lado = em(c, 0, 0, 0, graus)
+		painel(lado, p, 10.6, -0.9, 8, 5.8)
+		lado:letreiro(g.nome, 0, 15.2, -0.7, 7, 2.2, World.preto, World.amarelo)
+		lado:enfeite("Filete", -4.2, 4.2, 13.75, 13.95, -0.8, -0.7, World.amarelo, LUZ)
+		vaga(lado, p, 0, 3, -14.6, 180)
+		totem(em(lado, -3, 1, -5), g.cor)
 		local cena = Cenas.LISTA[p.id]
-		if cena then
-			cena(em(c:grupo("Cena"), 1.6, 1.05, -3))
+		if cena and lista[i] then
+			cena(em(lado:grupo("Cena"), 1.6, 1.05, -3))
+		elseif i == 2 then
+			-- atrás do piloto: malas de viagem
+			for n, x in { -1.2, 0.8, 2.6 } do
+				local alto = 1.6 + n % 2 * 0.7
+				local cor = if n == 2 then World.vermelho else World.ciano
+				lado:caixa("Mala", x - 0.75, x + 0.75, 1.05, 1.05 + alto, -2.7, -1.8, cor)
+				lado:enfeite("Mala", x - 0.4, x + 0.4, 1.05 + alto, 1.4 + alto, -2.4, -2.1, World.cinza)
+			end
 		end
-	end
-	-- atrás: malas de viagem e plantas
-	for i, x in { -2.6, -0.8, 1.2 } do
-		local alto = 1.6 + i % 2 * 0.7
-		c:caixa("Mala", x - 0.75, x + 0.75, 1.05, 1.05 + alto, 1.8, 2.7, if i == 2 then World.vermelho else World.ciano)
-		c:enfeite("Mala", x - 0.4, x + 0.4, 1.05 + alto, 1.4 + alto, 2.1, 2.4, World.cinza)
 	end
 	for _, s in { -1, 1 } do
 		Moveis.planta(em(c, s * 6.4, 1, 0), 6)
@@ -327,18 +405,6 @@ local function recepcao(o: Kit.Obra)
 		Moveis.cadeira(em(b, x, 0, 3), ESCURO)
 	end
 	b:ponto("recepcao", 0, 3, -3.4, 180)
-
-	-- totem com o caminho das seções, à esquerda
-	local t = em(o, 19, PISO, -29)
-	t:caixa("Guia", -4.2, 4.2, 0, 10.4, -0.3, 0.3, ESCURO)
-	t:letreiro("Escolha a sua profissão", 0, 9.2, -0.3, 7.8, 1.5, ESCURO, World.branco)
-	local onde = { "à esquerda e no fundo", "à direita, no fundo", "à direita, na frente", "no palco do meio" }
-	for i, grupo in ORDEM do
-		local g = Profissoes.GRUPOS[grupo]
-		local y = 8.9 - i * 1.85
-		t:letreiro(g.nome, 0, y + 0.2, -0.3, 7.6, 0.95, g.cor, g.letra)
-		t:letreiro(onde[i], 0, y - 0.55, -0.3, 7.6, 0.55, ESCURO, World.branco)
-	end
 end
 
 local function saguao(o: Kit.Obra)
@@ -361,12 +427,13 @@ local function saguao(o: Kit.Obra)
 	-- bancos e plantas em volta do palco, sem fechar a passagem
 	for _, s in { -1, 1 } do
 		Moveis.sofa(em(o, s * 25, y, -8.5, s * 90), 9, ESCURO)
-		Moveis.planta(em(o, s * 25, y, -15), 7)
-		Moveis.planta(em(o, s * 25, y, -2), 7)
-		Moveis.planta(em(o, s * 33, y, -36.6), 8)
-		Moveis.planta(em(o, s * 51, y, -36.4), 8)
-		Moveis.sofa(em(o, s * 42, y, -36.8, 180), 9, ESCURO)
+		Moveis.planta(em(o, s * 25, y, -15), 5)
+		Moveis.planta(em(o, s * 25, y, -2), 5)
 	end
+	-- espera ao lado da entrada, de frente para o palco
+	Moveis.sofa(em(o, 19, y, -31, 180), 9, ESCURO)
+	Moveis.planta(em(o, 12.6, y, -31), 7)
+	Moveis.planta(em(o, 25.4, y, -31), 7)
 	-- saída dos fundos
 	P.placa(o, "Estacionamento ▲", -48, y + 10.6, 26.9, 0, 9)
 	Moveis.planta(em(o, -42.4, y, 25), 7)
