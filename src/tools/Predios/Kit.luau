@@ -513,7 +513,8 @@ function Kit.luminaria(
 	lx: number,
 	lz: number,
 	alcance: number,
-	brilho: number?
+	brilho: number?,
+	fria: boolean? -- luz branca, para as cores não puxarem para o amarelo
 )
 	local p = Kit.enfeite(
 		self,
@@ -524,24 +525,25 @@ function Kit.luminaria(
 		y,
 		z - lz / 2,
 		z + lz / 2,
-		World.betula,
+		if fria then World.branco else World.betula,
 		Mat.light
 	)
 	local luz = Instance.new("PointLight")
 	luz.Range = alcance
 	luz.Brightness = brilho or 0.4
-	luz.Color = Color3.fromRGB(255, 236, 208)
+	luz.Color = if fria then Color3.fromRGB(240, 246, 255) else Color3.fromRGB(255, 236, 208)
 	luz.Parent = p
 end
 
 -- Ponto de função do prédio (balcão, cofre, cama...): peça invisível que o módulo da
 -- mecânica vai usar. A frente (LookVector) é para onde o jogador olha.
-function Kit.ponto(self: Obra, tipo: string, x: number, y: number, z: number, graus: number?)
+function Kit.ponto(self: Obra, tipo: string, x: number, y: number, z: number, graus: number?): Part
 	local p = Kit.caixa(self, tipo, -1, 1, -1, 1, -1, 1, World.branco, nil, false)
 	p.CFrame = self.cf * CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(graus or 0), 0)
 	p.Transparency = 1
 	p:SetAttribute("tipo", tipo)
 	CollectionService:AddTag(p, Kit.TAG_PONTO)
+	return p
 end
 
 return Kit

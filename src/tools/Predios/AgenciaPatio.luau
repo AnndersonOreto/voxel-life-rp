@@ -340,8 +340,8 @@ local function descanso(o: Kit.Obra)
 	-- caminho dos fundos: do estacionamento até a porta e o pátio
 	o:caixa("Caminho", -81.5, 82, -0.5, 0.09, 28.5, 44.5, World.quartzo, Mat.sidewalk)
 	gramado(o, 15.5, 81.5, 46, 78.5)
-	gramado(o, -8, 54, 30, 35)
-	cerca(o, -6, 52, 31, 32.2)
+	gramado(o, -38, 54, 30, 35)
+	cerca(o, -36, 52, 31, 32.2)
 	-- pergolado com mesas
 	o:caixa("Deque", 24, 58, 0, 0.6, 54, 72, World.carvalho, Enum.Material.WoodPlanks)
 	for _, x in { 25, 41, 57 } do

@@ -2,6 +2,8 @@
 -- Testes dos prédios (VOX-29): cabem no lote, saem sempre iguais e dá para entrar.
 
 local Agencia = require(script.Parent.Agencia)
+local AgenciaCenas = require(script.Parent.AgenciaCenas)
+local AgenciaProfissoes = require(script.Parent.AgenciaProfissoes)
 local Elevador = require(script.Parent.Elevador)
 local Fachada = require(script.Parent.Fachada)
 local Kit = require(script.Parent.Kit)
@@ -240,49 +242,60 @@ return function(t)
 		modelo:Destroy()
 	end)
 
-	t.test("agência: dá para chegar às vagas, a todas as salas e ao pátio", function()
+	t.test("agência: todas as profissões têm cena, painel e lugar para parar na frente", function()
 		local alvo = lote("agencia", "servico", 0, 164, 160)
 		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
-		local t1, t2 = Agencia.PISO + 3, Agencia.PISO2 + 3
+		local y = Agencia.PISO + 3
 		livreEm(modelo, alvo.cf, {
 			calcada = Vector3.new(0, 3, -76),
 			voltaDaEstatua = Vector3.new(6.2, 3, -62),
-			entrada = Vector3.new(0, t1, -39.5),
-			recepcao = Vector3.new(0, t1, -24),
-			atrasDaRecepcao = Vector3.new(0, t1, -12),
-			vagas = Vector3.new(-3.5, t1, -4),
-			mesa1 = Vector3.new(-37.6, t1, -34),
-			mesa4 = Vector3.new(-37.6, t1, -2.5),
-			entrevista1 = Vector3.new(31, t1, -10.5),
-			entrevista2 = Vector3.new(44.4, t1, -10.5),
-			portaDosFundosDoSaguao = Vector3.new(-20, t1, 6.5),
-			copa = Vector3.new(-46, t1, 13.5),
-			arquivo = Vector3.new(-30, t1, 13.5),
-			carteira = Vector3.new(4.5, t1, 13.5),
-			aposentadoria = Vector3.new(37.5, t1, 13.5),
-			saidaDosFundos = Vector3.new(-17, t1, 27.5),
-			topoDaEscada = Vector3.new(21, t2, 6),
-			cursos = Vector3.new(-26.5, t2, -23),
-			informatica = Vector3.new(-26.5, t2, -7),
-			auditorio = Vector3.new(26.5, t2, -32),
-			corredorDoAuditorio = Vector3.new(40.5, t2, -20),
-			diretoria = Vector3.new(-32, t2, 9.5),
-			empresas = Vector3.new(-14, t2, 9.5),
-			reunioes = Vector3.new(12, t2, 9.5),
-			recursosHumanos = Vector3.new(34, t2, 9.5),
+			entrada = Vector3.new(0, y, -39.5),
+			recepcao = Vector3.new(-19, y, -32.4),
+			ladoDoPalco = Vector3.new(16, y, -7),
+			saidaDosFundos = Vector3.new(-48, y, 27.5),
 			foodTruck = Vector3.new(-66.6, 3, -57.8),
 			patio = Vector3.new(-36, 3, 50),
 			bosque = Vector3.new(11.5, 3.6, 78),
 		})
+		local vagas: { [string]: Vector3 } = {}
+		local paineis: { [string]: number } = {}
+		for _, d in modelo:GetDescendants() do
+			local id = d:GetAttribute("profissao")
+			if type(id) == "string" and d:IsA("BasePart") then
+				if d:GetAttribute("tipo") == "vagas" then
+					vagas[id] = alvo.cf:PointToObjectSpace(d.Position) * Vector3.new(1, 0, 1) + Vector3.new(0, y, 0)
+				else
+					paineis[id] = (paineis[id] or 0) + 1
+				end
+			end
+		end
+		livreEm(modelo, alvo.cf, vagas)
+		for _, p in AgenciaProfissoes.LISTA do
+			expect.truthy(AgenciaCenas.LISTA[p.id])
+			expect.truthy(vagas[p.id])
+			expect.equal(paineis[p.id], if p.grupo == "vip" then 2 else 1)
+			expect.truthy(modelo:FindFirstChild("Cena", true))
+		end
 		local pontos = contar(modelo)
-		expect.equal(pontos.vagas, 4)
-		expect.equal(pontos.agencia, 4)
-		expect.equal(pontos.entrevista, 2)
-		expect.equal(pontos.carteira, 2)
-		expect.equal(pontos.aposentadoria, 1)
 		expect.equal(pontos.treino, 4)
 		expect.equal(pontos.food_truck, 3)
 		modelo:Destroy()
+	end)
+
+	t.test("agência: cada seção em ordem de level, sem perder nenhuma profissão", function()
+		local total = 0
+		for grupo in AgenciaProfissoes.GRUPOS do
+			local antes = -1
+			for _, p in AgenciaProfissoes.doGrupo(grupo) do
+				expect.truthy(p.level >= antes)
+				antes = p.level
+				total += 1
+			end
+		end
+		expect.equal(total, #AgenciaProfissoes.LISTA)
+		local partes = Agencia.repartir(15, { 49, 85 })
+		expect.equal(partes[1], 5)
+		expect.equal(partes[2], 10)
 	end)
 
 	t.test("prefeitura: dá para chegar a tudo, do Congresso no subsolo ao gabinete no topo", function()
