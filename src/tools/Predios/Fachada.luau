@@ -300,6 +300,10 @@ local function teto(o: Kit.Obra, w: number, d: number, topo: number, cores: Core
 	end
 end
 
+-- Usados também pelos prédios com interior.
+Fachada.cornija = cornija
+Fachada.teto = teto
+
 function Fachada.construir(modelo: Model, cf: CFrame, op: Opcoes)
 	local rng = Random.new(op.semente)
 	local w, d = op.largura, op.fundo

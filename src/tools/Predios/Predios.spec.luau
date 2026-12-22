@@ -2,6 +2,7 @@
 -- Testes dos prédios (VOX-29): cabem no lote, saem sempre iguais e dá para entrar.
 
 local Fachada = require(script.Parent.Fachada)
+local Kit = require(script.Parent.Kit)
 local Lotes = require(script.Parent.Parent.Lotes)
 local Predios = require(script.Parent)
 
@@ -120,31 +121,7 @@ return function(t)
 		expect.truthy(Predios.livre(meio, { meio, vizinho }, 0, 1))
 	end)
 
-	t.test("banco: cabe no lote, dá para entrar, chegar aos caixas, à gerência e ao cofre", function()
-		local alvo = lote("banco", "servico", 0, 55, 75)
-		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
-		local cf = alvo.cf
-		local mx, frente, tras = alcance(modelo, cf)
-		expect.truthy(mx <= 55 / 2 + 1.5)
-		expect.truthy(frente <= 75 / 2 + 1)
-		expect.truthy(tras <= 75 / 2 + 0.5)
-		-- caixas do tamanho de um personagem com folga, no caminho de cada sala
-		local pessoa = Vector3.new(3, 5.5, 2)
-		for nome, onde in
-			{
-				entrada = Vector3.new(0, 5.4, -27.5),
-				tapete = Vector3.new(0, 5.4, -8),
-				gerencia = Vector3.new(20.2, 5.4, -7.2),
-				cofre = Vector3.new(-8, 5.4, 9.7),
-				corredor = Vector3.new(16, 5.4, 7.2),
-				arquivo = Vector3.new(13.4, 5.4, 9.7),
-			}
-		do
-			local quem = bloqueio(modelo, cf, onde, pessoa)
-			if quem then
-				error(`{nome}: bloqueado por {quem}`)
-			end
-		end
+	local function contar(modelo: Model): { [string]: number }
 		local pontos: { [string]: number } = {}
 		for _, p in modelo:GetDescendants() do
 			local tipo = p:GetAttribute("tipo")
@@ -152,9 +129,109 @@ return function(t)
 				pontos[tipo] = (pontos[tipo] or 0) + 1
 			end
 		end
-		expect.equal(pontos.caixa, 4)
+		return pontos
+	end
+
+	-- Caixa do tamanho de um personagem, com folga, em cada lugar por onde é preciso passar.
+	local function livreEm(modelo: Model, cf: CFrame, lugares: { [string]: Vector3 })
+		for nome, onde in lugares do
+			local quem = bloqueio(modelo, cf, onde, Vector3.new(2.4, 5.2, 2.4))
+			if quem then
+				error(`{nome}: bloqueado por {quem}`)
+			end
+		end
+	end
+
+	t.test("recortar: parede com vãos cobre só o que sobra", function()
+		local area = 0
+		local vaos = { { 2, 4, 0, 5 }, { 6, 8, 3, 6 } }
+		for _, r in Kit.recortar(0, 10, 0, 8, vaos) do
+			area += (r[2] - r[1]) * (r[4] - r[3])
+			for _, v in vaos do
+				local dentro = r[1] < v[2] - 0.01 and r[2] > v[1] + 0.01 and r[3] < v[4] - 0.01 and r[4] > v[3] + 0.01
+				expect.falsy(dentro)
+			end
+		end
+		expect.truthy(math.abs(area - (80 - 10 - 6)) < 0.01)
+	end)
+
+	t.test("banco: dá para chegar aos caixas, atrás deles, ao 2º andar e ao cofre no subsolo", function()
+		local alvo = lote("banco", "servico", 0, 131, 112)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local t1, t2, sub = 4.2 + 3, 19.2 + 3, -15 + 3
+		livreEm(modelo, alvo.cf, {
+			caminho = Vector3.new(0, 3, -45),
+			entrada = Vector3.new(0, t1, -11.5),
+			caixas = Vector3.new(0, t1, 19),
+			atm1 = Vector3.new(-47.4, t1, -7.6),
+			atm2 = Vector3.new(-47.4, t1, -2.4),
+			funcionariosE = Vector3.new(-26, t1, 22.5),
+			funcionariosD = Vector3.new(26, t1, 22.5),
+			atrasDosCaixas = Vector3.new(0, t1, 29),
+			hallDosFundos = Vector3.new(-42, t1, 22.5),
+			portaDosFundos = Vector3.new(-42, t1, 47.5),
+			hallParaCaixas = Vector3.new(-30.5, t1, 29),
+			copa = Vector3.new(30.5, t1, 29),
+			tesouraria = Vector3.new(-17, t1, 38.4),
+			portaDoCofre = Vector3.new(26.6, t1, 38.4),
+			topoDaEscada = Vector3.new(48, t2, 24.5),
+			galeria = Vector3.new(-19.4, t2, 5),
+			gerencia = Vector3.new(-22.5, t2, 5),
+			reunioes = Vector3.new(-22.5, t2, 24.8),
+			contabilidade = Vector3.new(-22.5, t2, 37),
+			investimentos = Vector3.new(22.5, t2, 5),
+			credito = Vector3.new(-4, t2, 28.2),
+			passagemDoCredito = Vector3.new(-6, t2, 34),
+			diretoria = Vector3.new(29, t2, 28.2),
+			corredorDoSubsolo = Vector3.new(-14, sub, 43),
+			grade = Vector3.new(-22.75, sub, 38.4),
+			seguranca = Vector3.new(0, sub, 30),
+			portaRedonda = Vector3.new(7, sub, 21.5),
+			cofre = Vector3.new(7, sub, 5),
+			particulares = Vector3.new(-22.75, sub, 21.5),
+		})
+		local pontos = contar(modelo)
+		expect.equal(pontos.caixa, 5)
+		expect.equal(pontos.atm, 2)
+		expect.equal(pontos.informacoes, 1)
 		expect.equal(pontos.gerencia, 1)
+		expect.equal(pontos.investimentos, 1)
 		expect.equal(pontos.cofre, 1)
+		-- o cofre fica mesmo debaixo da terra
+		for _, p in modelo:GetDescendants() do
+			if p:GetAttribute("tipo") == "cofre" and p:IsA("BasePart") then
+				expect.truthy(p.Position.Y < alvo.cf.Position.Y - 8)
+			end
+		end
+		modelo:Destroy()
+	end)
+
+	t.test("estacionamento: 13 vagas livres, com entrada", function()
+		local alvo = lote("banco-estacionamento", "estacionamento", 0, 80, 54)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		expect.equal(contar(modelo).vaga, 13)
+		local cf = alvo.cf
+		expect.equal(bloqueio(modelo, cf, Vector3.new(0, 4, -28), Vector3.new(14, 6, 6)), nil)
+		for _, p in modelo:GetDescendants() do
+			if p:GetAttribute("tipo") == "vaga" and p:IsA("BasePart") then
+				local rel = cf:PointToObjectSpace(p.Position)
+				expect.equal(bloqueio(modelo, cf, Vector3.new(rel.X, 4, rel.Z), Vector3.new(8, 6, 14)), nil)
+			end
+		end
+		modelo:Destroy()
+	end)
+
+	t.test("empresa: loja, estoque e escritório são entráveis", function()
+		local alvo = lote("empresa-3", "empresa", 0, 45, 45)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		livreEm(modelo, alvo.cf, {
+			porta = Vector3.new(0, 3.3, -22),
+			loja = Vector3.new(0, 3.3, -8),
+			estoque = Vector3.new(-3, 3.3, 8.5),
+			carga = Vector3.new(-17.5, 3.3, 22),
+			pertoDaEscada = Vector3.new(-11.9, 3.3, 18.5),
+			escritorio = Vector3.new(17.5, 16.4, 18.5),
+		})
 		modelo:Destroy()
 	end)
 

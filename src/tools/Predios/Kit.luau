@@ -90,6 +90,245 @@ function Kit.vidro(self: Obra, x0: number, x1: number, y0: number, y1: number, z
 	return p
 end
 
+-- Um vão num retângulo: intervalo no primeiro eixo (a) e no segundo (b).
+export type Vao = { number } -- { a0, a1, b0, b1 }
+
+-- Retângulo (a0..a1, b0..b1) menos os vãos, cortado em retângulos cheios (o menor número de
+-- faixas em pé). Serve para paredes com portas e janelas e para lajes com furos.
+function Kit.recortar(a0: number, a1: number, b0: number, b1: number, vaos: { Vao }): { Vao }
+	local cortes = { a0, a1 }
+	for _, v in vaos do
+		for _, a in { v[1], v[2] } do
+			if a > a0 and a < a1 then
+				table.insert(cortes, a)
+			end
+		end
+	end
+	table.sort(cortes)
+	local saida: { Vao } = {}
+	local abertos: { Vao } = {} -- faixas da coluna anterior, que podem continuar
+	for i = 1, #cortes - 1 do
+		local x0, x1 = cortes[i], cortes[i + 1]
+		if x1 - x0 < 0.001 then
+			continue
+		end
+		local meio = (x0 + x1) / 2
+		local furos = {}
+		for _, v in vaos do
+			if meio > v[1] and meio < v[2] then
+				table.insert(furos, { math.max(v[3], b0), math.min(v[4], b1) })
+			end
+		end
+		table.sort(furos, function(p, q)
+			return p[1] < q[1]
+		end)
+		local faixas = {}
+		local y = b0
+		for _, f in furos do
+			if f[1] > y + 0.001 then
+				table.insert(faixas, { y, f[1] })
+			end
+			y = math.max(y, f[2])
+		end
+		if y < b1 - 0.001 then
+			table.insert(faixas, { y, b1 })
+		end
+		local agora: { Vao } = {}
+		for _, f in faixas do
+			local igual: Vao? = nil
+			for _, v in abertos do
+				if math.abs(v[3] - f[1]) < 0.001 and math.abs(v[4] - f[2]) < 0.001 then
+					igual = v
+				end
+			end
+			if igual then
+				igual[2] = x1
+				table.insert(agora, igual)
+			else
+				local v = { x0, x1, f[1], f[2] }
+				table.insert(saida, v)
+				table.insert(agora, v)
+			end
+		end
+		abertos = agora
+	end
+	return saida
+end
+
+-- Parede reta com vãos. eixo "x": corre em x, com o meio em z = pos; eixo "z": corre em z,
+-- com o meio em x = pos. `outra`: cor do lado de +pos (parede de duas cores).
+function Kit.parede(
+	self: Obra,
+	eixo: string,
+	pos: number,
+	a0: number,
+	a1: number,
+	y0: number,
+	y1: number,
+	espessura: number,
+	cor: Color3,
+	vaos: { Vao }?,
+	outra: Color3?
+)
+	local camadas = { { pos - espessura / 2, pos + espessura / 2, cor } } :: { any }
+	if outra then
+		camadas = { { pos - espessura / 2, pos, cor }, { pos, pos + espessura / 2, outra } }
+	end
+	for _, r in Kit.recortar(a0, a1, y0, y1, vaos or {}) do
+		for _, c in camadas do
+			if eixo == "x" then
+				Kit.caixa(self, "Parede", r[1], r[2], r[3], r[4], c[1], c[2], c[3])
+			else
+				Kit.caixa(self, "Parede", c[1], c[2], r[3], r[4], r[1], r[2], c[3])
+			end
+		end
+	end
+end
+
+-- Laje com furos ({ x0, x1, z0, z1 }).
+function Kit.laje(
+	self: Obra,
+	nome: string,
+	x0: number,
+	x1: number,
+	z0: number,
+	z1: number,
+	y0: number,
+	y1: number,
+	cor: Color3,
+	furos: { Vao }?,
+	material: Enum.Material?
+)
+	for _, r in Kit.recortar(x0, x1, z0, z1, furos or {}) do
+		Kit.caixa(self, nome, r[1], r[2], y0, y1, r[3], r[4], cor, material)
+	end
+end
+
+-- A obra vista de frente para um trecho de parede: x corre pela parede, +z é o lado de +pos.
+function Kit.naParede(self: Obra, eixo: string, pos: number, a: number): Obra
+	if eixo == "x" then
+		return Kit.em(self, CFrame.new(a, 0, pos))
+	end
+	-- x da obra nova = -z; z da obra nova = +x
+	return Kit.em(self, CFrame.new(pos, 0, a) * CFrame.Angles(0, math.pi / 2, 0))
+end
+
+-- Janela num vão da parede: vidro, moldura nas duas faces e caixilhos.
+function Kit.janela(self: Obra, eixo: string, pos: number, vao: Vao, cor: Color3, moldura: Color3?)
+	local w, y0, y1 = vao[2] - vao[1], vao[3], vao[4]
+	local f = Kit.naParede(self, eixo, pos, (vao[1] + vao[2]) / 2)
+	local m = w / 2
+	f:vidro(-m, m, y0, y1, -0.1, 0.1)
+	f:enfeite("Caixilho", -0.12, 0.12, y0, y1, -0.22, 0.22, cor)
+	f:enfeite("Caixilho", -m, m, y0 + (y1 - y0) * 0.68, y0 + (y1 - y0) * 0.68 + 0.24, -0.22, 0.22, cor)
+	if moldura then
+		f:enfeite("Peitoril", -m - 0.5, m + 0.5, y0 - 0.5, y0, -0.95, 0.95, moldura)
+		f:enfeite("Verga", -m - 0.5, m + 0.5, y1, y1 + 0.7, -0.75, 0.75, moldura)
+		f:enfeite("Moldura", -m - 0.5, -m, y0, y1, -0.7, 0.7, moldura)
+		f:enfeite("Moldura", m, m + 0.5, y0, y1, -0.7, 0.7, moldura)
+	end
+end
+
+-- Porta num vão da parede, com batente. Abre para o lado de +pos (ou -pos, com `inverte`).
+-- Vão de 6 studs ou mais: duas folhas.
+function Kit.portaNoVao(
+	self: Obra,
+	eixo: string,
+	pos: number,
+	vao: Vao,
+	cor: Color3,
+	batente: Color3,
+	vidro: boolean?,
+	inverte: boolean?
+)
+	local f = Kit.naParede(self, eixo, pos, (vao[1] + vao[2]) / 2)
+	if inverte then
+		f = f:em(CFrame.Angles(0, math.pi, 0))
+	end
+	local m, y0, y1 = (vao[2] - vao[1]) / 2, vao[3], vao[4]
+	f:enfeite("Batente", -m - 0.5, -m + 0.1, y0, y1 + 0.5, -0.65, 0.65, batente)
+	f:enfeite("Batente", m - 0.1, m + 0.5, y0, y1 + 0.5, -0.65, 0.65, batente)
+	f:enfeite("Batente", -m + 0.1, m - 0.1, y1 - 0.1, y1 + 0.5, -0.65, 0.65, batente)
+	local altura = y1 - y0 - 0.15
+	if m * 2 >= 6 then
+		f:porta(-m + 0.1, 0.3, y0 + 0.05, m - 0.15, altura, 1, 88, cor, vidro)
+		f:porta(m - 0.1, 0.3, y0 + 0.05, m - 0.15, altura, -1, 88, cor, vidro)
+	else
+		f:porta(-m + 0.1, 0.3, y0 + 0.05, m * 2 - 0.2, altura, 1, 88, cor, vidro)
+	end
+end
+
+-- Lance de escada reto, de (z0, y0) a (z1, y1): degraus cheios até a `base` e uma rampa
+-- invisível por cima, para o personagem subir liso.
+function Kit.lance(
+	self: Obra,
+	x0: number,
+	x1: number,
+	z0: number,
+	z1: number,
+	y0: number,
+	y1: number,
+	base: number?,
+	cor: Color3,
+	passadeira: Color3?
+)
+	local n = math.ceil(math.abs(y1 - y0) / 1)
+	local dz, dy = (z1 - z0) / n, (y1 - y0) / n
+	local meio = (x0 + x1) / 2
+	for i = 1, n do
+		local a, b = z0 + (i - 1) * dz, z0 + i * dz
+		local topo = y0 + i * dy
+		local fundo = base or topo - math.abs(dy) - 1
+		if topo - fundo < 0.05 then
+			continue -- último degrau de quem desce: já é o piso
+		end
+		Kit.caixa(self, "Degrau", x0, x1, fundo, topo, math.min(a, b), math.max(a, b), cor)
+		if passadeira then
+			Kit.enfeite(
+				self,
+				"Passadeira",
+				meio - (x1 - x0) * 0.3,
+				meio + (x1 - x0) * 0.3,
+				topo,
+				topo + 0.06,
+				math.min(a, b),
+				math.max(a, b),
+				passadeira
+			)
+		end
+	end
+	-- a rampa passa pelas quinas dos degraus: subindo, começa um degrau antes
+	local antes = if y1 > y0 then dz else 0
+	local de = Vector3.new(meio, y0, z0 - antes)
+	local ate = Vector3.new(meio, y1, z1 - antes)
+	local cf = CFrame.lookAt((de + ate) / 2, ate) * CFrame.new(0, -0.2, 0)
+	local rampa = Pecas.nova(
+		self.pai,
+		"Rampa",
+		Vector3.new(x1 - x0, 0.4, (ate - de).Magnitude),
+		self.cf * cf,
+		cor,
+		Mat.built,
+		true
+	)
+	rampa.Transparency = 1
+	rampa.CastShadow = false
+end
+
+-- Guarda-corpo de vidro com corrimão, de a até b (no chão, mesma altura).
+function Kit.guarda(self: Obra, eixo: string, pos: number, a0: number, a1: number, y: number, cor: Color3)
+	local f = Kit.naParede(self, eixo, pos, (a0 + a1) / 2)
+	local m = (a1 - a0) / 2
+	f:vidro(-m, m, y + 0.2, y + 3.2, -0.08, 0.08)
+	f:enfeite("Corrimao", -m, m, y + 3.2, y + 3.6, -0.25, 0.25, cor)
+	f:enfeite("Corrimao", -m, m, y, y + 0.25, -0.2, 0.2, cor)
+	local n = math.max(1, math.floor((a1 - a0) / 7))
+	for i = 0, n do
+		local x = -m + (a1 - a0) * i / n
+		f:enfeite("Balaustre", x - 0.15, x + 0.15, y, y + 3.3, -0.15, 0.15, cor)
+	end
+end
+
 -- Coluna redonda em pé.
 function Kit.coluna(
 	self: Obra,

@@ -13,6 +13,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Banco = require(script.Banco)
+local Empresa = require(script.Empresa)
+local Estacionamento = require(script.Estacionamento)
 local Fachada = require(script.Fachada)
 local Lotes = require(script.Parent.Lotes)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
@@ -21,10 +23,16 @@ local Predios = {}
 
 Predios.PASTA = "Predios"
 
--- Prédios com planta própria: função(modelo, cf do meio do lote no piso da calçada, fundo).
+-- Planta própria de um lote. `construir` recebe o modelo e o CFrame do meio do lote, na
+-- altura da calçada. `semChao`: a planta faz o próprio calçamento. `subsolo`: caixa
+-- { x0, x1, y0, y1, z0, z1 } tirada do terreno (em coordenadas da obra).
+export type Planta = { construir: (Model, CFrame) -> (), semChao: boolean?, subsolo: { number }? }
+
 Predios.PLANTAS = {
-	banco = Banco.construir,
-} :: { [string]: (Model, CFrame, number) -> () }
+	banco = { construir = Banco.construir, semChao = true, subsolo = Banco.SUBSOLO },
+	["banco-estacionamento"] = { construir = Estacionamento.construir },
+	["empresa-3"] = { construir = Empresa.construir },
+} :: { [string]: Planta }
 
 export type Opcoes = { ids: { string }?, refazer: boolean?, raiz: Instance? }
 
@@ -112,6 +120,26 @@ local function tirarGrama(lote: Lotes.Lote, y: number)
 	workspace.Terrain:WriteVoxels(regiao, 4, materiais, cheio)
 end
 
+-- Abre o espaço do subsolo no terreno.
+local function cavar(lote: Lotes.Lote, y: number, s: { number })
+	local cf = CFrame.new(0, y - lote.cf.Position.Y, 0) * lote.cf
+	-- a terra em volta vira pedra: senão a grama brota no chão do buraco e fura o piso
+	local meio = (cf * CFrame.new((s[1] + s[2]) / 2, 0, (s[5] + s[6]) / 2)).Position
+	local raio = math.sqrt((s[2] - s[1]) ^ 2 + (s[6] - s[5]) ^ 2) / 2 + 8
+	local alto, fundo = y - 4, y + s[3] - 12
+	local regiao =
+		Region3.new(Vector3.new(meio.X - raio, fundo, meio.Z - raio), Vector3.new(meio.X + raio, alto, meio.Z + raio))
+			:ExpandToGrid(4)
+	for _, m in { Enum.Material.Grass, Enum.Material.LeafyGrass, Enum.Material.Ground } do
+		workspace.Terrain:ReplaceMaterial(regiao, 4, m, Enum.Material.Rock)
+	end
+	workspace.Terrain:FillBlock(
+		cf * CFrame.new((s[1] + s[2]) / 2, (s[3] + s[4]) / 2, (s[5] + s[6]) / 2),
+		Vector3.new(s[2] - s[1], s[4] - s[3], s[6] - s[5]),
+		Enum.Material.Air
+	)
+end
+
 local function filha(pai: Instance, nome: string): Instance
 	local f = pai:FindFirstChild(nome)
 	if not f then
@@ -135,7 +163,10 @@ function Predios.montar(lote: Lotes.Lote, lotes: { Lotes.Lote }, y: number): Mod
 	local pos = lote.cf.Position
 	local cf = CFrame.new(0, y - pos.Y, 0) * lote.cf
 	if planta then
-		planta(modelo, cf, lote.fundo)
+		planta.construir(modelo, cf)
+		if planta.semChao then
+			return modelo
+		end
 	else
 		Fachada.construir(modelo, cf, {
 			largura = lote.largura,
@@ -193,6 +224,10 @@ function Predios.gerar(opcoes: Opcoes?): number
 		end
 		modelo.Parent = pasta
 		tirarGrama(lote, y)
+		local planta = Predios.PLANTAS[lote.id]
+		if planta and planta.subsolo then
+			cavar(lote, y, planta.subsolo)
+		end
 		feitos += 1
 		pecas += #modelo:GetDescendants()
 		Lotes.esconder(lote.id, true)

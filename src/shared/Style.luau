@@ -80,6 +80,7 @@ Style.World = {
 	carvalho = rgb(162, 130, 78),
 	abeto = rgb(115, 85, 49),
 	betula = rgb(192, 175, 121),
+	folha = rgb(88, 142, 40), -- copa das árvores, cercas-vivas e plantas
 	latao = rgb(168, 126, 58), -- metal dourado (corrimão, moldura, maçaneta)
 	vidro = rgb(170, 210, 230),
 	vidroEscuro = rgb(52, 74, 92), -- janela vista de fora, em prédio sem interior

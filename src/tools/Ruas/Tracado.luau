@@ -28,6 +28,12 @@ Tracado.TIPOS = {
 	calcadao = { faixas = 0, calcada = 0, acostamento = 8, rampa = 0.08, prioridade = 0, postes = 40, madeira = true },
 } :: { [string]: Tipo }
 
+-- Entradas que não podem ter um poste na frente: { px, py, meia largura em studs }. O poste
+-- que cairia ali anda pela calçada até sair da frente.
+Tracado.ENTRADAS = {
+	{ 633.4, 519.6, 12 }, -- caminho do Banco
+} :: { { number } }
+
 Tracado.NOS = {
 	-- Centro (Praça 1, Agência, Banco, Prefeitura, Hospital, Hotel)
 	c_no = { 670, 404 },

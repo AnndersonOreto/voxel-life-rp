@@ -1081,6 +1081,12 @@ local function construirVia(via: Via, pai: Instance)
 				altura = 16
 			end
 			local pos = p + n * lado * lateral + Vector3.yAxis * base
+			for _, e in Tracado.ENTRADAS do
+				local ex, ez = Altura.mundo(Planta, e[1], e[2])
+				if (Vector3.new(ex, 0, ez) - Vector3.new(pos.X, 0, pos.Z)).Magnitude < e[3] then
+					pos += Vector3.new(dx, 0, dz).Unit * (e[3] + 2)
+				end
+			end
 			criarPoste(pasta, pos, -n * lado, altura)
 		end
 		local s = espaco / 2

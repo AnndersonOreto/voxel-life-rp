@@ -99,9 +99,12 @@ Predios.gerar({ ids = { "banco" }, refazer = true }) -- constrói de novo (desfa
 - **No lugar:** `Workspace.Predios/<distrito>/<id do lote>`. Prédio que já existe não é tocado sem `refazer`. A placa do lote construído fica invisível (`Lotes.esconder`), mas continua valendo.
 - **`Kit.luau`:** as peças comuns (caixas, colunas, frontão, toldo, letreiro, portas, luminárias), em coordenadas do prédio: x = largura, y = altura a partir da calçada, z = fundo, com a rua em -Z.
 - **`Fachada.luau`:** prédio sem interior, de 2 a 6 andares. Cores, altura, loja do térreo, escada de incêndio e caixa d'água saem do id do lote, então o mesmo lote sai sempre igual. Lado sem vizinho ganha janelas.
-- **Prédios com interior:** um arquivo por prédio (`Banco.luau`), registrado em `Predios.PLANTAS` com o id do lote.
+- **Prédios com interior:** um arquivo por prédio, registrado em `Predios.PLANTAS` com o id do lote (`construir`, `semChao` se a planta faz o próprio calçamento, `subsolo` com a caixa tirada do terreno). `Moveis.luau` tem os móveis, o jardim e o caixa eletrônico.
+- **Quadra do Banco** (modelo para as próximas: quadra inteira entrável, sem prédio vazio): `Banco.luau` (jardim, 2 andares e cofre no subsolo), `Estacionamento.luau` (13 vagas) e `Empresa.luau` (Empresa 3, à venda).
+- **Fachadas aprovadas da amostra** (22/12), para usar de novo quando precisar: `Fachada.construir(modelo, cf, { largura, fundo, andares, semente = Predios.semente(id) })` com `fachada-9` (44 x 40), `fachada-10` (36 x 100), `fachada-18` (44 x 90), `fachada-19` (36 x 90), `fachada-20` (56 x 60) e `fachada-65` (36 x 40). A mesma semente e o mesmo tamanho dão o mesmo prédio.
+- **Poste na frente de uma entrada:** acrescente a entrada em `Tracado.ENTRADAS` (Ruas); o poste anda pela calçada.
 - **Luz:** a etiqueta `LuzNoturna` só vai nas fachadas (janelas que acendem à noite). Num prédio com interior ela apagaria as luzes de dentro durante o dia.
-- **Portas** (etiqueta `Porta`) guardam a dobradiça, o lado e o ângulo em atributos; por enquanto ficam abertas. **Pontos de função** (etiqueta `PontoDoPredio`, atributo `tipo`: `caixa`, `gerencia`, `cofre`) marcam onde as mecânicas vão funcionar.
+- **Portas** (etiqueta `Porta`) guardam a dobradiça, o lado e o ângulo em atributos; por enquanto ficam abertas. **Pontos de função** (etiqueta `PontoDoPredio`, atributo `tipo`: `caixa`, `atm`, `informacoes`, `gerencia`, `investimentos`, `seguranca`, `cofre`, `vaga`...) marcam onde as mecânicas vão funcionar.
 - **Grama:** o terreno debaixo do prédio vira concreto (só o material), senão os tufos furam o piso.
 
 ## Cores da natureza (VOX-23)
