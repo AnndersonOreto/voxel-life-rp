@@ -23,9 +23,20 @@ local PISO2 = TETO + 1
 local TETO2 = PISO2 + 11
 local FURO = { -8, 14, 15.5, 21.5 } -- escada, no canto dos fundos
 
-local CORES = { parede = World.tijolo, detalhe = World.quartzo, base = World.cinza }
+-- Cores de cada empresa: as duas do centro não são iguais.
+export type Estilo = { parede: Color3, detalhe: Color3, base: Color3, toldo: Color3 }
 
-function Empresa.construir(modelo: Model, cf: CFrame)
+local PADRAO: Estilo = { parede = World.tijolo, detalhe = World.quartzo, base = World.cinza, toldo = World.azul }
+
+Empresa.CLARA = {
+	parede = World.arenito,
+	detalhe = World.quartzo,
+	base = World.cinza,
+	toldo = World.vermelho,
+} :: Estilo
+
+function Empresa.construir(modelo: Model, cf: CFrame, estilo: Estilo?)
+	local CORES = estilo or PADRAO
 	local o = Kit.nova(modelo, cf)
 	local fora = o:grupo("Fachada")
 	local dentro = o:grupo("Interior")
@@ -53,7 +64,7 @@ function Empresa.construir(modelo: Model, cf: CFrame)
 	end
 	janelas("x", -m + 0.5, { -16, -5.5, 5.5, 16 }, PISO2, vaos)
 	fora:parede("x", -m + 0.5, -m, m, PISO, TETO2, 1, CORES.parede, vaos, World.quartzo)
-	fora:portaNoVao("x", -m + 0.5, porta, World.azul, CORES.detalhe, true)
+	fora:portaNoVao("x", -m + 0.5, porta, CORES.toldo, CORES.detalhe, true)
 	-- lados e fundos
 	for _, s in { -1, 1 } do
 		local lista: { Kit.Vao } = {}
@@ -73,8 +84,8 @@ function Empresa.construir(modelo: Model, cf: CFrame)
 
 	-- toldo, placa de venda, frisos e telhado da cidade
 	local frente = fora:em(CFrame.new(0, 0, -m))
-	frente:toldo(-20, 20, PISO + 10.4, 4, World.azul, World.quartzo)
-	frente:letreiro("EMPRESA À VENDA", 0, PISO + 11.6, 0, 22, 2.2, World.azul, World.branco)
+	frente:toldo(-20, 20, PISO + 10.4, 4, CORES.toldo, World.quartzo)
+	frente:letreiro("EMPRESA À VENDA", 0, PISO + 11.6, 0, 22, 2.2, CORES.toldo, World.branco)
 	frente:enfeite("Friso", -m, m, PISO2 - 0.2, PISO2 + 0.6, -0.4, 0.2, CORES.detalhe)
 	Fachada.cornija(frente, m * 2, TETO2 + 2.4, CORES, true)
 	fora:caixa("Telhado", -m + 1, m - 1, TETO2, TETO2 + 1, -m + 1, m - 1, World.cinza)

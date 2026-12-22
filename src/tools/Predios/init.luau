@@ -12,6 +12,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Agencia = require(script.Agencia)
 local Banco = require(script.Banco)
 local Empresa = require(script.Empresa)
 local Estacionamento = require(script.Estacionamento)
@@ -26,13 +27,38 @@ Predios.PASTA = "Predios"
 
 -- Planta própria de um lote. `construir` recebe o modelo e o CFrame do meio do lote, na
 -- altura da calçada. `semChao`: a planta faz o próprio calçamento. `subsolo`: caixas
--- { x0, x1, y0, y1, z0, z1 } tiradas do terreno (em coordenadas da obra).
-export type Planta = { construir: (Model, CFrame) -> (), semChao: boolean?, subsolo: { { number } }? }
+-- { x0, x1, y0, y1, z0, z1 } tiradas do terreno (em coordenadas da obra). `alem`: área
+-- { x0, x1, z0, z1 } fora do lote que a planta também ocupa (perde a grama do terreno).
+export type Planta = {
+	construir: (Model, CFrame) -> (),
+	semChao: boolean?,
+	subsolo: { { number } }?,
+	alem: { number }?,
+}
 
 Predios.PLANTAS = {
+	agencia = { construir = Agencia.construir, alem = Agencia.ALEM },
+	["agencia-estacionamento"] = {
+		construir = function(modelo: Model, cf: CFrame)
+			Estacionamento.construir(modelo, cf, "Agência")
+		end,
+	},
 	banco = { construir = Banco.construir, semChao = true, subsolo = { Banco.SUBSOLO } },
-	["banco-estacionamento"] = { construir = Estacionamento.construir },
-	["empresa-3"] = { construir = Empresa.construir },
+	["banco-estacionamento"] = {
+		construir = function(modelo: Model, cf: CFrame)
+			Estacionamento.construir(modelo, cf, "Banco")
+		end,
+	},
+	["empresa-3"] = {
+		construir = function(modelo: Model, cf: CFrame)
+			Empresa.construir(modelo, cf)
+		end,
+	},
+	["empresa-4"] = {
+		construir = function(modelo: Model, cf: CFrame)
+			Empresa.construir(modelo, cf, Empresa.CLARA)
+		end,
+	},
 	prefeitura = { construir = Prefeitura.construir, semChao = true, subsolo = Prefeitura.SUBSOLO },
 } :: { [string]: Planta }
 
@@ -91,9 +117,11 @@ end
 
 -- Troca a grama debaixo do prédio por concreto (só o material, o chão não muda de altura):
 -- senão os tufos furam o piso.
-local function tirarGrama(lote: Lotes.Lote, y: number)
-	local cf = CFrame.new(0, y - lote.cf.Position.Y - 1, 0) * lote.cf
-	local tamanho = Vector3.new(lote.largura + 8, 16, lote.fundo + 8)
+local function tirarGrama(lote: Lotes.Lote, y: number, area: { number })
+	local cf = CFrame.new(0, y - lote.cf.Position.Y - 1, 0)
+		* lote.cf
+		* CFrame.new((area[1] + area[2]) / 2, 0, (area[3] + area[4]) / 2)
+	local tamanho = Vector3.new(area[2] - area[1], 16, area[4] - area[3])
 	local meio = cf.Position
 	local meia = (cf - meio):VectorToWorldSpace(tamanho / 2)
 	local outra = (cf - meio):VectorToWorldSpace(Vector3.new(-tamanho.X, tamanho.Y, tamanho.Z) / 2)
@@ -229,8 +257,12 @@ function Predios.gerar(opcoes: Opcoes?): number
 			velho:Destroy()
 		end
 		modelo.Parent = pasta
-		tirarGrama(lote, y)
+		local mx, mz = lote.largura / 2 + 4, lote.fundo / 2 + 4
+		tirarGrama(lote, y, { -mx, mx, -mz, mz })
 		local planta = Predios.PLANTAS[lote.id]
+		if planta and planta.alem then
+			tirarGrama(lote, y, planta.alem)
+		end
 		if planta and planta.subsolo then
 			for _, caixa in planta.subsolo do
 				cavar(lote, y, caixa)

@@ -1,7 +1,7 @@
 --!strict
--- Estacionamento do Banco (VOX-29): 13 vagas em duas fileiras, com corredor no meio, entrada
--- pela Rua do Hotel (guia rebaixada) e caminho de pedestres até a porta dos fundos do banco.
--- Lote de 80 x 54; a frente (-Z) é a rua, os fundos encostam no banco.
+-- Estacionamento do Banco e da Agência (VOX-29): 13 vagas em duas fileiras, com corredor no meio, entrada
+-- pela rua (guia rebaixada) e caminho de pedestres até o prédio de trás.
+-- Lote de 80 x 54; a frente (-Z) é a rua, os fundos encostam no prédio.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -42,7 +42,7 @@ function Estacionamento.vaga(o: Kit.Obra, x: number, z: number, fundo: number)
 	o:ponto("vaga", x, 1, z, if fundo > 0 then 180 else 0)
 end
 
-function Estacionamento.construir(modelo: Model, cf: CFrame)
+function Estacionamento.construir(modelo: Model, cf: CFrame, nome: string?)
 	local o = Kit.nova(modelo, cf)
 	local mw, md = Estacionamento.LARGURA / 2, Estacionamento.FUNDO / 2
 	o:caixa("Asfalto", -mw, mw, -1, 0.02, -md, md, World.cinza, Mat.street)
@@ -104,7 +104,7 @@ function Estacionamento.construir(modelo: Model, cf: CFrame)
 	-- placa da entrada
 	o:caixa("Totem", ENTRADA + 2.4, ENTRADA + 6.4, 0, 8, -md - 1.2, -md - 0.6, World.azul)
 	o:letreiro("P", ENTRADA + 4.4, 5.8, -md - 1.2, 3.4, 3.4, World.azul, World.branco)
-	o:letreiro("Banco", ENTRADA + 4.4, 2.8, -md - 1.2, 3.6, 1.4, World.azul, World.branco)
+	o:letreiro(nome or "Banco", ENTRADA + 4.4, 2.8, -md - 1.2, 3.6, 1.4, World.azul, World.branco)
 end
 
 return Estacionamento

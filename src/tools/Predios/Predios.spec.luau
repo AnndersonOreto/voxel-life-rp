@@ -1,6 +1,7 @@
 --!strict
 -- Testes dos prédios (VOX-29): cabem no lote, saem sempre iguais e dá para entrar.
 
+local Agencia = require(script.Parent.Agencia)
 local Elevador = require(script.Parent.Elevador)
 local Fachada = require(script.Parent.Fachada)
 local Kit = require(script.Parent.Kit)
@@ -236,6 +237,51 @@ return function(t)
 			pertoDaEscada = Vector3.new(-11.9, 3.3, 18.5),
 			escritorio = Vector3.new(17.5, 16.4, 18.5),
 		})
+		modelo:Destroy()
+	end)
+
+	t.test("agência: dá para chegar às vagas, a todas as salas e ao pátio", function()
+		local alvo = lote("agencia", "servico", 0, 164, 160)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local t1, t2 = Agencia.PISO + 3, Agencia.PISO2 + 3
+		livreEm(modelo, alvo.cf, {
+			calcada = Vector3.new(0, 3, -76),
+			voltaDaEstatua = Vector3.new(6.2, 3, -62),
+			entrada = Vector3.new(0, t1, -39.5),
+			recepcao = Vector3.new(0, t1, -24),
+			atrasDaRecepcao = Vector3.new(0, t1, -12),
+			vagas = Vector3.new(-3.5, t1, -4),
+			mesa1 = Vector3.new(-37.6, t1, -34),
+			mesa4 = Vector3.new(-37.6, t1, -2.5),
+			entrevista1 = Vector3.new(31, t1, -10.5),
+			entrevista2 = Vector3.new(44.4, t1, -10.5),
+			portaDosFundosDoSaguao = Vector3.new(-20, t1, 6.5),
+			copa = Vector3.new(-46, t1, 13.5),
+			arquivo = Vector3.new(-30, t1, 13.5),
+			carteira = Vector3.new(4.5, t1, 13.5),
+			aposentadoria = Vector3.new(37.5, t1, 13.5),
+			saidaDosFundos = Vector3.new(-17, t1, 27.5),
+			topoDaEscada = Vector3.new(21, t2, 6),
+			cursos = Vector3.new(-26.5, t2, -23),
+			informatica = Vector3.new(-26.5, t2, -7),
+			auditorio = Vector3.new(26.5, t2, -32),
+			corredorDoAuditorio = Vector3.new(40.5, t2, -20),
+			diretoria = Vector3.new(-32, t2, 9.5),
+			empresas = Vector3.new(-14, t2, 9.5),
+			reunioes = Vector3.new(12, t2, 9.5),
+			recursosHumanos = Vector3.new(34, t2, 9.5),
+			foodTruck = Vector3.new(-66.6, 3, -57.8),
+			patio = Vector3.new(-36, 3, 50),
+			bosque = Vector3.new(11.5, 3.6, 78),
+		})
+		local pontos = contar(modelo)
+		expect.equal(pontos.vagas, 4)
+		expect.equal(pontos.agencia, 4)
+		expect.equal(pontos.entrevista, 2)
+		expect.equal(pontos.carteira, 2)
+		expect.equal(pontos.aposentadoria, 1)
+		expect.equal(pontos.treino, 4)
+		expect.equal(pontos.food_truck, 3)
 		modelo:Destroy()
 	end)
 

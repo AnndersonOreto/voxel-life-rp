@@ -33,6 +33,8 @@ Tracado.TIPOS = {
 Tracado.ENTRADAS = {
 	{ 633.4, 519.6, 12 }, -- caminho do Banco
 	{ 726.8, 519.6, 16 }, -- caminho da Prefeitura
+	{ 660, 433.6, 14 }, -- jardim da Agência
+	{ 621, 491, 14 }, -- carros do estacionamento da Agência
 } :: { { number } }
 
 Tracado.NOS = {
