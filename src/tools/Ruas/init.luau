@@ -45,6 +45,10 @@ Ruas.TUNEL_ALTURA = 16
 Ruas.TUNEL_FOLGA = 6 -- a rocha é escavada além do revestimento (o terreno não atravessa)
 Ruas.RAIO_DAS_DOBRAS = 30 -- raio do meio-fio de dentro numa dobra de via
 Ruas.ESTACAO_RETA = 130 -- trecho reto do trilho em cada estação (a plataforma tem 110)
+-- de cada lado, o trilho volta para a curva aos poucos (curto: o traçado já fica reto
+-- perto das estações; uma transição longa sobre uma curva deixa a curva mais fechada)
+Ruas.ESTACAO_TRANSICAO = 30
+Ruas.RAIO_MINIMO_TREM = 100 -- curva mais fechada do trilho (os testes conferem)
 
 export type Chao = {
 	altura: (x: number, z: number) -> number,
@@ -54,7 +58,8 @@ export type Chao = {
 
 -- Trecho da via [de, ate] (em s) que não leva a via normal: o miolo de um cruzamento
 -- ("no"), uma passagem de nível ("trem") ou o balão do retorno ("retorno").
-export type Corte = { de: number, ate: number, tipo: string, emenda: boolean? }
+-- lado: o corte vale só para a calçada desse lado (1 ou -1); nil = para a via toda.
+export type Corte = { de: number, ate: number, tipo: string, emenda: boolean?, lado: number? }
 
 export type Via = {
 	nome: string,
@@ -75,7 +80,22 @@ export type Via = {
 
 -- fundo: onde começa a via mais perto atrás da plataforma (studs a partir do eixo do
 -- trilho; nil = longe); chaoFora: Y do chão dela (calçada ou asfalto).
-export type Estacao = { nome: string, i: number, lado: number, fundo: number?, chaoFora: number? }
+-- muro: altura do chão no fundo da clareira (acima do perfil do trilho), a cada
+-- Estacao.MURO_PASSO studs; muroEm: a que distância do trilho fica esse fundo.
+export type Estacao = {
+	nome: string,
+	i: number,
+	lado: number,
+	fundo: number?,
+	chaoFora: number?,
+	muro: { number },
+	muroEm: number,
+}
+
+-- Uma passagem de nível: a laje de concreto entre os trilhos, do começo ao fim da faixa
+-- da via (calçadas incluídas), centrada em `s` do trilho, com `meia` studs para cada lado.
+-- seno: do ângulo entre o trilho e a via (1 = em ângulo reto).
+export type Passagem = { via: Via, s: number, meia: number, largura: number, seno: number }
 
 export type Trem = {
 	am: { Geometria.Amostra },
@@ -86,6 +106,7 @@ export type Trem = {
 	tunelDe: number,
 	tunelAte: number,
 	estacoes: { Estacao },
+	passagens: { Passagem },
 	vertices: { number },
 	comprimento: number,
 	cruzamentos: number,
@@ -382,7 +403,7 @@ local function montarTrem(def: any, vias: { Via }, chao: Chao, mundo: (number, n
 			end
 		end
 		local s0 = am[i0].s
-		local meio, transicao = Ruas.ESTACAO_RETA / 2, 60
+		local meio, transicao = Ruas.ESTACAO_RETA / 2, Ruas.ESTACAO_TRANSICAO
 		local function posicao(ds: number): (number, number)
 			local s = (s0 + ds) % volta
 			local p = Ruas.pontoEm(am, table.create(n, 0), s)
@@ -509,16 +530,34 @@ local function montarTrem(def: any, vias: { Via }, chao: Chao, mundo: (number, n
 				end
 			end
 		end
+		local fundoEstacao = if fundo < Estacao.ESCADA_ATE + 4 then fundo else nil
+		-- altura do chão no fundo da clareira (o muro de arrimo segura onde ele é alto)
+		local muroEm = math.min(Estacao.ESCADA_ATE + 2, fundoEstacao or math.huge)
+		local muro = {}
+		local aoInicio = -meioAo - 2
+		local k = 0
+		while aoInicio + k * Estacao.MURO_PASSO <= meioAo + 2 + 0.01 do
+			local ao = aoInicio + k * Estacao.MURO_PASSO
+			local x = am[i].x + dx * ao + nx * lado * (muroEm + 3)
+			local z = am[i].z + dz * ao + nz * lado * (muroEm + 3)
+			table.insert(muro, chao.altura(x, z) - ys[i])
+			k += 1
+		end
 		table.insert(estacoes, {
 			nome = e.nome,
 			i = i,
 			lado = lado,
-			fundo = if fundo < Estacao.ESCADA_ATE + 4 then fundo else nil,
+			fundo = fundoEstacao,
 			chaoFora = chaoFora,
+			muro = muro,
+			muroEm = muroEm,
 		})
 	end
-	-- Recortes nas vias onde o trilho passa (calçadas e postes param).
+	-- Passagens de nível: onde o eixo do trilho cruza o eixo da via, a laje entre os trilhos
+	-- (cobre a via inteira, calçadas incluídas) e, em cada calçada, um corte só onde a faixa
+	-- do trilho passa (com o trilho em diagonal, o corte de cada lado fica num lugar).
 	local cruzamentos = 0
+	local passagens: { Passagem } = {}
 	for via, lista in eventos do
 		table.sort(lista, function(x, y)
 			return x.i < y.i
@@ -531,10 +570,40 @@ local function montarTrem(def: any, vias: { Via }, chao: Chao, mundo: (number, n
 			local meio = grupo[math.ceil(#grupo / 2)]
 			local vi = indicePerto(via.am, meio.s)
 			local vx, vz = direcaoEm(via.am, vi)
+			local nvx, nvz = Geometria.normal(vx, vz)
 			local tx, tz = direcaoEm(am, meio.i)
-			local seno = math.abs(vx * tz - vz * tx)
-			local d = (def.lastro / 2) / math.max(seno, 1 / 3) + 3
-			table.insert(via.cortes, { de = meio.s - d, ate = meio.s + d, tipo = "trem" })
+			local tn, tv = tx * nvx + tz * nvz, tx * vx + tz * vz
+			if math.abs(tn) < 1 / 3 then
+				tn = if tn < 0 then -1 / 3 else 1 / 3
+			end
+			local seno = math.abs(tn)
+			local cot = tv / tn
+			-- o ponto exato do cruzamento dos dois eixos
+			local a = am[meio.i]
+			local q = Ruas.pontoEm(via.am, via.ys, meio.s)
+			local lat = (a.x - q.X) * nvx + (a.z - q.Z) * nvz
+			local u = -lat / tn
+			local sTrem = a.s + u
+			local sVia = meio.s + (a.x - q.X) * vx + (a.z - q.Z) * vz + u * tv
+			local meiaLastro = def.lastro / 2
+			local largura = def.lastro + 2
+			table.insert(passagens, {
+				via = via,
+				s = sTrem,
+				meia = (via.total / 2) / seno + (largura / 2) * math.abs(cot) + 0.5,
+				largura = largura,
+				seno = seno,
+			})
+			local cal = via.t.calcada
+			local hc = meiaLastro / seno + (cal / 2) * math.abs(cot) + 0.3
+			if cal > 0 then
+				for _, ladoCalcada in { 1, -1 } do
+					local sc = sVia + ladoCalcada * (via.asfalto / 2 + cal / 2) * cot
+					table.insert(via.cortes, { de = sc - hc, ate = sc + hc, tipo = "trem", lado = ladoCalcada })
+				end
+			else
+				table.insert(via.cortes, { de = sVia - hc, ate = sVia + hc, tipo = "trem" })
+			end
 			cruzamentos += 1
 			grupo = {}
 		end
@@ -569,6 +638,7 @@ local function montarTrem(def: any, vias: { Via }, chao: Chao, mundo: (number, n
 		tunelDe = de,
 		tunelAte = ate,
 		estacoes = estacoes,
+		passagens = passagens,
 		vertices = Geometria.simplificar(xs, ys, zs, 0.3, manter),
 		comprimento = am[n].s,
 		cruzamentos = cruzamentos,
@@ -630,11 +700,12 @@ end
 
 -- Intervalos de [0, L] fora dos cortes. tipos: só os cortes desses tipos (nil: todos).
 -- margem: aumenta cada corte; margemNo: a mais nos cortes de cruzamento (faixa de pedestre).
-function Ruas.livres(via: Via, tipos: { string }?, margem: number?, margemNo: number?): { { number } }
+function Ruas.livres(via: Via, tipos: { string }?, margem: number?, margemNo: number?, lado: number?): { { number } }
 	local m = margem or 0
 	local cortes = {}
 	for _, c in via.cortes do
-		if tipos == nil or table.find(tipos, c.tipo) then
+		local doLado = c.lado == nil or lado == nil or c.lado == lado
+		if doLado and (tipos == nil or table.find(tipos, c.tipo)) then
 			local extra = if c.tipo == "no" and not c.emenda then m + (margemNo or 0) else m
 			-- a ponta da via que termina no cruzamento não muda (senão sobra um pedaço no meio)
 			local de = if c.de <= 0 then c.de else c.de - extra
@@ -817,7 +888,7 @@ local function construirVia(via: Via, pai: Instance)
 	if cal > 0 then
 		for _, lado in { 1, -1 } do
 			local lateral = lado * (W / 2 + cal / 2)
-			trechos(Ruas.livres(via, nil, 0, -1), function(_k, u, v, k0, k1)
+			trechos(Ruas.livres(via, nil, 0, -1, lado), function(_k, u, v, k0, k1)
 				tira(
 					pasta,
 					"Calcada",
@@ -1154,22 +1225,12 @@ local function construirTrem(trem: Trem, def: any, pai: Instance)
 	local function P(i: number): Vector3
 		return Vector3.new(am[i].x, ys[i], am[i].z)
 	end
-	-- trechos sem cruzamento (com lastro e dormentes)
+	-- trechos fora das passagens de nível (com lastro e dormentes até a beira da laje)
 	local cortes = {}
-	local i = 1
-	while i <= #am do
-		if trem.cruza[i] then
-			local j = i
-			while j < #am and trem.cruza[j + 1] do
-				j += 1
-			end
-			table.insert(cortes, { am[i].s - 1, am[j].s + 1 })
-			i = j + 1
-		else
-			i += 1
-		end
+	for _, pn in trem.passagens do
+		table.insert(cortes, { pn.s - pn.meia, pn.s + pn.meia })
 	end
-	local livres = Geometria.recortar(0, trem.comprimento, cortes, 0.5)
+	local livres = Geometria.recortar(0, trem.comprimento, cortes, 0.1)
 	local meiaBitola = def.bitola / 2
 	for k = 1, #vs - 1 do
 		local sa, sb = am[vs[k]].s, am[vs[k + 1]].s
@@ -1194,23 +1255,8 @@ local function construirTrem(trem: Trem, def: any, pai: Instance)
 				)
 			end
 		end
-		local cruzando = trem.cruza[vs[k]] and trem.cruza[vs[k + 1]]
 		for _, lado in { 1, -1 } do
-			tira(
-				pasta,
-				"Trilho",
-				a,
-				b,
-				0.6,
-				if cruzando then 0.35 else 0.5,
-				if cruzando then 0.9 else 1.05,
-				lado * meiaBitola,
-				0.3,
-				0.3,
-				World.cinzaClaro,
-				Mat.built,
-				true
-			)
+			tira(pasta, "Trilho", a, b, 0.6, 0.5, 1.05, lado * meiaBitola, 0.3, 0.3, World.cinzaClaro, Mat.built, true)
 		end
 	end
 	local s = 2
@@ -1233,6 +1279,32 @@ local function construirTrem(trem: Trem, def: any, pai: Instance)
 			)
 		end
 		s += 5
+	end
+	-- passagens de nível: laje de concreto com os trilhos embutidos (o topo fica um pouco
+	-- abaixo do topo dos trilhos; cobre o asfalto e as calçadas cortadas)
+	for _, pn in trem.passagens do
+		local a0, a1 = pn.s - pn.meia, pn.s + pn.meia
+		local passo = 6
+		local partes = math.max(1, math.ceil((a1 - a0) / passo))
+		for q = 0, partes - 1 do
+			local u = a0 + (a1 - a0) * q / partes
+			local v = a0 + (a1 - a0) * (q + 1) / partes
+			tira(
+				pasta,
+				"PassagemDeNivel",
+				Ruas.pontoEm(am, ys, u),
+				Ruas.pontoEm(am, ys, v),
+				pn.largura,
+				1.8,
+				0.95,
+				0,
+				0,
+				0,
+				World.cinzaClaro,
+				Mat.built,
+				true
+			)
+		end
 	end
 	-- pontes: pilares
 	local sp = 12
@@ -1324,6 +1396,8 @@ local function construirTrem(trem: Trem, def: any, pai: Instance)
 			tag = Ruas.TAG_ESTACAO,
 			fundo = e.fundo,
 			chaoFora = if e.chaoFora then e.chaoFora - p.Y else nil,
+			muro = e.muro,
+			muroEm = e.muroEm,
 		})
 	end
 	pasta.Parent = pai
@@ -1599,10 +1673,16 @@ local function terrenoDaRede(rede: Rede, chao: Chao, terrain: Terrain)
 			local dir = Vector3.new(dx, 0, dz).Unit
 			local n = normalEm(dx, dz)
 			-- clareira da plataforma, das escadas e do prédio da bilheteria
-			local de, ate = Estacao.PLATAFORMA_DE - 2, math.min(Estacao.ESCADA_ATE + 2, e.fundo or math.huge)
+			-- (até acima do chão mais alto: nada de terreno por cima da estação)
+			-- (vai 2 studs além da frente do muro, para a rocha ficar atrás dele)
+			local de, ate = Estacao.PLATAFORMA_DE - 2, e.muroEm + 2
 			local c = p + n * e.lado * ((de + ate) / 2)
 			local meioAo = Estacao.COMPRIMENTO_TOTAL / 2
-			caixa(terrain, c - dir * (meioAo + 2), c + dir * (meioAo + 2), ate - de, 0, 30, Enum.Material.Air)
+			local alto = 30
+			for _, h in e.muro do
+				alto = math.max(alto, h + 12)
+			end
+			caixa(terrain, c - dir * (meioAo + 2), c + dir * (meioAo + 2), ate - de, 0, alto, Enum.Material.Air)
 			table.insert(faixas, faixa(c - dir * meioAo, c + dir * meioAo, (ate - de) / 2 - 1))
 		end
 	end

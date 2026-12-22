@@ -29,6 +29,7 @@ local PISTA = {
 	Trilho = true,
 	Dormente = true,
 	Lastro = true,
+	PassagemDeNivel = true,
 }
 
 export type Falha = { via: string, veiculo: string, faixa: number, s: number, motivo: string, onde: Vector3 }

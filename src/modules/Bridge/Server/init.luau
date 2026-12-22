@@ -26,7 +26,8 @@ export type State = "down" | "closing" | "rising" | "up" | "lowering" | "opening
 Bridge.StateChanged = Signal.new()
 
 type Weight = { model: Model, rest: CFrame }
-type Gate = { model: Model, open: CFrame, closed: CFrame }
+-- rel: onde fica o pivô do Model em relação à dobradiça (lido com a cancela aberta)
+type Gate = { model: Model, open: CFrame, closed: CFrame, rel: CFrame }
 type Rig = {
 	model: Model,
 	lift: number,
@@ -93,7 +94,7 @@ local function pose(rig: Rig, liftAmount: number, gateAmount: number, blink: boo
 	end
 	local closed = smooth(gateAmount)
 	for _, g in rig.gates do
-		g.model:PivotTo(g.open:Lerp(g.closed, closed))
+		g.model:PivotTo(g.open:Lerp(g.closed, closed) * g.rel)
 	end
 	for index, light in rig.signals do
 		local on = blink ~= nil and ((index % 2 == 0) == blink)
@@ -133,7 +134,11 @@ function Bridge.attach(model: Model): Rig?
 		elseif child:IsA("Model") and child.Name == Layout.GATE then
 			local open, closed = child:GetAttribute(Layout.OPEN), child:GetAttribute(Layout.CLOSED)
 			if typeof(open) == "CFrame" and typeof(closed) == "CFrame" then
-				table.insert(rig.gates, { model = child, open = open, closed = closed })
+				-- o modelo é salvo com a cancela aberta: a dobradiça está em `open`
+				table.insert(
+					rig.gates,
+					{ model = child, open = open, closed = closed, rel = open:Inverse() * child:GetPivot() }
+				)
 			end
 		elseif child:IsA("BasePart") and child.Name == Layout.CABLE then
 			table.insert(rig.cables, child)

@@ -7,7 +7,8 @@
 --   * CABLE: peças dos cabos, refeitas a cada passo entre o atributo Top (Vector3, ponto
 --     fixo na polia) e o atributo Bottom (Vector3, ponto preso ao grupo Group quando a
 --     ponte está baixa); Group é SPAN ou COUNTERWEIGHT.
---   * GATE: Models das cancelas, com os atributos Open e Closed (CFrame do pivô).
+--   * GATE: Models das cancelas, salvos ABERTOS, com os atributos Open e Closed (CFrame da
+--     dobradiça aberta e fechada). O módulo gira o Model em volta da dobradiça.
 --   * SIGNAL: peças das luzes vermelhas dos sinais, que piscam com a ponte em movimento.
 --   * BARRIER: paredes invisíveis nas pontas fixas, que só colidem com o vão fora do lugar.
 

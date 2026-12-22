@@ -49,7 +49,21 @@ local CORES = {
 -- fundo: onde começa a via mais perto atrás da plataforma (nil = longe). Se ela estiver
 -- perto, o prédio fica mais raso e a escada da porta desce até o chão dela (chaoFora, Y
 -- acima do perfil do trilho).
-export type Opcoes = { nome: string, tag: string, fundo: number?, chaoFora: number? }
+-- muro: altura do chão (acima do perfil do trilho) no fundo da clareira, a cada
+-- MURO_PASSO studs ao longo da estação, a partir de -COMPRIMENTO_TOTAL/2; muroEm: a que
+-- distância do trilho fica esse fundo. Onde o chão é mais alto, um muro de arrimo de pedra
+-- segura o corte (como na estação da Montanha, encostada no pé da montanha).
+export type Opcoes = {
+	nome: string,
+	tag: string,
+	fundo: number?,
+	chaoFora: number?,
+	muro: { number }?,
+	muroEm: number?,
+}
+
+Estacao.MURO_PASSO = 8
+Estacao.MURO_MINIMO = 2.5 -- abaixo disso o chão só encosta, sem muro
 
 -- Monta a estação. p: ponto do eixo do trilho no meio da estação (Y = perfil do trilho);
 -- dir: direção do trilho; n: normal horizontal; lado: 1 ou -1 (de que lado de n fica a
@@ -502,6 +516,22 @@ function Estacao.construir(pai: Instance, p: Vector3, dir: Vector3, n: Vector3, 
 		false
 	)
 	Pecas.lampada(arandela, 16, 1, nil, "point")
+
+	-- muro de arrimo no fundo da clareira, onde o chão fica alto
+	local muro, muroEm = opcoes.muro, opcoes.muroEm
+	if muro and muroEm then
+		local inicio = -Estacao.COMPRIMENTO_TOTAL / 2 - 2
+		for k = 1, #muro - 1 do
+			local h = math.max(muro[k], muro[k + 1])
+			if h > Estacao.MURO_MINIMO then
+				local a0 = inicio + (k - 1) * Estacao.MURO_PASSO
+				local a1 = a0 + Estacao.MURO_PASSO
+				local topo = h + 0.6
+				caixa(modelo, "MuroDeArrimo", a0, a1, muroEm, muroEm + 2.5, -3, topo, World.pedra)
+				caixa(modelo, "Coroamento", a0, a1, muroEm - 0.3, muroEm + 2.8, topo, topo + 0.6, World.cinzaClaro)
+			end
+		end
+	end
 
 	CollectionService:AddTag(luzes, Estacao.TAG_LUZ)
 	luzes.Parent = modelo

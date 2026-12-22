@@ -39,10 +39,12 @@ return function(t)
 		cable:SetAttribute(Layout.GROUP, Layout.SPAN)
 		local gate = Instance.new("Model")
 		gate.Name = Layout.GATE
-		gate.PrimaryPart = part(gate, "Braco", Vector3.new(-40, 15, 0), Vector3.new(0.5, 0.5, 10))
+		-- dobradiça em (-40, 15, 5); fechada, o braço de 10 studs aponta para -Z
 		local closed = CFrame.new(-40, 15, 5)
 		local open = closed * CFrame.Angles(math.pi / 2, 0, 0)
-		gate.WorldPivot = closed
+		local braco = part(gate, "Braco", Vector3.zero, Vector3.new(0.5, 0.5, 10))
+		braco.CFrame = open * CFrame.new(0, 0, -5) -- salva aberta, sem PivotOffset
+		gate.PrimaryPart = braco
 		gate:SetAttribute(Layout.OPEN, open)
 		gate:SetAttribute(Layout.CLOSED, closed)
 		gate.Parent = model
@@ -83,7 +85,8 @@ return function(t)
 			run(Bridge, ctx.config.gateSeconds + 0.2)
 			expect.equal(Bridge.state(), "rising")
 			expect.truthy(barrier.CanCollide)
-			expect.near(gate:GetPivot().Position.Y, 15, 1e-3)
+			-- fechada: o braço deitado, da dobradiça (z = 5) até a ponta (z = -5)
+			expect.near((gate.PrimaryPart.Position - Vector3.new(-40, 15, 0)).Magnitude, 0, 1e-3)
 			run(Bridge, ctx.config.liftSeconds + 0.2)
 			expect.equal(Bridge.state(), "up")
 			expect.near(span:GetPivot().Y - spanY, 30, 1e-3)
@@ -98,6 +101,8 @@ return function(t)
 			run(Bridge, ctx.config.gateSeconds + 0.2)
 			expect.equal(Bridge.state(), "down")
 			expect.falsy(barrier.CanCollide)
+			-- aberta de novo: o braço em pé, saindo da dobradiça para cima
+			expect.near((gate.PrimaryPart.Position - Vector3.new(-40, 20, 5)).Magnitude, 0, 1e-3)
 			model:Destroy()
 		end)
 

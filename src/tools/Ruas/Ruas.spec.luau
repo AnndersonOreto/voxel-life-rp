@@ -185,8 +185,17 @@ return function(t)
 		local trem = rede.trem :: Ruas.Trem
 		local r = viaPorNome(rede, "R")
 		expect.equal(trem.cruzamentos, 2)
-		expect.equal(#r.cortes, 2)
-		expect.equal(r.cortes[1].tipo, "trem")
+		-- um corte em cada calçada, em cada passagem
+		expect.equal(#r.cortes, 4)
+		for _, c in r.cortes do
+			expect.equal(c.tipo, "trem")
+			expect.truthy(c.lado == 1 or c.lado == -1)
+		end
+		-- a laje cobre a via inteira (calçadas incluídas)
+		expect.equal(#trem.passagens, 2)
+		for _, pn in trem.passagens do
+			expect.truthy(pn.meia >= r.total / 2)
+		end
 		local algum = false
 		for i, c in trem.cruza do
 			if c then
@@ -202,6 +211,55 @@ return function(t)
 		local nx, nz = Geometria.normal(dx, dz)
 		expect.truthy(math.abs(nx) < 0.2)
 		expect.truthy((a.z + nz * e.lado * 10) < a.z)
+	end)
+
+	t.test("trilho em diagonal: o corte de cada calçada fica onde o trilho passa", function()
+		-- anel quase circular (centro em z = 150, raio 300): cruza a rua z = 0 a 60 graus
+		local pontos = {}
+		for k = 0, 15 do
+			local a = k / 16 * 2 * math.pi
+			table.insert(pontos, { math.cos(a) * 300, 150 + math.sin(a) * 300 })
+		end
+		local tracado = {
+			NOS = {},
+			VIAS = { { nome = "R", tipo = "rua", pontos = { { -500, 0 }, { 500, 0 } } } },
+			TREM = {
+				bitola = 5,
+				lastro = 12,
+				rampa = 0.035,
+				pontos = pontos,
+				estacoes = { { nome = "Teste", trilho = { 0, 450 }, lado = { 0, 480 } } },
+			},
+		}
+		local rede = Ruas.montar(chaoPlano(), tracado, identidade)
+		local trem = rede.trem :: Ruas.Trem
+		local r = viaPorNome(rede, "R")
+		expect.equal(#r.cortes, 4)
+		local function distAoTrilho(x: number, z: number): number
+			local melhor = math.huge
+			for i = 1, #trem.am - 1 do
+				local a, b = trem.am[i], trem.am[i + 1]
+				melhor = math.min(melhor, (Geometria.distSegmento(x, z, a.x, a.z, b.x, b.z)))
+			end
+			return melhor
+		end
+		for _, c in r.cortes do
+			local sc = (c.de + c.ate) / 2
+			local p, dx, dz = Ruas.pontoEm(r.am, r.ys, sc)
+			local nx, nz = Geometria.normal(dx, dz)
+			local o = (c.lado :: number) * (r.asfalto / 2 + r.t.calcada / 2)
+			expect.truthy(distAoTrilho(p.X + nx * o, p.Z + nz * o) < 1.5)
+		end
+		-- com o trilho em diagonal, as duas calçadas de cada passagem são cortadas em lugares diferentes
+		local centros = {}
+		for _, c in r.cortes do
+			table.insert(centros, (c.de + c.ate) / 2)
+		end
+		table.sort(centros)
+		expect.truthy(centros[2] - centros[1] > 10)
+		for _, pn in trem.passagens do
+			expect.truthy(math.abs(pn.seno - math.sin(math.rad(60))) < 0.05)
+		end
 	end)
 
 	t.test("traçado real: nós e tipos existem", function()
@@ -246,6 +304,20 @@ return function(t)
 		end
 		local trem = rede.trem :: Ruas.Trem
 		expect.equal(#trem.estacoes, #Tracado.TREM.estacoes)
+		-- trilho: nenhuma curva mais fechada que o raio mínimo (medido em 48 studs)
+		local at = trem.am
+		for i = 7, #at - 6 do
+			local r = Geometria.raio(at[i - 6].x, at[i - 6].z, at[i].x, at[i].z, at[i + 6].x, at[i + 6].z)
+			if r < Ruas.RAIO_MINIMO_TREM then
+				error(string.format("trilho: curva de raio %.0f em (%.0f, %.0f)", r, at[i].x, at[i].z))
+			end
+		end
+		-- passagens de nível quase em ângulo reto (no máximo 15 graus de diferença)
+		for _, pn in trem.passagens do
+			if pn.seno < math.cos(math.rad(15)) then
+				error(string.format("passagem na %s a %.0f graus", pn.via.nome, math.deg(math.asin(pn.seno))))
+			end
+		end
 		for i = 2, #trem.am do
 			if not trem.tunel[i] then
 				local passo = trem.am[i].s - trem.am[i - 1].s

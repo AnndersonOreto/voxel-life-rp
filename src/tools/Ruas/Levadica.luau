@@ -1,8 +1,9 @@
 --!strict
 -- Ponte de içamento (VOX-25, fase 2): o vão do meio sobe na vertical entre duas torres de
--- aço para os barcos passarem. Monta o vão móvel (asfalto, calçadas, faixas, treliças), as
--- torres (pernas, contraventamento, polias, casa de máquinas, farol), os contrapesos e os
--- cabos, os pilares na água e, nas duas cabeceiras, cancelas e sinais vermelhos. Quem
+-- aço para os barcos passarem. Monta o vão móvel (asfalto, calçadas, faixas, treliças dos
+-- lados), as quatro torres (uma em cada canto, fora da calçada: pernas, contraventamento,
+-- polia e farol), os contrapesos e os cabos, os pilares na água e, nas duas cabeceiras,
+-- cancelas e sinais vermelhos. Nada passa por cima da pista: caminhões altos cabem. Quem
 -- move é o módulo Bridge (src/modules/Bridge), pelos nomes do Layout.
 --
 -- Coordenadas locais: `a` ao longo da via (0 = meio do vão), `l` para o lado (normal da
@@ -160,23 +161,16 @@ function Levadica.construir(pai: Instance, opcoes: Opcoes): Model
 			caixa(vao, "Olhal", a - 0.7, a + 0.7, s * (lT - 0.6), s * (T2 + 3), yT1 - 1.2, yT1, CORES.aco)
 		end
 	end
-	-- contraventamento por cima (entre as treliças, só em cima da altura dos caminhões)
-	for k = 0, 7 do
-		local a0, a1 = -V2 + k * painel, -V2 + (k + 1) * painel
-		barra(vao, "Contravento", ponto(a0, -lT, yT1 - 0.6), ponto(a1, lT, yT1 - 0.6), 0.4, CORES.aco)
-	end
-	for k = 0, 8 do
-		local a = -V2 + k * painel
-		caixa(vao, "Travessa", a - 0.4, a + 0.4, -lT, lT, yT1 - 1, yT1 - 0.2, CORES.aco)
-	end
 	vao.PrimaryPart = asfalto
 	vao.Parent = ponte
 
 	-------------------------------------------------------------------------------------
-	-- Torres, pilares, polias, contrapesos e cabos
+	-- Torres, pilares, polias, contrapesos e cabos. Uma torre em cada canto do vão, fora da
+	-- calçada; nenhuma viga atravessa a pista.
 	local torres = Instance.new("Model")
 	torres.Name = "Torres"
-	local lPerna = T2 + 5 -- pernas fora da via
+	local lDentro = T2 + 4.5 -- pernas de dentro (logo depois da beira da calçada)
+	local lFora = T2 + 11 -- pernas de fora
 	local lCabo = T2 + 2.3 -- plano dos cabos e dos contrapesos
 	local yPilar = -7 -- topo dos pilares na água
 	local yTopo = LIFT + 16 -- topo das torres
@@ -191,8 +185,8 @@ function Levadica.construir(pai: Instance, opcoes: Opcoes): Model
 			"Pilar",
 			sig * (V2 - 1),
 			sig * (V2 + Levadica.TORRE + 1.5),
-			-lPerna - 3,
-			lPerna + 3,
+			-lFora - 3,
+			lFora + 3,
 			yFundo,
 			yPilar,
 			CORES.concreto
@@ -202,27 +196,49 @@ function Levadica.construir(pai: Instance, opcoes: Opcoes): Model
 			"Defensa",
 			sig * (V2 - 1.5),
 			sig * (V2 + Levadica.TORRE + 2),
-			-lPerna - 3.5,
-			lPerna + 3.5,
+			-lFora - 3.5,
+			lFora + 3.5,
 			yPilar - 3,
 			yPilar - 1.5,
 			World.carvalho
 		)
 		for _, s in { 1, -1 } do
-			local l = s * lPerna
-			-- pernas
+			local l0, l1 = s * lDentro, s * lFora
+			-- quatro pernas
 			for _, a in { aFrente, aTras } do
-				caixa(torres, "Perna", a - 1.2, a + 1.2, l - 1.2, l + 1.2, yPilar, yTopo, CORES.aco)
+				for _, l in { l0, l1 } do
+					caixa(torres, "Perna", a - 1.2, a + 1.2, l - 1.2, l + 1.2, yPilar, yTopo, CORES.aco)
+				end
 			end
-			-- contraventamento em X na face de fora e travessas
+			-- contraventamento em X nas quatro faces, com travessas em cada nível
 			local niveis = { yPilar, 6, 19, 32, yTopo - 3 }
 			for i = 1, #niveis - 1 do
 				local y0, y1 = niveis[i], niveis[i + 1]
-				barra(torres, "Contravento", ponto(aFrente, l, y0), ponto(aTras, l, y1), 0.6, CORES.aco)
-				barra(torres, "Contravento", ponto(aFrente, l, y1), ponto(aTras, l, y0), 0.6, CORES.aco)
-				caixa(torres, "Travessa", aFrente, aTras, l - 0.5, l + 0.5, y1 - 0.5, y1 + 0.5, CORES.aco)
+				for _, l in { l0, l1 } do
+					barra(torres, "Contravento", ponto(aFrente, l, y0), ponto(aTras, l, y1), 0.6, CORES.aco)
+					barra(torres, "Contravento", ponto(aFrente, l, y1), ponto(aTras, l, y0), 0.6, CORES.aco)
+					caixa(torres, "Travessa", aFrente, aTras, l - 0.5, l + 0.5, y1 - 0.5, y1 + 0.5, CORES.aco)
+				end
+				for _, a in { aFrente, aTras } do
+					barra(torres, "Contravento", ponto(a, l0, y0), ponto(a, l1, y1), 0.6, CORES.aco)
+					barra(torres, "Contravento", ponto(a, l0, y1), ponto(a, l1, y0), 0.6, CORES.aco)
+					caixa(torres, "Travessa", a - 0.5, a + 0.5, l0, l1, y1 - 0.5, y1 + 0.5, CORES.aco)
+				end
 			end
-			-- polia e mancal
+			-- topo da torre e o console da polia (sai para dentro só até o plano dos cabos,
+			-- que fica fora da calçada)
+			caixa(
+				torres,
+				"Topo",
+				aFrente - sig * 1.2,
+				aTras + sig * 1.2,
+				l0 - s * 1.2,
+				l1 + s * 1.2,
+				yTopo - 3,
+				yTopo,
+				CORES.aco
+			)
+			caixa(torres, "Console", aPolia - 1.5, aPolia + 1.5, s * (lCabo - 1), l0, yTopo - 2, yTopo, CORES.aco)
 			caixa(
 				torres,
 				"Mancal",
@@ -245,18 +261,34 @@ function Levadica.construir(pai: Instance, opcoes: Opcoes): Model
 				Mat.built,
 				false
 			)
+			-- farol vermelho no alto de cada torre
+			local aMeio, lMeio = sig * (V2 + Levadica.TORRE / 2), s * (lDentro + lFora) / 2
+			local farol = caixa(
+				luzes,
+				"Farol",
+				aMeio - 0.6,
+				aMeio + 0.6,
+				lMeio - 0.6,
+				lMeio + 0.6,
+				yTopo,
+				yTopo + 1.2,
+				CORES.vermelho,
+				Mat.built,
+				false
+			)
+			Pecas.lampada(farol, 14, 1.5, Color3.fromRGB(255, 50, 40), "point")
 			-- contrapeso (desce quando o vão sobe)
 			local contrapeso = Instance.new("Model")
 			contrapeso.Name = Layout.COUNTERWEIGHT
 			local aPeso = aPolia + sig * raioPolia
-			local topoPeso = yTopo - 2
+			local topoPeso = yTopo - 4
 			local peso = caixa(
 				contrapeso,
 				"Peso",
 				aPeso - 1.5,
 				aPeso + 1.5,
-				s * lCabo - 1.5,
-				s * lCabo + 1.5,
+				s * lCabo - 1,
+				s * lCabo + 1,
 				topoPeso - 10,
 				topoPeso,
 				CORES.contrapeso
@@ -281,54 +313,6 @@ function Levadica.construir(pai: Instance, opcoes: Opcoes): Model
 			)
 			cabo(ponto(aPeso, s * lCabo, yPolia), ponto(aPeso, s * lCabo, topoPeso), Layout.COUNTERWEIGHT)
 		end
-		-- pórticos de cima (atravessam a via, acima do vão erguido)
-		for _, a in { aFrente, aTras } do
-			caixa(torres, "Portico", a - 1, a + 1, -lPerna - 1.2, lPerna + 1.2, yTopo - 3, yTopo, CORES.aco)
-		end
-		for _, s in { 1, -1 } do
-			barra(
-				torres,
-				"Contravento",
-				ponto(aFrente, s * lPerna, yTopo - 1.5),
-				ponto(aTras, -s * lPerna, yTopo - 1.5),
-				0.6,
-				CORES.aco
-			)
-		end
-		-- casa de máquinas no meio do topo, com farol vermelho
-		local c0, c1 = sig * (V2 + 1), sig * (V2 + Levadica.TORRE - 1)
-		caixa(torres, "Laje", aFrente, aTras, -lPerna, lPerna, yTopo, yTopo + 0.5, CORES.concreto)
-		caixa(torres, "CasaDeMaquinas", c0, c1, -9, 9, yTopo + 0.5, yTopo + 7, CORES.casa)
-		caixa(torres, "Telhado", c0 - sig * 0.6, c1 + sig * 0.6, -9.6, 9.6, yTopo + 7, yTopo + 7.8, CORES.telhado)
-		for _, l in { -5, 0, 5 } do
-			local aVidro = if sig > 0 then math.min(c0, c1) - 0.1 else math.max(c0, c1) + 0.1
-			caixa(
-				torres,
-				"Janela",
-				aVidro - 0.1,
-				aVidro + 0.1,
-				l - 1.2,
-				l + 1.2,
-				yTopo + 3,
-				yTopo + 5.5,
-				World.vidro,
-				Mat.glass
-			)
-		end
-		local farol = caixa(
-			luzes,
-			"Farol",
-			sig * (V2 + 3.5),
-			sig * (V2 + 4.5),
-			-0.5,
-			0.5,
-			yTopo + 7.8,
-			yTopo + 8.8,
-			CORES.vermelho,
-			Mat.built,
-			false
-		)
-		Pecas.lampada(farol, 14, 1.5, Color3.fromRGB(255, 50, 40), "point")
 	end
 	torres.Parent = ponte
 
@@ -360,11 +344,12 @@ function Levadica.construir(pai: Instance, opcoes: Opcoes): Model
 			local comprimento = T2 - 2
 			local fechada = CFrame.lookAt(dobradica, dobradica - lado)
 			local aberta = fechada * CFrame.Angles(math.pi / 2, 0, 0)
+			-- montada aberta (em pé); o módulo gira o Model em volta da dobradiça
 			local barraPrincipal = Pecas.nova(
 				braco,
 				"Braco",
 				Vector3.new(0.5, 0.5, comprimento),
-				fechada * CFrame.new(0, 0, -comprimento / 2),
+				aberta * CFrame.new(0, 0, -comprimento / 2),
 				CORES.branco,
 				Mat.built,
 				true
@@ -375,7 +360,7 @@ function Levadica.construir(pai: Instance, opcoes: Opcoes): Model
 					braco,
 					"Listra",
 					Vector3.new(0.56, 0.56, 2),
-					fechada * CFrame.new(0, 0, -(x + 1)),
+					aberta * CFrame.new(0, 0, -(x + 1)),
 					CORES.vermelho,
 					Mat.built,
 					false
@@ -383,10 +368,8 @@ function Levadica.construir(pai: Instance, opcoes: Opcoes): Model
 				x += 4
 			end
 			braco.PrimaryPart = barraPrincipal
-			braco.WorldPivot = fechada
 			braco:SetAttribute(Layout.OPEN, aberta)
 			braco:SetAttribute(Layout.CLOSED, fechada)
-			braco:PivotTo(aberta)
 			braco.Parent = ponte
 			-- sinal: poste na calçada, antes da cancela, com duas luzes viradas para quem chega
 			local aSinal = ds + sig * 4
