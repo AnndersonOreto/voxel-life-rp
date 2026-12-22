@@ -259,6 +259,16 @@ A ponte da Avenida da Praia até a ilhota (Bar, Club, Palco) tem um vão que sob
 - **Tempos** (cancelas, subida, espera, pisca-pisca) no `Config` do módulo, ajustáveis ao vivo pela chave `Bridge`.
 - **Para outros módulos** (os barcos, quando existirem): `Bridge.raise()`, `Bridge.lower()`, `Bridge.state()` e o evento `StateChanged(estado)`.
 
+## Elevadores
+
+Os elevadores dos prédios (módulo [Elevator](src/modules/Elevator), modelo feito pelo gerador de prédios em [Elevador.luau](src/tools/Predios/Elevador.luau)). Os primeiros são os dois da Prefeitura, um em cada torre, do subsolo (Câmara e Senado) ao gabinete presidencial. O jogador chama pelo botão ao lado da porta e escolhe o andar clicando no painel da cabine.
+
+- **Como funciona:** cada andar tem uma cabine igual e parada. Na viagem a porta fecha, o visor conta os andares e quem está dentro passa para a mesma posição na cabine do destino. Ninguém cai no poço nem fica preso.
+- **Paradas:** primeiro os andares pedidos no sentido em que o elevador vai, depois os do outro lado. A porta reabre se houver alguém no vão.
+- **Staff** (a partir de moderador, permissão `elevator.operate`): `/elevator` (ou `/elevador`) mostra onde cada um está; `/elevator off` termina a viagem em curso e para com a porta aberta; `/elevator on` religa.
+- **Tempos** (porta, parada, viagem por andar) no `Config` do módulo, ajustáveis ao vivo pela chave `Elevator`.
+- **Outro prédio:** `Elevador.construir(obra, nome, andares, cor)` na planta do prédio; o módulo acha o elevador sozinho pela etiqueta `Elevador`.
+
 ## Punições
 
 Módulo [Punish](src/modules/Punish): `/warn`, `/unwarn`, `/kick`, `/mute`, `/tempmute`, `/unmute`, `/ban`, `/tempban`, `/unban`, `/jail`, `/unjail` e `/history` para a staff, e `/checkwarn` para todo jogador. Motivo obrigatório; valem no Lobby e em todas as cidades, com o jogador online ou offline.

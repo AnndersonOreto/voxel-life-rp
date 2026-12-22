@@ -87,6 +87,28 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `stateRefreshSeconds` | De quanto em quanto tempo cada servidor relê a lista de cidades, a manutenção e a whitelist (segundos) (de 10 a 300; não vai para o jogador) | `30` |
 | `ticketSeconds` | Quanto tempo o jogador chamado da fila tem para chegar (segundos) (de 15 a 300; não vai para o jogador) | `60` |
 
+## Elevator
+
+- **Chave:** `Elevator`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Elevator. doorSeconds: Segundos para a porta abrir (ou fechar) (de 0.3 a 5). Padrão: 1 | floorSeconds: Segundos de viagem por andar (de 0.3 a 10). Padrão: 1.2 | openSeconds: Segundos com a porta aberta em cada parada (de 2 a 30). Padrão: 5 | reach: Distância máxima para apertar um botão, em studs (de 4 a 20). Padrão: 10
+
+```json
+{
+  "doorSeconds": 1,
+  "floorSeconds": 1.2,
+  "openSeconds": 5,
+  "reach": 10
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `doorSeconds` | Segundos para a porta abrir (ou fechar) (de 0.3 a 5) | `1` |
+| `floorSeconds` | Segundos de viagem por andar (de 0.3 a 10) | `1.2` |
+| `openSeconds` | Segundos com a porta aberta em cada parada (de 2 a 30) | `5` |
+| `reach` | Distância máxima para apertar um botão, em studs (de 4 a 20) | `10` |
+
 ## Hello
 
 - **Chave:** `Hello`

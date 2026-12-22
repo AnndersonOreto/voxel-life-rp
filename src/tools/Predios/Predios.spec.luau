@@ -1,9 +1,11 @@
 --!strict
 -- Testes dos prédios (VOX-29): cabem no lote, saem sempre iguais e dá para entrar.
 
+local Elevador = require(script.Parent.Elevador)
 local Fachada = require(script.Parent.Fachada)
 local Kit = require(script.Parent.Kit)
 local Lotes = require(script.Parent.Parent.Lotes)
+local Plenarios = require(script.Parent.PrefeituraPlenarios)
 local Praca = require(script.Parent.PrefeituraPraca)
 local Predios = require(script.Parent)
 local Prefeitura = require(script.Parent.Prefeitura)
@@ -237,7 +239,7 @@ return function(t)
 		modelo:Destroy()
 	end)
 
-	t.test("prefeitura: cabe na quadra e dá para chegar a tudo, do saguão ao gabinete no topo", function()
+	t.test("prefeitura: dá para chegar a tudo, do Congresso no subsolo ao gabinete no topo", function()
 		local alvo = lote("prefeitura", "servico", 0, 230, 168)
 		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
 		local cf = alvo.cf
@@ -249,9 +251,11 @@ return function(t)
 			portaDosFundos = Vector3.new(0, terreo, 44),
 			corredorSalao = Vector3.new(0, nobre, 27),
 			frenteDoSalao = Vector3.new(0, nobre, -9),
-			gabinete = Vector3.new(0, topo, 20.5),
-			reuniao = Vector3.new(-21.5, topo, 20.5),
-			salaDeEstar = Vector3.new(21.5, topo, 20.5),
+			patamar = Vector3.new(0, -9.8 + 3, 28),
+			salaoNegro = Vector3.new(0, n.subsolo + 3, -12),
+			antessala = Vector3.new(0, topo, 31),
+			mesaDoPresidente = Vector3.new(3.6, topo, 3.6),
+			gabinete = Vector3.new(0, topo, 11.8),
 			sacada = Vector3.new(10, topo, 1),
 		}
 		for _, s in { -1, 1 } do
@@ -260,17 +264,24 @@ return function(t)
 			lugares[`lateral_{lado}`] = Vector3.new(s * 56, terreo, 16)
 			lugares[`corredor_{lado}`] = Vector3.new(s * 27, terreo, 16)
 			lugares[`salaDosFundos_{lado}`] = Vector3.new(s * 41, terreo, 20)
-			lugares[`plenario_{lado}`] = Vector3.new(s * 27, nobre, -0.4)
-			lugares[`galeria_{lado}`] = Vector3.new(s * 49, nobre, -14)
-			lugares[`corredorCentral_{lado}`] = Vector3.new(s * 49, nobre, 12)
-			lugares[`atrasDaMesa1_{lado}`] = Vector3.new(s * 31, nobre, 34)
-			lugares[`atrasDaMesa2_{lado}`] = Vector3.new(s * 67, nobre, 34)
+			lugares[`descida_{lado}`] = Vector3.new(s * 11.5, terreo, -1.5)
+			lugares[`salaNobre_{lado}`] = Vector3.new(s * 27, nobre, -0.4)
 			lugares[`terraco_{lado}`] = Vector3.new(s * 25.5, n.cobertura + 3, 25)
 			lugares[`ponteDeTras_{lado}`] = Vector3.new(s * 8.5, n.a2 + 3, 24.5)
 			lugares[`ponteDaFrente_{lado}`] = Vector3.new(s * 8.5, n.a3 + 3, 10)
-			lugares[`sala1_{lado}`] = Vector3.new(s * 17, n.cobertura + 3, 20)
-			lugares[`sala2_{lado}`] = Vector3.new(s * 17, n.a2 + 3, 20)
+			lugares[`sala1_{lado}`] = Vector3.new(s * 13, n.cobertura + 3, 20)
+			lugares[`sala2_{lado}`] = Vector3.new(s * 13, n.a2 + 3, 20)
 			lugares[`chegadaNoTopo_{lado}`] = Vector3.new(s * 21.2, topo, 27)
+			lugares[`portaDoGabinete_{lado}`] = Vector3.new(s * 9.3, topo, 23.8)
+			for nivel, y in n do
+				lugares[`elevador_{nivel}_{lado}`] = Vector3.new(s * 21.2, y + 3, 14)
+			end
+			-- plenário: entra por cima, desce até a frente da Mesa e sobe até o presidente
+			lugares[`plenario_{lado}`] = Plenarios.lugar(s, 0, 3, 0)
+			lugares[`fundoDoPlenario_{lado}`] = Plenarios.lugar(s, 0, 3, 6)
+			lugares[`frenteDaMesa_{lado}`] = Plenarios.lugar(s, 0, -9, 57.5)
+			lugares[`aoLadoDoPresidente_{lado}`] = Plenarios.lugar(s, 3.6, -3, 79)
+			lugares[`mezanino_{lado}`] = Plenarios.lugar(s, 0, 14, 10)
 		end
 		livreEm(modelo, cf, lugares)
 
@@ -278,11 +289,13 @@ return function(t)
 		for _, tipo in { "mural_leis", "painel_tesouro", "heliponto", "gabinete_presidencial", "sancao" } do
 			expect.equal(pontos[tipo], 1)
 		end
-		for _, tipo in { "plenario_camara", "plenario_senado", "mesa_camara", "mesa_senado" } do
-			expect.equal(pontos[tipo], 1)
+		for _, casa in { "camara", "senado" } do
+			expect.equal(pontos[`plenario_{casa}`], 1)
+			expect.equal(pontos[`mesa_{casa}`], 1)
+			expect.equal(pontos[`tribuna_{casa}`], 2)
+			expect.truthy(pontos[`imprensa_{casa}`] >= 1)
+			expect.truthy(pontos[`galeria_{casa}`] >= 1)
 		end
-		expect.equal(pontos.tribuna_camara, 2)
-		expect.equal(pontos.tribuna_senado, 2)
 		expect.equal(pontos.urna, 5)
 		expect.equal(pontos.atendimento, 4)
 		expect.equal(pontos.vaga, 16)
@@ -295,6 +308,75 @@ return function(t)
 				expect.equal(bloqueio(modelo, cf, Vector3.new(rel.X, 4, rel.Z), Vector3.new(8, 6, 14)), nil)
 			end
 		end
+		modelo:Destroy()
+	end)
+
+	t.test("plenários: filas em degraus, presidente no alto e nenhuma cadeira dentro da Mesa", function()
+		local alvo = lote("prefeitura", "servico", 0, 230, 168)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		for _, nome in { "CamaraDosDeputados", "Senado" } do
+			local casa = modelo:FindFirstChild(nome, true) :: Instance
+			local mesas, cadeiras = {}, {}
+			for _, p in casa:GetDescendants() do
+				if p:IsA("BasePart") then
+					if p.Name == "MesaDiretora" or p.Name == "MesaDoPresidente" then
+						table.insert(mesas, p)
+					elseif p.Name == "Poltrona" or p.Name == "Trono" then
+						table.insert(cadeiras, p)
+					end
+				end
+			end
+			expect.truthy(#mesas >= 6 and #cadeiras >= 50)
+			local menor, maior = math.huge, -math.huge
+			for _, c in cadeiras do
+				-- (as poltronas do mezanino não contam)
+				if c.Name == "Poltrona" and c.Position.Y < alvo.cf.Position.Y + Plenarios.MEZANINO then
+					menor, maior = math.min(menor, c.Position.Y), math.max(maior, c.Position.Y)
+				end
+				for _, m in mesas do
+					for i = -2, 2 do
+						for j = -2, 2 do
+							for k = -2, 2 do
+								local canto = c.CFrame * (c.Size * Vector3.new(i, j, k) / 4.05)
+								local rel = m.CFrame:PointToObjectSpace(canto)
+								local h = m.Size / 2
+								if math.abs(rel.X) < h.X and math.abs(rel.Y) < h.Y and math.abs(rel.Z) < h.Z then
+									error(`{nome}: {c.Name} dentro de {m.Name}`)
+								end
+							end
+						end
+					end
+				end
+			end
+			-- a última fila fica pelo menos 8 studs acima da primeira
+			expect.truthy(maior - menor >= 8)
+		end
+		modelo:Destroy()
+	end)
+
+	t.test("elevadores: um por torre, com os mesmos sete andares do prédio", function()
+		local alvo = lote("prefeitura", "servico", 0, 230, 168)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local total = 0
+		for _, m in modelo:GetDescendants() do
+			if m:IsA("Model") and m:HasTag(Elevador.ETIQUETA) then
+				total += 1
+				local alturas: { [number]: boolean } = {}
+				local andares = 0
+				for _, andar in m:GetChildren() do
+					local centro = andar:GetAttribute("Centro")
+					if typeof(centro) == "CFrame" then
+						andares += 1
+						alturas[math.round(alvo.cf:PointToObjectSpace(centro.Position).Y * 10)] = true
+					end
+				end
+				expect.equal(andares, 7)
+				for _, y in Prefeitura.NIVEIS do
+					expect.truthy(alturas[math.round(y * 10)])
+				end
+			end
+		end
+		expect.equal(total, 2)
 		modelo:Destroy()
 	end)
 

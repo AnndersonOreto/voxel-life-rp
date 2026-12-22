@@ -649,3 +649,19 @@ bridge.lowered = A ponte desceu e as cancelas abriram.
 bridge.err.alreadyUp = A ponte já está erguida ou subindo.
 bridge.err.alreadyDown = A ponte já está baixa ou descendo.
 bridge.err.occupied = A ponte não subiu: o vão não ficou vazio a tempo, e as cancelas abriram de novo.
+
+# ---------------------------------------------------------------- Elevator
+elevator.perm.operate = Ver, ligar e desligar os elevadores
+elevator.cmd.elevator = Mostra onde está cada elevador e se estão ligados
+elevator.cmd.on = Liga os elevadores
+elevator.cmd.off = Desliga os elevadores (param com a porta aberta)
+elevator.prompt.call = Chamar
+elevator.prompt.name = Elevador
+elevator.status.on = Elevadores ligados:
+elevator.status.off = Elevadores desligados:
+elevator.line = {name}: {floor}
+elevator.none = Não há elevador nesta cidade.
+elevator.on = Elevadores ligados.
+elevator.off = Elevadores desligados: param no andar em que estão, com a porta aberta.
+elevator.err.alreadyOn = Os elevadores já estão ligados.
+elevator.err.alreadyOff = Os elevadores já estão desligados.

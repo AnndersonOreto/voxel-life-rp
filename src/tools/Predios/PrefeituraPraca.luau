@@ -171,7 +171,10 @@ local function agua(o: Kit.Obra, x0: number, x1: number, y: number, z0: number, 
 end
 
 local function frente(o: Kit.Obra)
-	o:caixa("Concreto", -JARDIM, JARDIM, -1.3, 0.05, FRENTE, 48, CLARO, CONCRETO)
+	-- em volta do prédio (por baixo dele descem as escadas para o Congresso)
+	for _, r in Kit.recortar(-JARDIM, JARDIM, FRENTE, 48, { { -59, 59, -27, 43.6 } }) do
+		o:caixa("Concreto", r[1], r[2], -1.3, 0.05, r[3], r[4], CLARO, CONCRETO)
+	end
 	-- caminho de mármore até a escadaria
 	o:enfeite("Caminho", -11, 11, 0.05, 0.1, FRENTE, -40, World.quartzo, MARMORE)
 	for _, s in { -1, 1 } do
@@ -266,35 +269,94 @@ end
 local function heliponto(o: Kit.Obra)
 	local c = em(o, Praca.HELIPONTO.X, 0, Praca.HELIPONTO.Z)
 	local y = Praca.HELIPONTO.Y
-	-- plataforma redonda, um pouco acima do jardim
-	c:coluna("Heliponto", 0, 0, -1, y - 0.12, 43, World.quartzo)
-	c:coluna("Heliponto", 0, 0, -0.9, y - 0.08, 41, World.cinza)
-	c:coluna("Heliponto", 0, 0, -0.8, y - 0.04, 34, World.amarelo)
-	c:coluna("Heliponto", 0, 0, -0.7, y, 32, World.cinza)
-	for _, s in { -1, 1 } do
-		local a, b = lados(s, 4, 6)
-		c:enfeite("H", a, b, y, y + 0.05, -7.5, 7.5, World.branco)
+	local M = 18 -- meia largura da plataforma
+	local azul = World.azulClaro
+	-- plataforma quadrada, um pouco acima do jardim, com a borda de concreto
+	c:caixa("Heliponto", -M - 0.8, M + 0.8, -1, y - 0.1, -M - 0.8, M + 0.8, World.cinzaClaro, CONCRETO)
+	c:caixa("Heliponto", -M, M, 0, y, -M, M, azul)
+	local function pinta(nome: string, x0: number, x1: number, z0: number, z1: number, cor: Color3)
+		c:enfeite(nome, x0, x1, y, y + 0.05, z0, z1, cor)
 	end
-	c:enfeite("H", -4, 4, y, y + 0.05, -1, 1, World.branco)
+	-- linha branca da borda
+	local b0, b1 = M - 1.7, M - 0.7
+	for _, s in { -1, 1 } do
+		local a, b = lados(s, b0, b1)
+		pinta("Borda", a, b, -b1, b1, World.branco)
+		pinta("Borda", -b0, b0, a, b, World.branco)
+	end
+	-- H
+	for _, s in { -1, 1 } do
+		local a, b = lados(s, 2, 3.6)
+		pinta("H", a, b, -4.4, 4.4, World.branco)
+	end
+	pinta("H", -2, 2, -0.8, 0.8, World.branco)
+	-- triângulo tracejado em volta do H, com a ponta (cheia) para a praça
+	local ponta, base = Vector3.new(0, 0, -14.6), { Vector3.new(-13.4, 0, 10.4), Vector3.new(13.4, 0, 10.4) }
+	local function traco(de: Vector3, ate: Vector3, t0: number, t1: number)
+		local p, q = de:Lerp(ate, t0), de:Lerp(ate, t1)
+		local f = c:em(CFrame.lookAt((p + q) / 2, q) + Vector3.new(0, y, 0))
+		local m = (q - p).Magnitude / 2
+		f:enfeite("Triangulo", -0.5, 0.5, 0, 0.05, -m, m, World.branco)
+	end
+	for _, canto in base do
+		traco(ponta, canto, 0, 0.24)
+		traco(ponta, canto, 0.36, 0.58)
+		traco(ponta, canto, 0.7, 0.9)
+	end
+	for i = 0, 4 do
+		traco(base[1], base[2], 0.06 + i * 0.19, 0.18 + i * 0.19)
+	end
+	-- peso máximo, no canto
+	local peso = c:enfeite("Peso", 10.6, 15, y - 0.02, y + 0.05, 12.6, 15.4, azul)
+	peso.Size = Vector3.new(peso.Size.Z, peso.Size.Y, peso.Size.X)
+	peso.CFrame *= CFrame.Angles(0, -math.pi / 2, 0)
+	Pecas.escrever(peso, "5 t", World.branco, { Enum.NormalId.Top })
 	c:ponto("heliponto", 0, y + 1, 0)
+
+	-- área de segurança no gramado: faixa azul e branca, com luzes nas bases
+	local F, n = 21.4, 14
+	local passo = 2 * F / n
+	for lado = 0, 3 do
+		local f = c:em(CFrame.Angles(0, lado * math.pi / 2, 0))
+		for i = 0, n - 1 do
+			local x = -F + i * passo
+			-- a faixa abre para o caminho passar (lado do prédio)
+			if lado ~= 2 or math.abs(x + passo / 2) > 4.6 then
+				f:enfeite(
+					"Faixa",
+					x,
+					x + passo,
+					0.34,
+					0.42,
+					-F - 0.6,
+					-F + 0.6,
+					if i % 2 == 0 then azul else World.branco
+				)
+			end
+		end
+	end
 	local g = c:grupo("LuzDoHeliponto")
-	for i = 1, 16 do
-		local a = i * math.pi / 8
-		local x, z = math.cos(a) * 20, math.sin(a) * 20
-		local l = g:enfeite("Lampada", x - 0.35, x + 0.35, y - 0.1, y + 0.3, z - 0.35, z + 0.35, World.lima)
-		if i % 4 == 0 then
-			Praca.luz(l, 18, 0.8)
-		else
-			l:SetAttribute("Lampada", true)
+	for lado = 0, 3 do
+		local f = g:em(CFrame.Angles(0, lado * math.pi / 2, 0))
+		for i, x in { -21.4, -12.8, -4.3, 4.3, 12.8 } do
+			f:caixa("Base", x - 0.7, x + 0.7, 0.2, 0.62, -F - 0.7, -F + 0.7, World.cinzaClaro, CONCRETO)
+			local l = f:enfeite("Lampada", x - 0.3, x + 0.3, 0.62, 1.15, -F - 0.3, -F + 0.3, World.laranja)
+			if i == 1 or i == 3 then
+				Praca.luz(l, 18, 0.8)
+			else
+				l:SetAttribute("Lampada", true)
+			end
 		end
 	end
 	Praca.noite(g)
-	-- escada e caminho até a lateral do prédio
-	c:lance(-4, 4, 25.6, 20, 0.4, y, -1, World.quartzo)
-	o:caixa("Caminho", 91, 99, -1.2, 0.42, -23.4, 12, CLARO, CONCRETO)
+	-- caminho de concreto até a lateral do prédio
+	local cimento = World.cinzaClaro:Lerp(World.verde, 0.22)
+	c:lance(-4, 4, M + 4.4, M + 0.8, 0.4, y, -1, World.cinzaClaro)
+	o:caixa("Caminho", 91, 99, -1.2, 0.43, Praca.HELIPONTO.Z + M + 4.4, 12, cimento, CONCRETO)
 	-- biruta
-	local b = em(o, 113, 0.35, -22)
+	local b = em(o, 113, 0.35, -20)
 	b:coluna("Biruta", 0, 0, 0, 14, 0.4, World.branco)
+	b:coluna("Biruta", 0, 0, 0, 0.5, 2, World.cinzaClaro, false)
 	for i = 0, 3 do
 		local r = 1 - i * 0.16
 		b:enfeite(
@@ -305,23 +367,19 @@ local function heliponto(o: Kit.Obra)
 			13 + r - i * 0.2,
 			-r,
 			r,
-			if i % 2 == 0 then World.laranja else World.branco
+			if i == 1 then World.branco else World.laranja
 		)
 	end
 	-- jardim baixo em volta: flores perto da pista, árvores só nos cantos
-	for i, a in { 45, 135, 225, 315 } do
-		local t = math.rad(a)
-		local x, z = math.cos(t) * 25.6, math.sin(t) * 25.6
-		if math.abs(Praca.HELIPONTO.X + x) < MX - 4 then
-			Moveis.canteiro(
-				c:em(CFrame.new(x, 0.35, z) * CFrame.Angles(0, -t + math.pi / 2, 0)),
-				11,
-				2.6,
-				if i % 2 == 0 then { World.vermelho, World.amarelo } else { World.magenta, World.branco }
-			)
-		end
+	for i, t in { { 84, -76 }, { 106, -76 }, { 82, -23.4 }, { 104.6, -23.4 } } do
+		Moveis.canteiro(
+			em(o, t[1], 0.35, t[2]),
+			if i < 3 then 13 else 8,
+			2.6,
+			if i % 2 == 0 then { World.vermelho, World.amarelo } else { World.magenta, World.branco }
+		)
 	end
-	for i, t in { { 75, -80 }, { 76, -24 }, { 86, -82 }, { 104, -82 }, { 82, -8 }, { 107, -10 } } do
+	for i, t in { { 76, -80 }, { 75, -18 }, { 95, -81 }, { 113, -80 }, { 82, -5 }, { 107, -8 } } do
 		Moveis.arvore(em(o, t[1], 0.35, t[2], i * 70), 13, 7)
 	end
 	Moveis.poste(em(o, 89.6, 0.35, -14), 9)

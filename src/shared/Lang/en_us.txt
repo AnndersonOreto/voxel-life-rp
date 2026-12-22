@@ -645,3 +645,19 @@ bridge.lowered = The bridge is down and the gates are open.
 bridge.err.alreadyUp = The bridge is already raised or rising.
 bridge.err.alreadyDown = The bridge is already down or lowering.
 bridge.err.occupied = The bridge did not rise: the span did not clear in time, and the gates opened again.
+
+# ---------------------------------------------------------------- Elevator
+elevator.perm.operate = See the elevators and turn them on or off
+elevator.cmd.elevator = Shows where each elevator is and whether they are on
+elevator.cmd.on = Turns the elevators on
+elevator.cmd.off = Turns the elevators off (they stop with the doors open)
+elevator.prompt.call = Call
+elevator.prompt.name = Elevator
+elevator.status.on = Elevators on:
+elevator.status.off = Elevators off:
+elevator.line = {name}: {floor}
+elevator.none = There is no elevator in this city.
+elevator.on = Elevators are on.
+elevator.off = Elevators are off: they stop at their current floor with the doors open.
+elevator.err.alreadyOn = The elevators are already on.
+elevator.err.alreadyOff = The elevators are already off.

@@ -28,6 +28,9 @@
         "Cities": {
           "$path": "src/modules/Cities/Shared"
         },
+        "Elevator": {
+          "$path": "src/modules/Elevator/Shared"
+        },
         "Hello": {
           "$path": "src/modules/Hello/Shared"
         },
@@ -61,6 +64,9 @@
         },
         "Cities": {
           "$path": "src/modules/Cities/Server"
+        },
+        "Elevator": {
+          "$path": "src/modules/Elevator/Server"
         },
         "Hello": {
           "$path": "src/modules/Hello/Server"
@@ -101,6 +107,9 @@
           "$className": "Folder",
           "Cities": {
             "$path": "src/modules/Cities/Client"
+          },
+          "Elevator": {
+            "$path": "src/modules/Elevator/Client"
           },
           "Hello": {
             "$path": "src/modules/Hello/Client"

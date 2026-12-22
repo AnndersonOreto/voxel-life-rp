@@ -2,27 +2,31 @@
 -- Prefeitura (VOX-29), pedido de 22/12: ocupa a quadra inteira e tem que ser lembrada só pelo
 -- formato. Branco e mármore por fora, madeira antiga por dentro, vidro azul.
 --
+--   Subsolo       o Congresso: Salão Negro, Câmara e Senado (PrefeituraPlenarios).
 --   Térreo        recuado, atrás de colunas de ponta fina: saguão, atendimento, votação
 --                 (urnas), Tesouro e candidaturas, sala de imprensa e o mural de leis.
 --   Piso nobre    bloco suspenso sobre a entrada, com lâminas brancas na frente: Salão Verde
---                 e Salão Azul no meio, Câmara dos Deputados (oeste) e Senado (leste).
---   Cobertura     terraço com a cuia (Câmara) e a cúpula (Senado), que são o teto dos plenários.
+--                 e Salão Azul no meio, sala das comissões (oeste) e Salão Nobre (leste).
+--   Cobertura     terraço com a cuia (Câmara) e a cúpula (Senado), símbolos das duas casas.
 --   Torres        duas, com o vão aberto entre elas e duas pontes: gabinetes, secretarias.
---   Topo          bloco que liga as torres: gabinete presidencial, com sacada para a praça.
+--                 Cada uma tem a sua escada e um elevador, do subsolo ao topo.
+--   Topo          bloco que liga as torres: gabinete presidencial (PrefeituraGabinete).
 --
 -- Lote de 238 x 168, com o meio em (0, 0). z negativo = Avenida Central e praça. A praça da
 -- frente, o heliponto, os jardins e o estacionamento ficam em PrefeituraPraca.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Elevador = require(script.Parent.Elevador)
+local Gabinete = require(script.Parent.PrefeituraGabinete)
 local Kit = require(script.Parent.Kit)
 local Moveis = require(script.Parent.Moveis)
-local Pecas = require(script.Parent.Parent.Ruas.Pecas)
+local P = require(script.Parent.PrefeituraPecas)
+local Plenarios = require(script.Parent.PrefeituraPlenarios)
 local Praca = require(script.Parent.PrefeituraPraca)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
 
 local World = Style.World
-local Mat = Style.Material
 local MARMORE = Enum.Material.Marble
 local LENHO = Enum.Material.Wood
 local TECIDO = Enum.Material.Fabric
@@ -32,11 +36,10 @@ local Prefeitura = {}
 Prefeitura.LARGURA = 238
 Prefeitura.FUNDO = 168
 
-local BRANCO = World.quartzo
-local INTERNA = World.quartzo:Lerp(World.arenito, 0.25)
-local MADEIRA = World.marrom
-local MADEIRA2 = World.abeto
-local OURO = World.latao
+local BRANCO, INTERNA, MADEIRA, MADEIRA2, OURO = P.BRANCO, P.INTERNA, P.MADEIRA, P.MADEIRA2, P.OURO
+local em, lados, cx, vx, azulado = P.em, P.lados, P.cx, P.vx, P.azulado
+local paredeCom, lambri, placa, piso, coluna = P.paredeCom, P.lambri, P.placa, P.piso, P.coluna
+local casca, furoRedondo, aro = P.casca, P.furoRedondo, P.aro
 local VERDE = World.verde
 local AZUL = World.azul
 
@@ -50,179 +53,23 @@ local A3 = 60.2
 local TOPO = 73.2 -- gabinete presidencial
 local TETO_T = 86.2
 
-Prefeitura.NIVEIS = { terreo = PISO, nobre = NOBRE, cobertura = COB, a2 = A2, a3 = A3, topo = TOPO }
+Prefeitura.NIVEIS = {
+	subsolo = Plenarios.PISO,
+	terreo = PISO,
+	nobre = NOBRE,
+	cobertura = COB,
+	a2 = A2,
+	a3 = A3,
+	topo = TOPO,
+}
+Prefeitura.SUBSOLO = Plenarios.SUBSOLO
 
 -- Escada de cada torre (x para o lado leste; a do oeste é o espelho).
 local NUCLEO = { 9, 25, 29, 43.5 }
 local ESCADA_NOBRE = { -7.5, 7.5, -4, 24 } -- furo da escada principal no piso nobre
-local PLENARIO_X, PLENARIO_Z = 49, 10 -- meio de cada plenário
-
----------------------------------------------------------------------------------------------
--- Ajudas
-
-local function em(o: Kit.Obra, x: number, y: number, z: number, graus: number?): Kit.Obra
-	return o:em(CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(graus or 0), 0))
-end
-
--- Intervalo espelhado: s = 1 (leste) ou -1 (oeste).
-local function lados(s: number, a: number, b: number): (number, number)
-	return math.min(s * a, s * b), math.max(s * a, s * b)
-end
-
-local function cx(
-	o: Kit.Obra,
-	s: number,
-	nome: string,
-	a: number,
-	b: number,
-	y0: number,
-	y1: number,
-	z0: number,
-	z1: number,
-	cor: Color3,
-	mat: Enum.Material?,
-	colide: boolean?
-): Part
-	local x0, x1 = lados(s, a, b)
-	return o:caixa(nome, x0, x1, y0, y1, z0, z1, cor, mat, colide)
-end
-
-local function vx(s: number, a: number, b: number, y0: number, y1: number): Kit.Vao
-	local x0, x1 = lados(s, a, b)
-	return { x0, x1, y0, y1 }
-end
-
--- Vidro azul das fachadas.
-local function azulado(o: Kit.Obra, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number)
-	local p = o:vidro(x0, x1, y0, y1, z0, z1)
-	p.Color = World.azulClaro
-	p.Transparency = 0.45
-end
-
--- Janela azul num vão, com caixilho branco no meio.
-local function janela(o: Kit.Obra, eixo: string, pos: number, v: Kit.Vao)
-	local f = o:naParede(eixo, pos, (v[1] + v[2]) / 2)
-	local m = (v[2] - v[1]) / 2
-	azulado(f, -m, m, v[3], v[4], -0.12, 0.12)
-	f:enfeite("Caixilho", -0.12, 0.12, v[3], v[4], -0.25, 0.25, BRANCO)
-end
-
--- Parede com janelas (vidro azul) e passagens (só o vão).
-local function paredeCom(
-	o: Kit.Obra,
-	eixo: string,
-	pos: number,
-	a0: number,
-	a1: number,
-	y0: number,
-	y1: number,
-	esp: number,
-	janelas: { Kit.Vao },
-	passagens: { Kit.Vao }?
-)
-	local vaos = table.clone(janelas)
-	for _, p in passagens or {} do
-		table.insert(vaos, p)
-	end
-	o:parede(eixo, pos, a0, a1, y0, y1, esp, BRANCO, vaos)
-	for _, j in janelas do
-		janela(o, eixo, pos, j)
-	end
-end
-
--- Painel de madeira antiga na parede, com réguas. `lado`: 1 = na face de +pos.
-local function lambri(
-	o: Kit.Obra,
-	eixo: string,
-	pos: number,
-	lado: number,
-	a0: number,
-	a1: number,
-	y: number,
-	altura: number,
-	vaos: { Kit.Vao }?
-)
-	for _, r in Kit.recortar(a0, a1, y, y + altura, vaos or {}) do
-		local f = o:naParede(eixo, pos, (r[1] + r[2]) / 2)
-		local m = (r[2] - r[1]) / 2
-		local z0, z1 = lados(lado, 0, 0.2)
-		f:enfeite("Lambri", -m, m, r[3], r[4], z0, z1, MADEIRA, LENHO)
-		if r[4] > y + altura - 0.01 then
-			z0, z1 = lados(lado, 0, 0.35)
-			f:enfeite("Friso", -m, m, r[4], r[4] + 0.3, z0, z1, OURO)
-		end
-	end
-end
-
-local function placa(o: Kit.Obra, texto: string, x: number, y: number, z: number, graus: number, largura: number)
-	em(o, x, y, z, graus):letreiro(texto, 0, 0, 0, largura, 1.5, MADEIRA, World.branco)
-end
-
-local function piso(
-	o: Kit.Obra,
-	x0: number,
-	x1: number,
-	z0: number,
-	z1: number,
-	y: number,
-	cor: Color3,
-	mat: Enum.Material
-)
-	local p = o:enfeite("Piso", x0, x1, y, y + 0.06, z0, z1, cor, mat)
-	if mat == MARMORE then
-		-- a textura do mármore é cinza: meio transparente sobre o branco, o piso fica claro
-		p.Transparency = 0.5
-	end
-end
-
--- Coluna de ponta fina em cima e embaixo, larga perto da base (como as do Alvorada).
-local function coluna(o: Kit.Obra, x: number, z: number, y0: number, y1: number, meia: number)
-	local ym = y0 + (y1 - y0) * 0.36
-	o:frontao(x - meia, x + meia, ym, y1 + 0.6, z - 0.7, z + 0.7, BRANCO)
-	o:em(CFrame.new(x, ym, z) * CFrame.Angles(0, 0, math.pi)):frontao(-meia, meia, 0, ym - y0 + 0.3, -0.7, 0.7, BRANCO)
-end
-
--- Casca de revolução em facetas, pelo perfil { raio, altura } (cúpula e cuia).
-local function casca(o: Kit.Obra, perfil: { { number } }, n: number, esp: number, cor: Color3)
-	local function p(i: number, k: number): Vector3
-		local a = (k + 0.5) * 2 * math.pi / n
-		local r = perfil[i][1]
-		return o.cf:PointToWorldSpace(Vector3.new(math.cos(a) * r, perfil[i][2], math.sin(a) * r))
-	end
-	for i = 1, #perfil - 1 do
-		for k = 0, n - 1 do
-			local a, b, c, d = p(i, k), p(i, k + 1), p(i + 1, k + 1), p(i + 1, k)
-			Pecas.triangulo(o.pai, "Casca", a, b, c, esp, cor, Mat.built)
-			if perfil[i + 1][1] > 0.05 then
-				Pecas.triangulo(o.pai, "Casca", a, c, d, esp, cor, Mat.built)
-			end
-		end
-	end
-end
-
--- Furo redondo (em retângulos) de raio r em volta de (x, z).
-local function furoRedondo(x: number, z: number, r: number): { Kit.Vao }
-	local furos: { Kit.Vao } = {}
-	for _, g in { 8, 16, 24, 32, 40, 48, 56, 64, 72, 82 } do
-		local a, b = math.cos(math.rad(g)) * r, math.sin(math.rad(g)) * r
-		table.insert(furos, { x - a, x + a, z - b, z + b })
-	end
-	return furos
-end
-
-local function aro(o: Kit.Obra, raio: number, y: number, altura: number, n: number, cor: Color3)
-	for i = 1, n do
-		local a, b = (i - 0.5) * 2 * math.pi / n, (i + 0.5) * 2 * math.pi / n
-		o:barra(
-			"Aro",
-			Vector3.new(math.cos(a) * raio, y, math.sin(a) * raio),
-			Vector3.new(math.cos(b) * raio, y, math.sin(b) * raio),
-			0.5,
-			altura,
-			cor
-		)
-	end
-end
+local PLENARIO_X, PLENARIO_Z = 49, 10 -- meio da cúpula e da cuia
+-- Elevador de cada torre (lado leste; o do oeste é o espelho): x0, x1, z0, z1. Porta em +z.
+local ELEVADOR = { 17.4, 25, 5, 12 }
 
 ---------------------------------------------------------------------------------------------
 -- Casca do prédio
@@ -250,7 +97,7 @@ end
 
 local function terreoDeFora(o: Kit.Obra)
 	-- embasamento e terraço da entrada
-	o:caixa("Embasamento", -60, 60, -1, PISO, -28, 44.6, BRANCO)
+	o:laje("Embasamento", -60, 60, -28, 44.6, -1, PISO, BRANCO, Plenarios.FUROS)
 	for _, s in { -1, 1 } do
 		-- guarda-corpo na beira do terraço, fora das escadas
 		local a, b = lados(s, 36.4, 59.8)
@@ -456,10 +303,15 @@ end
 -- Térreo
 
 local function terreo(o: Kit.Obra)
-	piso(o, -55.5, 55.5, -13.4, 43.5, PISO, World.branco, MARMORE)
+	for _, r in Kit.recortar(-55.5, 55.5, -13.4, 43.5, Plenarios.FUROS) do
+		piso(o, r[1], r[2], r[3], r[4], PISO, World.branco, MARMORE)
+	end
 	for _, s in { -1, 1 } do
-		local a, b = lados(s, 9.6, 10.6)
-		o:enfeite("Faixa", a, b, PISO, PISO + 0.1, -13.4, 28.6, World.cinza, MARMORE)
+		-- descida para o Congresso, ao lado da escada principal
+		local x = s * 11.5
+		o:enfeite("Tirante", x - 2.6, x - 2.45, PISO + 10.6, TETO, 0.5, 0.65, OURO)
+		o:enfeite("Tirante", x + 2.45, x + 2.6, PISO + 10.6, TETO, 0.5, 0.65, OURO)
+		o:letreiro("Câmara e Senado ▼", x, PISO + 9.8, 0.8, 7, 1.7, MADEIRA, World.branco)
 	end
 	-- escada principal, com passadeira
 	o:lance(-6, 6, 1, 24, PISO, NOBRE, nil, BRANCO, World.vermelho)
@@ -481,22 +333,20 @@ local function terreo(o: Kit.Obra)
 	end
 	-- recepção dos dois lados da entrada
 	for _, s in { -1, 1 } do
-		local r = em(o, s * 16, PISO, -4)
-		r:caixa("Balcao", -5, 5, 0, 3.4, -1, 1, MADEIRA, LENHO)
-		r:caixa("Tampo", -5.4, 5.4, 3.4, 3.8, -1.3, 1.3, BRANCO, MARMORE)
+		local r = em(o, s * 18, PISO, -8.6, s * 90)
+		r:caixa("Balcao", -4, 4, 0, 3.4, -1, 1, MADEIRA, LENHO)
+		r:caixa("Tampo", -4.4, 4.4, 3.4, 3.8, -1.3, 1.3, BRANCO, MARMORE)
 		r:enfeite("Tela", -2.6, -0.4, 4.3, 5.7, 0.2, 0.4, World.preto)
 		r:enfeite("Tela", -1.7, -1.3, 3.8, 4.4, 0.2, 0.4, World.cinza)
 		r:letreiro(if s > 0 then "Votação" else "Informações", 0, 1.8, -1, 6, 1.4, MADEIRA, World.branco)
 		Moveis.cadeira(em(r, 0, 0, 3), World.preto)
 		r:ponto("informacoes", 0, 3, -4, 180)
-		Moveis.planta(em(o, s * 24, PISO, -11), 8)
-		-- colunas redondas do saguão
-		for _, z in { 2, 14 } do
-			o:coluna("Coluna", s * 18, z, PISO, TETO, 2, BRANCO)
-			o:coluna("Coluna", s * 18, z, PISO, PISO + 0.8, 2.8, OURO, false)
-		end
-		o:luminaria(s * 16, TETO, -6, 8, 2, 26, 0.35)
-		o:luminaria(s * 16, TETO, 20, 8, 2, 26, 0.35)
+		Moveis.planta(em(o, s * 25, PISO, -11.6), 8)
+		-- coluna redonda do saguão
+		o:coluna("Coluna", s * 18.6, 1.6, PISO, TETO, 2, BRANCO)
+		o:coluna("Coluna", s * 18.6, 1.6, PISO, PISO + 0.8, 2.8, OURO, false)
+		o:luminaria(s * 16, TETO, -6, 8, 2, 24, 0.22)
+		o:luminaria(s * 16, TETO, 20, 8, 2, 22, 0.16)
 	end
 
 	-- paredes das alas: vidro e madeira na frente, corredor lateral, salas nos fundos
@@ -614,86 +464,68 @@ end
 ---------------------------------------------------------------------------------------------
 -- Piso nobre
 
--- Mesa de parlamentar, com cadeira e microfone. A frente (-Z) olha para a Mesa Diretora.
-local function bancada(o: Kit.Obra, cor: Color3)
-	o:caixa("Bancada", -1.7, 1.7, 0, 2.8, -2.7, -2.4, MADEIRA, LENHO)
-	o:caixa("Bancada", -1.75, 1.75, 2.8, 3.1, -2.8, -1.3, MADEIRA2, LENHO)
-	o:enfeite("Microfone", 0.9, 1, 3.1, 4.1, -2.2, -2.1, World.preto)
-	Moveis.cadeira(o, cor)
-end
-
--- Plenário no formato brasileiro, visto do meio (x) com y = 0 no piso. Mesa Diretora ao fundo
--- (+Z), bancadas em arco de frente para ela, tribunas dos lados, painéis de votação na parede
--- e galeria do público atrás.
-local function plenario(
-	o: Kit.Obra,
-	nome: string,
-	tipo: string,
-	tapete: Color3,
-	cadeiras: Color3,
-	raios: { number },
-	passo: number
-)
-	piso(o, -21.6, 21.6, -13.6, 33.6, 0, tapete, TECIDO)
-	local foco = Vector3.new(0, 0, 31)
-	for _, r in raios do
-		for _, s in { -1, 1 } do
-			local arco = 4.6
-			while true do
-				local a = arco / r
-				local x = math.sin(a) * r
-				if x > 16.4 or a > math.rad(66) then
-					break
-				end
-				local p = Vector3.new(s * x, 0, foco.Z - math.cos(a) * r)
-				bancada(o:em(CFrame.lookAt(p, foco)), cadeiras)
-				arco += passo
+-- Sala das comissões (oeste), sob a cuia: mesa em ferradura, plateia e telão.
+local function comissoes(o: Kit.Obra)
+	piso(o, -21.6, 21.6, -13.6, 33.6, 0, VERDE, Enum.Material.Carpet)
+	local foco = Vector3.new(0, 0, 14)
+	for i = -4, 4 do
+		local a = math.rad(i * 21)
+		local p = foco + Vector3.new(math.sin(a) * 11, 0, math.cos(a) * 11)
+		local m = o:em(CFrame.lookAt(p, foco))
+		m:caixa("Mesa", -2.1, 2.1, 0, 2.8, -2.7, -2.4, MADEIRA, LENHO)
+		m:caixa("Mesa", -2.2, 2.2, 2.8, 3.1, -2.9, -1.2, MADEIRA2, LENHO)
+		m:enfeite("Microfone", 0.7, 0.8, 3.1, 4.2, -2.2, -2.1, World.preto)
+		Moveis.cadeira(m, if i == 0 then World.vermelho else World.preto)
+	end
+	Praca.tribuna(em(o, 0, 0, 12, 180))
+	o:ponto("comissao", 0, 3, 9.6, 180)
+	for _, s in { -1, 1 } do
+		for _, z in { -10, -6, 4.5, 8.5 } do
+			for k = 0, 2 do
+				Moveis.cadeira(em(o, s * (6.4 + k * 3), 0, z - 1.5, 180), VERDE)
 			end
 		end
+		Praca.bandeira(em(o, if s > 0 then 9 else -11.6, 0, 31.6), 10)
+		Moveis.planta(em(o, s * 19.6, 0, 31), 8)
 	end
-	-- Mesa Diretora, em dois degraus
-	o:caixa("Tablado", -14.6, 14.6, 0, 0.7, 22.8, 33.6, MADEIRA, LENHO)
-	o:caixa("Tablado", -13.4, 13.4, 0.7, 1.4, 24, 33.6, MADEIRA, LENHO)
-	o:caixa("MesaDiretora", -8.6, 8.6, 1.4, 4.4, 26.6, 27, MADEIRA2, LENHO)
-	o:caixa("MesaDiretora", -8.8, 8.8, 4.4, 4.8, 26.4, 28.6, MADEIRA, LENHO)
-	o:enfeite("Filete", -8.6, 8.6, 3.8, 4, 26.5, 26.6, OURO)
-	for i = -2, 2 do
-		local x = i * 3.6
-		Moveis.cadeira(em(o, x, 1.4, 30.2), if i == 0 then World.vermelho else World.preto)
-		o:enfeite("Microfone", x + 0.6, x + 0.7, 4.8, 5.8, 27.2, 27.3, World.preto)
-	end
-	o:caixa("Espaldar", -1.4, 1.4, 5.8, 8, 31, 31.4, World.vermelho)
-	o:ponto(`mesa_{tipo}`, 0, 4.4, 30, 0)
+	Moveis.tv(em(o, 0, 0, 33.4), 9, 12)
+end
+
+-- Salão Nobre (leste), sob a cúpula: recepções, posses e jantares.
+local function salaoNobre(o: Kit.Obra)
+	piso(o, -21.6, 21.6, -13.6, 33.6, 0, World.carvalho, Enum.Material.WoodPlanks)
+	local meio = em(o, 0, 0, PLENARIO_Z)
+	P.elipse(meio, 14, 12, 0.12, 28, OURO, Enum.Material.Carpet)
+	P.elipse(meio, 13.4, 11.4, 0.17, 28, AZUL, Enum.Material.Carpet)
+	Moveis.lustre(meio, 14, 24, 13, 50)
 	for _, s in { -1, 1 } do
-		Praca.tribuna(em(o, s * 11.4, 1.4, 25.6))
-		o:ponto(`tribuna_{tipo}`, s * 11.4, 4.4, 28, 0)
-		Praca.bandeira(em(o, if s > 0 then 7 else -9.7, 1.4, 32.4), 9)
-		-- painel de votação
-		local q = em(o, s * 15.6, 8.6, 33.4)
-		q:enfeite("Painel", -5, 5, -3.2, 3.2, -0.4, 0, World.preto)
-		q:letreiro(if s < 0 then "VOTAÇÃO" else nome, 0, 2.1, -0.4, 9, 1.3, World.preto, World.amarelo)
-		q:letreiro(if s < 0 then "SIM 0" else "PRESENTES 0", 0, 0.2, -0.4, 9, 1.4, World.preto, World.lima)
-		q:letreiro(if s < 0 then "NÃO 0" else "SESSÃO ENCERRADA", 0, -1.8, -0.4, 9, 1.4, World.preto, World.branco)
-	end
-	o:ponto(`plenario_{tipo}`, 0, 3, 16, 180)
-	-- parede do fundo: ripas de madeira e brasão
-	o:enfeite("Lambri", -10, 10, 0, 14.6, 33.2, 33.6, MADEIRA, LENHO)
-	for i = -8, 8 do
-		o:enfeite("Ripa", i * 1.2 - 0.2, i * 1.2 + 0.2, 1.4, 14.4, 33, 33.2, MADEIRA2, LENHO)
-	end
-	o:disco("Brasao", 0, 10.6, 32.8, 4.4, 0.4, OURO)
-	o:disco("Brasao", 0, 10.6, 32.6, 3.2, 0.4, tapete)
-	-- galeria do público, separada por guarda-corpo
-	o:guarda("x", -5, -21.4, 21.4, 0, OURO)
-	for _, s in { -1, 1 } do
-		for _, z in { -7.6, -11.4 } do
-			local a, b = lados(s, 4, 20.6)
-			o:caixa("Banco", a, b, 1.4, 1.9, z - 1, z + 0.8, cadeiras)
-			o:caixa("Banco", a, b, 1.9, 4.4, z - 1.3, z - 1, cadeiras)
-			o:enfeite("Pe", a + 0.6, b - 0.6, 0, 1.4, z - 0.8, z + 0.4, MADEIRA, LENHO)
+		Moveis.sofa(em(o, s * 7.4, 0, 15, s * 90), 8, World.quartzo)
+		Moveis.sofa(em(o, s * 7.4, 0, 4.4, s * 90), 8, World.quartzo)
+		-- mesas de recepção com flores
+		for _, z in { -8, 26 } do
+			local m = em(o, s * 14, 0, z)
+			m:coluna("Mesa", 0, 0, 0, 3, 4.4, World.branco)
+			m:coluna("Toalha", 0, 0, 2.9, 3.1, 4.8, OURO, false)
+			m:enfeite("Flores", -0.8, 0.8, 3.1, 4.6, -0.8, 0.8, if s > 0 then World.vermelho else World.rosa)
 		end
+		for i, z in { -4, 13, 28 } do
+			Moveis.quadro(em(o, s * 21.5, 0, z, -s * -90), 9, 7, 5, i + s + 1)
+		end
+		Moveis.planta(em(o, s * 19.6, 0, 31), 8)
 	end
-	o:ponto(`galeria_{tipo}`, 0, 3, -7, 180)
+	Moveis.mesaDeCentro(em(o, 0, 0, 15), 4, 6)
+	Moveis.mesaDeCentro(em(o, 0, 0, 4.4), 4, 6)
+	-- piano de cauda
+	local p = em(o, 0, 0, 27, 180)
+	p:caixa("Piano", -2.6, 2.6, 2.4, 3.6, -3, 2, World.preto)
+	p:enfeite("Teclas", -2.3, 2.3, 3.2, 3.4, 2, 2.6, World.branco)
+	p:enfeite("Tampa", -2.6, -2.4, 3.6, 7, -3, 1.4, World.preto)
+	for _, x in { -2.2, 2.2 } do
+		p:enfeite("Pe", x - 0.2, x + 0.2, 0, 2.4, 1, 1.4, World.preto)
+	end
+	p:enfeite("Pe", -0.2, 0.2, 0, 2.4, -2.4, -2, World.preto)
+	Moveis.cadeira(em(p, 0, 0, 4.4), World.preto)
+	o:ponto("salao_nobre", 0, 3, 10, 180)
 end
 
 local function nobre(o: Kit.Obra)
@@ -755,20 +587,9 @@ local function nobre(o: Kit.Obra)
 		-- Salão Verde (Câmara) e Salão Azul (Senado)
 		local ta, tb = lados(s, 9, 26.4)
 		o:enfeite("Carpete", ta, tb, NOBRE + 0.06, NOBRE + 0.12, -13.6, 26, cor, TECIDO)
-		placa(
-			o,
-			if s > 0 then "Senado" else "Câmara dos Deputados",
-			s * 26.4,
-			NOBRE + 10.8,
-			-0.4,
-			s * 90,
-			if s > 0 then 7 else 11
-		)
-		placa(o, "Galeria do público", s * PLENARIO_X, NOBRE + 10.4, -14.4, 0, 9)
-		Moveis.sofa(em(o, s * 23, NOBRE, 12, s * 90), 8, World.preto)
-		Moveis.sofa(em(o, s * 14, NOBRE, 12, -s * 90), 8, World.preto)
-		Moveis.mesaDeCentro(em(o, s * 18.5, NOBRE, 12), 3, 5)
-		Moveis.planta(em(o, s * 24.4, NOBRE, 20), 7)
+		placa(o, if s > 0 then "Salão Nobre" else "Comissões", s * 26.4, NOBRE + 10.8, -0.4, s * 90, 8)
+		placa(o, if s > 0 then "Salão Nobre" else "Comissões", s * PLENARIO_X, NOBRE + 10.4, -14.4, 0, 8)
+		Moveis.sofa(em(o, s * 24.6, NOBRE, 22, s * 90), 8, World.preto)
 		Moveis.planta(em(o, s * 24.4, NOBRE, -11), 7)
 		o:luminaria(s * 18, TETO_N, -6, 4, 8, 28, 0.3)
 		o:luminaria(s * 18, TETO_N, 16, 4, 8, 28, 0.3)
@@ -794,25 +615,16 @@ local function nobre(o: Kit.Obra)
 		end
 	end
 
-	-- os dois plenários
-	local camara = em(o:grupo("CamaraDosDeputados"), -PLENARIO_X, NOBRE, 0)
-	plenario(camara, "CÂMARA", "camara", VERDE, World.preto, { 13, 19.3, 25.6, 31.9 }, 3.7)
-	aro(em(camara, 0, 0, PLENARIO_Z), 13.2, 14.9, 2.4, 20, MADEIRA)
-	aro(em(camara, 0, 0, PLENARIO_Z), 12.6, 14.3, 0.3, 20, World.betula)
-	camara:luminaria(0, 23.2, PLENARIO_Z, 12, 12, 44, 0.55)
-	local senado = em(o:grupo("Senado"), PLENARIO_X, NOBRE, 0)
-	plenario(senado, "SENADO", "senado", AZUL, World.marrom, { 13.5, 20.5, 27.5 }, 4.6)
-	aro(em(senado, 0, 0, PLENARIO_Z), 16.6, 14.9, 2.4, 20, OURO)
-	-- placas de luz penduradas na cúpula, como no plenário de verdade
-	for _, r in { { 6, 6, 23.2 }, { 11.5, 12, 20.4 } } do
-		for i = 1, r[2] do
-			local a = i * 2 * math.pi / r[2]
-			local x, z = math.cos(a) * r[1], PLENARIO_Z + math.sin(a) * r[1]
-			senado:enfeite("Placa", x - 0.9, x + 0.9, r[3], r[3] + 0.15, z - 0.9, z + 0.9, World.betula, Mat.light)
-		end
-	end
-	senado:luminaria(0, 22.4, PLENARIO_Z, 5, 5, 46, 0.55)
-	for _, c in { camara, senado } do
+	-- as duas salas, sob a cuia e a cúpula
+	local oeste = em(o:grupo("Comissoes"), -PLENARIO_X, NOBRE, 0)
+	comissoes(oeste)
+	aro(em(oeste, 0, 0, PLENARIO_Z), 13.2, 14.9, 2.4, 20, MADEIRA)
+	aro(em(oeste, 0, 0, PLENARIO_Z), 12.6, 14.3, 0.3, 20, World.betula)
+	oeste:luminaria(0, 23.2, PLENARIO_Z, 12, 12, 44, 0.55)
+	local leste = em(o:grupo("SalaoNobre"), PLENARIO_X, NOBRE, 0)
+	salaoNobre(leste)
+	aro(em(leste, 0, 0, PLENARIO_Z), 16.6, 14.9, 2.4, 20, OURO)
+	for _, c in { oeste, leste } do
 		for _, x in { -16, 16 } do
 			c:luminaria(x, 15, -9, 5, 2, 22, 0.3)
 			c:luminaria(x, 15, 28, 4, 2, 20, 0.3)
@@ -842,169 +654,64 @@ local function andares(o: Kit.Obra)
 				nil,
 				if i == 3 then TECIDO else Enum.Material.WoodPlanks
 			)
-			g:luminaria(s * 17, y + 12, 12, 8, 2, 24, 0.35)
+			g:luminaria(s * 13, y + 12, 12, 5, 2, 24, 0.35)
 			g:luminaria(s * 17, y + 12, 25, 6, 1.4, 18, 0.3)
 			if i < 3 then
-				-- sala com divisória de vidro; a frente da escada fica livre
-				local porta = vx(s, 14, 20, y, y + 8.5)
-				for _, r in Kit.recortar(a, b, y, y + 12, { porta }) do
+				-- sala com divisórias de vidro; do lado, o corredor do elevador
+				local porta = vx(s, 9.8, 16, y, y + 8.5)
+				local d0, d1 = lados(s, 9, 17.2)
+				for _, r in Kit.recortar(d0, d1, y, y + 12, { porta }) do
 					g:vidro(r[1], r[2], r[3], r[4], 19.9, 20.1)
 				end
-				g:enfeite("Travessa", a, b, y + 8.5, y + 9.1, 19.7, 20.3, MADEIRA, LENHO)
+				g:enfeite("Travessa", d0, d1, y + 8.5, y + 9.1, 19.7, 20.3, MADEIRA, LENHO)
 				g:portaNoVao("x", 20, porta, MADEIRA, OURO, false, true)
-				placa(g, nomes[i], s * 17, y + 10, 20.4, 180, 9)
-				for k, z in { 8, 15 } do
-					Moveis.escrivaninha(em(g, s * 20.4, y, z, s * 90), 5.4, MADEIRA)
-					Moveis.cadeira(em(g, s * 23.2, y, z, s * 90), World.preto)
-					Moveis.cadeira(em(g, s * 17.2, y, z, -s * 90), cor)
-					g:ponto("gabinete", s * 17, y + 3, z, -s * 90)
-					if k == 1 then
-						Moveis.estante(em(g, s * 10, y, 13, -s * 90), 10, 7, MADEIRA)
-					end
-				end
+				cx(g, s, "Divisoria", 17, 17.2, y, y + 12, ELEVADOR[4], 20, INTERNA)
+				placa(g, nomes[i], s * 13, y + 10, 20.4, 180, 8)
+				Moveis.escrivaninha(em(g, s * 13, y, 9.6, 180), 6, MADEIRA)
+				Moveis.cadeira(em(g, s * 13, y, 6.8, 180), World.preto)
+				Moveis.cadeira(em(g, s * 13, y, 12.6), cor)
+				g:ponto("gabinete", s * 13, y + 3, 13.6, 0)
+				Moveis.arquivo(em(g, s * 15.4, y, 17, s * 90), 1)
 			end
 		end
-		-- 3º andar aberto: comissões (oeste) e gabinete do vice (leste)
-		if s < 0 then
-			Moveis.mesaDeReuniao(em(g, -18.6, A3, 15.5, 90), 12, 4, MADEIRA, cor)
-			placa(g, "Comissões", -17, A3 + 10, 28.6, 180, 7)
-			g:ponto("comissao", -14, A3 + 3, 22, 0)
-		else
-			Moveis.tapete(em(g, 19, A3, 15), 10, 11, World.vermelho)
-			Moveis.escrivaninha(em(g, 20.4, A3, 15, 90), 7, MADEIRA)
-			Moveis.cadeira(em(g, 23.2, A3, 15, 90), World.preto)
-			Moveis.cadeira(em(g, 17, A3, 13.2, -90), cor)
-			Moveis.cadeira(em(g, 17, A3, 16.8, -90), cor)
-			Praca.bandeira(em(g, 23.6, A3, 21), 8)
-			placa(g, "Vice-presidência", 17, A3 + 10, 28.6, 180, 9)
-			g:ponto("vice_presidencia", 16, A3 + 3, 15, -90)
-		end
+		-- 3º andar aberto: Casa Civil (oeste) e gabinete do vice (leste)
+		Moveis.tapete(em(g, s * 13, A3, 20.4), 8, 9, if s > 0 then World.vermelho else World.verde)
+		Moveis.escrivaninha(em(g, s * 13, A3, 20.4, -s * 90), 7, MADEIRA)
+		Moveis.cadeira(em(g, s * 10.4, A3, 20.4, -s * 90), World.preto)
+		Moveis.cadeira(em(g, s * 16.4, A3, 18.8, s * 90), cor)
+		Moveis.cadeira(em(g, s * 16.4, A3, 22, s * 90), cor)
+		Praca.bandeira(em(g, if s > 0 then 9.6 else -12.2, A3, 25.6), 8)
+		placa(g, if s > 0 then "Vice-presidência" else "Casa Civil", s * 17, A3 + 10, 28.6, 180, 9)
+		g:ponto(if s > 0 then "vice_presidencia" else "casa_civil", s * 18.4, A3 + 3, 20.4, s * 90)
 	end
 end
 
----------------------------------------------------------------------------------------------
--- Topo: gabinete presidencial
-
-local function presidencia(o: Kit.Obra)
-	local y = TOPO
-	-- moldura branca e grossa em volta do bloco
-	o:laje("Laje", -31, 31, -5, 46, y - 1.5, y, BRANCO, furosDosNucleos())
-	o:caixa("Cobertura", -31, 31, TETO_T, TETO_T + 2.5, -5, 46, BRANCO)
+-- Um elevador em cada torre, do subsolo ao topo.
+local function elevadores(o: Kit.Obra)
+	local lista = {
+		{ nome = "Câmara e Senado", sigla = "S", y = Plenarios.PISO, teto = Plenarios.FORRO },
+		{ nome = "Térreo", sigla = "T", y = PISO, teto = TETO },
+		{ nome = "Piso nobre", sigla = "1", y = NOBRE, teto = TETO_N },
+		{ nome = "Terraço", sigla = "2", y = COB, teto = A2 - 1 },
+		{ nome = "Gabinetes", sigla = "3", y = A2, teto = A3 - 1 },
+		{ nome = "Vice e Casa Civil", sigla = "4", y = A3, teto = TOPO - 1.5 },
+		{ nome = "Presidência", sigla = "5", y = TOPO, teto = TETO_T },
+	}
 	for _, s in { -1, 1 } do
-		paredeCom(o, "z", s * 29.5, -5, 46, y, TETO_T, 3, {
-			{ 5, 16, y + 2, y + 10.5 },
-			{ 22, 27.5, y + 2, y + 10.5 },
-		}, { { -4.4, 0.4, y + 3.4, y + 12 } })
+		local x = s * (ELEVADOR[1] + ELEVADOR[2]) / 2
+		Elevador.construir(
+			em(o, x, 0, (ELEVADOR[3] + ELEVADOR[4]) / 2, 180),
+			if s > 0 then "Prefeitura, torre leste" else "Prefeitura, torre oeste",
+			lista,
+			INTERNA
+		)
 	end
-	paredeCom(o, "x", 45.5, -28, 28, y, TETO_T, 1, {
-		{ -6, 6, y + 2, y + 10.5 },
-	})
-	-- frente de vidro azul e sacada para a praça
-	local sacada = { 7.4, 12.8, y, y + 8.5 }
-	for _, r in Kit.recortar(-28, 28, y, TETO_T, { sacada }) do
-		azulado(o, r[1], r[2], r[3], r[4], 0.88, 1.12)
-	end
-	for i = -4, 4 do
-		local x = i * 7 - (if i == 1 then 0.4 else 0)
-		o:enfeite("Montante", x - 0.2, x + 0.2, y, TETO_T, 0.6, 1.4, World.cinza)
-	end
-	o:portaNoVao("x", 1, sacada, World.cinza, World.cinza, true, true)
-	o:guarda("x", -4.6, -28, 28, y, World.cinza)
-
-	-- paredes de dentro
-	local gabinete = { -3, 3, y, y + 9 }
-	local reuniao = { -24, -19, y, y + 8.5 }
-	local estar = { 19, 24, y, y + 8.5 }
-	o:parede("x", 20.5, -28, 28, y, TETO_T, 0.8, INTERNA, { gabinete, reuniao, estar })
-	o:portaNoVao("x", 20.5, gabinete, MADEIRA, OURO, false, true)
-	o:portaNoVao("x", 20.5, reuniao, MADEIRA, OURO, false, true)
-	o:portaNoVao("x", 20.5, estar, MADEIRA, OURO, false, true)
-	lambri(o, "x", 20.9, 1, -28, 28, y, 5, {
-		{ -3.6, 3.6, y, y + 9 },
-		{ -24.6, -18.4, y, y + 9 },
-		{ 18.4, 24.6, y, y + 9 },
-	})
-	lambri(o, "x", 20.1, -1, -13.1, 13.1, y, 10, { { -3.6, 3.6, y, y + 10 } })
-	for _, s in { -1, 1 } do
-		o:parede("z", s * 13.5, 1.2, 20.1, y, TETO_T, 0.8, INTERNA)
-		lambri(o, "z", s * 13.1, -s, 1.4, 20.1, y, 10)
-		-- escada da torre: paredes e guarda-corpo do lance que não sobe mais
-		cx(o, s, "Parede", 8, 9, y, TETO_T, 29, 44.4, INTERNA)
-		cx(o, s, "Parede", 25, 28, y, TETO_T, 29, 45, INTERNA)
-		cx(o, s, "Parede", 9, 25, y, TETO_T, 43.5, 44.4, INTERNA)
-		local a, b = lados(s, 9, 16.5)
-		o:guarda("x", 29, a, b, y, OURO)
-		cx(o, s, "Divisa", 16.5, 17.5, y, y + 3.4, 29, 39, INTERNA)
-	end
-
-	piso(o, -28, 28, 1.2, 20.1, y, World.carvalho, Enum.Material.WoodPlanks)
-	piso(o, -28, 28, 20.9, 29, y, World.branco, MARMORE)
-	piso(o, -8, 8, 29, 45, y, World.carvalho, Enum.Material.WoodPlanks)
-
-	-- gabinete do presidente: mesa de costas para a janela, sofás e estantes
-	local g = o:grupo("GabinetePresidencial")
-	Moveis.tapete(em(g, 0, y, 11), 20, 15, AZUL)
-	Moveis.escrivaninha(em(g, 0, y, 7.4, 180), 9, MADEIRA)
-	Moveis.cadeira(em(g, 0, y, 4.4, 180), World.vermelho)
-	g:caixa("Espaldar", -1.2, 1.2, y + 4.6, y + 6.4, 3.3, 3.65, World.vermelho)
-	Moveis.cadeira(em(g, -2.3, y, 10.8), World.preto)
-	Moveis.cadeira(em(g, 2.3, y, 10.8), World.preto)
-	for _, s in { -1, 1 } do
-		Moveis.estante(em(g, s * 12.3, y, 9, s * 90), 8, 9, MADEIRA2)
-		Moveis.sofa(em(g, s * 11, y, 16.8, s * 90), 5.4, MADEIRA)
-		Praca.bandeira(em(g, s * 5.8, y, 2.2, if s > 0 then 180 else 0), 9)
-		Moveis.quadro(em(g, s * 8.4, y, 20), 6.6, 5, 3.4, s + 2)
-	end
-	Moveis.mesaDeCentro(em(g, 7.2, y, 16.8), 2, 3)
-	g:disco("Brasao", 0, y + 10.8, 19.9, 2.4, 0.3, OURO)
-	g:luminaria(0, TETO_T, 11, 10, 2, 30, 0.35)
-	g:ponto("gabinete_presidencial", 0, y + 3, 3.6, 180)
-	g:ponto("sancao", 0, y + 3, 11.6, 0)
-
-	-- reunião ministerial (oeste) e sala de estar (leste)
-	g = o:grupo("ReuniaoMinisterial")
-	Moveis.mesaDeReuniao(em(g, -20.6, y, 8.6, 90), 11, 4.4, MADEIRA, World.preto)
-	g:luminaria(-20.6, TETO_T, 10, 3, 8, 26, 0.35)
-	g:ponto("reuniao_ministerial", -20.6, y + 3, 18, 0)
-	g = o:grupo("SalaDeEstar")
-	Moveis.tapete(em(g, 20.6, y, 10), 11, 12, World.vermelho)
-	Moveis.sofa(em(g, 25.6, y, 10, 90), 9, MADEIRA)
-	Moveis.sofa(em(g, 20.6, y, 4, 180), 7, MADEIRA)
-	Moveis.mesaDeCentro(em(g, 20.4, y, 10), 4, 4)
-	Moveis.planta(em(g, 26, y, 18), 7)
-	g:luminaria(20.6, TETO_T, 10, 3, 8, 26, 0.35)
-
-	-- antessala: secretária, espera e segurança
-	g = o:grupo("Antessala")
-	Moveis.escrivaninha(em(g, 0, y, 30.6), 8, MADEIRA)
-	Moveis.cadeira(em(g, 0, y, 33.4), World.preto)
-	placa(g, "Presidência", 0, y + 10.6, 20.9, 180, 9)
-	placa(g, "Reunião", -21.5, y + 10, 20.9, 180, 6)
-	placa(g, "Sala de estar", 21.5, y + 10, 20.9, 180, 7)
-	g:ponto("secretaria", 0, y + 3, 27, 180)
-	Moveis.sofa(em(g, -10.8, y, 23, 180), 7, World.preto)
-	Moveis.sofa(em(g, 10.8, y, 23, 180), 7, World.preto)
-	Moveis.sofa(em(g, 0, y, 42.6), 8, MADEIRA)
-	Moveis.planta(em(g, -6.4, y, 43), 6)
-	Moveis.planta(em(g, 6.4, y, 43), 6)
-	for _, x in { -18, 0, 18 } do
-		g:luminaria(x, TETO_T, 25, 8, 1.4, 22, 0.35)
-	end
-	g:luminaria(0, TETO_T, 38, 4, 4, 20, 0.35)
-
-	-- luz da moldura e do mastro, à noite
-	local noite = o:grupo("LuzDoTopo")
-	for _, x in { -20, 0, 20 } do
-		local l = noite:enfeite("Lampada", x - 6, x + 6, TETO_T - 0.25, TETO_T, -3, -2, World.betula)
-		Praca.luz(l, 26, 0.7)
-	end
-	Praca.noite(noite)
-	Praca.bandeira(em(o, 0, TETO_T + 2.5, 20), 22, 3)
 end
 
 function Prefeitura.construir(modelo: Model, cf: CFrame)
 	local o = Kit.nova(modelo, cf)
 	Praca.construir(o:grupo("Quadra"))
+	Plenarios.construir(o:grupo("Subsolo"))
 	terreoDeFora(o:grupo("Fora"))
 	bloco(o:grupo("BlocoSuspenso"))
 	cupulas(o)
@@ -1012,7 +719,8 @@ function Prefeitura.construir(modelo: Model, cf: CFrame)
 	terreo(o:grupo("Terreo"))
 	nobre(o:grupo("PisoNobre"))
 	andares(o)
-	presidencia(o:grupo("Presidencia"))
+	elevadores(o:grupo("Elevadores"))
+	Gabinete.construir(o:grupo("Presidencia"), TOPO, TETO_T, furosDosNucleos(), ELEVADOR)
 end
 
 return Prefeitura
