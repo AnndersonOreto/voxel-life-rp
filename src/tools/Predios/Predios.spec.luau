@@ -4,7 +4,9 @@
 local Fachada = require(script.Parent.Fachada)
 local Kit = require(script.Parent.Kit)
 local Lotes = require(script.Parent.Parent.Lotes)
+local Praca = require(script.Parent.PrefeituraPraca)
 local Predios = require(script.Parent)
+local Prefeitura = require(script.Parent.Prefeitura)
 
 local function lote(id: string, tipo: string, x: number, largura: number, fundo: number): Lotes.Lote
 	return {
@@ -235,8 +237,69 @@ return function(t)
 		modelo:Destroy()
 	end)
 
+	t.test("prefeitura: cabe na quadra e dá para chegar a tudo, do saguão ao gabinete no topo", function()
+		local alvo = lote("prefeitura", "servico", 0, 230, 168)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local cf = alvo.cf
+		local n = Prefeitura.NIVEIS
+		local terreo, nobre, topo = n.terreo + 3, n.nobre + 3, n.topo + 3
+		local lugares: { [string]: Vector3 } = {
+			caminho = Vector3.new(0, 3, -60),
+			entrada = Vector3.new(0, terreo, -14),
+			portaDosFundos = Vector3.new(0, terreo, 44),
+			corredorSalao = Vector3.new(0, nobre, 27),
+			frenteDoSalao = Vector3.new(0, nobre, -9),
+			gabinete = Vector3.new(0, topo, 20.5),
+			reuniao = Vector3.new(-21.5, topo, 20.5),
+			salaDeEstar = Vector3.new(21.5, topo, 20.5),
+			sacada = Vector3.new(10, topo, 1),
+		}
+		for _, s in { -1, 1 } do
+			local lado = if s > 0 then "leste" else "oeste"
+			lugares[`ala_{lado}`] = Vector3.new(s * 27, terreo, -3)
+			lugares[`lateral_{lado}`] = Vector3.new(s * 56, terreo, 16)
+			lugares[`corredor_{lado}`] = Vector3.new(s * 27, terreo, 16)
+			lugares[`salaDosFundos_{lado}`] = Vector3.new(s * 41, terreo, 20)
+			lugares[`plenario_{lado}`] = Vector3.new(s * 27, nobre, -0.4)
+			lugares[`galeria_{lado}`] = Vector3.new(s * 49, nobre, -14)
+			lugares[`corredorCentral_{lado}`] = Vector3.new(s * 49, nobre, 12)
+			lugares[`atrasDaMesa1_{lado}`] = Vector3.new(s * 31, nobre, 34)
+			lugares[`atrasDaMesa2_{lado}`] = Vector3.new(s * 67, nobre, 34)
+			lugares[`terraco_{lado}`] = Vector3.new(s * 25.5, n.cobertura + 3, 25)
+			lugares[`ponteDeTras_{lado}`] = Vector3.new(s * 8.5, n.a2 + 3, 24.5)
+			lugares[`ponteDaFrente_{lado}`] = Vector3.new(s * 8.5, n.a3 + 3, 10)
+			lugares[`sala1_{lado}`] = Vector3.new(s * 17, n.cobertura + 3, 20)
+			lugares[`sala2_{lado}`] = Vector3.new(s * 17, n.a2 + 3, 20)
+			lugares[`chegadaNoTopo_{lado}`] = Vector3.new(s * 21.2, topo, 27)
+		end
+		livreEm(modelo, cf, lugares)
+
+		local pontos = contar(modelo)
+		for _, tipo in { "mural_leis", "painel_tesouro", "heliponto", "gabinete_presidencial", "sancao" } do
+			expect.equal(pontos[tipo], 1)
+		end
+		for _, tipo in { "plenario_camara", "plenario_senado", "mesa_camara", "mesa_senado" } do
+			expect.equal(pontos[tipo], 1)
+		end
+		expect.equal(pontos.tribuna_camara, 2)
+		expect.equal(pontos.tribuna_senado, 2)
+		expect.equal(pontos.urna, 5)
+		expect.equal(pontos.atendimento, 4)
+		expect.equal(pontos.vaga, 16)
+		-- em cima do heliponto não há nada; as vagas estão livres
+		local h = Praca.HELIPONTO
+		expect.equal(bloqueio(modelo, cf, h + Vector3.new(0, 20, 0), Vector3.new(30, 38, 30)), nil)
+		for _, p in modelo:GetDescendants() do
+			if p:GetAttribute("tipo") == "vaga" and p:IsA("BasePart") then
+				local rel = cf:PointToObjectSpace(p.Position)
+				expect.equal(bloqueio(modelo, cf, Vector3.new(rel.X, 4, rel.Z), Vector3.new(8, 6, 14)), nil)
+			end
+		end
+		modelo:Destroy()
+	end)
+
 	t.test("lote sem planta não é construído", function()
-		local alvo = lote("prefeitura", "servico", 0, 100, 70)
+		local alvo = lote("hospital", "servico", 0, 100, 70)
 		expect.equal(Predios.montar(alvo, { alvo }, 10), nil)
 	end)
 end

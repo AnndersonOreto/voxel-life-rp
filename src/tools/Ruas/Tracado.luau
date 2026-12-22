@@ -32,6 +32,7 @@ Tracado.TIPOS = {
 -- que cairia ali anda pela calçada até sair da frente.
 Tracado.ENTRADAS = {
 	{ 633.4, 519.6, 12 }, -- caminho do Banco
+	{ 726.8, 519.6, 16 }, -- caminho da Prefeitura
 } :: { { number } }
 
 Tracado.NOS = {

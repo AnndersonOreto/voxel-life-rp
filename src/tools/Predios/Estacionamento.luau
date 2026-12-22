@@ -28,7 +28,7 @@ local function linha(o: Kit.Obra, x0: number, x1: number, z0: number, z1: number
 end
 
 -- Uma vaga: as linhas dos lados são da fileira; aqui, o batente das rodas e o ponto.
-local function vaga(o: Kit.Obra, x: number, z: number, fundo: number)
+function Estacionamento.vaga(o: Kit.Obra, x: number, z: number, fundo: number)
 	o:caixa(
 		"Batente",
 		x - 3,
@@ -67,7 +67,7 @@ function Estacionamento.construir(modelo: Model, cf: CFrame)
 			local xl = bloco[1] + i * VAGA
 			linha(o, xl - 0.2, xl + 0.2, zf - FUNDO_VAGA / 2, md)
 			if i < bloco[2] then
-				vaga(o, xl + VAGA / 2, zf, 1)
+				Estacionamento.vaga(o, xl + VAGA / 2, zf, 1)
 			end
 		end
 	end
@@ -78,7 +78,7 @@ function Estacionamento.construir(modelo: Model, cf: CFrame)
 			local xl = s * (ENTRADA + i * VAGA)
 			linha(o, xl - 0.2, xl + 0.2, -md, zr + FUNDO_VAGA / 2)
 			if i < 3 then
-				vaga(o, xl + s * VAGA / 2, zr, -1)
+				Estacionamento.vaga(o, xl + s * VAGA / 2, zr, -1)
 			end
 		end
 	end

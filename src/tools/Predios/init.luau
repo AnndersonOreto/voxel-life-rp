@@ -17,6 +17,7 @@ local Empresa = require(script.Empresa)
 local Estacionamento = require(script.Estacionamento)
 local Fachada = require(script.Fachada)
 local Lotes = require(script.Parent.Lotes)
+local Prefeitura = require(script.Prefeitura)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
 
 local Predios = {}
@@ -32,6 +33,7 @@ Predios.PLANTAS = {
 	banco = { construir = Banco.construir, semChao = true, subsolo = Banco.SUBSOLO },
 	["banco-estacionamento"] = { construir = Estacionamento.construir },
 	["empresa-3"] = { construir = Empresa.construir },
+	prefeitura = { construir = Prefeitura.construir, semChao = true },
 } :: { [string]: Planta }
 
 export type Opcoes = { ids: { string }?, refazer: boolean?, raiz: Instance? }
