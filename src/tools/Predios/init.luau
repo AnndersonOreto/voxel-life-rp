@@ -18,8 +18,10 @@ local Delegacia = require(script.Delegacia)
 local Empresa = require(script.Empresa)
 local Estacionamento = require(script.Estacionamento)
 local Fachada = require(script.Fachada)
+local Faculdade = require(script.Faculdade)
 local Hospital = require(script.Hospital)
 local Hotel = require(script.Hotel)
+local Jornal = require(script.Jornal)
 local Lotes = require(script.Parent.Lotes)
 local Prefeitura = require(script.Prefeitura)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
@@ -73,6 +75,12 @@ Predios.PLANTAS = {
 			Empresa.construir(modelo, cf, Empresa.CLARA)
 		end,
 	},
+	faculdade = {
+		construir = Faculdade.construir,
+		semChao = true,
+		alem = Faculdade.ALEM,
+		lotes = { "faculdade-campus" },
+	},
 	hospital = { construir = Hospital.construir, semChao = true },
 	hotel = {
 		construir = Hotel.construir,
@@ -82,6 +90,7 @@ Predios.PLANTAS = {
 		alem = Hotel.ALEM,
 		lotes = { "hotel-fundos" },
 	},
+	jornal = { construir = Jornal.construir, semChao = true, alem = Jornal.ALEM },
 	prefeitura = { construir = Prefeitura.construir, semChao = true, subsolo = Prefeitura.SUBSOLO },
 } :: { [string]: Planta }
 

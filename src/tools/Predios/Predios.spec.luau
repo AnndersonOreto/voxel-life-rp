@@ -7,8 +7,10 @@ local AgenciaProfissoes = require(script.Parent.AgenciaProfissoes)
 local Delegacia = require(script.Parent.Delegacia)
 local Elevador = require(script.Parent.Elevador)
 local Fachada = require(script.Parent.Fachada)
+local Faculdade = require(script.Parent.Faculdade)
 local Hospital = require(script.Parent.Hospital)
 local Hotel = require(script.Parent.Hotel)
+local Jornal = require(script.Parent.Jornal)
 local Kit = require(script.Parent.Kit)
 local Lotes = require(script.Parent.Parent.Lotes)
 local Plenarios = require(script.Parent.PrefeituraPlenarios)
@@ -861,6 +863,136 @@ return function(t)
 		-- a quadra inteira, sem passar da calçada das ruas
 		local mx, frente, tras = alcance(modelo, cf)
 		expect.truthy(mx <= 122 + 13 and frente <= 75 + 13 and tras <= 131 + 1)
+		modelo:Destroy()
+	end)
+
+	t.test("faculdade: 12 salas, 4 cursos, provas, pátio, quadra e estacionamento", function()
+		local alvo = lote("faculdade", "servico", 0, Faculdade.LARGURA, Faculdade.FUNDO)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local cf, n, meio = alvo.cf, Faculdade.NIVEIS, Faculdade.MEIO
+		local lugares = {
+			entrada = Vector3.new(0, n.terreo + 3, meio - 34.2),
+			saguao = Vector3.new(6, n.terreo + 3, meio - 26),
+		}
+		for nivel, y in { terreo = n.terreo, a2 = n.a2, a3 = n.a3 } do
+			-- porta de cada uma das quatro salas do andar
+			for _, sx in { -1, 1 } do
+				for _, sz in { -1, 1 } do
+					lugares[`sala_{nivel}_{sx}_{sz}`] = Vector3.new(sx * Faculdade.PORTA, y + 3, meio + sz * 4.2)
+				end
+			end
+			lugares[`elevador_{nivel}`] = Vector3.new(-3.3, y + 3, meio + 14)
+			lugares[`escada_{nivel}`] = Vector3.new(11.3, y + 3, meio + 14)
+		end
+		livreEm(modelo, cf, lugares)
+
+		local pontos = contar(modelo)
+		for tipo, total in
+			{ aula = 4, professor = 4, prova = 15, estudo = 2, maca_de_pratica = 2, quadra = 2, vaga = 13 }
+		do
+			expect.equal(pontos[tipo], total)
+		end
+		for _, tipo in
+			{
+				"recepcao",
+				"mural_de_cursos",
+				"matricula",
+				"mensalidade",
+				"diploma",
+				"biblioteca",
+				"cantina",
+				"maquina_de_lanches",
+				"informatica",
+				"laboratorio",
+				"sala_dos_professores",
+				"reitoria",
+				"formatura",
+			}
+		do
+			expect.equal(pontos[tipo], 1)
+		end
+
+		-- cada curso tem a sala e o professor; cada carteira de prova tem o seu número
+		local cursos, carteiras = {} :: { [string]: number }, {} :: { [number]: boolean }
+		for _, p in modelo:GetDescendants() do
+			local tipo = p:GetAttribute("tipo")
+			if p:IsA("BasePart") and tipo then
+				local rel = cf:PointToObjectSpace(p.Position)
+				local curso, lugar = p:GetAttribute("curso") :: string?, p:GetAttribute("lugar") :: number?
+				if curso then
+					cursos[curso] = (cursos[curso] or 0) + 1
+				end
+				if lugar then
+					expect.equal(carteiras[lugar], nil)
+					carteiras[lugar] = true
+				end
+				if tipo == "vaga" then
+					expect.equal(bloqueio(modelo, cf, Vector3.new(rel.X, 4.4, rel.Z), Vector3.new(8, 6, 13)), nil)
+				elseif tipo ~= "maca_de_pratica" then
+					livreEm(modelo, cf, { [tipo] = rel })
+				end
+			end
+		end
+		for _, curso in { "medicina", "direito", "pedagogia", "politica" } do
+			expect.equal(cursos[curso], 2)
+		end
+		for i = 1, 15 do
+			expect.truthy(carteiras[i])
+		end
+		-- entrada de carros pela Avenida Central
+		expect.equal(bloqueio(modelo, cf, Vector3.new(-122, 4.4, 78.5), Vector3.new(12, 6, 11)), nil)
+		local mx, frente, tras = alcance(modelo, cf)
+		expect.truthy(mx <= 143 and frente <= 55 and tras <= 152)
+		modelo:Destroy()
+	end)
+
+	t.test("jornal: recepção, gráfica, redação, estúdio, banca e pátio da van", function()
+		local alvo = lote("jornal", "servico", 0, Jornal.LARGURA, Jornal.FUNDO)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local cf, n = alvo.cf, Jornal.NIVEIS
+		local lugares = { entrada = Vector3.new(0, n.terreo + 3, -26) }
+		for nivel, y in { terreo = n.terreo, a2 = n.a2, a3 = n.a3 } do
+			lugares[`elevador_{nivel}`] = Vector3.new(12.2, y + 3, -2.6)
+			lugares[`escada_{nivel}`] = Vector3.new(24.2, y + 3, -2.6)
+		end
+		livreEm(modelo, cf, lugares)
+
+		local pontos = contar(modelo)
+		for tipo, total in { redacao = 8, diagramacao = 2, vaga = 2 } do
+			expect.equal(pontos[tipo], total)
+		end
+		for _, tipo in
+			{
+				"recepcao",
+				"atm",
+				"banca",
+				"grafica",
+				"expedicao",
+				"pauta",
+				"arquivo",
+				"editor_chefe",
+				"estudio",
+				"foto",
+				"copa",
+				"maquina_de_lanches",
+				"van_de_reportagem",
+			}
+		do
+			expect.equal(pontos[tipo], 1)
+		end
+		for _, p in modelo:GetDescendants() do
+			local tipo = p:GetAttribute("tipo")
+			if p:IsA("BasePart") and tipo and tipo ~= "van_de_reportagem" then
+				local rel = cf:PointToObjectSpace(p.Position)
+				if tipo == "vaga" then
+					expect.equal(bloqueio(modelo, cf, Vector3.new(rel.X, 4.4, rel.Z), Vector3.new(8, 6, 13)), nil)
+				else
+					livreEm(modelo, cf, { [tipo] = rel })
+				end
+			end
+		end
+		local mx, frente, tras = alcance(modelo, cf)
+		expect.truthy(mx <= 48 and frente <= 43.5 and tras <= 68)
 		modelo:Destroy()
 	end)
 
