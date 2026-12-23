@@ -34,6 +34,7 @@ local Lanchonete = require(script.Lanchonete)
 local LargoDoTeatro = require(script.LargoDoTeatro)
 local LojaDeArmas = require(script.LojaDeArmas)
 local Lotes = require(script.Parent.Lotes)
+local Mansoes = require(script.Mansoes)
 local MataDaRuaNorte = require(script.MataDaRuaNorte)
 local Mercado = require(script.Mercado)
 local Pontos = require(script.Pontos)
@@ -58,6 +59,9 @@ Predios.PASTA = "Predios"
 -- `natural`: sem construção: a grama do lote fica.
 -- `calcada`: distância da frente do lote até a calçada que dá a altura do piso (padrão: 7).
 -- `rua`: em vez disso, o ponto { x, z } do mundo, em cima de uma calçada, que dá essa altura.
+-- `altura`: em vez disso, a altura do piso no mundo (terreno íngreme).
+-- `faixa`: de onde até onde (contado do piso) o `terreno` é redesenhado; padrão -24 a 16.
+-- `limpar`: caixas de onde só se tira a terra (o morro por cima da calçada).
 -- `lotes`: lotes-área da mesma quadra, sem prédio próprio (a placa deles some junto).
 export type Planta = {
 	construir: (Model, CFrame) -> (),
@@ -69,6 +73,9 @@ export type Planta = {
 	natural: boolean?,
 	calcada: number?,
 	rua: { number }?,
+	altura: number?,
+	limpar: { { number } }?,
+	faixa: { number }?,
 	lotes: { string }?,
 }
 
@@ -188,6 +195,10 @@ Predios.PLANTAS = {
 	},
 } :: { [string]: Planta }
 
+for id, planta in Mansoes.plantas() do
+	Predios.PLANTAS[id] = planta
+end
+
 export type Opcoes = { ids: { string }?, refazer: boolean?, raiz: Instance? }
 
 -- Número fixo a partir do id do lote.
@@ -201,6 +212,10 @@ end
 
 -- Altura da calçada na frente do lote (sem calçada por perto: o chão do lote).
 local function piso(lote: Lotes.Lote): number
+	local fixa = Predios.PLANTAS[lote.id]
+	if fixa and fixa.altura then
+		return fixa.altura
+	end
 	local ruas = workspace:FindFirstChild("Ruas")
 	if ruas then
 		local filtro = RaycastParams.new()
@@ -305,13 +320,13 @@ local function cavar(lote: Lotes.Lote, y: number, s: { number })
 	)
 end
 
--- Enche de água uma caixa já cavada (piscina).
-local function encher(lote: Lotes.Lote, y: number, s: { number })
+-- Enche uma caixa: de água (piscina já cavada) ou de ar (tira a terra dali).
+local function encher(lote: Lotes.Lote, y: number, s: { number }, com: Enum.Material)
 	local cf = CFrame.new(0, y - lote.cf.Position.Y, 0) * lote.cf
 	workspace.Terrain:FillBlock(
 		cf * CFrame.new((s[1] + s[2]) / 2, (s[3] + s[4]) / 2, (s[5] + s[6]) / 2),
 		Vector3.new(s[2] - s[1], s[4] - s[3], s[6] - s[5]),
-		Enum.Material.Water
+		com
 	)
 end
 
@@ -321,12 +336,14 @@ local function moldar(
 	lote: Lotes.Lote,
 	y: number,
 	area: { number },
-	chao: (x: number, z: number) -> (number?, Enum.Material, number?)
+	chao: (x: number, z: number) -> (number?, Enum.Material, number?),
+	faixa: { number }?
 )
 	local V = 4
 	local cf = CFrame.new(0, y - lote.cf.Position.Y, 0) * lote.cf
 	-- os quatro cantos: o lote pode estar girado
-	local de, ate = Vector3.new(math.huge, y - 24, math.huge), Vector3.new(-math.huge, y + 16, -math.huge)
+	local baixo, alto = y + (if faixa then faixa[1] else -24), y + (if faixa then faixa[2] else 16)
+	local de, ate = Vector3.new(math.huge, baixo, math.huge), Vector3.new(-math.huge, alto, -math.huge)
 	for _, x in { area[1], area[2] } do
 		for _, z in { area[3], area[4] } do
 			local p = cf:PointToWorldSpace(Vector3.new(x, 0, z))
@@ -358,6 +375,8 @@ local function moldar(
 					local velho = materiais[i][k][m]
 					if o >= 3 and velho ~= Enum.Material.Air and velho ~= Enum.Material.Water then
 						mat = velho
+					elseif o >= 2 and faixa then
+						mat = Enum.Material.Rock -- aterro alto: o lado do barranco é de pedra
 					end
 				elseif w > 0.02 then
 					mat, occ = Enum.Material.Water, math.clamp(w, 0.05, 1)
@@ -478,7 +497,7 @@ function Predios.gerar(opcoes: Opcoes?): number
 		end
 		if planta and planta.alem and planta.terreno then
 			for _, area in planta.alem do
-				moldar(lote, y, area, planta.terreno)
+				moldar(lote, y, area, planta.terreno, planta.faixa)
 			end
 		end
 		if planta and planta.subsolo then
@@ -487,9 +506,14 @@ function Predios.gerar(opcoes: Opcoes?): number
 				task.wait()
 			end
 		end
+		if planta and planta.limpar then
+			for _, caixa in planta.limpar do
+				encher(lote, y, caixa, Enum.Material.Air)
+			end
+		end
 		if planta and planta.agua then
 			for _, caixa in planta.agua do
-				encher(lote, y, caixa)
+				encher(lote, y, caixa, Enum.Material.Water)
 			end
 		end
 		feitos += 1

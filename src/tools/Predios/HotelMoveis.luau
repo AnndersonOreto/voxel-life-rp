@@ -236,7 +236,7 @@ function M.box(o: Kit.Obra)
 	o:enfeite("Chuveiro", -0.6, 0.6, 7.6, 7.8, 0, 1.2, M.METAL)
 end
 
-function M.banheira(o: Kit.Obra, cx: number, cz: number)
+function M.banheira(o: Kit.Obra, cx: number, cz: number, semEspuma: boolean?)
 	local x, z = cx / 2, cz / 2
 	o:caixa("Banheira", -x, x, 0, 2, -z, -z + 0.5, World.quartzo, Enum.Material.Marble)
 	o:caixa("Banheira", -x, x, 0, 2, z - 0.5, z, World.quartzo, Enum.Material.Marble)
@@ -245,7 +245,7 @@ function M.banheira(o: Kit.Obra, cx: number, cz: number)
 	o:caixa("Fundo", -x + 0.5, x - 0.5, 0, 0.5, -z + 0.5, z - 0.5, World.branco)
 	local a = o:enfeite("Agua", -x + 0.5, x - 0.5, 0.5, 1.6, -z + 0.5, z - 0.5, World.azulClaro, Mat.glass)
 	a.Transparency = 0.45
-	for _, k in { -0.5, 0.1, 0.6 } do
+	for _, k in if semEspuma then {} else { -0.5, 0.1, 0.6 } do
 		o:enfeite("Espuma", x * k - 0.6, x * k + 0.6, 1.6, 1.85, -z * 0.4, z * 0.5, World.branco)
 	end
 end
