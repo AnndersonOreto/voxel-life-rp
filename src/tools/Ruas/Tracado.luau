@@ -48,7 +48,7 @@ Tracado.ENTRADAS = {
 	{ 719.6, 396.8, 27 }, -- escadaria da Estação Centro
 	{ 915.7, 552.8, 14 }, -- carros da quadra do Fórum
 	{ 790.4, 640.8, 20 }, -- portão dos Estúdios Voxel
-	{ 588, 664, 24 }, -- escadaria do Teatro
+	{ 590, 665.6, 24 }, -- escadaria do Teatro
 	{ 790.4, 589.2, 22 }, -- escadaria do Fórum
 } :: { { number } }
 

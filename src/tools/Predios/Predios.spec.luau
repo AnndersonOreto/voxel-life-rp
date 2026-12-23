@@ -25,6 +25,7 @@ local Hotel = require(script.Parent.Hotel)
 local Jornal = require(script.Parent.Jornal)
 local Kit = require(script.Parent.Kit)
 local Lanchonete = require(script.Parent.Lanchonete)
+local LargoDoTeatro = require(script.Parent.LargoDoTeatro)
 local Lista = require(script.Parent.Parent.Lotes.Lista)
 local LojaDeArmas = require(script.Parent.LojaDeArmas)
 local Lotes = require(script.Parent.Parent.Lotes)
@@ -151,6 +152,16 @@ return function(t)
 		expect.truthy(n >= 3)
 		a:Destroy()
 		b:Destroy()
+	end)
+
+	t.test("recortar: vão fora da faixa não muda nada", function()
+		local r = Kit.recortar(0, 10, 0, 5, { { 2, 4, 7, 9 }, { 6, 8, -3, -1 } })
+		local area = 0
+		for _, q in r do
+			expect.truthy(q[3] >= 0 and q[4] <= 5)
+			area += (q[2] - q[1]) * (q[4] - q[3])
+		end
+		expect.near(area, 50, 0.01)
 	end)
 
 	t.test("lado com vizinho encostado não ganha janelas; lado livre ganha", function()
@@ -1485,7 +1496,7 @@ return function(t)
 		modelo:Destroy()
 	end)
 
-	t.test("teatro: plateia, balcão, camarotes, coxias, camarins e a doca do palco", function()
+	t.test("teatro: dois balcões, camarotes, ensaio, bastidores e o palco vazio", function()
 		local D = TeatroMedidas
 		local alvo = lote("teatro", "servico", 0, Teatro.LARGURA, Teatro.FUNDO)
 		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
@@ -1497,37 +1508,98 @@ return function(t)
 				"palco_do_teatro",
 				"plateia",
 				"cabine_de_luz",
+				"sala_de_ensaio",
 				"figurino",
 				"oficina_de_cenarios",
 			}
 		do
 			expect.equal(pontos[tipo], 1)
 		end
-		expect.equal(pontos.camarote, 6)
+		expect.equal(pontos.camarote, 12)
 		expect.equal(pontos.coxia, 2)
-		local assentos = 0
+		local assentos, numeros = 0, {}
 		for _, p in modelo:GetDescendants() do
 			if p:HasTag("Assento") then
 				assentos += 1
 			end
+			if p.Name == "camarote" then
+				numeros[p:GetAttribute("numero")] = true
+			end
 		end
-		expect.truthy(assentos >= 240)
+		expect.equal(#numeros, 12)
+		expect.truthy(assentos >= 440)
 		pontosLivres(modelo, alvo.cf)
-		local terreo, alto = D.PISO + 3.1, D.ANDAR + 3.1
+		local terreo, alto, topo = D.PISO + 3.1, D.ANDAR + 3.1, D.ANDAR2 + 3.1
+		local corredor = (D.CORREDOR[1] + D.CORREDOR[2]) / 2
 		livreEm(modelo, alvo.cf, {
 			porta = Vector3.new(0, terreo, D.ZF),
-			porta_da_plateia = Vector3.new(12, terreo, D.ZS),
-			porta_do_balcao = Vector3.new(12, alto, D.ZS),
-			corredor_norte = Vector3.new(34.6, terreo, 5),
-			corredor_dos_camarotes = Vector3.new(-36.4, alto, 5),
-			meio_do_palco = Vector3.new(0, terreo, 33),
-			saida_do_palco = Vector3.new(31, terreo, D.ZB),
+			porta_do_terraco = Vector3.new(D.MX, terreo, -36.2),
+			porta_da_plateia = Vector3.new(13.8, terreo, D.ZS),
+			porta_do_balcao = Vector3.new(13.8, alto, D.ZS),
+			porta_dos_camarotes = Vector3.new(-corredor, alto, D.ZS),
+			porta_das_coxias = Vector3.new(corredor, terreo, D.ZP),
+			porta_do_ensaio = Vector3.new(corredor, topo, D.ZS),
+			porta_do_segundo_balcao = Vector3.new(D.HX, topo, -29.1),
+			ao_lado_da_escada = Vector3.new(-41.6, alto, -20),
+			ao_lado_do_furo = Vector3.new(-41.6, topo, -18),
+			saida_do_palco = Vector3.new(38, terreo, D.ZB),
+			atras_da_rotunda = Vector3.new(0, terreo, 52.8),
+			volta_da_escada = Vector3.new(41.6, topo, -26),
+			entrada_do_balcao_norte = Vector3.new(41.4, topo, -29.1),
+			entrada_do_balcao_sul = Vector3.new(-41.4, topo, -29.1),
+			corredor_dos_camarins = Vector3.new(34, terreo, 56.6),
 		})
+		-- quem sobe a escada do 2º balcão não bate a cabeça na laje
+		for i = 0, 6 do
+			local sobe = i / 6
+			local y = D.ANDAR + (D.ANDAR2 - D.ANDAR) * sobe
+			local z = D.ESCADA[2] + (D.ESCADA[3] - D.ESCADA[2]) * sobe
+			expect.equal(bloqueio(modelo, alvo.cf, Vector3.new(46.4, y + 4.4, z), Vector3.new(2, 4, 1)), nil)
+		end
+		-- nada no palco: só o tablado, da boca de cena até a rotunda
+		local caixa = Instance.new("Part")
+		caixa.Size = Vector3.new(40, 18, 17)
+		caixa.CFrame = alvo.cf * CFrame.new(0, D.PISO + 10, 42)
+		for _, p in modelo:GetDescendants() do
+			if p:IsA("BasePart") and p.Name ~= "palco_do_teatro" then
+				local rel = caixa.CFrame:PointToObjectSpace(p.Position)
+				local dentro = math.abs(rel.X) < 20 and math.abs(rel.Y) < 9 and math.abs(rel.Z) < 8.5
+				expect.equal(if dentro then p.Name else nil, nil)
+			end
+		end
 		-- o cenário passa da doca para o palco
-		expect.equal(bloqueio(modelo, alvo.cf, Vector3.new(-39.5, 10, 32), Vector3.new(6, 10, 7)), nil)
+		local doca = Vector3.new(-D.MX + 0.5, 10, 37)
+		expect.equal(bloqueio(modelo, alvo.cf, doca, Vector3.new(6, 10, 10)), nil)
 		local mx, frente, tras = alcance(modelo, alvo.cf)
-		-- a guia rebaixada da doca vai até a rua, 11 studs além do lote; dos lados, só folhas
-		expect.truthy(mx <= 56 and frente <= 81.1 and tras <= 65.6)
+		-- a guia rebaixada da doca vai até a rua, 14 studs além do lote; dos lados, só folhas
+		expect.truthy(mx <= 65.5 and frente <= 84 and tras <= 71)
+		modelo:Destroy()
+	end)
+
+	t.test("Largo do Teatro: praça rente à calçada, caminhos livres e nada na concessionária", function()
+		local L = LargoDoTeatro
+		local alvo = lote("largo-do-teatro", "jardim", 0, L.LARGURA, L.FUNDO)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local cf = alvo.cf * CFrame.new(-L.ORIGEM[1], 0, -L.ORIGEM[2])
+		for _, pontos in L.CAMINHOS do
+			for i = 1, #pontos - 1 do
+				for k = 0, 4 do
+					local x = pontos[i][1] + (pontos[i + 1][1] - pontos[i][1]) * k / 4
+					local z = pontos[i][2] + (pontos[i + 1][2] - pontos[i][2]) * k / 4
+					expect.equal(bloqueio(modelo, cf, Vector3.new(x, L.solo(x, z) + 3.4, z), Vector3.new(3, 4, 3)), nil)
+				end
+			end
+		end
+		-- troncos e bancos ficam no largo; perto da calçada o chão não faz degrau
+		for _, p in modelo:GetDescendants() do
+			if p:IsA("BasePart") and p.CanCollide then
+				local rel = cf:PointToObjectSpace(p.Position)
+				expect.truthy(rel.X >= 64 and L.doLimite(rel.X, rel.Z) > 0)
+			end
+		end
+		for x = 108, 140, 8 do
+			expect.near(L.solo(x, L.calcada(x) + 2), -0.4, 0.4)
+		end
 		modelo:Destroy()
 	end)
 

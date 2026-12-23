@@ -115,7 +115,8 @@ function Kit.recortar(a0: number, a1: number, b0: number, b1: number, vaos: { Va
 		local meio = (x0 + x1) / 2
 		local furos = {}
 		for _, v in vaos do
-			if meio > v[1] and meio < v[2] then
+			-- vão fora desta altura não conta
+			if meio > v[1] and meio < v[2] and v[3] < b1 and v[4] > b0 then
 				table.insert(furos, { math.max(v[3], b0), math.min(v[4], b1) })
 			end
 		end

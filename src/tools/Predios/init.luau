@@ -31,6 +31,7 @@ local Hospital = require(script.Hospital)
 local Hotel = require(script.Hotel)
 local Jornal = require(script.Jornal)
 local Lanchonete = require(script.Lanchonete)
+local LargoDoTeatro = require(script.LargoDoTeatro)
 local LojaDeArmas = require(script.LojaDeArmas)
 local Lotes = require(script.Parent.Lotes)
 local MataDaRuaNorte = require(script.MataDaRuaNorte)
@@ -176,6 +177,14 @@ Predios.PLANTAS = {
 	["estudio-2"] = { construir = EstudioMaletas.construir, semChao = true, rua = { 226, 53 } },
 	["casa-do-reality"] = { construir = CasaDoReality.construir, semChao = true, rua = { 226, 42 } },
 	teatro = { construir = Teatro.construir, semChao = true, alem = Teatro.ALEM },
+	["largo-do-teatro"] = {
+		construir = LargoDoTeatro.construir,
+		semChao = true,
+		natural = true,
+		alem = LargoDoTeatro.ALEM,
+		terreno = LargoDoTeatro.terreno,
+		rua = { -284, 166 }, -- a calçada em frente ao largo, que faz uma curva
+	},
 } :: { [string]: Planta }
 
 export type Opcoes = { ids: { string }?, refazer: boolean?, raiz: Instance? }

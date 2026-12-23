@@ -1,6 +1,6 @@
 --!strict
--- Foyer do Teatro (VOX-29): saguão de pé-direito duplo com bilheteria, café, as duas escadas
--- para a galeria e o lustre. Coordenadas do Teatro.
+-- Foyer do Teatro (VOX-29): saguão de pé-direito duplo, em madeira escura, mármore e bronze,
+-- com bilheteria, café, as duas escadas para a galeria e o lustre. Coordenadas do Teatro.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,123 +15,198 @@ local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sty
 local World = Style.World
 local TECIDO = Enum.Material.Fabric
 local MARMORE = Enum.Material.Marble
+local LENHO = Enum.Material.Wood
 
-local em, vx = P.em, P.vx
+local em, vx, cx = P.em, P.vx, P.cx
 
 local Foyer = {}
 
 local PISO, ANDAR = D.PISO, D.ANDAR
 local MX, ZF, ZS = D.MX - 1, D.ZF + 1, D.ZS
-local ZG = -36 -- beira da galeria
-local OURO, VINHO = D.OURO, D.VINHO
+local ZG = -40 -- beira da galeria
+local ZE = -54.5 -- pé das escadas
+local TOPO = D.ANDAR2 - 1 -- forro
+local XE = 41 -- lado de dentro das escadas
+local OURO, VINHO, MADEIRA = D.OURO, D.VINHO, D.MADEIRA
+
+-- Painéis de madeira na parede: `lado` 1 sai para +pos.
+local function paineis(
+	o: Kit.Obra,
+	eixo: string,
+	pos: number,
+	lado: number,
+	a0: number,
+	a1: number,
+	y: number,
+	altura: number,
+	vaos: { Kit.Vao }?
+)
+	for _, r in Kit.recortar(a0, a1, y, y + altura, vaos or {}) do
+		local f = o:naParede(eixo, pos, (r[1] + r[2]) / 2)
+		local m = (r[2] - r[1]) / 2
+		local z0, z1 = P.lados(lado, 0, 0.2)
+		f:enfeite("Painel", -m, m, r[3], r[4], z0, z1, MADEIRA, LENHO)
+		if r[4] > y + altura - 0.01 then
+			z0, z1 = P.lados(lado, 0, 0.4)
+			f:enfeite("Friso", -m, m, r[4], r[4] + 0.3, z0, z1, OURO)
+		end
+	end
+end
+
+local function balcoes(o: Kit.Obra)
+	for _, c in { { -33, -90, "BILHETERIA" }, { 33, 90, "CAFÉ" } } do
+		local b = em(o, c[1] :: number, PISO, -48, c[2] :: number)
+		if c[3] == "CAFÉ" then
+			M.balcaoDeBar(b, 11, 5, MADEIRA, World.quartzo)
+			b:caixa("Cafeteira", -4, -2, 3.95, 5.8, -0.4, 0.6, World.cinzaClaro)
+			b:enfeite("Cafeteira", -4.1, -1.9, 5.8, 6.1, -0.5, 0.7, OURO)
+			b:vidro(0.6, 4.6, 3.95, 5.4, -0.6, 0.5)
+			for i = 0, 4 do
+				b:enfeite("Doce", 1 + i * 0.7, 1.5 + i * 0.7, 4, 4.5, -0.3, 0.2, World.marrom)
+			end
+			b:ponto("cafe_do_teatro", 0, 3, -5.4, 180)
+		else
+			Galeria.balcao(b, 11, MADEIRA, "bilheteria_do_teatro")
+			for _, x in { -1.9, 1.9 } do
+				b:enfeite("Haste", x - 0.12, x + 0.12, 3.7, 9, -0.12, 0.12, OURO)
+			end
+		end
+		for _, x in { -5.6, 5.6 } do
+			b:caixa("Coluna", x - 0.4, x + 0.4, 0, 9, -0.5, 0.5, MADEIRA, LENHO)
+		end
+		b:enfeite("Verga", -6.2, 6.2, 9, 11.4, -0.8, 0.8, MADEIRA, LENHO)
+		b:enfeite("Friso", -6.4, 6.4, 11.4, 11.8, -1, 1, OURO)
+		b:letreiro(c[3] :: string, 0, 10.2, -0.8, 7, 1.5, MADEIRA, OURO)
+	end
+end
+
+local function escada(o: Kit.Obra, s: number)
+	local a, b = P.lados(s, XE, MX)
+	o:lance(a, b, ZE, ZG, PISO, ANDAR, PISO, D.PEDRA, VINHO)
+	local n = 12
+	for i = 0, n do
+		local t = i / n
+		local y, z = PISO + (ANDAR - PISO) * t, ZE + (ZG - ZE) * t
+		o:enfeite("Balaustre", s * XE - 0.13, s * XE + 0.13, y, y + 3.4, z - 0.13, z + 0.13, OURO)
+	end
+	local p = s * XE
+	o:barra("Corrimao", Vector3.new(p, PISO + 3.4, ZE), Vector3.new(p, ANDAR + 3.4, ZG), 0.5, 0.4, MADEIRA)
+	-- pilar de pedra no pé da escada, com um globo
+	o:caixa("Pilar", p - 0.8, p + 0.8, PISO, PISO + 4, ZE - 1.6, ZE, D.PEDRA)
+	local l =
+		o:enfeite("Globo", p - 0.8, p + 0.8, PISO + 4.2, PISO + 5.8, ZE - 1.6, ZE, World.betula, Style.Material.light)
+	l.Shape = Enum.PartType.Ball
+	-- lateral da escada em madeira, em degraus largos
+	for i = 0, 4 do
+		local z0 = ZE + (ZG - ZE) * i / 5
+		local z1 = ZE + (ZG - ZE) * (i + 1) / 5
+		local topo = PISO + (ANDAR - PISO) * i / 5
+		if topo > PISO + 0.5 then
+			cx(o, s, "Painel", XE - 0.15, XE, PISO, topo, z0, z1, MADEIRA, LENHO, false)
+		end
+	end
+end
 
 function Foyer.construir(o: Kit.Obra)
 	local q = em(o, 0, PISO, 0)
+	-- mármore em xadrez, com moldura escura e a passadeira até as portas
 	P.piso(q, -MX, MX, ZF, ZS - 0.5, 0, World.quartzo, MARMORE)
-	for i = 0, 6 do
-		q:enfeite("Losango", -13.4 + i * 4, -12 + i * 4, 0.07, 0.1, -44.7, -43.3, VINHO, MARMORE)
+	local escuro = World.cinza:Lerp(World.marrom, 0.2)
+	local lado = 4.4
+	for i = -9, 8 do
+		for k = 0, 5 do
+			if (i + k) % 2 == 0 then
+				local x, z = i * lado + lado / 2, ZF + 0.3 + k * lado
+				q:enfeite("Xadrez", x - lado / 2, x + lado / 2, 0.05, 0.09, z, z + lado, escuro, MARMORE)
+			end
+		end
 	end
-	q:enfeite("Tapete", -4, 4, 0.07, 0.13, ZF, ZS - 0.6, VINHO, TECIDO)
-	q:enfeite("Tapete", -15, 15, 0.075, 0.14, -30, ZS - 0.6, VINHO, TECIDO)
+	q:enfeite("Tapete", -5, 5, 0.09, 0.15, ZF, ZS - 0.6, VINHO, TECIDO)
+	q:enfeite("Tapete", -17, 17, 0.095, 0.16, -36.4, ZS - 0.6, VINHO, TECIDO)
 
 	-- parede da sala: portas da plateia, do corredor e, em cima, do balcão e dos camarotes
 	local vaos = {}
+	local c = D.CORREDOR
 	for _, y in { PISO, ANDAR } do
 		for _, s in { -1, 1 } do
-			table.insert(vaos, vx(s, 9, 15, y, y + 9.4))
-			table.insert(vaos, vx(s, 32.6, 36.6, y, y + 8.6))
+			table.insert(vaos, vx(s, 10.6, 17, y, y + 9.4))
+			table.insert(vaos, vx(s, c[1], c[2], y, y + 8.6))
 		end
 	end
-	o:parede("x", ZS, -MX, MX, PISO, D.TETO, 1, D.DENTRO, vaos, VINHO)
+	o:parede("x", ZS, -MX, MX, PISO, D.ANDAR2 - 1, 1, D.DENTRO, vaos, VINHO)
 	for i, v in vaos do
-		o:portaNoVao("x", ZS, v, World.marrom, OURO, false, i % 2 == 0)
+		o:portaNoVao("x", ZS, v, MADEIRA, OURO, false, i % 2 == 0)
 	end
 	for _, y in { PISO, ANDAR } do
+		paineis(o, "x", ZS - 0.5, -1, -MX, MX, y, 5, vaos)
 		for _, s in { -1, 1 } do
-			M.placa(o, if y == PISO then "Plateia" else "Balcão", s * 12, y + 10.8, ZS - 0.5, 0, 5)
-			M.placa(o, if y == PISO then "Bastidores" else "Camarotes", s * 34.6, y + 10, ZS - 0.5, 0, 6)
+			D.placa(o, if y == PISO then "Plateia" else "1º balcão", s * 13.8, y + 10.6, ZS - 0.5, 0, 6)
+			D.placa(
+				o,
+				if y == PISO then "Bastidores" else "Camarotes e 2º balcão",
+				s * 42.4,
+				y + 10,
+				ZS - 0.5,
+				0,
+				if y == PISO then 6 else 10
+			)
 		end
 	end
-	local f = em(o, 0, PISO, ZS - 0.5)
-	f:letreiroGrande("TEATRO VOXEL", 0, 9.4, 0, 14, 2.2, D.DENTRO, OURO)
-	D.mascara(em(f, -2.2, 5.6, 0), 1.7, true, OURO)
-	D.mascara(em(f, 2.2, 5.6, 0), 1.7, false, OURO)
+	D.espelho(em(o, 0, PISO, ZS - 0.5), 1.4, 9, 9)
 
 	-- galeria e escadas
 	o:laje("Galeria", -MX, MX, ZG, ZS - 0.5, ANDAR - 0.8, ANDAR, D.DENTRO, {})
+	o:enfeite("Friso", -XE, XE, ANDAR - 1.2, ANDAR + 0.1, ZG - 0.3, ZG, MADEIRA, LENHO)
+	o:enfeite("Friso", -XE, XE, ANDAR - 0.7, ANDAR - 0.4, ZG - 0.4, ZG - 0.3, OURO)
 	o:enfeite("Carpete", -MX, MX, ANDAR, ANDAR + 0.06, ZG, ZS - 0.5, VINHO, TECIDO)
-	o:guarda("x", ZG + 0.2, -30.6, 30.6, ANDAR, OURO)
+	o:guarda("x", ZG + 0.2, -XE + 0.4, XE - 0.4, ANDAR, OURO)
 	for _, s in { -1, 1 } do
-		local a, b = P.lados(s, 31, MX)
-		o:lance(a, b, -48.6, ZG, PISO, ANDAR, PISO, World.quartzo, VINHO)
-		for i = 0, 6 do
-			local t = i / 6
-			local y, z = PISO + (ANDAR - PISO) * t, -48.6 + 12.6 * t
-			o:enfeite("Balaustre", s * 31 - 0.15, s * 31 + 0.15, y, y + 3.4, z - 0.15, z + 0.15, OURO)
+		escada(o, s)
+		for _, x in { 9, 21, 33 } do
+			o:caixa("Coluna", s * x - 0.9, s * x + 0.9, PISO, ANDAR - 0.8, ZG + 0.2, ZG + 2, D.PEDRA)
+			o:enfeite("Base", s * x - 1.2, s * x + 1.2, PISO, PISO + 1.6, ZG - 0.1, ZG + 2.3, MADEIRA)
+			o:enfeite("Capitel", s * x - 1.2, s * x + 1.2, ANDAR - 2, ANDAR - 0.8, ZG - 0.1, ZG + 2.3, OURO)
 		end
-		o:barra(
-			"Corrimao",
-			Vector3.new(s * 31, PISO + 3.4, -48.6),
-			Vector3.new(s * 31, ANDAR + 3.4, ZG),
-			0.4,
-			0.4,
-			OURO
-		)
-		for _, x in { 7, 23 } do
-			o:coluna("Coluna", s * x, ZG + 1, PISO, ANDAR - 0.8, 1.6, World.quartzo)
-			o:coluna("Coluna", s * x, ZG + 1, PISO, PISO + 0.8, 2.3, OURO, false)
-			o:coluna("Coluna", s * x, ZG + 1, ANDAR - 1.6, ANDAR - 0.8, 2.3, OURO, false)
+		Moveis.sofa(em(o, s * 27, ANDAR, ZS - 2.4), 7, VINHO)
+		D.cartaz(em(o, s * 27, PISO, ZS - 0.5), if s > 0 then 3 else 4, 5.8, 6)
+		D.cartaz(em(o, s * 27, ANDAR, ZS - 0.5), if s > 0 then 2 else 1, 5.6, 5)
+		Moveis.bancoDePraca(em(o, s * 27, PISO, ZS - 2))
+		for _, y in { PISO + 8, ANDAR + 6 } do
+			D.arandela(em(o, s * 21.4, 0, ZS - 0.5), y)
+			D.arandela(em(o, s * 33, 0, ZS - 0.5), y)
 		end
-		for _, z in { -44.6, -32 } do
-			Moveis.quadro(em(o, s * MX, 0, z, s * 90), ANDAR + 8, 7, 6, if z < -40 then 1 else 3)
-		end
-		Moveis.sofa(em(o, s * 20, ANDAR, ZS - 2.4), 6, VINHO)
-		Moveis.planta(em(o, s * 27.4, ANDAR, ZS - 2.4), 6)
-		D.cartaz(em(o, s * 24, PISO, ZS - 0.5), if s > 0 then 2 else 4, 1.6, 7.4)
 	end
-	-- bilheteria (sul) e café (norte)
-	local b = em(q, -25.4, 0, -42.6, -90)
-	Galeria.balcao(b, 8, World.marrom, "bilheteria_do_teatro")
-	b:enfeite("Friso", -4.4, 4.4, 9, 9.4, -0.6, 0.6, OURO)
-	for _, x in { -4.2, 4.2 } do
-		b:enfeite("Haste", x - 0.12, x + 0.12, 0, 9, -0.12, 0.12, OURO)
-	end
-	b:letreiro("BILHETERIA", 0, 10.2, -0.2, 7, 1.5, World.marrom, OURO)
-	local c = em(q, 25.4, 0, -42.6, 90)
-	M.balcaoDeBar(c, 8, 4, World.marrom, World.quartzo)
-	c:caixa("Cafeteira", -3, -1, 3.95, 5.6, -0.4, 0.6, World.vermelho)
-	c:vidro(0.4, 3.4, 3.95, 5.4, -0.6, 0.5)
-	for i = 0, 3 do
-		c:enfeite("Doce", 0.7 + i * 0.7, 1.2 + i * 0.7, 4, 4.5, -0.3, 0.2, ({ World.rosa, World.marrom })[i % 2 + 1])
-	end
-	c:letreiro("CAFÉ", 0, 10.2, -0.2, 7, 1.5, World.marrom, OURO)
-	c:enfeite("Friso", -4.4, 4.4, 9, 9.4, -0.6, 0.6, OURO)
-	for _, x in { -4.2, 4.2 } do
-		c:enfeite("Haste", x - 0.12, x + 0.12, 0, 9, -0.12, 0.12, OURO)
-	end
-	c:ponto("cafe_do_teatro", 0, 3, -5.4, 180)
+	balcoes(o)
 
-	-- paredes: rodapé de madeira, pilastras douradas e luzes
-	P.lambri(o, "x", ZF, 1, -MX, -17, PISO, 3, {})
-	P.lambri(o, "x", ZF, 1, 17, MX, PISO, 3, {})
-	local topo = D.TETO
-	for _, x in { -MX + 0.3, MX - 0.3 } do
-		for _, z in { ZF + 0.6, ZS - 1.2 } do
-			o:caixa("Pilastra", x - 0.3, x + 0.3, PISO, topo, z - 0.7, z + 0.7, OURO)
-		end
+	-- frente: painéis entre as portas e as janelas
+	local frente = {}
+	for _, x in { -12, 0, 12 } do
+		table.insert(frente, { x - 4.6, x + 4.6, PISO, ANDAR })
 	end
-	o:enfeite("Forro", -MX, MX, topo - 0.2, topo - 0.05, ZF, ZS - 0.5, D.DENTRO)
-	for _, z in { ZF, ZS - 0.9 } do
-		o:enfeite("Sanca", -MX, MX, topo - 1, topo - 0.2, z, z + 0.5, OURO)
+	for _, x in { -40, -27, 27, 40 } do
+		table.insert(frente, { x - 3.4, x + 3.4, PISO + 2, ANDAR })
 	end
-	P.anel(em(o, 0, 0, -43.4), 7, topo - 0.5, 0.3, 0.6, 20, OURO)
-	Moveis.lustre(em(o, 0, 0, -43.4), 25, topo, 9, 40)
-	for _, x in { -26, 0, 26 } do
-		o:luminaria(x, ANDAR - 0.8, -31, 4, 2, 22, 0.32)
-		o:luminaria(x, topo - 0.2, -31, 4, 2, 26, 0.3)
+	paineis(o, "x", ZF, 1, -MX, MX, PISO, 5, frente)
+	for _, x in { -18.4, -6, 6, 18.4 } do
+		D.arandela(em(o, x, 0, ZF, 180), PISO + 8)
 	end
-	for _, x in { -27, 27 } do
-		o:luminaria(x, topo - 0.2, -44, 4, 2, 36, 0.34)
+
+	-- forro com vigas de madeira e o lustre
+	o:enfeite("Forro", -MX, MX, TOPO - 0.2, TOPO, ZF, ZS - 0.5, D.DENTRO)
+	for _, x in { -40, -27, -13.5, 13.5, 27, 40 } do
+		o:enfeite("Viga", x - 0.7, x + 0.7, TOPO - 1.4, TOPO - 0.2, ZF, ZS - 0.5, MADEIRA, LENHO)
+	end
+	for _, z in { ZF, ZG - 0.7, ZS - 1.4 } do
+		o:enfeite("Viga", -MX, MX, TOPO - 1.2, TOPO - 0.2, z, z + 0.9, MADEIRA, LENHO)
+	end
+	P.anel(em(o, 0, 0, -49.6), 7.4, TOPO - 0.6, 0.4, 0.8, 24, OURO)
+	Moveis.lustre(em(o, 0, 0, -49.6), 23, TOPO, 11, 46)
+	for _, x in { -33, 0, 33 } do
+		o:luminaria(x, ANDAR - 0.8, -36, 4, 1.6, 22, 0.2)
+		o:luminaria(x * 0.61, TOPO - 0.2, -36, 4, 1.6, 26, 0.18)
+	end
+	for _, x in { -33, 33 } do
+		o:luminaria(x, TOPO - 0.2, -49.6, 4, 2, 38, 0.2)
 	end
 end
 
