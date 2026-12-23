@@ -33,6 +33,7 @@ local Jornal = require(script.Jornal)
 local Lanchonete = require(script.Lanchonete)
 local LojaDeArmas = require(script.LojaDeArmas)
 local Lotes = require(script.Parent.Lotes)
+local MataDaRuaNorte = require(script.MataDaRuaNorte)
 local Mercado = require(script.Mercado)
 local Posto = require(script.Posto)
 local Praca = require(script.Praca)
@@ -51,7 +52,8 @@ Predios.PASTA = "Predios"
 -- depois disso, ficam cheias de água de verdade, para nadar (piscina). `alem`: áreas
 -- { x0, x1, z0, z1 } fora do lote que a planta também ocupa (perdem a grama do terreno).
 -- `terreno`: função que desenha o chão de todo o `alem` (parque): recebe (x, z) da obra e
--- devolve a altura (0 = calçada), o material e o nível da água, onde houver.
+-- devolve a altura (0 = calçada; nil = não mexe ali), o material e o nível da água, se houver.
+-- `natural`: sem construção: a grama do lote fica.
 -- `calcada`: distância da frente do lote até a calçada que dá a altura do piso (padrão: 7).
 -- `rua`: em vez disso, o ponto { x, z } do mundo, em cima de uma calçada, que dá essa altura.
 -- `lotes`: lotes-área da mesma quadra, sem prédio próprio (a placa deles some junto).
@@ -61,7 +63,8 @@ export type Planta = {
 	subsolo: { { number } }?,
 	agua: { { number } }?,
 	alem: { { number } }?,
-	terreno: ((x: number, z: number) -> (number, Enum.Material, number?))?,
+	terreno: ((x: number, z: number) -> (number?, Enum.Material, number?))?,
+	natural: boolean?,
 	calcada: number?,
 	rua: { number }?,
 	lotes: { string }?,
@@ -122,6 +125,15 @@ Predios.PLANTAS = {
 	jornal = { construir = Jornal.construir, semChao = true, alem = Jornal.ALEM },
 	lanchonete = { construir = Lanchonete.construir, semChao = true, calcada = 15 },
 	["loja-de-armas"] = { construir = LojaDeArmas.construir, semChao = true, alem = LojaDeArmas.ALEM },
+	["mata-rua-norte"] = {
+		construir = MataDaRuaNorte.construir,
+		semChao = true,
+		natural = true,
+		alem = MataDaRuaNorte.ALEM,
+		terreno = MataDaRuaNorte.terreno,
+		calcada = 3.5,
+		lotes = { "mata-rua-norte-2" },
+	},
 	mercado = {
 		construir = Mercado.construir,
 		semChao = true,
@@ -299,16 +311,20 @@ local function moldar(
 	lote: Lotes.Lote,
 	y: number,
 	area: { number },
-	chao: (x: number, z: number) -> (number, Enum.Material, number?)
+	chao: (x: number, z: number) -> (number?, Enum.Material, number?)
 )
 	local V = 4
 	local cf = CFrame.new(0, y - lote.cf.Position.Y, 0) * lote.cf
-	local a = cf:PointToWorldSpace(Vector3.new(area[1], 0, area[3]))
-	local b = cf:PointToWorldSpace(Vector3.new(area[2], 0, area[4]))
-	local regiao = Region3.new(
-		Vector3.new(math.min(a.X, b.X), y - 24, math.min(a.Z, b.Z)),
-		Vector3.new(math.max(a.X, b.X), y + 16, math.max(a.Z, b.Z))
-	):ExpandToGrid(V)
+	-- os quatro cantos: o lote pode estar girado
+	local de, ate = Vector3.new(math.huge, y - 24, math.huge), Vector3.new(-math.huge, y + 16, -math.huge)
+	for _, x in { area[1], area[2] } do
+		for _, z in { area[3], area[4] } do
+			local p = cf:PointToWorldSpace(Vector3.new(x, 0, z))
+			de = Vector3.new(math.min(de.X, p.X), de.Y, math.min(de.Z, p.Z))
+			ate = Vector3.new(math.max(ate.X, p.X), ate.Y, math.max(ate.Z, p.Z))
+		end
+	end
+	local regiao = Region3.new(de, ate):ExpandToGrid(V)
 	local materiais, cheio = workspace.Terrain:ReadVoxels(regiao, V)
 	local canto = regiao.CFrame.Position - regiao.Size / 2
 	local n = materiais.Size
@@ -319,6 +335,9 @@ local function moldar(
 				continue
 			end
 			local h, material, agua = chao(rel.X, rel.Z)
+			if not h then
+				continue
+			end
 			for k = 1, n.Y do
 				local base = canto.Y + (k - 1) * V
 				local o = (y + h - base) / V - 0.5
@@ -343,7 +362,8 @@ local function moldar(
 	for i = 1, n.X do
 		for m = 1, n.Z do
 			local rel = cf:PointToObjectSpace(canto + Vector3.new(i - 0.5, 0, m - 0.5) * V)
-			if rel.X >= area[1] and rel.X <= area[2] and rel.Z >= area[3] and rel.Z <= area[4] then
+			local dentro = rel.X >= area[1] and rel.X <= area[2] and rel.Z >= area[3] and rel.Z <= area[4]
+			if dentro and chao(rel.X, rel.Z) then
 				local p = canto + Vector3.new(i - 0.5, n.Y / 2, m - 0.5) * V
 				workspace.Terrain:FillBlock(CFrame.new(p), Vector3.new(V, n.Y * V, V), Enum.Material.Air)
 			end
@@ -436,9 +456,11 @@ function Predios.gerar(opcoes: Opcoes?): number
 		end
 		modelo.Parent = pasta
 		local mx, mz = lote.largura / 2 + 4, lote.fundo / 2 + 4
-		tirarGrama(lote, y, { -mx, mx, -mz, mz })
 		local planta = Predios.PLANTAS[lote.id]
-		if planta and planta.alem then
+		if not (planta and planta.natural) then
+			tirarGrama(lote, y, { -mx, mx, -mz, mz })
+		end
+		if planta and planta.alem and not planta.natural then
 			for _, area in planta.alem do
 				tirarGrama(lote, y, area)
 			end

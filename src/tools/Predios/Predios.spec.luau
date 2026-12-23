@@ -28,6 +28,7 @@ local Lanchonete = require(script.Parent.Lanchonete)
 local Lista = require(script.Parent.Parent.Lotes.Lista)
 local LojaDeArmas = require(script.Parent.LojaDeArmas)
 local Lotes = require(script.Parent.Parent.Lotes)
+local MataTerreno = require(script.Parent.MataTerreno)
 local Mercado = require(script.Parent.Mercado)
 local Plenarios = require(script.Parent.PrefeituraPlenarios)
 local Posto = require(script.Parent.Posto)
@@ -1590,10 +1591,78 @@ return function(t)
 			local x, z = a.x - 49, a.z + 662.5
 			if x > -318 and x < 466 and z > -80 and z < 60 then
 				expect.truthy(EstacaoNatureza.doTrilho(x, z) < 1.6)
-				-- na linha do trem o chão é o de sempre
-				expect.near(EstacaoNatureza.altura(x, z), -1.2, 0.01)
+				-- na linha do trem o chão fica embaixo da brita
+				local h = EstacaoNatureza.altura(x, z)
+				expect.truthy(h <= -1.2 and h >= -2.01)
+				if x < -143 or x > 142 then
+					expect.near(h, -2, 0.01)
+				end
 			end
 		end
+	end)
+
+	t.test("mata da Rua Norte: o relevo respeita a rua, o trilho e a mata da estação", function()
+		-- o lote da lista fica onde MataTerreno pensa que está
+		local achou = false
+		for _, def in Lista.LOTES :: { any } do
+			if def.id == "mata-rua-norte" then
+				achou = true
+				expect.near(def.centro[1] * 2.5 - 1750, MataTerreno.CENTRO[1], 0.01)
+				expect.near(def.centro[2] * 2.5 - 1600, MataTerreno.CENTRO[2], 0.01)
+				expect.near(def.angulo, -MataTerreno.GIRO, 0.001)
+			end
+		end
+		expect.truthy(achou)
+		local cf = CFrame.new(MataTerreno.CENTRO[1], 0, MataTerreno.CENTRO[2])
+			* CFrame.Angles(0, math.rad(MataTerreno.GIRO), 0)
+		local trem = Ruas.montar(Ruas.chaoDaIlha()).trem :: any
+		for _, a in trem.am do
+			local p = cf:PointToObjectSpace(Vector3.new(a.x, 0, a.z))
+			if p.X > -165 and p.X < 135 and p.Z > -30 and p.Z < 60 then
+				expect.truthy(MataTerreno.doTrilho(p.X, p.Z) < 1)
+				expect.equal(MataTerreno.altura(p.X, p.Z), nil)
+			end
+		end
+		local menor, maior = math.huge, -math.huge
+		for x = -136, 122, 3 do
+			local beira = MataTerreno.altura(x, -21)
+			if beira and math.abs(x - MataTerreno.VALETA[1]) > 7 then
+				expect.near(beira, MataTerreno.CHAO, 0.05)
+			end
+			for z = -21, 44, 3 do
+				local h = MataTerreno.altura(x, z)
+				if h then
+					menor, maior = math.min(menor, h), math.max(maior, h)
+				end
+			end
+		end
+		expect.truthy(menor < -3.5 and maior > 3 and maior < 9)
+	end)
+
+	t.test("mata da Rua Norte: nada na linha do trem nem na rua, e as trilhas ficam livres", function()
+		local alvo = lote("mata-rua-norte", "jardim", 0, 270, 42)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local cf = alvo.cf
+		for _, p in MataTerreno.TRILHO do
+			expect.equal(bloqueio(modelo, cf, Vector3.new(p[1], 5.9, p[2]), Vector3.new(10, 13.8, 10)), nil)
+		end
+		for x = -130, 110, 5 do -- a calçada
+			expect.equal(bloqueio(modelo, cf, Vector3.new(x, 3.2, -24.5), Vector3.new(5, 5.6, 6)), nil)
+		end
+		for _, trilha in MataTerreno.TRILHAS do
+			for i = 1, #trilha - 1 do
+				local a, b = trilha[i], trilha[i + 1]
+				for k = 0, 4 do
+					local x, z = a[1] + (b[1] - a[1]) * k / 4, a[2] + (b[2] - a[2]) * k / 4
+					local y = MataTerreno.solo(x, z) + 3.8
+					expect.equal(bloqueio(modelo, cf, Vector3.new(x, y, z), Vector3.new(2.4, 5, 2.4)), nil)
+				end
+			end
+		end
+		-- sem prédio, sem texto e leve
+		expect.equal(modelo:FindFirstChildWhichIsA("SurfaceGui", true), nil)
+		expect.truthy(#modelo:GetDescendants() < 3500)
+		modelo:Destroy()
 	end)
 
 	t.test("lote sem planta não é construído", function()

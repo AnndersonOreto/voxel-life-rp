@@ -995,6 +995,33 @@ Lista.LOTES = {
 		angulo = 41.009,
 		nota = "floricultura, barbearia, roupas e lavanderia, com terraço",
 	},
+	-- a natureza entre a Rua Norte e o trilho, depois da Estação Centro
+	{
+		id = "mata-rua-norte",
+		nome = "Mata da Rua Norte",
+		tipo = "jardim",
+		distrito = "Centro",
+		historia = "VOX-29",
+		area = true,
+		centro = { 927.6, 437.2 },
+		frente = 270,
+		fundo = 42,
+		angulo = 221.009,
+		nota = "trecho sem construção: mato, trilhas, cerca velha e um pouco de lixo",
+	},
+	{
+		id = "mata-rua-norte-2",
+		nome = "Mata do outro lado do trilho",
+		tipo = "jardim",
+		distrito = "Centro",
+		historia = "VOX-29",
+		area = true,
+		centro = { 932.92, 397.05 },
+		frente = 104,
+		fundo = 48,
+		angulo = 221.009,
+		nota = "construída com a Mata da Rua Norte",
+	},
 	-- a quadra atrás do Hospital: fórum, central de táxi e o estacionamento
 	{
 		id = "forum",

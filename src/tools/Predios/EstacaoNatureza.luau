@@ -85,6 +85,10 @@ end
 -- Altura do chão (0 = calçada). Perto dos trilhos e nas beiras das áreas, o chão de sempre.
 function N.altura(x: number, z: number): number
 	local d = N.doTrilho(x, z)
+	if d < 7.5 and (x < -143 or x > 142) then
+		-- leito da linha: um pouco mais fundo, para a brita das ruas aparecer
+		return E.CHAO - 0.8 * suave((7.5 - d) / 3)
+	end
 	local ruido = 0.5 + math.clamp(math.noise(x / 23, z / 23, 3.7) * 1.1, -0.5, 0.5)
 	local beira, alto
 	if x < -143 then
