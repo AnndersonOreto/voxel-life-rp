@@ -35,6 +35,8 @@ Ilha.MATERIAIS = {
 	pedra = { material = Enum.Material.Rock, cor = Color3.fromRGB(125, 125, 125) },
 	areia = { material = Enum.Material.Sand, cor = Color3.fromRGB(219, 207, 163) },
 	fundo = { material = Enum.Material.Sandstone, cor = Color3.fromRGB(216, 203, 155) },
+	-- terra batida das trilhas dos parques (a planta da ilha não usa)
+	trilha = { material = Enum.Material.Mud, cor = Color3.fromRGB(134, 96, 67) },
 }
 
 Ilha.AGUA = {

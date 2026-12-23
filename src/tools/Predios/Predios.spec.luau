@@ -21,6 +21,7 @@ local Praca = require(script.Parent.PrefeituraPraca)
 local PracaCentral = require(script.Parent.Praca)
 local Predios = require(script.Parent)
 local Prefeitura = require(script.Parent.Prefeitura)
+local Terreno = require(script.Parent.PracaTerreno)
 
 local function lote(id: string, tipo: string, x: number, largura: number, fundo: number): Lotes.Lote
 	return {
@@ -45,6 +46,10 @@ local function alcance(modelo: Model, cf: CFrame): (number, number, number)
 			for _, a in { -0.5, 0.5 } do
 				for _, b in { -0.5, 0.5 } do
 					for _, c in { -0.5, 0.5 } do
+						-- a cunha não tem o canto de cima da frente
+						if p:IsA("WedgePart") and b > 0 and c < 0 then
+							continue
+						end
 						local v = cf:PointToObjectSpace(p.CFrame * (p.Size * Vector3.new(a, b, c)))
 						mx = math.max(mx, math.abs(v.X))
 						frente = math.max(frente, -v.Z)
@@ -1140,53 +1145,64 @@ return function(t)
 		modelo:Destroy()
 	end)
 
-	t.test("praça central: spawns, estacionamento, palco, quiosques e lazer", function()
+	t.test("parque: spawn no canto, letreiro, estacionamento e nada mais escrito", function()
 		local alvo = lote("praca", "praca", 0, PracaCentral.LARGURA, PracaCentral.FUNDO)
 		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local olhar = CFrame.Angles(0, math.rad(PracaCentral.OLHAR), 0).LookVector
+		-- noroeste: entre a Agência (oeste, +x) e a estação (norte, +z)
+		expect.truthy(olhar.X > 0.5 and olhar.Z > 0.5)
 		local spawns = 0
 		for _, s in modelo:GetDescendants() do
 			if s:IsA("SpawnLocation") then
 				spawns += 1
-				-- virado para a Prefeitura (a frente do lote), com lugar para nascer em pé
-				expect.near(alvo.cf:VectorToObjectSpace(s.CFrame.LookVector).Z, -1, 0.01)
+				expect.truthy(alvo.cf:VectorToObjectSpace(s.CFrame.LookVector):Dot(olhar) > 0.999)
 				local p = alvo.cf:PointToObjectSpace(s.Position)
+				expect.truthy(Terreno.canto(p.X, p.Z) < -4)
 				livreEm(modelo, alvo.cf, { spawn = Vector3.new(p.X, 3, p.Z) })
 			end
+			-- quem cai no lago sai andando por qualquer margem
+			expect.falsy(s.Name == "Pedra" and (s :: BasePart).CanCollide)
+			-- pedido do dono: só o letreiro "Voxel Life", que é feito de blocos
+			expect.falsy(s:IsA("TextLabel"))
 		end
 		expect.equal(spawns, PracaCentral.SPAWNS)
 		local pontos = contar(modelo)
-		for tipo, total in
-			{
-				vaga = 30,
-				vaga_reservada = 2,
-				retirada_de_veiculo = 2,
-				quiosque = 2,
-				atendente = 2,
-				atm = 2,
-				xadrez = 4,
-				palco = 1,
-				skate = 1,
-				mapa_da_cidade = 1,
-				mural_da_cidade = 1,
-				ponto_de_taxi = 1,
-			}
-		do
+		for tipo, total in { vaga = 10, vaga_reservada = 1, retirada_de_veiculo = 2, pedalinho = 1 } do
 			expect.equal(pontos[tipo], total)
 		end
 		pontosLivres(modelo, alvo.cf, { vaga_reservada = true })
-		-- as quatro saídas da ilha, as laterais do palco e o caminho do estacionamento
 		livreEm(modelo, alvo.cf, {
-			sul = Vector3.new(0, 3, -48),
-			leste = Vector3.new(-26, 3, -22),
-			oeste = Vector3.new(26, 3, -22),
-			norte = Vector3.new(0, 3, 4),
-			palcoLeste = Vector3.new(-27, 3, 25),
-			palcoOeste = Vector3.new(27, 3, 25),
-			travessia = Vector3.new(0, 3, 66),
+			portico = Vector3.new(23, 3, 29),
+			sul = Vector3.new(-4, 3, -94),
+			leste = Vector3.new(-117, 3, 28),
+			oeste = Vector3.new(117, 3, -38),
+			norte = Vector3.new(-40, 3, 94),
 		})
 		local mx, frente, tras = alcance(modelo, alvo.cf)
-		expect.truthy(mx <= 121 and frente <= 98 and tras <= 109)
+		expect.truthy(mx <= 132 and frente <= 104 and tras <= 109)
 		modelo:Destroy()
+	end)
+
+	t.test("parque: o lago fecha a volta, a trilha é plana e as árvores ficam fora dos caminhos", function()
+		local volta = Terreno.margem(10, 4)
+		expect.truthy(#volta > 60)
+		local a, b = volta[1], volta[#volta]
+		expect.truthy(math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2) < 8)
+		for _, p in volta do
+			local h, _, agua = Terreno.chao(p[1], p[2])
+			expect.equal(agua, nil)
+			expect.truthy(h > Terreno.AGUA + 2 and h <= 0)
+			expect.truthy(Terreno.beira(p[1], p[2]) > 5)
+			expect.truthy(Terreno.canto(p[1], p[2]) > 0)
+		end
+		local fundo, _, agua = Terreno.chao(-50, 30)
+		expect.equal(agua, Terreno.AGUA)
+		expect.truthy(fundo < Terreno.AGUA - 5)
+		local arvores = PracaCentral.arvores()
+		expect.truthy(#arvores >= 60)
+		for _, p in arvores do
+			expect.truthy(Terreno.trilha(p[1], p[2]) > 2 and Terreno.tijolo(p[1], p[2]) > 2)
+		end
 	end)
 
 	t.test("lote sem planta não é construído", function()

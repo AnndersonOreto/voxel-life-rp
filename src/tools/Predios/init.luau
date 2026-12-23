@@ -39,6 +39,8 @@ Predios.PASTA = "Predios"
 -- { x0, x1, y0, y1, z0, z1 } tiradas do terreno (em coordenadas da obra). `agua`: caixas que,
 -- depois disso, ficam cheias de água de verdade, para nadar (piscina). `alem`: áreas
 -- { x0, x1, z0, z1 } fora do lote que a planta também ocupa (perdem a grama do terreno).
+-- `terreno`: função que desenha o chão de todo o `alem` (parque): recebe (x, z) da obra e
+-- devolve a altura (0 = calçada), o material e o nível da água, onde houver.
 -- `lotes`: lotes-área da mesma quadra, sem prédio próprio (a placa deles some junto).
 export type Planta = {
 	construir: (Model, CFrame) -> (),
@@ -46,6 +48,7 @@ export type Planta = {
 	subsolo: { { number } }?,
 	agua: { { number } }?,
 	alem: { { number } }?,
+	terreno: ((x: number, z: number) -> (number, Enum.Material, number?))?,
 	lotes: { string }?,
 }
 
@@ -108,7 +111,7 @@ Predios.PLANTAS = {
 		alem = Mercado.ALEM,
 		lotes = { "mercado-estacionamento", "mercado-acesso" },
 	},
-	praca = { construir = Praca.construir, semChao = true, alem = Praca.ALEM },
+	praca = { construir = Praca.construir, semChao = true, alem = Praca.ALEM, terreno = Praca.terreno },
 	prefeitura = { construir = Prefeitura.construir, semChao = true, subsolo = Prefeitura.SUBSOLO },
 } :: { [string]: Planta }
 
@@ -234,6 +237,65 @@ local function encher(lote: Lotes.Lote, y: number, s: { number })
 	)
 end
 
+-- Desenha o chão de uma área, coluna por coluna (4 x 4 studs): morros, lago e trilhas. Como
+-- em Ruas: um voxel cheio mostra o chão 2 studs acima do topo dele, daí o -0.5.
+local function moldar(
+	lote: Lotes.Lote,
+	y: number,
+	area: { number },
+	chao: (x: number, z: number) -> (number, Enum.Material, number?)
+)
+	local V = 4
+	local cf = CFrame.new(0, y - lote.cf.Position.Y, 0) * lote.cf
+	local a = cf:PointToWorldSpace(Vector3.new(area[1], 0, area[3]))
+	local b = cf:PointToWorldSpace(Vector3.new(area[2], 0, area[4]))
+	local regiao = Region3.new(
+		Vector3.new(math.min(a.X, b.X), y - 24, math.min(a.Z, b.Z)),
+		Vector3.new(math.max(a.X, b.X), y + 16, math.max(a.Z, b.Z))
+	):ExpandToGrid(V)
+	local materiais, cheio = workspace.Terrain:ReadVoxels(regiao, V)
+	local canto = regiao.CFrame.Position - regiao.Size / 2
+	local n = materiais.Size
+	for i = 1, n.X do
+		for m = 1, n.Z do
+			local rel = cf:PointToObjectSpace(canto + Vector3.new(i - 0.5, 0, m - 0.5) * V)
+			if rel.X < area[1] or rel.X > area[2] or rel.Z < area[3] or rel.Z > area[4] then
+				continue
+			end
+			local h, material, agua = chao(rel.X, rel.Z)
+			for k = 1, n.Y do
+				local base = canto.Y + (k - 1) * V
+				local o = (y + h - base) / V - 0.5
+				local w = if agua then (y + agua - base) / V - 0.5 else 0
+				local mat, occ = Enum.Material.Air, 0
+				if o >= 1 or (o >= 0.5 and w > 0.02) then
+					mat, occ = material, 1
+					local velho = materiais[i][k][m]
+					if o >= 3 and velho ~= Enum.Material.Air and velho ~= Enum.Material.Water then
+						mat = velho
+					end
+				elseif w > 0.02 then
+					mat, occ = Enum.Material.Water, math.clamp(w, 0.05, 1)
+				elseif o > 0 then
+					mat, occ = material, math.max(o, 0.02)
+				end
+				materiais[i][k][m], cheio[i][k][m] = mat, occ
+			end
+		end
+	end
+	-- limpa antes: água gravada por cima de um voxel com terra não tira a terra
+	for i = 1, n.X do
+		for m = 1, n.Z do
+			local rel = cf:PointToObjectSpace(canto + Vector3.new(i - 0.5, 0, m - 0.5) * V)
+			if rel.X >= area[1] and rel.X <= area[2] and rel.Z >= area[3] and rel.Z <= area[4] then
+				local p = canto + Vector3.new(i - 0.5, n.Y / 2, m - 0.5) * V
+				workspace.Terrain:FillBlock(CFrame.new(p), Vector3.new(V, n.Y * V, V), Enum.Material.Air)
+			end
+		end
+	end
+	workspace.Terrain:WriteVoxels(regiao, V, materiais, cheio)
+end
+
 local function filha(pai: Instance, nome: string): Instance
 	local f = pai:FindFirstChild(nome)
 	if not f then
@@ -323,6 +385,11 @@ function Predios.gerar(opcoes: Opcoes?): number
 		if planta and planta.alem then
 			for _, area in planta.alem do
 				tirarGrama(lote, y, area)
+			end
+		end
+		if planta and planta.alem and planta.terreno then
+			for _, area in planta.alem do
+				moldar(lote, y, area, planta.terreno)
 			end
 		end
 		if planta and planta.subsolo then
