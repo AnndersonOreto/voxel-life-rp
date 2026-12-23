@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Altura = require(script.Parent.Ilha.Altura)
 local Geometria = require(script.Parent.Ruas.Geometria)
 local Lista = require(script.Lista)
+local Parcela = require(script.Parcela)
 local Planta = require(script.Parent.Ilha.Planta)
 local Ruas = require(script.Parent.Ruas)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
@@ -200,6 +201,15 @@ function Lotes.calcular(rede: Ruas.Rede, chao: Ruas.Chao, lista: { any }?, mundo
 			local via = viaPorNome(rede, def.via)
 			if not via then
 				table.insert(problemas, `{def.id}: via {def.via} não existe`)
+				continue
+			end
+			if def.terreno then
+				local p = Parcela.doTerreno(via, def.terreno)
+				local meio = p.cf * CFrame.new(0, 0, (p.z0 + p.z1) / 2)
+				local y = chao.altura(meio.X, meio.Z)
+				local medidas = table.clone(def)
+				medidas.frente, medidas.fundo = p.meia * 2, p.z1 - p.z0
+				guardar(novoLote(medidas, def.id, def.nome, meio + Vector3.yAxis * (y - meio.Y), def.via))
 				continue
 			end
 			local x, z = paraMundo(def.em[1], def.em[2])

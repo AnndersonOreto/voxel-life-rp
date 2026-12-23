@@ -29,10 +29,11 @@ local LargoDoTeatro = require(script.Parent.LargoDoTeatro)
 local Lista = require(script.Parent.Parent.Lotes.Lista)
 local LojaDeArmas = require(script.Parent.LojaDeArmas)
 local Lotes = require(script.Parent.Parent.Lotes)
-local MansaoPatio = require(script.Parent.MansaoPatio)
+local MansaoCasa = require(script.Parent.MansaoCasa)
 local Mansoes = require(script.Parent.Mansoes)
 local MataTerreno = require(script.Parent.MataTerreno)
 local Mercado = require(script.Parent.Mercado)
+local ParqueDasMansoes = require(script.Parent.ParqueDasMansoes)
 local Plenarios = require(script.Parent.PrefeituraPlenarios)
 local Pontos = require(script.Parent.Pontos)
 local Posto = require(script.Parent.Posto)
@@ -89,6 +90,10 @@ end
 local function bloqueio(modelo: Model, cf: CFrame, centro: Vector3, tamanho: Vector3): string?
 	for _, p in modelo:GetDescendants() do
 		if p:IsA("BasePart") and p.CanCollide then
+			if (p.Position - cf * centro).Magnitude > (p.Size.Magnitude + tamanho.Magnitude) / 2 then
+				continue
+			end
+			local cunha = p:IsA("WedgePart")
 			for i = 0, 4 do
 				for j = 0, 4 do
 					for k = 0, 4 do
@@ -96,6 +101,10 @@ local function bloqueio(modelo: Model, cf: CFrame, centro: Vector3, tamanho: Vec
 						local rel = p.CFrame:PointToObjectSpace(cf * (centro + d))
 						local meia = p.Size / 2
 						if math.abs(rel.X) < meia.X and math.abs(rel.Y) < meia.Y and math.abs(rel.Z) < meia.Z then
+							-- numa cunha só conta o que está embaixo da rampa
+							if cunha and rel.Y / meia.Y > rel.Z / meia.Z then
+								continue
+							end
 							return p.Name
 						end
 					end
@@ -1766,28 +1775,30 @@ return function(t)
 		modelo:Destroy()
 	end)
 
-	for i = 1, 7 do
+	for i = 1, 21 do
 		local id = "mansao-" .. i
-		t.test("mansões: " .. id .. " tem casa, 3 vagas e cozinha, cabe no lote e dá para entrar", function()
+		t.test("mansões: " .. id .. " tem casa, vagas e cozinha, cabe no terreno e dá para entrar", function()
+			local ficha = Mansoes.FICHAS[id]
+			local vagas = MansaoCasa.vagas(ficha.casa)
 			local alvo = lote(id, "casa", 0, 84, 80)
 			local a = Predios.montar(alvo, { alvo }, 10) :: Model
 			expect.equal(contar(a).casa, 1)
-			expect.equal(contar(a).garagem, 3)
+			expect.truthy(vagas >= 2)
+			expect.equal(contar(a).garagem, vagas)
 			expect.equal(contar(a).cozinha, 1)
 			expect.equal(#Pontos.conferir(a, id, {}), 0)
 			for _, p in a:GetDescendants() do
 				if p:GetAttribute("tipo") == "casa" then
 					expect.equal(p:GetAttribute("classe"), "luxo")
-					expect.equal(p:GetAttribute("vagas"), 3)
+					expect.equal(p:GetAttribute("vagas"), vagas)
 				end
 			end
-			-- dos lados e atrás fica no lote; na frente vai até a guia da rua
-			local mx, frente, tras = alcance(a, alvo.cf)
-			expect.truthy(mx <= MansaoPatio.X + 1)
-			expect.truthy(tras <= MansaoPatio.Z + 1)
-			expect.truthy(frente <= 58)
+			local erros = Mansoes.conferir(id)
+			if #erros > 0 then
+				error(table.concat(erros, "\n"))
+			end
 			livreEm(a, alvo.cf, Mansoes.livres(id))
-			-- a mesma casa sai sempre igual, até espelhada
+			-- a mesma casa sai sempre igual
 			local b = Predios.montar(alvo, { alvo }, 10) :: Model
 			local pa, pb = a:GetDescendants(), b:GetDescendants()
 			expect.equal(#pa, #pb)
@@ -1802,47 +1813,73 @@ return function(t)
 		end)
 	end
 
-	t.test("mansões: cada uma no seu lote, com telhado reto e de telha misturados", function()
-		local casas = {}
-		for id, m in Mansoes.LISTA do
-			expect.truthy(Predios.PLANTAS[id])
-			expect.equal(Predios.PLANTAS[id].altura, m.piso)
-			casas[m.casa] = (casas[m.casa] or 0) + 1
-		end
-		local modelos = 0
-		for _, n in casas do
-			modelos += 1
-			expect.truthy(n <= 2)
-		end
-		expect.equal(modelos, 4)
-	end)
-
-	t.test("mansões: espelhar troca o lado e a dobradiça das portas, sem deformar nada", function()
-		local obra = CFrame.new(20, 5, -8) * CFrame.Angles(0, 1, 0)
-		local modelo = Instance.new("Model")
-		local o = Kit.nova(modelo, obra)
-		o:porta(3, 2, 0, 4, 8, 1, 90, Color3.new(1, 1, 1))
-		o:caixa("Bloco", 5, 9, 0, 1, -2, 4, Color3.new(1, 1, 1))
-		local bloco = modelo:FindFirstChild("Bloco", true) :: BasePart
-		local porta: Model? = nil
-		for _, p in modelo:GetDescendants() do
-			if p:GetAttribute("Dobradica") then
-				porta = p :: Model
+	t.test("mansões: nenhuma igual à outra, tamanhos variados e a maior no fim da rua", function()
+		local vistas, andares, telhas, retos, piscinas = {}, {}, 0, 0, {}
+		local areas = {}
+		for id, f in Mansoes.FICHAS do
+			local area, alto = 0, 0
+			local telha = false
+			local desenho = {}
+			for _, v in f.casa.volumes do
+				area += (v.x[2] - v.x[1]) * (v.z[2] - v.z[1])
+				alto = math.max(alto, v.y or 0)
+				telha = telha or v.teto == "quatro" or v.teto == "duasx" or v.teto == "duasz"
+				table.insert(desenho, `{v.x[1]},{v.x[2]},{v.z[1]},{v.z[2]},{v.y or 0}`)
+			end
+			local chave = table.concat(desenho, ";")
+			expect.equal(vistas[chave], nil)
+			vistas[chave] = id
+			areas[id] = area
+			andares[alto] = (andares[alto] or 0) + 1
+			if telha then
+				telhas += 1
+			else
+				retos += 1
+			end
+			if f.quintal.piscina then
+				piscinas[f.quintal.piscina.forma] = true
 			end
 		end
-		local folha = porta :: Model
-		local antes = obra:ToObjectSpace(folha:GetAttribute("Dobradica") :: CFrame).Position
-		local lado = folha:GetAttribute("Lado") :: number
-		Mansoes.espelhar(modelo, obra)
-		local onde = obra:PointToObjectSpace(bloco.Position)
-		expect.near(onde.X, -7, 0.01)
-		expect.near(onde.Z, 1, 0.01)
-		expect.near(bloco.CFrame.UpVector.Y, 1, 0.001)
-		expect.near(bloco.CFrame.RightVector:Cross(bloco.CFrame.UpVector):Dot(-bloco.CFrame.LookVector), 1, 0.001)
-		local depois = obra:ToObjectSpace(folha:GetAttribute("Dobradica") :: CFrame).Position
-		expect.near(depois.X, -antes.X, 0.01)
-		expect.near(depois.Z, antes.Z, 0.01)
-		expect.equal(folha:GetAttribute("Lado"), -lado)
+		for id, area in areas do
+			expect.truthy(id == "mansao-21" or area < areas["mansao-21"])
+		end
+		expect.truthy(telhas >= 6 and retos >= 6)
+		expect.truthy((andares[0] or 0) >= 3) -- térreas
+		expect.truthy((andares[24] or 0) >= 3) -- de três andares
+		local formas = 0
+		for _ in piscinas do
+			formas += 1
+		end
+		expect.truthy(formas >= 6)
+	end)
+
+	t.test("parque das mansões: caminho com degraus que dão para subir e nada no meio dele", function()
+		local ctx = Mansoes.contexto()
+		local modelo = Instance.new("Model")
+		ParqueDasMansoes.construir(modelo, CFrame.identity)
+		local lajes = {}
+		for _, p in modelo:GetDescendants() do
+			if p.Name == "Laje" and p:IsA("BasePart") then
+				table.insert(lajes, p)
+			end
+		end
+		expect.truthy(#lajes > 30)
+		for i, p in lajes do
+			local topo = p.Position + Vector3.yAxis * (p.Size.Y / 2)
+			local antes = lajes[i - 1]
+			if antes then
+				local y = antes.Position.Y + antes.Size.Y / 2
+				expect.truthy(math.abs(topo.Y - y) <= 1)
+			end
+			expect.equal(bloqueio(modelo, CFrame.new(topo), Vector3.new(0, 4, 0), Vector3.new(2.4, 5, 2.4)), nil)
+		end
+		-- as pontas chegam na calçada da rua
+		for k, i in { 1, #lajes } do
+			local s = ParqueDasMansoes.CAMINHO[k]
+			local calcada = Ruas.pontoEm(ctx.via.am, ctx.via.ys, s).Y + Ruas.TOPO_CALCADA
+			expect.near(lajes[i].Position.Y + lajes[i].Size.Y / 2, calcada, 1)
+		end
+		expect.equal(modelo:FindFirstChildWhichIsA("SurfaceGui", true), nil)
 		modelo:Destroy()
 	end)
 

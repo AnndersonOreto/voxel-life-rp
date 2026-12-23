@@ -369,12 +369,12 @@ end
 
 -- Garagem de 3 carros, com a frente (os portões) em z0. `portoes`: os vãos na parede da
 -- frente. Os portões ficam recolhidos no teto até o módulo de portas usar.
-function Q.garagem(o: Kit.Obra, x0: number, x1: number, z0: number, z1: number, portoes: { Kit.Vao })
+function Q.garagem(o: Kit.Obra, x0: number, x1: number, z0: number, z1: number, portoes: { Kit.Vao }, cor: Color3?)
 	local g = o:grupo("Garagem")
 	g:enfeite("PisoDaGaragem", x0, x1, 0, 0.05, z0, z1, World.pedra, Mat.sidewalk)
 	for i, v in portoes do
 		local meio = (v[1] + v[2]) / 2
-		g:enfeite("Portao", v[1], v[2], v[4] + 0.2, v[4] + 0.4, z0 + 1, z0 + 9.5, World.cinzaClaro)
+		g:enfeite("Portao", v[1], v[2], v[4] + 0.2, v[4] + 0.4, z0 + 1, z0 + 9.5, cor or World.cinzaClaro)
 		for _, x in { v[1] + 0.1, v[2] - 0.1 } do
 			g:enfeite("Trilho", x - 0.1, x + 0.1, v[4] + 0.1, v[4] + 0.45, z0 + 0.6, z0 + 10, M.METAL)
 			g:enfeite("Trilho", x - 0.1, x + 0.1, 0, v[4], z0 + 0.5, z0 + 0.7, M.METAL)

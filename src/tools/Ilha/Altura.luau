@@ -198,6 +198,48 @@ function Altura.rio(rio: { Ponto }, x: number, z: number): (number, number, numb
 	return melhor, nivel, largura
 end
 
+-- Os bairros da planta (Planta.BAIRROS) em pontos de 8 em 8 studs: { x, z, altura, raio,
+-- transição }.
+function Altura.bairros(planta: any): { { Ponto } }
+	local lista = {}
+	for _, linha in planta.BAIRROS or {} do
+		local pontos = {}
+		for i = 1, #linha - 1 do
+			local a, b = linha[i], linha[i + 1]
+			local ax, az = Altura.mundo(planta, a[1], a[2])
+			local bx, bz = Altura.mundo(planta, b[1], b[2])
+			local n = math.max(1, math.ceil(math.sqrt((bx - ax) ^ 2 + (bz - az) ^ 2) / 8))
+			for k = if i == 1 then 0 else 1, n do
+				local t = k / n
+				local p = { ax + (bx - ax) * t, az + (bz - az) * t }
+				for c = 3, 5 do
+					p[c] = a[c] + (b[c] - a[c]) * t
+				end
+				table.insert(pontos, p)
+			end
+		end
+		table.insert(lista, pontos)
+	end
+	return lista
+end
+
+-- A altura da ladeira do bairro num ponto (a média da linha, pesada pela distância) e quanto
+-- ela vale ali: 1 perto da linha, 0 fora do alcance.
+function Altura.ladeira(pontos: { Ponto }, x: number, z: number): (number, number)
+	local soma, pesos, vale = 0, 0, 0
+	for _, p in pontos do
+		local d2 = (x - p[1]) ^ 2 + (z - p[2]) ^ 2
+		local peso = 1 / ((d2 / 100) ^ 5 + 1e-6)
+		soma += p[3] * peso
+		pesos += peso
+		local alcance = p[4] + p[5]
+		if d2 < alcance * alcance then
+			vale = math.max(vale, 1 - suave((math.sqrt(d2) - p[4]) / p[5]))
+		end
+	end
+	return soma / pesos, vale
+end
+
 -- Ruído suave e determinístico em [-1, 1] (aprox.), somando oitavas { comprimento em studs,
 -- peso }.
 function Altura.ruido(x: number, z: number, oitavas: { { number } }, semente: number): number
@@ -321,6 +363,7 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 		return terra[idx]
 	end)
 
+	local bairros = Altura.bairros(planta)
 	local altura = table.create(total, 0)
 	local agua = table.create(total, Altura.SEM_AGUA)
 	local noRio = table.create(total, false)
@@ -346,6 +389,13 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 						h += Altura.terraco(m, alt.degrau, planta.BARRANCO)
 					else
 						h += m
+					end
+				end
+				for _, bairro in bairros do
+					local ladeira, vale = Altura.ladeira(bairro, x, z)
+					if vale > 0 then
+						h += (ladeira - h) * vale
+						montanhaDe[idx] *= 1 - vale
 					end
 				end
 				-- Rio: um canal em U com a água no nível do rio; dos lados, o barranco desce até

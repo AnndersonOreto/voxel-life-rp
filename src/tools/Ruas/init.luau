@@ -1652,20 +1652,27 @@ local function carimbar(terrain: Terrain, chao: Chao, faixas: { Faixa })
 	end
 end
 
-local function terrenoDaRede(rede: Rede, chao: Chao, terrain: Terrain)
+-- `so`: mexe só nos trechos em que ela diz sim.
+local function terrenoDaRede(rede: Rede, chao: Chao, terrain: Terrain, so: ((number, number) -> boolean)?)
 	local faixas: { Faixa } = {}
+	local function fora(a: Geometria.Amostra, b: Geometria.Amostra): boolean
+		return so ~= nil and not so(a.x, a.z) and not so(b.x, b.z)
+	end
 	local trem = rede.trem
 	if trem then
 		local def = Tracado.TREM
 		aplainar(terrain, chao, trem.am, trem.ys, trem.vertices, def.lastro, function(ia, ib)
-			return (trem.cruza[ia] and trem.cruza[ib]) or trem.ponte[ia] or trem.ponte[ib]
+			return (trem.cruza[ia] and trem.cruza[ib])
+				or trem.ponte[ia]
+				or trem.ponte[ib]
+				or fora(trem.am[ia], trem.am[ib])
 		end, function(ia, ib)
 			return trem.tunel[ia] and trem.tunel[ib]
 		end)
 		local vs = trem.vertices
 		for k = 1, #vs - 1 do
 			local ia, ib = vs[k], vs[k + 1]
-			if not (trem.ponte[ia] or trem.ponte[ib]) then
+			if not (trem.ponte[ia] or trem.ponte[ib] or fora(trem.am[ia], trem.am[ib])) then
 				local a = Vector3.new(trem.am[ia].x, trem.ys[ia], trem.am[ia].z)
 				local b = Vector3.new(trem.am[ib].x, trem.ys[ib], trem.am[ib].z)
 				local dentroDoTunel = trem.tunel[ia] and trem.tunel[ib]
@@ -1678,7 +1685,7 @@ local function terrenoDaRede(rede: Rede, chao: Chao, terrain: Terrain)
 		local function noTunel(f: (a: Vector3, b: Vector3) -> ())
 			for k = 1, #vs - 1 do
 				local ia, ib = vs[k], vs[k + 1]
-				if trem.tunel[ia] and trem.tunel[ib] then
+				if trem.tunel[ia] and trem.tunel[ib] and not fora(trem.am[ia], trem.am[ib]) then
 					f(
 						Vector3.new(trem.am[ia].x, trem.ys[ia], trem.am[ia].z),
 						Vector3.new(trem.am[ib].x, trem.ys[ib], trem.am[ib].z)
@@ -1709,6 +1716,9 @@ local function terrenoDaRede(rede: Rede, chao: Chao, terrain: Terrain)
 			)
 		end)
 		for _, e in trem.estacoes do
+			if fora(trem.am[e.i], trem.am[e.i]) then
+				continue
+			end
 			local p, dx, dz = Ruas.pontoEm(trem.am, trem.ys, trem.am[e.i].s)
 			local dir = Vector3.new(dx, 0, dz).Unit
 			local n = normalEm(dx, dz)
@@ -1728,18 +1738,18 @@ local function terrenoDaRede(rede: Rede, chao: Chao, terrain: Terrain)
 	end
 	for _, via in rede.vias do
 		aplainar(terrain, chao, via.am, via.ys, via.vertices, via.total, function(ia, ib)
-			return via.ponte[ia] or via.ponte[ib]
+			return via.ponte[ia] or via.ponte[ib] or fora(via.am[ia], via.am[ib])
 		end)
 		local vs = via.vertices
 		for k = 1, #vs - 1 do
 			local ia, ib = vs[k], vs[k + 1]
-			if not (via.ponte[ia] or via.ponte[ib]) then
+			if not (via.ponte[ia] or via.ponte[ib] or fora(via.am[ia], via.am[ib])) then
 				local a = Vector3.new(via.am[ia].x, via.ys[ia], via.am[ia].z)
 				local b = Vector3.new(via.am[ib].x, via.ys[ib], via.am[ib].z)
 				table.insert(faixas, faixa(a, b, via.total / 2 + 2))
 			end
 		end
-		if via.retorno then
+		if via.retorno and not fora(via.am[#via.am], via.am[#via.am]) then
 			local fim = Vector3.new(via.am[#via.am].x, via.ys[#via.ys], via.am[#via.am].z)
 			table.insert(faixas, faixa(fim, fim, (via.asfalto + 24) / 2 + 2))
 		end
@@ -1749,9 +1759,15 @@ end
 
 ---------------------------------------------------------------------------------------
 
-export type Opcoes = { terreno: boolean?, forcar: boolean?, terrain: Terrain? }
+export type Opcoes = {
+	terreno: boolean?,
+	forcar: boolean?,
+	terrain: Terrain?,
+	so: ((x: number, z: number) -> boolean)?,
+}
 
--- Gera tudo. terreno = false: só refaz as peças (não mexe no terreno).
+-- Gera tudo. terreno = false: só refaz as peças (não mexe no terreno). so: refaz as peças, mas
+-- aplaina só o terreno em que a função diz sim (ex.: Ilha.noBairro).
 function Ruas.gerar(opcoes: Opcoes?): Rede
 	local opts = opcoes or {}
 	local terrain = opts.terrain or workspace.Terrain
@@ -1773,7 +1789,7 @@ function Ruas.gerar(opcoes: Opcoes?): Rede
 		antiga:Destroy()
 	end
 	if mexerNoTerreno then
-		terrenoDaRede(rede, chao, terrain)
+		terrenoDaRede(rede, chao, terrain, opts.so)
 	end
 	local pasta = Instance.new("Folder")
 	pasta.Name = "Ruas"

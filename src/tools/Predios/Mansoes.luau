@@ -1,265 +1,247 @@
 --!strict
--- As 7 Mansões (VOX-30), na Rua das Mansões. Quatro casas diferentes (Mirante, Celeiro,
--- Cubos e Telhado), com cores, lado e jardim próprios: três de teto reto e quatro de telha
--- cinza-escura. Vazias por dentro, só com a cozinha e os banheiros prontos.
+-- As casas da Rua das Mansões (VOX-30): junta a ficha de cada casa (MansoesFichas) com o
+-- terreno dela na beira da rua (Lotes/Parcela) e monta casa (MansaoCasa) e quintal
+-- (MansaoQuintal). Nenhuma casa repete a outra; a maior fica no fim da rua.
 --
--- Cada uma: ponto `casa` na porta (o id dele, mansao-1-casa-1, é o da propriedade), 3 pontos
--- `garagem` e 1 `cozinha`.
+-- Cada uma: ponto `casa` na porta (o id dele, mansao-1-casa-1, é o da propriedade, com o
+-- número de vagas), um ponto `garagem` por vaga e 1 `cozinha`.
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local Celeiro = require(script.Parent.MansaoCeleiro)
-local Cubos = require(script.Parent.MansaoCubos)
+local Andar = require(script.Parent.Andar)
+local Casa = require(script.Parent.MansaoCasa)
+local Fichas = require(script.Parent.MansoesFichas)
 local Kit = require(script.Parent.Kit)
-local Mirante = require(script.Parent.MansaoMirante)
-local Patio = require(script.Parent.MansaoPatio)
-local Q = require(script.Parent.MansaoPecas)
-local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
-local Telhado = require(script.Parent.MansaoTelhado)
-
-local World = Style.World
+local Parcela = require(script.Parent.Parent.Lotes.Parcela)
+local Quintal = require(script.Parent.MansaoQuintal)
+local RuaDasMansoes = require(script.Parent.Parent.Lotes.RuaDasMansoes)
+local Ruas = require(script.Parent.Parent.Ruas)
 
 local Mansoes = {}
 
-local CLARA = World.quartzo:Lerp(World.branco, 0.25)
-local CARVALHO = World.carvalho:Lerp(World.abeto, 0.35)
-local ESCURA = World.abeto:Lerp(World.marrom, 0.5)
-local GRAFITE = World.cinza:Lerp(World.pedra, 0.2)
+Mansoes.FICHAS = Fichas.LISTA
+Mansoes.BARRANCO = 44 -- até onde o morro em volta é acertado com o terreno
+Mansoes.INCLINA = 0.9
 
-export type Mansao = {
-	casa: any, -- a planta (Cubos, Telhado, Mirante, Celeiro)
-	espelha: boolean, -- garagem do lado de +x
-	piso: number, -- altura do piso da casa no mundo
-	cores: Q.Cores,
-	-- altura da calçada em cada x da planta (já espelhado), com 0 = piso da casa
-	rua: (number) -> number,
-	beira: { number }, -- a calçada acaba em z = b[1] + b[2] * x²
-	limpar: number?, -- até que z tirar o morro de cima da rua (padrão -56)
-	esquerda: string,
-	direita: string,
-	fundos: string,
-	faixa: { number }?, -- de onde até onde o terreno é redesenhado, contado do piso
+export type Contexto = {
+	chao: Ruas.Chao,
+	vias: { Ruas.Via },
+	via: Ruas.Via,
+	trilho: { any },
+	parcelas: { [string]: Parcela.Parcela },
 }
 
-local function plana(altura: number): (number) -> number
-	return function(_x: number): number
-		return altura
+local guardado: Contexto? = nil
+
+-- A rua e os terrenos (calculados uma vez só, na primeira casa).
+function Mansoes.contexto(): Contexto
+	if guardado then
+		return guardado
 	end
-end
-
--- Rua plana até x = `de` e subindo daí para +x.
-local function sobe(altura: number, de: number, inclina: number): (number) -> number
-	return function(x: number): number
-		return altura + math.max(0, x - de) * inclina
-	end
-end
-
-local function reta(meio: number, inclina: number): (number) -> number
-	return function(x: number): number
-		return meio + x * inclina
-	end
-end
-
-Mansoes.LISTA = {
-	-- alto do morro: a rua passa de 8 a 18 studs abaixo da casa
-	["mansao-1"] = {
-		casa = Mirante,
-		espelha = false,
-		piso = 92.6,
-		cores = { parede = CLARA, base = Q.PEDRA, madeira = CARVALHO },
-		rua = reta(-13.15, -0.1155),
-		beira = { -44.1, -0.001 },
-		limpar = -88,
-		esquerda = "cerca",
-		direita = "guarda",
-		fundos = "cerca",
-	},
-	-- ponta do penhasco, abaixo da rua, com a vista nos fundos
-	["mansao-2"] = {
-		casa = Celeiro,
-		espelha = false,
-		piso = 57.6,
-		cores = { parede = CLARA, base = GRAFITE, madeira = CARVALHO },
-		rua = reta(3.8, 0.1286),
-		beira = { -46, 0.0024 },
-		esquerda = "guarda",
-		direita = "cerca",
-		fundos = "guarda",
-		faixa = { -52, 16 },
-	},
-	["mansao-3"] = {
-		casa = Cubos,
-		espelha = true,
-		piso = 52.8,
-		cores = { parede = CLARA, base = GRAFITE, madeira = CARVALHO },
-		rua = sobe(0.4, 7, 0.095),
-		beira = { -44.2, -0.0028 },
-		esquerda = "cerca",
-		direita = "cerca",
-		fundos = "cerca",
-	},
-	-- ponta do penhasco, acima da rua
-	["mansao-4"] = {
-		casa = Telhado,
-		espelha = false,
-		piso = 50,
-		cores = { parede = CLARA, base = Q.PEDRA, madeira = ESCURA },
-		rua = reta(-2.2, -0.098),
-		beira = { -44.2, -0.0037 },
-		esquerda = "cerca",
-		direita = "guarda",
-		fundos = "guarda",
-		faixa = { -44, 16 },
-	},
-	-- encostada na rocha
-	["mansao-5"] = {
-		casa = Cubos,
-		espelha = false,
-		piso = 13,
-		cores = {
-			parede = World.arenito:Lerp(World.quartzo, 0.45),
-			base = Q.PEDRA:Lerp(World.cinza, 0.4),
-			madeira = ESCURA,
-		},
-		rua = sobe(0.2, -10, 0.128),
-		beira = { -44, 0.0014 },
-		esquerda = "cerca",
-		direita = "cerca",
-		fundos = "cerca",
-		faixa = { -12, 48 },
-	},
-	["mansao-6"] = {
-		casa = Celeiro,
-		espelha = true,
-		piso = 13,
-		cores = { parede = GRAFITE:Lerp(World.pedra, 0.25), base = Q.PEDRA, madeira = CARVALHO },
-		rua = sobe(0.2, -13, 0.12),
-		beira = { -44.2, -0.0012 },
-		esquerda = "cerca",
-		direita = "cerca",
-		fundos = "cerca",
-	},
-	["mansao-7"] = {
-		casa = Telhado,
-		espelha = true,
-		piso = 13,
-		cores = {
-			parede = World.tijolo:Lerp(World.marrom, 0.35):Lerp(World.cinza, 0.25),
-			base = World.quartzo:Lerp(World.cinzaClaro, 0.3),
-			madeira = ESCURA,
-		},
-		rua = plana(0.2),
-		beira = { -44, 0.0019 },
-		esquerda = "cerca",
-		direita = "cerca",
-		fundos = "cerca",
-	},
-} :: { [string]: Mansao }
-
-local ESPELHO = Vector3.new(-1, 1, 1)
-
--- O CFrame visto no espelho x -> -x da obra. As peças são simétricas no próprio X, então
--- basta espelhar a posição e os eixos.
-local function espelhado(cf: CFrame, obra: CFrame): CFrame
-	local r = obra:ToObjectSpace(cf)
-	return obra
-		* CFrame.fromMatrix(r.Position * ESPELHO, -(r.XVector * ESPELHO), r.YVector * ESPELHO, r.ZVector * ESPELHO)
-end
-
-function Mansoes.espelhar(modelo: Instance, obra: CFrame)
-	for _, p in modelo:GetDescendants() do
-		if p:IsA("BasePart") then
-			p.CFrame = espelhado(p.CFrame, obra)
-		elseif p:IsA("Model") and p:GetAttribute("Dobradica") then
-			-- a folha da porta: a dobradiça passa para o outro lado
-			p:SetAttribute("Dobradica", espelhado(p:GetAttribute("Dobradica") :: CFrame, obra))
-			p:SetAttribute("Lado", -(p:GetAttribute("Lado") :: number))
+	local chao = Ruas.chaoDaIlha()
+	local rede = Ruas.montar(chao)
+	local via: Ruas.Via? = nil
+	for _, v in rede.vias do
+		if v.nome == RuaDasMansoes.VIA then
+			via = v
 		end
 	end
-end
-
-local function caixaEspelhada(a: { number }, espelha: boolean): { number }
-	if not espelha then
-		return a
+	assert(via, "a Rua das Mansões sumiu do traçado")
+	local parcelas = {}
+	for _, t in RuaDasMansoes.TERRENOS do
+		parcelas[t.id] = Parcela.doTerreno(via, t)
 	end
-	local b = table.clone(a)
-	b[1], b[2] = -a[2], -a[1]
-	return b
+	local ctx: Contexto = {
+		chao = chao,
+		vias = rede.vias,
+		via = via,
+		trilho = if rede.trem then rede.trem.am else {},
+		parcelas = parcelas,
+	}
+	guardado = ctx
+	return ctx
 end
 
-local function lotePara(id: string): Patio.Lote
-	local m = Mansoes.LISTA[id]
-	return {
-		numero = tonumber(string.match(id, "%d+$")) or 1,
-		cores = m.cores,
-		rua = m.rua,
-		beira = function(x: number): number
-			return m.beira[1] + m.beira[2] * x * x
-		end,
-		esquerda = m.esquerda,
-		direita = m.direita,
-		fundos = m.fundos,
-	}
+-- As áreas do chão ocupadas pela casa, em coordenadas da parcela.
+function Mansoes.areas(id: string): { { number } }
+	local lista = {}
+	for _, v in Fichas.LISTA[id].casa.volumes do
+		if (v.y or 0) == 0 then
+			table.insert(lista, { v.x[1] - 0.5, v.x[2] + 0.5, v.z[1] - 0.5, v.z[2] + 0.5 })
+		end
+	end
+	return lista
+end
+
+function Mansoes.perto(am: { any }, x: number, z: number, longe: number): boolean
+	for i = 1, #am, 2 do
+		local a = am[i]
+		if (a.x - x) ^ 2 + (a.z - z) ^ 2 < longe * longe then
+			return true
+		end
+	end
+	return false
+end
+
+-- O chão do terreno e o barranco em volta dele, para o morro não subir por cima do muro nem
+-- cair a pique atrás da casa.
+local function terreno(id: string, zc: number, piso: number): (number, number) -> (number?, Enum.Material)
+	local ctx = Mansoes.contexto()
+	local p = ctx.parcelas[id]
+	local f = Fichas.LISTA[id].quintal
+	local dentro = Quintal.terreno(p, f, Mansoes.areas(id))
+	return function(x: number, zl: number): (number?, Enum.Material)
+		local z = zl + zc
+		local d = Parcela.dentro(p, x, z)
+		if d >= -0.5 then
+			return dentro(x, z)
+		end
+		if d < -Mansoes.BARRANCO or z < Parcela.frente(p, x) then
+			return nil, Enum.Material.Grass
+		end
+		local w = p.cf * Vector3.new(x, 0, z)
+		local natural = ctx.chao.altura(w.X, w.Z) + Ruas.SUPERFICIE - piso
+		local n = if f.nivel and z > f.nivel.z then f.nivel.y else 0
+		local h = math.clamp(natural, n - 1 + d * Mansoes.INCLINA, n + 2 - d * Mansoes.INCLINA)
+		if math.abs(h - natural) < 0.3 then
+			return nil, Enum.Material.Grass
+		end
+		for outro, q in ctx.parcelas do
+			if outro ~= id then
+				local r = q.cf:PointToObjectSpace(w)
+				if Parcela.dentro(q, r.X, r.Z) > -1 then
+					return nil, Enum.Material.Grass
+				end
+			end
+		end
+		if Mansoes.perto(ctx.via.am, w.X, w.Z, ctx.via.total / 2 + 12) or Mansoes.perto(ctx.trilho, w.X, w.Z, 20) then
+			return nil, Enum.Material.Grass
+		end
+		return h, Enum.Material.Grass
+	end
+end
+
+-- Altura do chão em (x, z) do mundo, já com os terrenos das casas e os barrancos em volta.
+local chaos: { [string]: (number, number) -> (number?, Enum.Material) } = {}
+function Mansoes.solo(x: number, z: number): number
+	local ctx = Mansoes.contexto()
+	for id, p in ctx.parcelas do
+		local l = p.cf:PointToObjectSpace(Vector3.new(x, 0, z))
+		if Parcela.dentro(p, l.X, l.Z) > -Mansoes.BARRANCO then
+			local piso = p.cf.Position.Y + Fichas.LISTA[id].quintal.sobe
+			local f = chaos[id] or terreno(id, 0, piso)
+			chaos[id] = f
+			local h = f(l.X, l.Z)
+			if h then
+				return piso + h
+			end
+		end
+	end
+	return ctx.chao.altura(x, z) + Ruas.SUPERFICIE
 end
 
 function Mansoes.construir(id: string, modelo: Model, cf: CFrame)
-	local m = Mansoes.LISTA[id]
-	local o = Kit.nova(modelo, cf)
-	m.casa.construir(o, m.cores)
-	Patio.construir(o, m.casa.PLANTA, lotePara(id))
-	for _, p in modelo:GetDescendants() do
-		if p:GetAttribute("tipo") == "casa" then
-			p:SetAttribute("classe", "luxo")
-			p:SetAttribute("vagas", 3)
+	local p = Mansoes.contexto().parcelas[id]
+	local ficha = Fichas.LISTA[id]
+	local numero = tonumber(string.match(id, "%d+$")) or 1
+	-- `cf` é o meio do lote; a obra usa a beira da calçada como origem
+	local o = Kit.nova(modelo, cf * CFrame.new(0, 0, -(p.z0 + p.z1) / 2))
+	Casa.construir(o:grupo("Casa"), ficha.casa)
+	Quintal.construir(o:grupo("Terreno"), p, ficha.quintal, Mansoes.areas(id), numero)
+	for _, q in modelo:GetDescendants() do
+		if q:GetAttribute("tipo") == "casa" then
+			q:SetAttribute("vagas", Casa.vagas(ficha.casa))
 		end
-	end
-	if m.espelha then
-		Mansoes.espelhar(modelo, cf)
 	end
 end
 
--- As plantas para Predios.PLANTAS.
+local function planta(id: string): { [string]: any }
+	local p = Mansoes.contexto().parcelas[id]
+	local f = Fichas.LISTA[id].quintal
+	local zc = (p.z0 + p.z1) / 2
+	local piso = p.cf.Position.Y + f.sobe
+	local function noLote(caixas: { { number } }): { { number } }
+		local lista = {}
+		for _, c in caixas do
+			table.insert(lista, { c[1], c[2], c[3], c[4], c[5] - zc, c[6] - zc })
+		end
+		return lista
+	end
+	local buracos, agua = Quintal.cavar(f)
+	local b = Mansoes.BARRANCO
+	local x0 = math.min(p.esq[1][1], p.esq[2][1]) - b
+	local x1 = math.max(p.dir[1][1], p.dir[2][1]) + b
+	local z1 = math.max(p.esq[2][2], p.dir[2][2]) + b
+	return {
+		construir = function(modelo: Model, cf: CFrame)
+			Mansoes.construir(id, modelo, cf)
+		end,
+		semChao = true,
+		natural = true,
+		altura = piso,
+		faixa = { -52, 60 },
+		subsolo = noLote(buracos),
+		agua = noLote(agua),
+		alem = { { x0, x1, -14 - zc, z1 - zc } },
+		terreno = terreno(id, zc, piso),
+	}
+end
+
+-- As plantas para Predios.PLANTAS. Cada uma só é calculada quando alguém a usa: os terrenos
+-- dependem do traçado da rua.
 function Mansoes.plantas(): { [string]: any }
 	local plantas = {}
-	for id, m in Mansoes.LISTA do
-		local planta: Patio.Planta = m.casa.PLANTA
-		local chao = Patio.terreno(planta, lotePara(id))
-		local subsolo = { caixaEspelhada(Patio.buraco(planta.piscina), m.espelha) }
-		for _, b in m.casa.SUBSOLO or {} do
-			table.insert(subsolo, caixaEspelhada(b, m.espelha))
-		end
-		local limpar = {}
-		for _, b in Patio.limpar(lotePara(id), m.limpar or -56) do
-			table.insert(limpar, caixaEspelhada(b, m.espelha))
-		end
-		plantas[id] = {
-			construir = function(modelo: Model, cf: CFrame)
-				Mansoes.construir(id, modelo, cf)
+	for id in Fichas.LISTA do
+		local pronta: { [string]: any }? = nil
+		plantas[id] = setmetatable({}, {
+			__index = function(_, campo: string): any
+				local q = pronta or planta(id)
+				pronta = q
+				return q[campo]
 			end,
-			semChao = true,
-			natural = true,
-			altura = m.piso,
-			faixa = m.faixa,
-			limpar = limpar,
-			subsolo = subsolo,
-			agua = { caixaEspelhada(Patio.agua(planta.piscina), m.espelha) },
-			alem = { { -Patio.X, Patio.X, -52, Patio.Z } },
-			terreno = function(x: number, z: number): (number?, Enum.Material)
-				return chao(if m.espelha then -x else x, z)
-			end,
-		}
+		})
 	end
 	return plantas
 end
 
--- Uma pessoa precisa caber nestes lugares (para os testes), já espelhados.
+-- Uma pessoa precisa caber nestes lugares (para os testes), em coordenadas do lote.
 function Mansoes.livres(id: string): { [string]: Vector3 }
-	local m = Mansoes.LISTA[id]
+	local p = Mansoes.contexto().parcelas[id]
 	local lugares = {}
-	for nome, onde in m.casa.LIVRES do
-		lugares[nome] = if m.espelha then onde * ESPELHO else onde
+	for nome, onde in Casa.livres(Fichas.LISTA[id].casa) do
+		lugares[nome] = onde - Vector3.new(0, 0, (p.z0 + p.z1) / 2)
 	end
 	return lugares
+end
+
+-- O que não cabe no terreno (para os testes).
+function Mansoes.conferir(id: string): { string }
+	return Quintal.conferir(Mansoes.contexto().parcelas[id], Fichas.LISTA[id].quintal, Mansoes.areas(id))
+end
+
+-- Aonde não se chega a pé saindo da calçada (com a casa já gerada no Workspace).
+function Mansoes.andar(id: string): { string }
+	local p = Mansoes.contexto().parcelas[id]
+	local f = Fichas.LISTA[id]
+	local alvos = {}
+	for nome, onde in Casa.livres(f.casa) do
+		alvos[nome] = onde - Vector3.new(0, 3, 0)
+	end
+	for i, v in f.casa.volumes do
+		if v.garagem then
+			alvos["garagem_" .. i] = Vector3.new((v.x[1] + v.x[2]) / 2, v.y or 0, (v.z[1] + v.z[2]) / 2)
+		end
+	end
+	local q = f.quintal.piscina
+	if q then
+		local n = f.quintal.nivel
+		alvos.piscina = Vector3.new(q.x, if n and q.z > n.z then n.y else 0, q.deck[3] + 1)
+	end
+	local x0, x1 = math.min(p.esq[1][1], p.esq[2][1]), math.max(p.dir[1][1], p.dir[2][1])
+	return Andar.perdidos(
+		p.cf * CFrame.new(0, f.quintal.sobe, 0),
+		Vector3.new(f.quintal.portao, 0.2 - f.quintal.sobe, 0),
+		alvos,
+		{ x0, x1, 0, math.max(p.esq[2][2], p.dir[2][2]) }
+	)
 end
 
 return Mansoes

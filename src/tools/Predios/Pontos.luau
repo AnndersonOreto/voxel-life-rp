@@ -41,17 +41,14 @@ Pontos.EXIGIDOS = {
 	},
 	jornal = { recepcao = 1, redacao = 1, banca = 1, grafica = 1 },
 	["loja-de-armas"] = { loja_de_armas = 1, municao = 1, porte = 1, prova_de_porte = 1 },
-	["mansao-1"] = { casa = 1, garagem = 3, cozinha = 1 },
-	["mansao-2"] = { casa = 1, garagem = 3, cozinha = 1 },
-	["mansao-3"] = { casa = 1, garagem = 3, cozinha = 1 },
-	["mansao-4"] = { casa = 1, garagem = 3, cozinha = 1 },
-	["mansao-5"] = { casa = 1, garagem = 3, cozinha = 1 },
-	["mansao-6"] = { casa = 1, garagem = 3, cozinha = 1 },
-	["mansao-7"] = { casa = 1, garagem = 3, cozinha = 1 },
 	mercado = { caixa_do_mercado = 1, mochilas = 1, kits_medicos = 1, entrega_de_mercadoria = 1 },
 	praca = { vaga = 1, retirada_de_veiculo = 1 },
 	prefeitura = { atendimento = 1, urna = 1, tesouro = 1, plenario_camara = 1, plenario_senado = 1, heliponto = 1 },
 } :: { [string]: { [string]: number } }
+
+for i = 1, 21 do -- Rua das Mansões
+	Pontos.EXIGIDOS["mansao-" .. i] = { casa = 1, garagem = 2, cozinha = 1 }
+end
 
 -- Os pontos de um modelo, por tipo.
 function Pontos.doModelo(modelo: Instance): { [string]: { BasePart } }

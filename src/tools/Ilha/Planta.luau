@@ -207,6 +207,29 @@ Planta.CURVA = 1.4 -- >1: encosta mais íngreme perto do topo e suave no pé
 Planta.BARRANCO = 0.25 -- parte de cada degrau que é barranco (o resto é plano)
 Planta.TERRACOS = true -- false: encosta natural, sem degraus
 
+-- Bairros na montanha (VOX-30): em volta destas linhas o chão deixa os terraços e vira uma
+-- ladeira suave. Cada ponto: { px, py, altura, até onde é ladeira pura (studs), em quantos
+-- studs ela volta ao relevo natural }.
+Planta.BAIRROS = {
+	-- Rua das Mansões, do alto (o terreno da maior mansão, depois do fim da rua) até a planície
+	{
+		{ 452, 324, 50, 105, 80 },
+		{ 432, 340, 50, 115, 100 },
+		{ 415, 355, 50, 140, 120 },
+		{ 385, 385, 44, 170, 140 },
+		{ 360, 420, 37.5, 175, 140 },
+		{ 350, 450, 33, 175, 140 },
+		{ 353, 477, 29, 175, 130 },
+		{ 372, 496, 25, 160, 130 },
+		{ 400, 500, 21, 135, 100 },
+		{ 425, 489, 17, 125, 60 },
+		{ 442, 463, 13, 100, 60 },
+		{ 457, 430, 10, 95, 60 },
+		{ 477, 405, 10, 90, 50 },
+		{ 505, 394, 10, 50, 40 },
+	},
+}
+
 -- Deformação da costa: o contorno acima é desenhado à mão e liso; o gerador o deixa
 -- irregular com um ruído (baías, pontas e prainhas). amplitude: quanto a costa pode entrar
 -- ou sair (studs). oitavas: { comprimento da onda em studs, peso }. semente: troque para

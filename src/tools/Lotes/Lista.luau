@@ -13,6 +13,8 @@
 --     para o que ainda não tem rua (montanha, aeroporto).
 -- `agua = true`: o lote pode ficar sobre a água (píer, Marina).
 
+local RuaDasMansoes = require(script.Parent.RuaDasMansoes)
+
 local Lista = {}
 
 Lista.LOTES = {
@@ -424,93 +426,21 @@ Lista.LOTES = {
 		fundo = 45,
 	},
 
-	-- Moradias (VOX-30): 25 casas, 2 prédios (40 apartamentos), Igreja e 15 terrenos
-	-- as sete ficam onde a rua alcança a garagem; `em`: o meio do lote no esboço
+	-- Moradias (VOX-30): 39 casas, 2 prédios (40 apartamentos), Igreja e 15 terrenos
+	-- o verde dentro da curva da Rua das Mansões; a planta cuida também das palmeiras da rua
 	{
-		id = "mansao-1",
-		nome = "Mansão 1",
-		tipo = "casa",
+		id = "parque-das-mansoes",
+		nome = "Parque das Mansões",
+		tipo = "jardim",
 		distrito = "Mansões",
 		historia = "VOX-30",
-		via = "Rua das Mansões",
-		em = { 370.4, 362.8 },
-		frente = 84,
-		fundo = 80,
-		nota = "casa de luxo, garagem para 3; no alto do morro, garagem dentro da encosta",
+		area = true,
+		centro = { 382, 459 },
+		frente = 100,
+		fundo = 100,
+		nota = "parque dentro da curva, palmeiras da rua e as beiras verdes; sem construção",
 	},
-	{
-		id = "mansao-2",
-		nome = "Mansão 2",
-		tipo = "casa",
-		distrito = "Mansões",
-		historia = "VOX-30",
-		via = "Rua das Mansões",
-		em = { 379.2, 439.2 },
-		recuo = 6,
-		frente = 84,
-		fundo = 80,
-		nota = "casa de luxo, garagem para 3; na ponta do penhasco, mais baixa que a rua",
-	},
-	{
-		id = "mansao-3",
-		nome = "Mansão 3",
-		tipo = "casa",
-		distrito = "Mansões",
-		historia = "VOX-30",
-		via = "Rua das Mansões",
-		em = { 324, 460 },
-		frente = 84,
-		fundo = 80,
-		nota = "casa de luxo, garagem para 3; no platô, no nível da rua",
-	},
-	{
-		id = "mansao-4",
-		nome = "Mansão 4",
-		tipo = "casa",
-		distrito = "Mansões",
-		historia = "VOX-30",
-		via = "Rua das Mansões",
-		em = { 339.6, 502 },
-		frente = 84,
-		fundo = 80,
-		nota = "casa de luxo, garagem para 3; na ponta do penhasco, mais alta que a rua",
-	},
-	{
-		id = "mansao-5",
-		nome = "Mansão 5",
-		tipo = "casa",
-		distrito = "Mansões",
-		historia = "VOX-30",
-		via = "Rua das Mansões",
-		em = { 421.2, 447.6 },
-		frente = 84,
-		fundo = 80,
-		nota = "casa de luxo, garagem para 3; encostada na rocha",
-	},
-	{
-		id = "mansao-6",
-		nome = "Mansão 6",
-		tipo = "casa",
-		distrito = "Mansões",
-		historia = "VOX-30",
-		via = "Rua das Mansões",
-		em = { 467.6, 469.2 },
-		frente = 84,
-		fundo = 80,
-		nota = "casa de luxo, garagem para 3; no pé do morro",
-	},
-	{
-		id = "mansao-7",
-		nome = "Mansão 7",
-		tipo = "casa",
-		distrito = "Mansões",
-		historia = "VOX-30",
-		via = "Rua das Mansões",
-		em = { 483.6, 435.6 },
-		frente = 84,
-		fundo = 80,
-		nota = "casa de luxo, garagem para 3; no pé do morro",
-	},
+	-- (os 21 terrenos da Rua das Mansões entram no fim deste arquivo)
 	{
 		id = "casa-encosta-%d",
 		nome = "Casa da Encosta %d",
@@ -518,7 +448,7 @@ Lista.LOTES = {
 		tipo = "casa",
 		distrito = "Encosta",
 		historia = "VOX-30",
-		fileira = { via = "Estrada da Montanha", de = { 512, 352 }, ate = { 612, 293 }, lado = { 560, 280 }, n = 5 },
+		fileira = { via = "Estrada da Montanha", de = { 520, 337 }, ate = { 612, 293 }, lado = { 560, 280 }, n = 5 },
 		frente = 45,
 		fundo = 45,
 		nota = "casa média, garagem para 2",
@@ -1461,5 +1391,22 @@ Lista.PREENCHER = {
 		nota = "quiosque ou loja de fachada (sem interior)",
 	},
 }
+
+-- Os terrenos da Rua das Mansões: pedaços da beira da rua (veja Parcela.luau).
+for _, terreno in RuaDasMansoes.TERRENOS do
+	table.insert(
+		Lista.LOTES,
+		{
+			id = terreno.id,
+			nome = terreno.nome,
+			tipo = "casa",
+			distrito = "Mansões",
+			historia = "VOX-30",
+			via = RuaDasMansoes.VIA,
+			terreno = terreno,
+			nota = terreno.nota,
+		} :: any
+	)
+end
 
 return Lista

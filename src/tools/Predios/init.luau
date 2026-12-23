@@ -37,6 +37,7 @@ local Lotes = require(script.Parent.Lotes)
 local Mansoes = require(script.Mansoes)
 local MataDaRuaNorte = require(script.MataDaRuaNorte)
 local Mercado = require(script.Mercado)
+local ParqueDasMansoes = require(script.ParqueDasMansoes)
 local Pontos = require(script.Pontos)
 local Posto = require(script.Posto)
 local Praca = require(script.Praca)
@@ -162,6 +163,7 @@ Predios.PLANTAS = {
 		alem = Posto.ALEM,
 		lotes = { "posto-1-quadra" },
 	},
+	["parque-das-mansoes"] = { construir = ParqueDasMansoes.construir, semChao = true, natural = true },
 	praca = { construir = Praca.construir, semChao = true, alem = Praca.ALEM, terreno = Praca.terreno },
 	prefeitura = { construir = Prefeitura.construir, semChao = true, subsolo = Prefeitura.SUBSOLO },
 	forum = { construir = Forum.construir, semChao = true },
@@ -375,7 +377,7 @@ local function moldar(
 					local velho = materiais[i][k][m]
 					if o >= 3 and velho ~= Enum.Material.Air and velho ~= Enum.Material.Water then
 						mat = velho
-					elseif o >= 2 and faixa then
+					elseif o >= 3 and faixa then
 						mat = Enum.Material.Rock -- aterro alto: o lado do barranco é de pedra
 					end
 				elseif w > 0.02 then

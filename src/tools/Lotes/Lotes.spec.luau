@@ -169,7 +169,7 @@ return function(t)
 		for _, l in lotes do
 			conta[l.tipo] = (conta[l.tipo] or 0) + 1
 		end
-		expect.equal(conta.casa, 25) -- Mansões, encosta e Residencial
+		expect.equal(conta.casa, 39) -- 21 mansões, 5 na encosta e 13 no Residencial
 		expect.equal(conta.terreno, 15)
 		expect.equal(conta.empresa, 10) -- cada uma num canto da cidade
 		expect.equal(conta.predio, 2) -- 40 apartamentos

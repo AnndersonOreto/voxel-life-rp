@@ -49,6 +49,7 @@ Ilha.AGUA = {
 
 local grade: Altura.Grade? = nil
 local terracosDaGrade: boolean? = nil
+local bairros: { { Altura.Ponto } }? = nil
 
 -- A grade calculada (guardada para não calcular de novo). terracos: sobrepõe
 -- Planta.TERRACOS (false = encosta natural).
@@ -81,8 +82,16 @@ function Ilha.aplicarCores(alvo: Terrain?)
 	terrain.WaterWaveSpeed = Ilha.AGUA.velocidade
 end
 
--- Escreve um pedaço do terreno: colunas [ci0, ci0 + n) x [ck0, ck0 + n) de 4 studs.
-local function escreverPedaco(terrain: Terrain, g: Altura.Grade, x0: number, z0: number, n: number)
+-- Escreve um pedaço do terreno: colunas [ci0, ci0 + n) x [ck0, ck0 + n) de 4 studs. `so`:
+-- escreve só as colunas em que ela diz sim (as outras ficam como estão).
+local function escreverPedaco(
+	terrain: Terrain,
+	g: Altura.Grade,
+	x0: number,
+	z0: number,
+	n: number,
+	so: ((number, number) -> boolean)?
+)
 	local v = Ilha.VOXEL
 	local fundo = math.floor(Planta.ALTURA.fundo / v) * v - v
 	local alturas = table.create(n * n, 0)
@@ -130,7 +139,65 @@ local function escreverPedaco(terrain: Terrain, g: Altura.Grade, x0: number, z0:
 		end
 	end
 	local regiao = Region3.new(Vector3.new(x0, fundo, z0), Vector3.new(x0 + n * v, fundo + ny * v, z0 + n * v))
+	if so then
+		local mats2, occ2 = terrain:ReadVoxels(regiao, v)
+		for a = 1, n do
+			for b = 1, n do
+				local x, z = x0 + (a - 0.5) * v, z0 + (b - 0.5) * v
+				if so(x, z) then
+					-- tira o que estava acima do chão novo
+					local alto = 260
+					terrain:FillBlock(CFrame.new(x, fundo + alto / 2, z), Vector3.new(v, alto, v), Enum.Material.Air)
+				else
+					for j = 1, ny do
+						materiais[a][j][b], ocupacao[a][j][b] = mats2[a][j][b], occ2[a][j][b]
+					end
+				end
+			end
+		end
+	end
 	terrain:WriteVoxels(regiao, v, materiais, ocupacao)
+end
+
+-- (x, z) fica num bairro da planta (Planta.BAIRROS)?
+function Ilha.noBairro(x: number, z: number): boolean
+	bairros = bairros or Altura.bairros(Planta)
+	for _, b in bairros :: any do
+		local _, vale = Altura.ladeira(b, x, z)
+		if vale > 0 then
+			return true
+		end
+	end
+	return false
+end
+
+-- Desenha de novo só o chão dos bairros da planta (Rua das Mansões), sem tocar no resto da
+-- ilha. Depois: Ruas.gerar({ so = Ilha.noBairro }) e os prédios dali com refazer = true.
+function Ilha.gerarBairros(terreno: Terrain?): number
+	local terrain = terreno or workspace.Terrain
+	if Mapa.retocado(terrain.Parent) then
+		error("[Ilha] o mapa foi retocado à mão: faça uma cópia antes (Mapa.exportar)", 0)
+	end
+	grade, bairros = nil, nil
+	local g = Ilha.grade()
+	local n, feitos = 32, 0
+	local lado = n * Ilha.VOXEL
+	for _, pontos in Altura.bairros(Planta) do
+		local x0, x1, z0, z1 = math.huge, -math.huge, math.huge, -math.huge
+		for _, p in pontos do
+			local r = p[4] + p[5]
+			x0, x1 = math.min(x0, p[1] - r), math.max(x1, p[1] + r)
+			z0, z1 = math.min(z0, p[2] - r), math.max(z1, p[2] + r)
+		end
+		for x = math.floor(x0 / lado) * lado, x1, lado do
+			for z = math.floor(z0 / lado) * lado, z1, lado do
+				escreverPedaco(terrain, g, x, z, n, Ilha.noBairro)
+				feitos += 1
+				task.wait()
+			end
+		end
+	end
+	return feitos
 end
 
 export type Opcoes = { limpar: boolean?, cores: boolean?, terrain: Terrain?, terracos: boolean?, forcar: boolean? }
