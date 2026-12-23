@@ -74,7 +74,14 @@ Predios.PLANTAS = {
 		end,
 	},
 	hospital = { construir = Hospital.construir, semChao = true },
-	hotel = { construir = Hotel.construir, semChao = true, subsolo = Hotel.SUBSOLO, agua = Hotel.AGUA },
+	hotel = {
+		construir = Hotel.construir,
+		semChao = true,
+		subsolo = Hotel.SUBSOLO,
+		agua = Hotel.AGUA,
+		alem = Hotel.ALEM,
+		lotes = { "hotel-fundos" },
+	},
 	prefeitura = { construir = Prefeitura.construir, semChao = true, subsolo = Prefeitura.SUBSOLO },
 } :: { [string]: Planta }
 

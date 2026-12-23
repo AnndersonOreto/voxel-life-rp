@@ -21,44 +21,33 @@ local Terraco = {}
 
 local em = P.em
 local ESCURO = Jogos.ESCURO
-local OURO, BRANCO, CREME = M.OURO, M.BRANCO, M.CREME
+local METAL, BRANCO, CLARO = M.METAL, M.BRANCO, M.CLARO
 
 -- Salão: x de -62 a 30, z de -30 a 20,5; pé-direito 13.
 local X0, X1, Z0, Z1, ALTURA = -62, 30, -30, 20.8, 13
-
-local function vidraca(o: Kit.Obra, eixo: string, pos: number, v: Kit.Vao)
-	local f = o:naParede(eixo, pos, (v[1] + v[2]) / 2)
-	local m = (v[2] - v[1]) / 2
-	P.azulado(f, -m, m, v[3], v[4], -0.12, 0.12)
-	local n = math.max(1, math.floor(m * 2 / 4.6))
-	for i = 0, n do
-		local x = -m + i * m * 2 / n
-		f:enfeite("Montante", x - 0.14, x + 0.14, v[3], v[4], -0.35, 0.35, OURO)
-	end
-end
 
 local function casca(o: Kit.Obra, y: number, nome: string)
 	local y1 = y + ALTURA
 	local norte = { { -60, -20, y + 5.6, y + 11 }, { -13, 13, y + 0.6, y + 11.6 } }
 	local varanda = { -17.8, -13.8, y, y + 8.6 }
-	o:parede("x", Z0, X0 - 0.5, X1 + 0.5, y, y1, 1, CREME, { norte[1], norte[2], varanda }, ESCURO)
+	o:parede("x", Z0, X0 - 0.5, X1 + 0.5, y, y1, 1, CLARO, { norte[1], norte[2], varanda }, ESCURO)
 	for _, v in norte do
-		vidraca(o, "x", Z0, v)
+		M.vidraca(o, "x", Z0, v)
 	end
-	o:portaNoVao("x", Z0, varanda, OURO, OURO, true, true)
+	o:portaNoVao("x", Z0, varanda, METAL, METAL, true, true)
 	local oeste = { -28, 1, y + 3, y + 11 }
-	o:parede("z", X0, Z0 + 0.5, Z1 - 0.5, y, y1, 1, CREME, { oeste }, ESCURO)
-	vidraca(o, "z", X0, oeste)
+	o:parede("z", X0, Z0 + 0.5, Z1 - 0.5, y, y1, 1, CLARO, { oeste }, ESCURO)
+	M.vidraca(o, "z", X0, oeste)
 	local deck, janela = { -10, -1.4, y, y + 9 }, { -27, -21.6, y + 3, y + 9 }
-	o:parede("z", X1, Z0 + 0.5, Z1 - 0.5, y, y1, 1, ESCURO, { deck, janela }, CREME)
-	o:portaNoVao("z", X1, deck, OURO, OURO, true)
-	vidraca(o, "z", X1, janela)
-	o:parede("x", Z1, X0 - 0.5, X1 + 0.5, y, y1, 1, ESCURO, nil, CREME)
+	o:parede("z", X1, Z0 + 0.5, Z1 - 0.5, y, y1, 1, ESCURO, { deck, janela }, CLARO)
+	o:portaNoVao("z", X1, deck, METAL, METAL, true)
+	M.vidraca(o, "z", X1, janela)
+	o:parede("x", Z1, X0 - 0.5, X1 + 0.5, y, y1, 1, ESCURO, nil, CLARO)
 	o:caixa("Telhado", X0 - 2, X1 + 2, y1, y1 + 1.2, Z0 - 2, Z1 + 2, BRANCO)
-	o:enfeite("Cornija", X0 - 2.2, X1 + 2.2, y1 + 0.1, y1 + 0.9, Z0 - 2.2, Z0 - 2, OURO)
-	o:enfeite("Cornija", X0 - 2.2, X1 + 2.2, y1 + 0.1, y1 + 0.9, Z1 + 2, Z1 + 2.2, OURO)
-	o:enfeite("Cornija", X0 - 2.2, X0 - 2, y1 + 0.1, y1 + 0.9, Z0 - 2, Z1 + 2, OURO)
-	o:enfeite("Cornija", X1 + 2, X1 + 2.2, y1 + 0.1, y1 + 0.9, Z0 - 2, Z1 + 2, OURO)
+	o:enfeite("Cornija", X0 - 2.2, X1 + 2.2, y1 + 0.1, y1 + 0.9, Z0 - 2.2, Z0 - 2, METAL)
+	o:enfeite("Cornija", X0 - 2.2, X1 + 2.2, y1 + 0.1, y1 + 0.9, Z1 + 2, Z1 + 2.2, METAL)
+	o:enfeite("Cornija", X0 - 2.2, X0 - 2, y1 + 0.1, y1 + 0.9, Z0 - 2, Z1 + 2, METAL)
+	o:enfeite("Cornija", X1 + 2, X1 + 2.2, y1 + 0.1, y1 + 0.9, Z0 - 2, Z1 + 2, METAL)
 
 	-- letreiro do hotel no telhado, de frente para a rua: acende à noite
 	local l = o:grupo("LetreiroDoHotel")
@@ -68,14 +57,14 @@ local function casca(o: Kit.Obra, y: number, nome: string)
 		if letra ~= " " then
 			local x = -16 + (i - (n + 1) / 2) * -6.4
 			-- de quem olha da rua, a primeira letra fica do lado de +x
-			local p = l:letreiro(letra, x, y1 + 6, Z0 + 1, 5.6, 7.4, M.VINHO, World.betula)
+			local p = l:letreiro(letra, x, y1 + 6, Z0 + 1, 5.6, 7.4, M.DESTAQUE, World.betula)
 			for _, g in p:GetChildren() do
 				if g:IsA("SurfaceGui") then
 					g.PixelsPerStud = 12
 					g.LightInfluence = 0
 				end
 			end
-			l:enfeite("Moldura", x - 3, x + 3, y1 + 2, y1 + 10, Z0 + 1, Z0 + 1.3, OURO)
+			l:enfeite("Moldura", x - 3, x + 3, y1 + 2, y1 + 10, Z0 + 1, Z0 + 1.3, METAL)
 			l:enfeite("Suporte", x - 0.15, x + 0.15, y1 + 1.2, y1 + 9, Z0 + 1.3, Z0 + 1.7, World.cinza)
 		end
 	end
@@ -132,7 +121,7 @@ local function salao(o: Kit.Obra, y: number)
 	-- Roda da Fortuna no meio, de frente para o elevador
 	local palco = em(o, 0, y, -26, 180)
 	palco:coluna("Palco", 0, 0, 0, 0.4, 15, World.roxo)
-	palco:coluna("Palco", 0, 0, 0.3, 0.45, 13.6, M.VINHO, false)
+	palco:coluna("Palco", 0, 0, 0.3, 0.45, 13.6, M.DESTAQUE, false)
 	P.anel(palco, 7.4, 0.4, 0.15, 0.2, 24, World.amarelo, LUZ)
 	Jogos.roda(em(palco, 0, 0.4, 0.4))
 	em(o, 0, y + 11.4, Z0 + 9, 180):letreiro("GIRO DIÁRIO GRÁTIS", 0, 0, 0, 15, 1.7, World.roxo, World.amarelo)
@@ -193,15 +182,15 @@ local function salao(o: Kit.Obra, y: number)
 end
 
 local function deck(o: Kit.Obra, y: number)
-	o:enfeite("Deck", X1 + 0.5, 65.4, y, y + 0.08, -37.6, 27.6, World.carvalho, TABUA)
-	o:enfeite("Deck", -65.4, X1 + 0.5, y, y + 0.08, -37.6, Z0 - 0.5, World.carvalho, TABUA)
-	o:enfeite("Deck", -65.4, X1 + 0.5, y, y + 0.08, Z1 + 0.5, 27.6, World.carvalho, TABUA)
+	o:enfeite("Deck", X1 + 0.5, 65.4, y, y + 0.08, -37.6, 27.6, M.MADEIRA, TABUA)
+	o:enfeite("Deck", -65.4, X1 + 0.5, y, y + 0.08, -37.6, Z0 - 0.5, M.MADEIRA, TABUA)
+	o:enfeite("Deck", -65.4, X1 + 0.5, y, y + 0.08, Z1 + 0.5, 27.6, M.MADEIRA, TABUA)
 	-- guarda-corpo em toda a volta
 	for _, z in { -37.2, 27.2 } do
-		o:guarda("x", z, -65.2, 65.2, y, OURO)
+		o:guarda("x", z, -65.2, 65.2, y, METAL)
 	end
 	for _, x in { -65.2, 65.2 } do
-		o:guarda("z", x, -37.2, 27.2, y, OURO)
+		o:guarda("z", x, -37.2, 27.2, y, METAL)
 	end
 
 	-- bar do terraço
@@ -214,8 +203,8 @@ local function deck(o: Kit.Obra, y: number)
 		end
 	end
 	o:caixa("Cobertura", 37, 59, y + 10, y + 10.8, -36.6, -25, BRANCO)
-	o:enfeite("Forro", 37.4, 58.6, y + 9.9, y + 10, -36.2, -25.4, World.betula, TABUA)
-	em(o, 48, y + 11.8, -25, 180):letreiro("SKY BAR", 0, 0, 0, 10, 1.8, M.VINHO, World.betula)
+	o:enfeite("Forro", 37.4, 58.6, y + 9.9, y + 10, -36.2, -25.4, M.MADEIRA, TABUA)
+	em(o, 48, y + 11.8, -25, 180):letreiro("SKY BAR", 0, 0, 0, 10, 1.8, M.DESTAQUE, World.betula)
 	o:ponto("bar_do_terraco", 48, y + 3, -24.6, 0)
 
 	-- sofás em volta do fogo
@@ -229,13 +218,13 @@ local function deck(o: Kit.Obra, y: number)
 		PatioPecas.noite(g)
 		Moveis.sofa(em(f, 0, 0, 5.6), 8, World.quartzo)
 		Moveis.sofa(em(f, 0, 0, -5.6, 180), 8, World.quartzo)
-		M.poltrona(em(f, 6, 0, 0, 90), M.VINHO)
+		M.poltrona(em(f, 6, 0, 0, 90), M.DESTAQUE)
 	end
 	for _, z in { -20, 0, 21 } do
-		M.vasoDePalmeira(em(o, 61.6, y, z), z * 9)
+		M.jardineira(em(o, 61.6, y, z, z * 9), 4, 8.6, 5)
 	end
-	M.vasoDePalmeira(em(o, 39.5, y, 22.5), 40)
-	M.vasoDePalmeira(em(o, 39.5, y, -17), 200)
+	M.jardineira(em(o, 39.5, y, 22.5), 4, 8.6, 5)
+	M.jardineira(em(o, 39.5, y, -17), 4, 8.6, 5)
 	-- mirante: lunetas nas pontas
 	for _, p in { { 58, 24.6, 180 }, { -60, -35.4, 0 } } do
 		local l = em(o, p[1], y, p[2], p[3])

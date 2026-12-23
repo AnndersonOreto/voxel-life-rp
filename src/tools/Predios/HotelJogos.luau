@@ -201,7 +201,7 @@ function Jogos.roda(o: Kit.Obra)
 		World.roxo,
 	}
 	local roda = o:grupo("RodaDaFortuna")
-	roda:disco("Aro", 0, cy, 0.3, raio * 2 + 1, 0.6, M.OURO)
+	roda:disco("Aro", 0, cy, 0.3, raio * 2 + 1, 0.6, M.METAL)
 	local centro = roda.cf * CFrame.new(0, cy, -0.12)
 	for i = 0, 7 do
 		-- cada fatia é um triângulo de duas cunhas, com o preço na ponta
@@ -229,12 +229,12 @@ function Jogos.roda(o: Kit.Obra)
 			p.CastShadow = false
 		end
 	end
-	roda:disco("Miolo", 0, cy, -0.4, 1.5, 0.5, M.OURO)
+	roda:disco("Miolo", 0, cy, -0.4, 1.5, 0.5, M.METAL)
 	o:enfeite("Ponteiro", -0.35, 0.35, cy + raio - 0.2, cy + raio + 1.6, -0.8, -0.5, World.branco)
 	for _, s in { -1, 1 } do
-		o:caixa("Suporte", s * 2.6 - 0.4, s * 2.6 + 0.4, 0, cy, 0.7, 1.5, M.OURO)
+		o:caixa("Suporte", s * 2.6 - 0.4, s * 2.6 + 0.4, 0, cy, 0.7, 1.5, M.METAL)
 	end
-	o:caixa("Suporte", -3, 3, 0, 1, 0.4, 1.8, M.OURO)
+	o:caixa("Suporte", -3, 3, 0, 1, 0.4, 1.8, M.METAL)
 	o:ponto("giro_diario", 0, 3, -4.6, 180)
 end
 

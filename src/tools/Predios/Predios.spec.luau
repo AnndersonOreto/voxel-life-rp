@@ -712,23 +712,37 @@ return function(t)
 		modelo:Destroy()
 	end)
 
-	t.test("hotel: dá para chegar aos 20 quartos, à garagem, à piscina e ao Salão de Jogos", function()
+	t.test("hotel: saguão, 20 quartos de 4 tipos, garagem, eventos, tênis e Salão de Jogos", function()
 		local alvo = lote("hotel", "servico", 0, Hotel.LARGURA, Hotel.FUNDO)
 		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
 		local cf = alvo.cf
 		local n = Hotel.NIVEIS
-		local t1, topo = n.terreo + 3, n.terraco + 3
+		local t1, mez, topo = n.terreo + 3, n.mezanino + 3, n.terraco + 3
 		local lugares = {
 			entrada = Vector3.new(0, t1, -31),
-			portaDoRestaurante = Vector3.new(-32, t1, -5.7),
-			portaDaVaranda = Vector3.new(-64, t1, -5),
+			-- a recepção fica reto na porta, com o caminho livre até ela
+			caminhoDaRecepcao = Vector3.new(0, t1, -24),
+			portaDoRestaurante = Vector3.new(-32, t1, -5),
+			portaDoTerraco = Vector3.new(-100, t1, -5),
 			portaDaCozinha = Vector3.new(-32, t1, 3.6),
 			saidaDaCozinha = Vector3.new(-24, t1, 21),
 			corredorDaGerencia = Vector3.new(32, t1, -5),
 			portaDaPiscina = Vector3.new(21.5, t1, 21),
 			portaDoBar = Vector3.new(46.2, t1, 21),
+			passagemDosEventos = Vector3.new(-80, t1, 27),
+			portaDoSalaoDeEventos = Vector3.new(-80, t1, 49),
+			eventosPelaRua = Vector3.new(-106, t1, 41.5),
+			eventosPeloJardim = Vector3.new(-54, t1, 73.5),
+			portaDaAcademia = Vector3.new(-64, mez, -5),
+			portaDoCoworking = Vector3.new(-38, mez, -19.5),
+			portaDaReuniao1 = Vector3.new(38, mez, -17.5),
+			portaDaReuniao2 = Vector3.new(27, mez, 6.5),
+			jardimSuspenso = Vector3.new(-64, n.a3 + 3, -5),
+			portaDaPresidencial = Vector3.new(-17, n.a5 + 3, -5),
+			portaDoLounge = Vector3.new(22.2, n.a5 + 3, -1),
 			deckDoSalao = Vector3.new(30, topo, -5.7),
 			varandaDoSalao = Vector3.new(-15.8, topo, -30),
+			portaoDoTenis = Vector3.new(-4, 3.1, 96),
 		}
 		for nivel, y in n do
 			lugares[`elevador1_{nivel}`] = Vector3.new(-8.9, y + 3, 1.6)
@@ -737,16 +751,27 @@ return function(t)
 			lugares[`servico_{nivel}`] = Vector3.new(-14.9, y + 3, 2)
 		end
 		livreEm(modelo, cf, lugares)
+		-- o saguão é aberto do térreo ao teto do mezanino (longe das árvores e do piano)
+		expect.equal(bloqueio(modelo, cf, Vector3.new(0, n.mezanino, -20), Vector3.new(12, 14, 8)), nil)
 
 		local pontos = contar(modelo)
 		for _, tipo in { "porta_do_quarto", "cama_do_quarto", "bau_do_quarto", "vaga_do_hotel" } do
 			expect.equal(pontos[tipo], 20)
 		end
-		expect.equal(pontos.fliperama, 10)
-		expect.equal(pontos.basquete, 3)
-		expect.equal(pontos.boliche, 3)
-		expect.equal(pontos.hoquei_de_mesa, 4)
-		expect.equal(pontos.vaga, 6)
+		for tipo, total in
+			{
+				fliperama = 10,
+				basquete = 3,
+				boliche = 3,
+				hoquei_de_mesa = 4,
+				vaga = 6,
+				tenis = 2,
+				sala_de_reuniao = 2,
+				massagem = 2,
+			}
+		do
+			expect.equal(pontos[tipo], total)
+		end
 		for _, tipo in
 			{
 				"recepcao_do_hotel",
@@ -756,8 +781,13 @@ return function(t)
 				"bar",
 				"bar_da_piscina",
 				"bar_do_terraco",
+				"lounge_executivo",
+				"academia_do_hotel",
+				"sauna",
+				"coworking",
+				"jardim_suspenso",
 				"piscina",
-				"cerimonia",
+				"evento",
 				"manobrista",
 				"entrada_da_garagem",
 				"giro_diario",
@@ -772,9 +802,22 @@ return function(t)
 			expect.equal(pontos[tipo], 1)
 		end
 
+		-- quatro tipos de quarto
+		local tipos = {} :: { [string]: number }
+		for _, g in modelo:GetDescendants() do
+			local tipo = g:GetAttribute("TipoDeQuarto") :: string?
+			if tipo then
+				tipos[tipo] = (tipos[tipo] or 0) + 1
+			end
+		end
+		for tipo, total in { economico = 12, executivo = 4, suite = 3, presidencial = 1 } do
+			expect.equal(tipos[tipo], total)
+		end
+
 		-- cada quarto tem porta, cama, baú e vaga com o mesmo número; um de cada tipo é percorrido
 		local quartos = {} :: { [number]: number }
-		local amostra = { [201] = true, [207] = true, [401] = true, [404] = true }
+		local amostra =
+			{ [301] = true, [307] = true, [401] = true, [403] = true, [405] = true, [501] = true, [502] = true }
 		for _, p in modelo:GetDescendants() do
 			local tipo = p:GetAttribute("tipo")
 			if p:IsA("BasePart") and tipo then
@@ -783,22 +826,23 @@ return function(t)
 				if quarto then
 					quartos[quarto] = (quartos[quarto] or 0) + 1
 				end
-				if tipo == "vaga" or tipo == "vaga_reservada" then
-					expect.equal(bloqueio(modelo, cf, Vector3.new(rel.X, 4, rel.Z), Vector3.new(8, 6, 13)), nil)
+				if tipo == "vaga" or tipo == "vaga_reservada" or tipo == "vaga_do_hotel" then
+					local meio = Vector3.new(rel.X, n.garagem + 4, rel.Z)
+					expect.equal(bloqueio(modelo, cf, meio, Vector3.new(8, 6, 13)), nil)
 				elseif not quarto or amostra[quarto] then
 					livreEm(modelo, cf, { [tipo] = rel })
 				end
 			end
 		end
-		for andar, total in { [200] = 8, [300] = 8, [400] = 4 } do
+		for andar, total in { [300] = 12, [400] = 6, [500] = 2 } do
 			for i = 1, total do
 				expect.equal(quartos[andar + i], 4)
 			end
 		end
-		-- pista da garagem, boca da rampa, embarque e entrada da rua
+		-- pista da garagem, boca da rampa, embarque e entradas da rua
 		for _, c in
 			{
-				{ 0, n.garagem + 4.4, -9, 120, 9 },
+				{ -21, n.garagem + 4.4, -13, 168, 16 },
 				{ 57, n.garagem + 4.4, -5, 14, 16 },
 				{ 112, 4.4, -5, 8, 15 },
 				{ 0, 4.4, -48, 90, 11 },
@@ -814,8 +858,9 @@ return function(t)
 			expect.truthy(agua[i] >= buraco[i] and agua[i + 1] <= buraco[i + 1])
 		end
 		expect.truthy(agua[4] < 0)
+		-- a quadra inteira, sem passar da calçada das ruas
 		local mx, frente, tras = alcance(modelo, cf)
-		expect.truthy(mx <= 115 + 16 and frente <= 71 + 17 and tras <= 71 + 3)
+		expect.truthy(mx <= 122 + 13 and frente <= 75 + 13 and tras <= 131 + 1)
 		modelo:Destroy()
 	end)
 

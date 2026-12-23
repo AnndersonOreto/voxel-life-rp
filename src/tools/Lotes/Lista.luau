@@ -137,7 +137,21 @@ Lista.LOTES = {
 		em = { 727, 620 },
 		frente = 230,
 		fundo = 142,
-		nota = "Salão de Jogos no terraço (pino 7), garagem no subsolo, piscina e jardins",
+		nota = "Salão de Jogos no terraço (pino 7), garagem no subsolo, piscina e tênis",
+	},
+	-- o Hotel ocupa a quadra inteira: esta área guarda o lugar dos fundos
+	{
+		id = "hotel-fundos",
+		nome = "Fundos do Hotel",
+		tipo = "jardim",
+		distrito = "Centro",
+		historia = "VOX-29",
+		area = true,
+		centro = { 727, 679.2 },
+		frente = 236,
+		fundo = 60,
+		angulo = 0,
+		nota = "centro de eventos, jardim e quadra de tênis; construído com o Hotel",
 	},
 	{
 		id = "delegacia",
