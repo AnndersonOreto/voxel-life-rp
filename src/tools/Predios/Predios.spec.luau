@@ -5,6 +5,7 @@ local Academia = require(script.Parent.Academia)
 local Agencia = require(script.Parent.Agencia)
 local AgenciaCenas = require(script.Parent.AgenciaCenas)
 local AgenciaProfissoes = require(script.Parent.AgenciaProfissoes)
+local CentralDeTaxi = require(script.Parent.CentralDeTaxi)
 local Delegacia = require(script.Parent.Delegacia)
 local Elevador = require(script.Parent.Elevador)
 local EstacaoCentro = require(script.Parent.EstacaoCentro)
@@ -12,6 +13,7 @@ local EstacaoGare = require(script.Parent.EstacaoGare)
 local EstacaoNatureza = require(script.Parent.EstacaoNatureza)
 local Fachada = require(script.Parent.Fachada)
 local Faculdade = require(script.Parent.Faculdade)
+local Forum = require(script.Parent.Forum)
 local Galeria = require(script.Parent.Galeria)
 local Hospital = require(script.Parent.Hospital)
 local Hotel = require(script.Parent.Hotel)
@@ -27,7 +29,9 @@ local Praca = require(script.Parent.PrefeituraPraca)
 local PracaCentral = require(script.Parent.Praca)
 local Predios = require(script.Parent)
 local Prefeitura = require(script.Parent.Prefeitura)
+local QuadraDoShopping = require(script.Parent.QuadraDoShopping)
 local Ruas = require(script.Parent.Parent.Ruas)
+local Shopping = require(script.Parent.Shopping)
 local Terreno = require(script.Parent.PracaTerreno)
 
 local function lote(id: string, tipo: string, x: number, largura: number, fundo: number): Lotes.Lote
@@ -1280,6 +1284,130 @@ return function(t)
 		livreEm(modelo, alvo.cf, lugares)
 		local mx, frente, tras = alcance(modelo, alvo.cf)
 		expect.truthy(mx <= 48.5 and frente <= 17 and tras <= 15)
+		modelo:Destroy()
+	end)
+
+	t.test("shopping: 8 lojas, comida, fliperama e cinema, com escadas rolantes nos dois lados", function()
+		local alvo = lote("shopping", "servico", 0, Shopping.LARGURA, Shopping.FUNDO)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local cf = alvo.cf * Shopping.ORIGEM
+		local pontos = contar(modelo)
+		for _, tipo in
+			{
+				"loja_de_eletronicos",
+				"loja_de_roupas",
+				"loja_de_esportes",
+				"loja_de_brinquedos",
+				"loja_de_moveis",
+				"joalheria",
+				"cofre_da_joalheria",
+				"livraria",
+				"farmacia",
+				"informacoes",
+				"cafe",
+				"fichas",
+				"bomboniere",
+			}
+		do
+			expect.equal(pontos[tipo], 1)
+		end
+		for tipo, total in
+			{ atm = 4, praca_de_alimentacao = 4, fliperama = 8, ingressos = 3, sala_de_cinema = 2, provador = 3 }
+		do
+			expect.equal(pontos[tipo], total)
+		end
+		pontosLivres(modelo, cf)
+		local a2 = Shopping.A2 + 3.1
+		local lugares: { [string]: Vector3 } = {
+			porta_da_rua = Vector3.new(4.2, 3.1, -59.6),
+			porta_dos_fundos = Vector3.new(3.6, 3.1, 57.4),
+			passarela = Vector3.new(0, a2, -3),
+			corredor_norte = Vector3.new(0, a2, 9),
+			corredor_sul = Vector3.new(0, a2, -15),
+			saguao_do_cinema = Vector3.new(0, a2, 26),
+		}
+		for _, l in Shopping.TERREO do
+			lugares[`entrada_{l.id}`] = Vector3.new(l.x, 3.1, l.s * 20)
+		end
+		for _, s in { -1, 1 } do
+			lugares[`pe_da_escada_{s}`] = Vector3.new(s * 37.6, 3.1, -6)
+			lugares[`topo_da_escada_{s}`] = Vector3.new(s * 6, a2, -6)
+			-- última fila das duas salas
+			lugares[`cinema_{s}`] = Vector3.new(s * 63.4, a2 + 8, 18)
+		end
+		livreEm(modelo, cf, lugares)
+		local mx, frente, tras = alcance(modelo, alvo.cf)
+		expect.truthy(mx <= 77.6 and frente <= 64 and tras <= 63.6)
+		modelo:Destroy()
+	end)
+
+	t.test("fórum: tribunal do júri, cartório, fiança e sala dos advogados", function()
+		local alvo = lote("forum", "servico", 0, Forum.LARGURA, Forum.FUNDO)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local cf = alvo.cf * Forum.ORIGEM
+		local pontos = contar(modelo)
+		for _, tipo in
+			{
+				"protocolo",
+				"cartorio",
+				"pagar_fianca",
+				"advogado",
+				"gabinete_do_juiz",
+				"conciliacao",
+				"biblioteca_juridica",
+				"juiz",
+				"reu",
+				"defesa",
+				"acusacao",
+				"testemunha",
+				"jurados",
+				"publico_do_juri",
+				"galeria_do_juri",
+			}
+		do
+			expect.equal(pontos[tipo], 1)
+		end
+		expect.equal(pontos.mesa_do_advogado, 2)
+		pontosLivres(modelo, cf)
+		local terreo, a2 = Forum.PISO + 3.1, Forum.A2 + 3.1
+		livreEm(modelo, cf, {
+			portico = Vector3.new(0, terreo, -45.6),
+			corredor = Vector3.new(0, terreo, -8),
+			porta_do_juri = Vector3.new(0, terreo, 2),
+			meio_do_plenario = Vector3.new(0, terreo, 33),
+			porta_dos_reus = Vector3.new(-21, terreo, 48),
+			chegada_da_escada = Vector3.new(-23, a2, -17),
+			galeria = Vector3.new(0, a2, 8.6),
+		})
+		local mx, frente, tras = alcance(modelo, alvo.cf)
+		expect.truthy(mx <= 33.1 and frente <= 64 and tras <= 62)
+		modelo:Destroy()
+	end)
+
+	t.test("quadra do Shopping: vagas, entrada da avenida e Central de Táxi", function()
+		local alvo = lote("quadra-do-shopping", "servico", 0, QuadraDoShopping.LARGURA, QuadraDoShopping.FUNDO)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local cf = alvo.cf * QuadraDoShopping.LOTE:Inverse()
+		local pontos = contar(modelo)
+		for _, tipo in { "central_de_taxi", "chamar_taxi", "despacho", "ponto_de_taxi" } do
+			expect.equal(pontos[tipo], 1)
+		end
+		expect.equal(pontos.vaga_de_taxi, CentralDeTaxi.VAGAS)
+		expect.truthy(pontos.vaga >= 35)
+		pontosLivres(modelo, cf, { vaga_de_taxi = true })
+		-- um caminhão entra pela avenida, anda pelas pistas e um táxi cabe em cada vaga
+		local avenida = cf * QuadraDoShopping.AVENIDA
+		for z = 4, 124, 12 do
+			expect.equal(bloqueio(modelo, avenida, Vector3.new(50, 7.6, z), Vector3.new(14, 13, 11)), nil)
+		end
+		for i = 0, CentralDeTaxi.VAGAS - 1 do
+			expect.equal(bloqueio(modelo, avenida, Vector3.new(-13 + i * 10, 4.4, 62), Vector3.new(8, 6, 13)), nil)
+		end
+		for _, x in { 387, 441 } do
+			for z = -132, 34, 14 do
+				expect.equal(bloqueio(modelo, cf, Vector3.new(x, 7.6, z), Vector3.new(12, 13, 13)), nil)
+			end
+		end
 		modelo:Destroy()
 	end)
 

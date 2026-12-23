@@ -46,6 +46,9 @@ Tracado.ENTRADAS = {
 	{ 900.1, 504.5, 12 }, -- posto, pela Avenida Central
 	{ 941.8, 512.1, 14 }, -- posto, pela Rua do Posto
 	{ 719.6, 396.8, 27 }, -- escadaria da Estação Centro
+	{ 915.7, 552.8, 14 }, -- carros da quadra do Shopping
+	{ 790.4, 632.6, 20 }, -- Shopping
+	{ 790.4, 589.2, 22 }, -- escadaria do Fórum
 } :: { { number } }
 
 Tracado.NOS = {

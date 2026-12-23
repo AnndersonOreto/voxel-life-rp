@@ -218,6 +218,11 @@ local function lavanderia(o: Kit.Obra)
 	o:ponto("secadora", 4.6, 3, -5, -90)
 end
 
+-- móveis de loja, usados também no Shopping
+Galeria.balcao = balcao
+Galeria.arara = arara
+Galeria.manequim = manequim
+
 local LOJAS: { Loja } = {
 	{
 		nome = "FLORICULTURA",

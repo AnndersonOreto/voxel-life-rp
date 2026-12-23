@@ -21,6 +21,7 @@ local EstacaoCentro = require(script.EstacaoCentro)
 local Estacionamento = require(script.Estacionamento)
 local Fachada = require(script.Fachada)
 local Faculdade = require(script.Faculdade)
+local Forum = require(script.Forum)
 local Galeria = require(script.Galeria)
 local Hospital = require(script.Hospital)
 local Hotel = require(script.Hotel)
@@ -32,6 +33,8 @@ local Mercado = require(script.Mercado)
 local Posto = require(script.Posto)
 local Praca = require(script.Praca)
 local Prefeitura = require(script.Prefeitura)
+local QuadraDoShopping = require(script.QuadraDoShopping)
+local Shopping = require(script.Shopping)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
 
 local Predios = {}
@@ -134,6 +137,15 @@ Predios.PLANTAS = {
 	},
 	praca = { construir = Praca.construir, semChao = true, alem = Praca.ALEM, terreno = Praca.terreno },
 	prefeitura = { construir = Prefeitura.construir, semChao = true, subsolo = Prefeitura.SUBSOLO },
+	shopping = { construir = Shopping.construir, semChao = true },
+	forum = { construir = Forum.construir, semChao = true },
+	["quadra-do-shopping"] = {
+		construir = QuadraDoShopping.construir,
+		semChao = true,
+		alem = QuadraDoShopping.ALEM,
+		calcada = 128, -- a calçada da Rua Leste, do outro lado do Shopping
+		lotes = { "central-de-taxi", "central-de-taxi-patio" },
+	},
 } :: { [string]: Planta }
 
 export type Opcoes = { ids: { string }?, refazer: boolean?, raiz: Instance? }

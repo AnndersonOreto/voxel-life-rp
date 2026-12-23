@@ -461,6 +461,28 @@ function Kit.letreiro(
 	return p
 end
 
+-- Letreiro de fachada, com letras altas: o texto do Roblox para em 100 pixels de altura, então
+-- a placa usa menos pixels por stud.
+function Kit.letreiroGrande(
+	self: Obra,
+	texto: string,
+	x: number,
+	y: number,
+	z: number,
+	largura: number,
+	altura: number,
+	fundo: Color3,
+	letra: Color3
+): Part
+	local p = Kit.letreiro(self, texto, x, y, z, largura, altura, fundo, letra)
+	for _, gui in p:GetChildren() do
+		if gui:IsA("SurfaceGui") then
+			gui.PixelsPerStud = math.min(40, 100 / altura)
+		end
+	end
+	return p
+end
+
 -- Folha de porta com dobradiça em (x, z), aberta `graus` para dentro. `lado` 1: a folha vai
 -- da dobradiça para +x; -1: para -x. Os atributos guardam a dobradiça para o módulo de portas.
 function Kit.porta(
