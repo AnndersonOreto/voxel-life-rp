@@ -12,6 +12,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Academia = require(script.Academia)
 local Agencia = require(script.Agencia)
 local Banco = require(script.Banco)
 local Delegacia = require(script.Delegacia)
@@ -22,7 +23,9 @@ local Faculdade = require(script.Faculdade)
 local Hospital = require(script.Hospital)
 local Hotel = require(script.Hotel)
 local Jornal = require(script.Jornal)
+local LojaDeArmas = require(script.LojaDeArmas)
 local Lotes = require(script.Parent.Lotes)
+local Mercado = require(script.Mercado)
 local Prefeitura = require(script.Prefeitura)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
 
@@ -46,6 +49,12 @@ export type Planta = {
 }
 
 Predios.PLANTAS = {
+	academia = {
+		construir = Academia.construir,
+		semChao = true,
+		alem = Academia.ALEM,
+		lotes = { "academia-praca" },
+	},
 	agencia = { construir = Agencia.construir, alem = { Agencia.ALEM } },
 	["agencia-estacionamento"] = {
 		construir = function(modelo: Model, cf: CFrame)
@@ -91,6 +100,13 @@ Predios.PLANTAS = {
 		lotes = { "hotel-fundos" },
 	},
 	jornal = { construir = Jornal.construir, semChao = true, alem = Jornal.ALEM },
+	["loja-de-armas"] = { construir = LojaDeArmas.construir, semChao = true, alem = LojaDeArmas.ALEM },
+	mercado = {
+		construir = Mercado.construir,
+		semChao = true,
+		alem = Mercado.ALEM,
+		lotes = { "mercado-estacionamento", "mercado-acesso" },
+	},
 	prefeitura = { construir = Prefeitura.construir, semChao = true, subsolo = Prefeitura.SUBSOLO },
 } :: { [string]: Planta }
 

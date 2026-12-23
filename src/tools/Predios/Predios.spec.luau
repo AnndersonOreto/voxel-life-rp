@@ -1,6 +1,7 @@
 --!strict
 -- Testes dos prédios (VOX-29): cabem no lote, saem sempre iguais e dá para entrar.
 
+local Academia = require(script.Parent.Academia)
 local Agencia = require(script.Parent.Agencia)
 local AgenciaCenas = require(script.Parent.AgenciaCenas)
 local AgenciaProfissoes = require(script.Parent.AgenciaProfissoes)
@@ -12,7 +13,9 @@ local Hospital = require(script.Parent.Hospital)
 local Hotel = require(script.Parent.Hotel)
 local Jornal = require(script.Parent.Jornal)
 local Kit = require(script.Parent.Kit)
+local LojaDeArmas = require(script.Parent.LojaDeArmas)
 local Lotes = require(script.Parent.Parent.Lotes)
+local Mercado = require(script.Parent.Mercado)
 local Plenarios = require(script.Parent.PrefeituraPlenarios)
 local Praca = require(script.Parent.PrefeituraPraca)
 local Predios = require(script.Parent)
@@ -993,6 +996,146 @@ return function(t)
 		end
 		local mx, frente, tras = alcance(modelo, cf)
 		expect.truthy(mx <= 48 and frente <= 43.5 and tras <= 68)
+		modelo:Destroy()
+	end)
+
+	-- Todos os pontos com lugar para ficar em pé (as vagas, com lugar para um carro).
+	local function pontosLivres(modelo: Model, cf: CFrame, menos: { [string]: boolean }?)
+		for _, p in modelo:GetDescendants() do
+			local tipo = p:GetAttribute("tipo")
+			if p:IsA("BasePart") and tipo and not (menos and menos[tipo]) then
+				local rel = cf:PointToObjectSpace(p.Position)
+				if tipo == "vaga" then
+					local deitada = math.abs(cf:VectorToObjectSpace(p.CFrame.LookVector).X) > 0.5
+					local carro = if deitada then Vector3.new(13, 6, 8) else Vector3.new(8, 6, 13)
+					expect.equal(bloqueio(modelo, cf, Vector3.new(rel.X, 4.4, rel.Z), carro), nil)
+				else
+					livreEm(modelo, cf, { [tipo] = rel })
+				end
+			end
+		end
+	end
+
+	t.test("mercado: caixas, seções, balcões, doca, mezanino e estacionamento", function()
+		local alvo = lote("mercado", "servico", 0, 72, 66)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local pontos = contar(modelo)
+		for tipo, total in { caixa_do_mercado = #Mercado.CAIXAS, vaga = 16 } do
+			expect.equal(pontos[tipo], total)
+		end
+		for _, tipo in
+			{
+				"atm",
+				"maquina_de_lanches",
+				"autoatendimento",
+				"mercearia",
+				"bebidas",
+				"congelados",
+				"hortifruti",
+				"mochilas",
+				"kits_medicos",
+				"padaria",
+				"acougue",
+				"frios",
+				"entrega_de_mercadoria",
+				"lanchonete",
+				"gerencia",
+				"seguranca",
+				"copa",
+			}
+		do
+			expect.equal(pontos[tipo], 1)
+		end
+		pontosLivres(modelo, alvo.cf)
+		local mx, frente, tras = alcance(modelo, alvo.cf)
+		expect.truthy(mx <= 106 and frente <= 39 and tras <= 134)
+		modelo:Destroy()
+	end)
+
+	t.test("loja de armas: balcão, porte, prova, estande e depósito", function()
+		local alvo = lote("loja-de-armas", "servico", 0, LojaDeArmas.LARGURA, LojaDeArmas.FUNDO)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local pontos = contar(modelo)
+		for tipo, total in { tiro = 4, prova_de_porte = 6 } do
+			expect.equal(pontos[tipo], total)
+		end
+		for _, tipo in
+			{
+				"loja_de_armas",
+				"municao",
+				"porte",
+				"curso_de_tiro",
+				"psicotecnico",
+				"deposito_de_armas",
+				"armeiro",
+				"gerencia",
+				"entrega_de_mercadoria",
+			}
+		do
+			expect.equal(pontos[tipo], 1)
+		end
+		pontosLivres(modelo, alvo.cf)
+		local mx, frente, tras = alcance(modelo, alvo.cf)
+		expect.truthy(mx <= 28 and frente <= 35 and tras <= 31)
+		modelo:Destroy()
+	end)
+
+	t.test("academia: aparelhos, boxe, aulas, vestiários e praça de treino", function()
+		local alvo = lote("academia", "servico", 0, Academia.LARGURA, Academia.FUNDO)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local lugares = {}
+		for nivel, y in Academia.NIVEIS do
+			lugares[`elevador_{nivel}`] = Vector3.new(Academia.ELEVADOR.x, y + 3, Academia.ELEVADOR.z)
+			lugares[`escada_{nivel}`] = Vector3.new(Academia.ESCADA.x, y + 3, Academia.ESCADA.z)
+		end
+		livreEm(modelo, alvo.cf, lugares)
+
+		local aparelhos: { [string]: number } = {}
+		for _, p in modelo:GetDescendants() do
+			local nome = p:GetAttribute("aparelho")
+			if nome then
+				aparelhos[nome] = (aparelhos[nome] or 0) + 1
+			end
+		end
+		for nome, total in
+			{
+				esteira = 5,
+				bicicleta = 5,
+				supino = 2,
+				saco_de_boxe = 3,
+				agachamento = 1,
+				crossover = 1,
+				leg_press = 1,
+				puxada = 1,
+				halteres = 1,
+				corrida = 1,
+				barra_fixa = 1,
+				paralelas = 1,
+				abdominal = 1,
+				caixa_de_salto = 1,
+			}
+		do
+			expect.equal(aparelhos[nome], total)
+		end
+		local pontos = contar(modelo)
+		expect.equal(pontos.vestiario, 2)
+		for _, tipo in
+			{
+				"recepcao",
+				"mensalidade",
+				"bar_de_shakes",
+				"ringue",
+				"aula_de_danca",
+				"aula_de_spinning",
+				"avaliacao_fisica",
+				"gerencia",
+			}
+		do
+			expect.equal(pontos[tipo], 1)
+		end
+		pontosLivres(modelo, alvo.cf, { maca_de_exame = true })
+		local mx, frente, tras = alcance(modelo, alvo.cf)
+		expect.truthy(mx <= 104 and frente <= 46 and tras <= 111)
 		modelo:Destroy()
 	end)
 
