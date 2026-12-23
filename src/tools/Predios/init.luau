@@ -26,6 +26,7 @@ local Jornal = require(script.Jornal)
 local LojaDeArmas = require(script.LojaDeArmas)
 local Lotes = require(script.Parent.Lotes)
 local Mercado = require(script.Mercado)
+local Praca = require(script.Praca)
 local Prefeitura = require(script.Prefeitura)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
 
@@ -107,6 +108,7 @@ Predios.PLANTAS = {
 		alem = Mercado.ALEM,
 		lotes = { "mercado-estacionamento", "mercado-acesso" },
 	},
+	praca = { construir = Praca.construir, semChao = true, alem = Praca.ALEM },
 	prefeitura = { construir = Prefeitura.construir, semChao = true, subsolo = Prefeitura.SUBSOLO },
 } :: { [string]: Planta }
 

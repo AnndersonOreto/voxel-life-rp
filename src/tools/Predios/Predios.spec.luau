@@ -18,6 +18,7 @@ local Lotes = require(script.Parent.Parent.Lotes)
 local Mercado = require(script.Parent.Mercado)
 local Plenarios = require(script.Parent.PrefeituraPlenarios)
 local Praca = require(script.Parent.PrefeituraPraca)
+local PracaCentral = require(script.Parent.Praca)
 local Predios = require(script.Parent)
 local Prefeitura = require(script.Parent.Prefeitura)
 
@@ -1136,6 +1137,55 @@ return function(t)
 		pontosLivres(modelo, alvo.cf, { maca_de_exame = true })
 		local mx, frente, tras = alcance(modelo, alvo.cf)
 		expect.truthy(mx <= 104 and frente <= 46 and tras <= 111)
+		modelo:Destroy()
+	end)
+
+	t.test("praça central: spawns, estacionamento, palco, quiosques e lazer", function()
+		local alvo = lote("praca", "praca", 0, PracaCentral.LARGURA, PracaCentral.FUNDO)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local spawns = 0
+		for _, s in modelo:GetDescendants() do
+			if s:IsA("SpawnLocation") then
+				spawns += 1
+				-- virado para a Prefeitura (a frente do lote), com lugar para nascer em pé
+				expect.near(alvo.cf:VectorToObjectSpace(s.CFrame.LookVector).Z, -1, 0.01)
+				local p = alvo.cf:PointToObjectSpace(s.Position)
+				livreEm(modelo, alvo.cf, { spawn = Vector3.new(p.X, 3, p.Z) })
+			end
+		end
+		expect.equal(spawns, PracaCentral.SPAWNS)
+		local pontos = contar(modelo)
+		for tipo, total in
+			{
+				vaga = 30,
+				vaga_reservada = 2,
+				retirada_de_veiculo = 2,
+				quiosque = 2,
+				atendente = 2,
+				atm = 2,
+				xadrez = 4,
+				palco = 1,
+				skate = 1,
+				mapa_da_cidade = 1,
+				mural_da_cidade = 1,
+				ponto_de_taxi = 1,
+			}
+		do
+			expect.equal(pontos[tipo], total)
+		end
+		pontosLivres(modelo, alvo.cf, { vaga_reservada = true })
+		-- as quatro saídas da ilha, as laterais do palco e o caminho do estacionamento
+		livreEm(modelo, alvo.cf, {
+			sul = Vector3.new(0, 3, -48),
+			leste = Vector3.new(-26, 3, -22),
+			oeste = Vector3.new(26, 3, -22),
+			norte = Vector3.new(0, 3, 4),
+			palcoLeste = Vector3.new(-27, 3, 25),
+			palcoOeste = Vector3.new(27, 3, 25),
+			travessia = Vector3.new(0, 3, 66),
+		})
+		local mx, frente, tras = alcance(modelo, alvo.cf)
+		expect.truthy(mx <= 121 and frente <= 98 and tras <= 109)
 		modelo:Destroy()
 	end)
 

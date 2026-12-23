@@ -192,7 +192,7 @@ Tudo o que a staff faz no jogo passa por comandos `/` no chat ([src/server/Comma
 - **Sol:** o sol do Roblox nasce às 6h e se põe às 18h, então a hora do jogo é convertida (`Clock.sunHour`) para o pôr do sol cair no anoitecer do jogo (21h).
 - **Luz de cada hora:** [Look.luau](src/modules/Time/Shared/Look.luau) tem os momentos do dia (noite, amanhecer rosado, dia, pôr do sol laranja), e o cliente passa suavemente de um para o outro. A noite é escura, mas dá para ver. Para mudar o visual, ajuste ali e veja no Studio com `/time set`.
 - **No lugar (só pelo Studio):** em Lighting, `LightingStyle = Soft` e `PrioritizeLightingQuality` ligado. O script do jogo não pode mudar essas duas; o servidor confere ao iniciar e avisa no console se estiverem diferentes. O resto (sombras, névoa leve, nuvens, desfoque desligado) o servidor aplica sozinho.
-- **Luzes da noite:** marque um poste, uma janela ou um modelo com a etiqueta `LuzNoturna` (CollectionService). À noite, as luzes dentro dele (PointLight, SpotLight, SurfaceLight) acendem, e as peças com o atributo `Lampada = true` viram Neon. A DEV tem um `PosteExemplo` ao lado da Praça.
+- **Luzes da noite:** marque um poste, uma janela ou um modelo com a etiqueta `LuzNoturna` (CollectionService). À noite, as luzes dentro dele (PointLight, SpotLight, SurfaceLight) acendem, e as peças com o atributo `Lampada = true` viram Neon. Exemplos na DEV: os postes da praça central.
 
 **Visual do mundo** (decisão de 21/12): tudo nos **tons do Minecraft**, numa paleta só, para tudo combinar.
 
