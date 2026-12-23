@@ -17,7 +17,7 @@ local Agencia = require(script.Agencia)
 local Banco = require(script.Banco)
 local Delegacia = require(script.Delegacia)
 local Empresa = require(script.Empresa)
-local EstacaoPassagem = require(script.EstacaoPassagem)
+local EstacaoCentro = require(script.EstacaoCentro)
 local Estacionamento = require(script.Estacionamento)
 local Fachada = require(script.Fachada)
 local Faculdade = require(script.Faculdade)
@@ -119,10 +119,12 @@ Predios.PLANTAS = {
 		alem = Mercado.ALEM,
 		lotes = { "mercado-estacionamento", "mercado-acesso" },
 	},
-	["passagem-estacao"] = {
-		construir = EstacaoPassagem.construir,
+	["estacao-centro"] = {
+		construir = EstacaoCentro.construir,
 		semChao = true,
-		alem = EstacaoPassagem.ALEM,
+		alem = EstacaoCentro.ALEM,
+		terreno = EstacaoCentro.terreno,
+		lotes = { "estacao-extensao", "estacao-mata-oeste", "estacao-mata-leste" },
 	},
 	["posto-1"] = {
 		construir = Posto.construir,

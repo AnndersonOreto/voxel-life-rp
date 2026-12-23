@@ -7,7 +7,9 @@ local AgenciaCenas = require(script.Parent.AgenciaCenas)
 local AgenciaProfissoes = require(script.Parent.AgenciaProfissoes)
 local Delegacia = require(script.Parent.Delegacia)
 local Elevador = require(script.Parent.Elevador)
-local EstacaoPassagem = require(script.Parent.EstacaoPassagem)
+local EstacaoCentro = require(script.Parent.EstacaoCentro)
+local EstacaoGare = require(script.Parent.EstacaoGare)
+local EstacaoNatureza = require(script.Parent.EstacaoNatureza)
 local Fachada = require(script.Parent.Fachada)
 local Faculdade = require(script.Parent.Faculdade)
 local Galeria = require(script.Parent.Galeria)
@@ -25,6 +27,7 @@ local Praca = require(script.Parent.PrefeituraPraca)
 local PracaCentral = require(script.Parent.Praca)
 local Predios = require(script.Parent)
 local Prefeitura = require(script.Parent.Prefeitura)
+local Ruas = require(script.Parent.Parent.Ruas)
 local Terreno = require(script.Parent.PracaTerreno)
 
 local function lote(id: string, tipo: string, x: number, largura: number, fundo: number): Lotes.Lote
@@ -1280,26 +1283,70 @@ return function(t)
 		modelo:Destroy()
 	end)
 
-	t.test("passagem da estação: o trem passa e nada fecha o caminho", function()
-		local alvo = lote("passagem-estacao", "jardim", 0, EstacaoPassagem.LARGURA, EstacaoPassagem.FUNDO)
+	t.test("Estação Centro: o trem passa, as duas plataformas se ligam e as pontas ficam fechadas", function()
+		local alvo = lote("estacao-centro", "servico", 0, EstacaoCentro.LARGURA, EstacaoCentro.FUNDO)
 		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
-		local cf = alvo.cf * EstacaoPassagem.ORIGEM
-		-- o vão do trem, por cima dos trilhos (topo em -0.15), na linha inteira
-		for x = -70, 70, 10 do
-			expect.equal(bloqueio(modelo, cf, Vector3.new(x, 7, -1), Vector3.new(10, 14, 12)), nil)
+		local cf = alvo.cf * EstacaoCentro.ORIGEM
+		-- a barreira é só para quem anda: o trem passa por ela
+		local barreiras = 0
+		for _, p in modelo:GetDescendants() do
+			if p:IsA("BasePart") and p:HasTag(EstacaoGare.TAG_BARREIRA) then
+				expect.truthy(p.CanCollide and p.Transparency == 1)
+				barreiras += 1
+				p.Parent = nil
+			end
 		end
-		local lugares = {}
-		for i, n in EstacaoPassagem.NIVEIS do
-			local x = (n[1] + n[2]) / 2
-			lugares[`trilho_{i}`] = Vector3.new(x, 3, -2)
-			lugares[`alameda_{i}`] = Vector3.new(x, 3, 18)
-			lugares[`patamar_{i}`] = Vector3.new(x, 3, n[3] - 4)
+		expect.equal(barreiras, 2)
+		-- o vão do trem (12 x 14, a partir do topo do trilho), na reta e nas curvas da mata
+		for x = -140, 300, 10 do
+			expect.equal(bloqueio(modelo, cf, Vector3.new(x, 6.9, 0), Vector3.new(10, 13.9, 10.4)), nil)
 		end
-		for i, x in EstacaoPassagem.FAIXAS do
-			lugares[`faixa_{i}`] = Vector3.new(x, 3, 25)
+		for _, p in EstacaoNatureza.TRILHO do
+			expect.equal(bloqueio(modelo, cf, Vector3.new(p[1], 6.9, p[2]), Vector3.new(9, 13.9, 9)), nil)
 		end
-		livreEm(modelo, cf, lugares)
+		local piso = 4.8
+		livreEm(modelo, cf, {
+			calcada = Vector3.new(0, 3, 54),
+			porta = Vector3.new(0, piso, 43),
+			saguao = Vector3.new(16, piso, 34),
+			embarque_sul = Vector3.new(0, piso, 11),
+			embarque_norte = Vector3.new(0, piso, -11),
+			passarela = Vector3.new(63.5, 19.2, 0),
+			chegada_da_escada = Vector3.new(63.5, 19.2, 18.3),
+			cafe = Vector3.new(-46, piso, -25),
+			memorial = Vector3.new(18, piso, -25),
+			sala_de_espera = Vector3.new(-58, piso, 25),
+			corredor = Vector3.new(70, piso, 25.6),
+			extensao_sul = Vector3.new(220, piso, 9.6),
+			extensao_norte = Vector3.new(220, piso, -9.6),
+			jardim = Vector3.new(230, 2, 36),
+		})
+		local pontos = {}
+		for _, p in modelo:GetDescendants() do
+			if p:HasTag(Kit.TAG_PONTO) then
+				local tipo = p:GetAttribute("tipo") :: string
+				pontos[tipo] = (pontos[tipo] or 0) + 1
+			end
+		end
+		expect.equal(pontos.embarque, 12)
+		expect.equal(pontos.bilheteria, 3)
+		for _, tipo in { "informacoes", "guarda_volumes", "encomendas", "chefia", "maquinistas", "restaurante" } do
+			expect.equal(pontos[tipo], 1)
+		end
 		modelo:Destroy()
+	end)
+
+	t.test("Estação Centro: a mata acompanha o trilho de Ruas", function()
+		local rede = Ruas.montar(Ruas.chaoDaIlha())
+		local trem = rede.trem :: any
+		for _, a in trem.am do
+			local x, z = a.x - 49, a.z + 662.5
+			if x > -318 and x < 466 and z > -80 and z < 60 then
+				expect.truthy(EstacaoNatureza.doTrilho(x, z) < 1.6)
+				-- na linha do trem o chão é o de sempre
+				expect.near(EstacaoNatureza.altura(x, z), -1.2, 0.01)
+			end
+		end
 	end)
 
 	t.test("lote sem planta não é construído", function()

@@ -21,6 +21,14 @@ export type Tipo = {
 	madeira: boolean?, -- calçadão: tábuas no lugar do asfalto
 }
 
+export type ParadaDoTrem = {
+	nome: string,
+	trilho: { number },
+	lado: { number },
+	reta: { { number } }?,
+	propria: boolean?,
+}
+
 Tracado.TIPOS = {
 	avenida = { faixas = 2, calcada = 10, acostamento = 0, rampa = 0.08, prioridade = 3, postes = 48 },
 	rua = { faixas = 1, calcada = 8, acostamento = 0, rampa = 0.12, prioridade = 2, postes = 56 },
@@ -37,6 +45,7 @@ Tracado.ENTRADAS = {
 	{ 621, 491, 14 }, -- carros do estacionamento da Agência
 	{ 900.1, 504.5, 12 }, -- posto, pela Avenida Central
 	{ 941.8, 512.1, 14 }, -- posto, pela Rua do Posto
+	{ 719.6, 396.8, 27 }, -- escadaria da Estação Centro
 } :: { { number } }
 
 Tracado.NOS = {
@@ -256,15 +265,17 @@ Tracado.TREM = {
 		{ 985, 469 },
 		{ 971, 454 },
 		{ 945, 425 },
-		{ 908, 400 },
-		{ 870, 388 },
-		{ 830, 384 },
-		{ 790, 386 },
-		{ 727, 382 },
-		{ 670, 382 },
-		{ 640, 383 },
-		{ 615, 384 },
-		{ 597, 388 },
+		-- estação Centro: reta comprida, da ponta oeste da gare ao fim da extensão
+		{ 912, 400 },
+		{ 888, 387 },
+		{ 865, 378.5 },
+		{ 841, 375 },
+		{ 800, 375 },
+		{ 727, 375 },
+		{ 663, 375 },
+		{ 643, 376.5 },
+		{ 619, 381 },
+		{ 599, 388.5 },
 		-- cruza a Rua das Mansões em reta, quase em ângulo reto
 		{ 581, 397 },
 		{ 556, 421 },
@@ -315,10 +326,18 @@ Tracado.TREM = {
 		-- na praia, ao pé da montanha (a encosta fica do outro lado do trilho)
 		{ nome = "Montanha", trilho = { 582, 100 }, lado = { 582, 88 } },
 		{ nome = "Leste", trilho = { 1150, 546 }, lado = { 1150, 534 } },
-		{ nome = "Centro", trilho = { 727, 382 }, lado = { 727, 370 } },
+		-- propria: o prédio é a planta "estacao-centro" (Predios); aqui fica só a marca.
+		-- reta: as duas pontas do trecho reto
+		{
+			nome = "Centro",
+			trilho = { 719.6, 375 },
+			lado = { 719.6, 363 },
+			reta = { { 841, 375 }, { 663, 375 } },
+			propria = true,
+		},
 		{ nome = "Industrial", trilho = { 280, 655 }, lado = { 280, 667 } },
 		{ nome = "Aeroporto", trilho = { 212, 380 }, lado = { 200, 372 } },
-	},
+	} :: { ParadaDoTrem },
 	-- O túnel curto: um "dente" do primeiro terraço da montanha chega até o mar e o trilho
 	-- passa por dentro dele, logo a leste da estação da Montanha.
 	tunel = { de = { 722, 93 }, ate = { 792, 94 } },

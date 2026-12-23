@@ -90,6 +90,7 @@ export type Estacao = {
 	chaoFora: number?,
 	muro: { number },
 	muroEm: number,
+	propria: boolean, -- o prédio é uma planta de Predios: aqui só a marca (etiqueta e nome)
 }
 
 -- Uma passagem de nível: a laje de concreto entre os trilhos, do começo ao fim da faixa
@@ -411,6 +412,26 @@ local function montarTrem(def: any, vias: { Via }, chao: Chao, mundo: (number, n
 		end
 		local ax, az = posicao(-meio)
 		local bx, bz = posicao(meio)
+		if e.reta then
+			-- a reta foi desenhada no traçado: as pontas valem, e não o meio da estação
+			local p, q = e.reta[1], e.reta[2]
+			ax, az = mundo(p[1], p[2])
+			bx, bz = mundo(q[1], q[2])
+			local comprimento = Geometria.dist(ax, az, bx, bz)
+			local ux, uz = (bx - ax) / comprimento, (bz - az) / comprimento
+			for _, a in am do
+				local ao = (a.x - ax) * ux + (a.z - az) * uz
+				local lado = math.abs((a.x - ax) * uz - (a.z - az) * ux)
+				local fora = math.max(-ao, ao - comprimento, 0)
+				if fora < transicao and lado < 20 then
+					local q2 = fora / transicao
+					local w = 1 - q2 * q2 * (3 - 2 * q2)
+					a.x += (ax + ux * ao - a.x) * w
+					a.z += (az + uz * ao - a.z) * w
+				end
+			end
+			continue
+		end
 		local novos = {}
 		for i, a in am do
 			local ds = (a.s - s0 + volta / 2) % volta - volta / 2
@@ -551,6 +572,7 @@ local function montarTrem(def: any, vias: { Via }, chao: Chao, mundo: (number, n
 			chaoFora = chaoFora,
 			muro = muro,
 			muroEm = muroEm,
+			propria = e.propria == true,
 		})
 	end
 	-- Passagens de nível: onde o eixo do trilho cruza o eixo da via, a laje entre os trilhos
@@ -1397,6 +1419,18 @@ local function construirTrem(trem: Trem, def: any, pai: Instance)
 	for _, e in trem.estacoes do
 		local p, dx, dz = Ruas.pontoEm(am, ys, am[e.i].s)
 		local dir = Vector3.new(dx, 0, dz).Unit
+		if e.propria then
+			local modelo = Instance.new("Model")
+			modelo.Name = "Estação " .. e.nome
+			modelo:SetAttribute("Nome", e.nome)
+			local marca =
+				Pecas.nova(modelo, "Marca", Vector3.one, CFrame.lookAlong(p, dir), World.branco, Mat.built, false)
+			marca.Transparency = 1
+			modelo.PrimaryPart = marca
+			CollectionService:AddTag(modelo, Ruas.TAG_ESTACAO)
+			modelo.Parent = pasta
+			continue
+		end
 		Estacao.construir(pasta, p, dir, normalEm(dx, dz), e.lado, {
 			nome = e.nome,
 			tag = Ruas.TAG_ESTACAO,
