@@ -7,16 +7,20 @@ local AgenciaCenas = require(script.Parent.AgenciaCenas)
 local AgenciaProfissoes = require(script.Parent.AgenciaProfissoes)
 local Delegacia = require(script.Parent.Delegacia)
 local Elevador = require(script.Parent.Elevador)
+local EstacaoPassagem = require(script.Parent.EstacaoPassagem)
 local Fachada = require(script.Parent.Fachada)
 local Faculdade = require(script.Parent.Faculdade)
+local Galeria = require(script.Parent.Galeria)
 local Hospital = require(script.Parent.Hospital)
 local Hotel = require(script.Parent.Hotel)
 local Jornal = require(script.Parent.Jornal)
 local Kit = require(script.Parent.Kit)
+local Lanchonete = require(script.Parent.Lanchonete)
 local LojaDeArmas = require(script.Parent.LojaDeArmas)
 local Lotes = require(script.Parent.Parent.Lotes)
 local Mercado = require(script.Parent.Mercado)
 local Plenarios = require(script.Parent.PrefeituraPlenarios)
+local Posto = require(script.Parent.Posto)
 local Praca = require(script.Parent.PrefeituraPraca)
 local PracaCentral = require(script.Parent.Praca)
 local Predios = require(script.Parent)
@@ -1203,6 +1207,99 @@ return function(t)
 		for _, p in arvores do
 			expect.truthy(Terreno.trilha(p[1], p[2]) > 2 and Terreno.tijolo(p[1], p[2]) > 2)
 		end
+	end)
+
+	t.test("posto: 8 bombas, conveniência, lava-rápido e estacionamento", function()
+		local alvo = lote("posto-1", "posto", 0, Posto.LARGURA, Posto.FUNDO)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local pontos = contar(modelo)
+		for tipo, total in { bomba = 8, vaga = Posto.VAGAS } do
+			expect.equal(pontos[tipo], total)
+		end
+		for _, tipo in { "conveniencia", "cafe", "atm", "estoque", "lava_rapido", "calibrador" } do
+			expect.equal(pontos[tipo], 1)
+		end
+		pontosLivres(modelo, alvo.cf)
+		-- cada bomba tem o próprio número, e um caminhão (6 de largura, 13 de altura) cabe ao lado
+		local numeros: { [number]: boolean } = {}
+		for _, p in modelo:GetDescendants() do
+			if p:GetAttribute("tipo") == "bomba" then
+				numeros[p:GetAttribute("numero") :: number] = true
+				local rel = alvo.cf:PointToObjectSpace((p :: BasePart).Position)
+				local fora = if (p :: BasePart).CFrame.LookVector.Z > 0 then -3 else 3
+				expect.equal(
+					bloqueio(modelo, alvo.cf, Vector3.new(rel.X, 7.4, rel.Z + fora), Vector3.new(16, 13, 6)),
+					nil
+				)
+			end
+		end
+		expect.equal(#numeros, 8)
+		-- as duas entradas da avenida, a da rua curta e a boca do lava-rápido
+		for _, e in { { -20, -47 }, { 36, -47 }, { -44, -2 }, { 27, 12 } } do
+			expect.equal(bloqueio(modelo, alvo.cf, Vector3.new(e[1], 4.4, e[2]), Vector3.new(9, 6, 9)), nil)
+		end
+		local mx, frente, tras = alcance(modelo, alvo.cf)
+		expect.truthy(mx <= 216 and frente <= 76 and tras <= 55)
+		modelo:Destroy()
+	end)
+
+	t.test("lanchonete: balcão, cozinha, jukebox e as duas entradas", function()
+		local alvo = lote("lanchonete", "servico", 0, Lanchonete.LARGURA, Lanchonete.FUNDO)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local pontos = contar(modelo)
+		for _, tipo in { "lanchonete", "cozinha", "jukebox", "entrega_de_mercadoria" } do
+			expect.equal(pontos[tipo], 1)
+		end
+		pontosLivres(modelo, alvo.cf)
+		livreEm(modelo, alvo.cf, { avenida = Vector3.new(-4.1, 3.1, -13.5), patio = Vector3.new(0.1, 3.1, 13.5) })
+		local mx, frente, tras = alcance(modelo, alvo.cf)
+		expect.truthy(mx <= 25.5 and frente <= 28 and tras <= 15.6)
+		modelo:Destroy()
+	end)
+
+	t.test("galeria: 4 lojas que atravessam o prédio e o terraço", function()
+		local alvo = lote("galeria", "servico", 0, Galeria.LARGURA, Galeria.FUNDO)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local pontos = contar(modelo)
+		for tipo, total in { cadeira_de_barbeiro = 3, provador = 2 } do
+			expect.equal(pontos[tipo], total)
+		end
+		for _, tipo in { "floricultura", "barbearia", "loja_de_roupas", "lavadora", "secadora" } do
+			expect.equal(pontos[tipo], 1)
+		end
+		pontosLivres(modelo, alvo.cf)
+		local lugares = { passagem = Vector3.new(-2, 3.1, 0), terraco = Vector3.new(-3, Galeria.TERRACO + 3, 0) }
+		for _, x in { -37, -16, 16, 37 } do
+			for _, z in { -12, 0, 12 } do
+				lugares[`loja_{x}_{z}`] = Vector3.new(x, 3.1, z)
+			end
+		end
+		livreEm(modelo, alvo.cf, lugares)
+		local mx, frente, tras = alcance(modelo, alvo.cf)
+		expect.truthy(mx <= 48.5 and frente <= 17 and tras <= 15)
+		modelo:Destroy()
+	end)
+
+	t.test("passagem da estação: o trem passa e nada fecha o caminho", function()
+		local alvo = lote("passagem-estacao", "jardim", 0, EstacaoPassagem.LARGURA, EstacaoPassagem.FUNDO)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local cf = alvo.cf * EstacaoPassagem.ORIGEM
+		-- o vão do trem, por cima dos trilhos (topo em -0.15), na linha inteira
+		for x = -70, 70, 10 do
+			expect.equal(bloqueio(modelo, cf, Vector3.new(x, 7, -1), Vector3.new(10, 14, 12)), nil)
+		end
+		local lugares = {}
+		for i, n in EstacaoPassagem.NIVEIS do
+			local x = (n[1] + n[2]) / 2
+			lugares[`trilho_{i}`] = Vector3.new(x, 3, -2)
+			lugares[`alameda_{i}`] = Vector3.new(x, 3, 18)
+			lugares[`patamar_{i}`] = Vector3.new(x, 3, n[3] - 4)
+		end
+		for i, x in EstacaoPassagem.FAIXAS do
+			lugares[`faixa_{i}`] = Vector3.new(x, 3, 25)
+		end
+		livreEm(modelo, cf, lugares)
+		modelo:Destroy()
 	end)
 
 	t.test("lote sem planta não é construído", function()

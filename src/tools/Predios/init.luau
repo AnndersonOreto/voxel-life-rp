@@ -17,15 +17,19 @@ local Agencia = require(script.Agencia)
 local Banco = require(script.Banco)
 local Delegacia = require(script.Delegacia)
 local Empresa = require(script.Empresa)
+local EstacaoPassagem = require(script.EstacaoPassagem)
 local Estacionamento = require(script.Estacionamento)
 local Fachada = require(script.Fachada)
 local Faculdade = require(script.Faculdade)
+local Galeria = require(script.Galeria)
 local Hospital = require(script.Hospital)
 local Hotel = require(script.Hotel)
 local Jornal = require(script.Jornal)
+local Lanchonete = require(script.Lanchonete)
 local LojaDeArmas = require(script.LojaDeArmas)
 local Lotes = require(script.Parent.Lotes)
 local Mercado = require(script.Mercado)
+local Posto = require(script.Posto)
 local Praca = require(script.Praca)
 local Prefeitura = require(script.Prefeitura)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
@@ -41,6 +45,7 @@ Predios.PASTA = "Predios"
 -- { x0, x1, z0, z1 } fora do lote que a planta também ocupa (perdem a grama do terreno).
 -- `terreno`: função que desenha o chão de todo o `alem` (parque): recebe (x, z) da obra e
 -- devolve a altura (0 = calçada), o material e o nível da água, onde houver.
+-- `calcada`: distância da frente do lote até a calçada que dá a altura do piso (padrão: 7).
 -- `lotes`: lotes-área da mesma quadra, sem prédio próprio (a placa deles some junto).
 export type Planta = {
 	construir: (Model, CFrame) -> (),
@@ -49,6 +54,7 @@ export type Planta = {
 	agua: { { number } }?,
 	alem: { { number } }?,
 	terreno: ((x: number, z: number) -> (number, Enum.Material, number?))?,
+	calcada: number?,
 	lotes: { string }?,
 }
 
@@ -94,6 +100,7 @@ Predios.PLANTAS = {
 		alem = Faculdade.ALEM,
 		lotes = { "faculdade-campus" },
 	},
+	galeria = { construir = Galeria.construir, semChao = true },
 	hospital = { construir = Hospital.construir, semChao = true },
 	hotel = {
 		construir = Hotel.construir,
@@ -104,12 +111,24 @@ Predios.PLANTAS = {
 		lotes = { "hotel-fundos" },
 	},
 	jornal = { construir = Jornal.construir, semChao = true, alem = Jornal.ALEM },
+	lanchonete = { construir = Lanchonete.construir, semChao = true, calcada = 15 },
 	["loja-de-armas"] = { construir = LojaDeArmas.construir, semChao = true, alem = LojaDeArmas.ALEM },
 	mercado = {
 		construir = Mercado.construir,
 		semChao = true,
 		alem = Mercado.ALEM,
 		lotes = { "mercado-estacionamento", "mercado-acesso" },
+	},
+	["passagem-estacao"] = {
+		construir = EstacaoPassagem.construir,
+		semChao = true,
+		alem = EstacaoPassagem.ALEM,
+	},
+	["posto-1"] = {
+		construir = Posto.construir,
+		semChao = true,
+		alem = Posto.ALEM,
+		lotes = { "posto-1-quadra" },
 	},
 	praca = { construir = Praca.construir, semChao = true, alem = Praca.ALEM, terreno = Praca.terreno },
 	prefeitura = { construir = Prefeitura.construir, semChao = true, subsolo = Prefeitura.SUBSOLO },
@@ -133,7 +152,9 @@ local function piso(lote: Lotes.Lote): number
 		local filtro = RaycastParams.new()
 		filtro.FilterType = Enum.RaycastFilterType.Include
 		filtro.FilterDescendantsInstances = { ruas }
-		local de = (lote.cf * CFrame.new(0, 40, -lote.fundo / 2 - 7)).Position
+		local planta = Predios.PLANTAS[lote.id]
+		local longe = planta and planta.calcada or 7
+		local de = (lote.cf * CFrame.new(0, 40, -lote.fundo / 2 - longe)).Position
 		local r = workspace:Raycast(de, Vector3.new(0, -80, 0), filtro)
 		if r and math.abs(r.Position.Y - lote.cf.Position.Y) < 6 then
 			return r.Position.Y

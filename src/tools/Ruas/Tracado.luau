@@ -35,6 +35,8 @@ Tracado.ENTRADAS = {
 	{ 726.8, 519.6, 16 }, -- caminho da Prefeitura
 	{ 660, 433.6, 14 }, -- jardim da Agência
 	{ 621, 491, 14 }, -- carros do estacionamento da Agência
+	{ 900.1, 504.5, 12 }, -- posto, pela Avenida Central
+	{ 941.8, 512.1, 14 }, -- posto, pela Rua do Posto
 } :: { { number } }
 
 Tracado.NOS = {

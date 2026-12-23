@@ -222,7 +222,8 @@ return function(t)
 				fachadas += 1
 			end
 		end
-		expect.truthy(fachadas >= 200)
+		-- o número cai conforme as quadras ganham prédios com interior (VOX-29 a VOX-31)
+		expect.truthy(fachadas >= 150)
 		local rel = Lotes.verificar(lotes, rede, chao)
 		if #rel.erros > 0 then
 			error(table.concat(rel.erros, "\n", 1, math.min(#rel.erros, 10)))
