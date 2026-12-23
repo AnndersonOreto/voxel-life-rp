@@ -15,10 +15,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Academia = require(script.Academia)
 local Agencia = require(script.Agencia)
 local Banco = require(script.Banco)
+local CasaDoReality = require(script.CasaDoReality)
 local Delegacia = require(script.Delegacia)
 local Empresa = require(script.Empresa)
 local EstacaoCentro = require(script.EstacaoCentro)
 local Estacionamento = require(script.Estacionamento)
+local EstudioMaletas = require(script.EstudioMaletas)
+local EstudioMilhao = require(script.EstudioMilhao)
+local Estudios = require(script.Estudios)
 local Fachada = require(script.Fachada)
 local Faculdade = require(script.Faculdade)
 local Forum = require(script.Forum)
@@ -33,9 +37,9 @@ local Mercado = require(script.Mercado)
 local Posto = require(script.Posto)
 local Praca = require(script.Praca)
 local Prefeitura = require(script.Prefeitura)
-local QuadraDoShopping = require(script.QuadraDoShopping)
-local Shopping = require(script.Shopping)
+local QuadraDoForum = require(script.QuadraDoForum)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
+local Teatro = require(script.Teatro)
 
 local Predios = {}
 
@@ -49,6 +53,7 @@ Predios.PASTA = "Predios"
 -- `terreno`: função que desenha o chão de todo o `alem` (parque): recebe (x, z) da obra e
 -- devolve a altura (0 = calçada), o material e o nível da água, onde houver.
 -- `calcada`: distância da frente do lote até a calçada que dá a altura do piso (padrão: 7).
+-- `rua`: em vez disso, o ponto { x, z } do mundo, em cima de uma calçada, que dá essa altura.
 -- `lotes`: lotes-área da mesma quadra, sem prédio próprio (a placa deles some junto).
 export type Planta = {
 	construir: (Model, CFrame) -> (),
@@ -58,6 +63,7 @@ export type Planta = {
 	alem: { { number } }?,
 	terreno: ((x: number, z: number) -> (number, Enum.Material, number?))?,
 	calcada: number?,
+	rua: { number }?,
 	lotes: { string }?,
 }
 
@@ -137,15 +143,27 @@ Predios.PLANTAS = {
 	},
 	praca = { construir = Praca.construir, semChao = true, alem = Praca.ALEM, terreno = Praca.terreno },
 	prefeitura = { construir = Prefeitura.construir, semChao = true, subsolo = Prefeitura.SUBSOLO },
-	shopping = { construir = Shopping.construir, semChao = true },
 	forum = { construir = Forum.construir, semChao = true },
-	["quadra-do-shopping"] = {
-		construir = QuadraDoShopping.construir,
+	["quadra-do-forum"] = {
+		construir = QuadraDoForum.construir,
 		semChao = true,
-		alem = QuadraDoShopping.ALEM,
-		calcada = 128, -- a calçada da Rua Leste, do outro lado do Shopping
+		alem = QuadraDoForum.ALEM,
+		calcada = 128, -- a calçada da Rua Leste, do outro lado do Fórum
 		lotes = { "central-de-taxi", "central-de-taxi-patio" },
 	},
+	-- o terreno de todo o campus sai do lote "estudios"; os prédios dele só medem a calçada
+	estudios = {
+		construir = Estudios.construir,
+		semChao = true,
+		alem = Estudios.ALEM,
+		terreno = Estudios.terreno,
+		rua = { 226, 2 },
+		lotes = { "estudios-sul", "estudios-arena", "estudios-mata" },
+	},
+	["estudio-1"] = { construir = EstudioMilhao.construir, semChao = true, rua = { 226, -49 } },
+	["estudio-2"] = { construir = EstudioMaletas.construir, semChao = true, rua = { 226, 53 } },
+	["casa-do-reality"] = { construir = CasaDoReality.construir, semChao = true, rua = { 226, 42 } },
+	teatro = { construir = Teatro.construir, semChao = true, alem = Teatro.ALEM },
 } :: { [string]: Planta }
 
 export type Opcoes = { ids: { string }?, refazer: boolean?, raiz: Instance? }
@@ -169,6 +187,9 @@ local function piso(lote: Lotes.Lote): number
 		local planta = Predios.PLANTAS[lote.id]
 		local longe = planta and planta.calcada or 7
 		local de = (lote.cf * CFrame.new(0, 40, -lote.fundo / 2 - longe)).Position
+		if planta and planta.rua then
+			de = Vector3.new(planta.rua[1], lote.cf.Position.Y + 40, planta.rua[2])
+		end
 		local r = workspace:Raycast(de, Vector3.new(0, -80, 0), filtro)
 		if r and math.abs(r.Position.Y - lote.cf.Position.Y) < 6 then
 			return r.Position.Y

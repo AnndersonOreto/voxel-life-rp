@@ -218,7 +218,7 @@ local function lavanderia(o: Kit.Obra)
 	o:ponto("secadora", 4.6, 3, -5, -90)
 end
 
--- móveis de loja, usados também no Shopping
+-- móveis de loja, usados também no Teatro, nos estúdios e no Fórum
 Galeria.balcao = balcao
 Galeria.arara = arara
 Galeria.manequim = manequim

@@ -1,6 +1,6 @@
 --!strict
--- Os fundos da quadra do Shopping e do Fórum (VOX-29): o estacionamento, a entrada de carros
--- pela Avenida Central, a Central de Táxi e os jardins.
+-- Os fundos do Fórum (VOX-29): o estacionamento, a entrada de carros pela Avenida Central, a
+-- Central de Táxi e os jardins. Ao sul, uma passagem na cerca-viva leva aos Estúdios Voxel.
 --
 -- As coordenadas deste arquivo são as do mundo (x para leste, z para o sul), contadas da
 -- posição do lote no traçado: a quadra é torta e encosta em ruas de ângulos diferentes.
@@ -24,9 +24,9 @@ local GRAMA = Enum.Material.Grass
 
 local Quadra = {}
 
--- lote "quadra-do-shopping": meio em (401, -49), de frente para a Rua Leste (oeste)
-Quadra.LOTE = CFrame.new(401, 0, -49) * CFrame.Angles(0, math.pi / 2, 0)
-Quadra.LARGURA, Quadra.FUNDO = 216, 94
+-- lote "quadra-do-forum": meio em (401, -106), de frente para a Rua Leste (oeste)
+Quadra.LOTE = CFrame.new(401, 0, -106) * CFrame.Angles(0, math.pi / 2, 0)
+Quadra.LARGURA, Quadra.FUNDO = 102, 94
 -- beira da Avenida Central: o meio das fachadas antigas, com x correndo pela avenida
 Quadra.AVENIDA = CFrame.new(495.6, 0, -244.05) * CFrame.Angles(0, -math.rad(41.009), 0)
 
@@ -39,14 +39,14 @@ for x = 428, 540, 14 do
 	local z0 = math.max(-292, -288 + (x - 452) * 0.87)
 	local z1 = math.min(-97, -203.4 + (542.4 - x - 14) * 1.15)
 	if z1 > z0 + 4 then
-		table.insert(Quadra.ALEM, { -z1 - 49, -z0 - 49, x - 401, x + 14 - 401 })
+		table.insert(Quadra.ALEM, { -z1 - 106, -z0 - 106, x - 401, x + 14 - 401 })
 	end
 end
 
 Quadra.FILEIRAS = { { x = 370, graus = -90 }, { x = 404, graus = 90 }, { x = 425, graus = -90 } }
 local PISTAS = { { 379, 395 }, { 434, 448 } }
-local NORTE, SUL = -139, 41 -- começo e fim das fileiras
-local TRAVESSIA = { -29, -9 } -- passagem até a porta dos fundos do Shopping
+local NORTE, SUL = -139, -69 -- começo e fim das fileiras
+local PASSAGEM = { 401, 411 } -- x da passagem para os estúdios
 
 local function base(o: Kit.Obra)
 	local function p(x: number, z: number): Vector3
@@ -60,24 +60,21 @@ local function base(o: Kit.Obra)
 	tri(p(545.3, -206.8), p(450.5, -97.7), p(426.3, -157.5))
 	tri(p(353.4, -157.5), p(426.3, -157.5), p(450.5, -97.7))
 	tri(p(353.4, -157.5), p(450.5, -97.7), p(353.4, -97.7))
-	o:caixa("Gramado", 353.4, 450.5, -1.43, -0.03, -97.7, 59, World.lima, GRAMA)
+	o:caixa("Gramado", 353.4, 450.5, -1.43, -0.03, -97.7, -55, World.lima, GRAMA)
 end
 
 local function estacionamento(o: Kit.Obra)
 	local g = o:grupo("Estacionamento")
-	-- calçada ao longo dos prédios
-	g:caixa("Calcada", 353.4, 361, -1, 0.06, -156, 57, World.cinzaClaro, Mat.sidewalk)
+	-- calçada ao longo do Fórum
+	g:caixa("Calcada", 353.4, 361, -1, 0.06, -156, -92, World.cinzaClaro, Mat.sidewalk)
 	asfalto(g, 361, 448, -154, SUL + 14)
 	for _, f in Quadra.FILEIRAS do
 		local n = 0
 		for z = NORTE, SUL, 10 do
-			local travessa = z + 10 > TRAVESSIA[1] and z < TRAVESSIA[2]
-			local ilha = n % 7 == 6
+			local ilha = n == 3
 			n += 1
-			if not travessa or z <= TRAVESSIA[1] then
-				linha(g, f.x - 9, f.x + 9, z - 0.2, z + 0.2)
-			end
-			if z >= SUL or travessa then
+			linha(g, f.x - 9, f.x + 9, z - 0.2, z + 0.2)
+			if z >= SUL then
 				continue
 			end
 			if ilha then
@@ -90,37 +87,33 @@ local function estacionamento(o: Kit.Obra)
 		end
 	end
 	-- canteiro entre as duas fileiras do meio
-	for _, z in { { NORTE, TRAVESSIA[1] }, { TRAVESSIA[2], SUL } } do
-		gramado(g, 413.2, 415.8, z[1], z[2])
-		for i = 0, math.floor((z[2] - z[1]) / 24) - 1 do
-			Moveis.poste(em(g, 414.5, 0.3, z[1] + 12 + i * 24), 11)
-		end
+	gramado(g, 413.2, 415.8, NORTE, SUL)
+	for _, z in { -127, -104, -81 } do
+		Moveis.poste(em(g, 414.5, 0.3, z), 11)
 	end
-	-- setas no chão e faixa de pedestres até o Shopping
+	-- setas no chão e faixa de pedestres até a passagem dos estúdios
 	for _, p in PISTAS do
 		local meio = (p[1] + p[2]) / 2
-		for z = -130, 40, 14 do
-			if z < TRAVESSIA[1] - 6 or z > TRAVESSIA[2] + 2 then
-				linha(g, meio - 0.2, meio + 0.2, z, z + 5, World.amarelo)
-			end
-		end
-		for k = 0, math.floor((p[2] - p[1]) / 2.4) - 1 do
-			linha(g, p[1] + 0.8 + k * 2.4, p[1] + 2 + k * 2.4, -23, -15)
+		for z = -130, SUL, 14 do
+			linha(g, meio - 0.2, meio + 0.2, z, z + 5, World.amarelo)
 		end
 	end
-	for _, x in { { 361, 379 }, { 395, 434 } } do
-		g:caixa("Calcada", x[1], x[2], -1, 0.1, -23.4, -14.6, World.arenito:Lerp(World.cinzaClaro, 0.5), Mat.plaza)
+	for k = 0, 3 do
+		linha(g, PASSAGEM[1] + 1, PASSAGEM[2] - 1, SUL + 1 + k * 3, SUL + 2.4 + k * 3)
 	end
-	-- jardim ao lado da passagem do Fórum e cerca-viva em volta
-	for _, c in { { 448.6, 450.4, -92, 58.6 }, { 361, 450.4, 56.6, 58.6 }, { 361, 425, -157.3, -155.3 } } do
+	-- cerca-viva em volta, aberta na passagem
+	for _, c in
+		{
+			{ 448.6, 450.4, -92, -55 },
+			{ 363, PASSAGEM[1], -56.8, -55 },
+			{ PASSAGEM[2], 448.6, -56.8, -55 },
+			{ 361, 425, -157.3, -155.3 },
+		}
+	do
 		PatioPecas.cerca(g, c[1], c[2], c[3], c[4])
 	end
-	-- totem para retirar veículos e bancos, na saída do Shopping
-	PracaPecas.totem(em(g, 356, 0.06, 6, -90))
-	for _, z in { -36, -2 } do
-		Moveis.bancoDePraca(em(g, 355.4, 0.06, z, -90))
-		M.jardineira(em(g, 358, 0.06, z - 5), 3, 9, 4)
-	end
+	-- totem para retirar veículos
+	PracaPecas.totem(em(g, 356, 0.06, -95, -90))
 end
 
 -- Entrada da avenida (obra da avenida: x corre por ela, z entra na quadra).
@@ -141,7 +134,7 @@ local function entrada(o: Kit.Obra)
 	-- placa da quadra
 	local p = em(g, 38.4, 0, 2.6)
 	p:caixa("Placa", -3.4, 3.4, 0, 9.6, -0.4, 0.4, World.cinza)
-	for i, t in { "SHOPPING", "FÓRUM", "TÁXI" } do
+	for i, t in { "ESTÚDIOS", "FÓRUM", "TÁXI" } do
 		p:letreiro(
 			t,
 			0,
@@ -149,7 +142,7 @@ local function entrada(o: Kit.Obra)
 			-0.4,
 			6,
 			1.8,
-			({ World.laranja, World.abeto, World.amarelo })[i],
+			({ World.vermelho, World.abeto, World.amarelo })[i],
 			if i == 3 then World.preto else World.branco
 		)
 	end
