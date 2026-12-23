@@ -31,26 +31,33 @@ return function(t)
 
 	-- CollectionService falso: as peças marcadas ficam numa pasta fora do Workspace.
 	local function fakeCollection()
-		local tagged: { Instance } = {}
-		local added = Instance.new("BindableEvent")
-		local removed = Instance.new("BindableEvent")
+		local tags: { [string]: any } = {}
+		for _, tag in { Rules.TAG, Rules.BUILDING_TAG } do
+			tags[tag] = {
+				parts = {} :: { Instance },
+				added = Instance.new("BindableEvent"),
+				removed = Instance.new("BindableEvent"),
+			}
+		end
 		local collection = {}
-		function collection.GetTagged(_: any, _tag: string): { Instance }
-			return table.clone(tagged)
+		function collection.GetTagged(_: any, tag: string): { Instance }
+			return table.clone(tags[tag].parts)
 		end
-		function collection.GetInstanceAddedSignal(_: any, _tag: string)
-			return added.Event
+		function collection.GetInstanceAddedSignal(_: any, tag: string)
+			return tags[tag].added.Event
 		end
-		function collection.GetInstanceRemovedSignal(_: any, _tag: string)
-			return removed.Event
+		function collection.GetInstanceRemovedSignal(_: any, tag: string)
+			return tags[tag].removed.Event
 		end
-		function collection.add(part: Instance)
-			table.insert(tagged, part)
-			added:Fire(part)
+		function collection.add(part: Instance, tag: string?)
+			local set = tags[tag or Rules.TAG]
+			table.insert(set.parts, part)
+			set.added:Fire(part)
 		end
-		function collection.remove(part: Instance)
-			table.remove(tagged, table.find(tagged, part))
-			removed:Fire(part)
+		function collection.remove(part: Instance, tag: string?)
+			local set = tags[tag or Rules.TAG]
+			table.remove(set.parts, table.find(set.parts, part))
+			set.removed:Fire(part)
 		end
 		return collection
 	end
@@ -212,6 +219,36 @@ return function(t)
 			w.markers.start()
 			expect.equal(#w.api.all(), 1)
 			expect.truthy(#w.markers.problems() >= 3)
+			w.markers.stop()
+		end)
+
+		t.test("pontos dos prédios entram no módulo que declarou o tipo", function()
+			local w = world({
+				types = {
+					caixa = {
+						description = "x.marker.caixa",
+						min = 1,
+						building = { "caixa", "atm" },
+						fields = { taxa = { type = "number", default = 1, min = 0, max = 10 } },
+					},
+				},
+			})
+			w.collection.add(w.part({ tipo = "caixa", id = "banco-caixa-1", numero = 1 }), Rules.BUILDING_TAG)
+			w.collection.add(w.part({ tipo = "atm", id = "banco-atm-1", taxa = 3 }), Rules.BUILDING_TAG)
+			w.collection.add(w.part({ tipo = "cofre", id = "banco-cofre-1" }), Rules.BUILDING_TAG)
+			w.markers.start()
+			expect.equal(#w.api.get("caixa"), 2)
+			expect.equal(w.api.find("banco-atm-1").fields.taxa, 3)
+			expect.equal(w.api.find("banco-atm-1").module, "Loja")
+			expect.equal(w.api.find("banco-cofre-1"), nil) -- ninguém declarou: fica quieto
+			expect.equal(#w.markers.problems(), 0) -- numero não é campo, mas é do prédio
+			expect.equal((w.markers.setAsync("banco-caixa-1", "taxa", 5)), true)
+			expect.equal(w.api.find("banco-caixa-1").fields.taxa, 5)
+			-- dois módulos não ficam com o mesmo ponto
+			expect.falsy((pcall(w.markers.forModule, "Outro", {
+				saque = { description = "x.marker.saque", building = "atm" },
+			})))
+			expect.truthy(Rules.validateTypes({ a = { description = "x", building = "Caixa Forte" } }))
 			w.markers.stop()
 		end)
 

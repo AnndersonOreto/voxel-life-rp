@@ -32,6 +32,7 @@ local Lotes = require(script.Parent.Parent.Lotes)
 local MataTerreno = require(script.Parent.MataTerreno)
 local Mercado = require(script.Parent.Mercado)
 local Plenarios = require(script.Parent.PrefeituraPlenarios)
+local Pontos = require(script.Parent.Pontos)
 local Posto = require(script.Parent.Posto)
 local Praca = require(script.Parent.PrefeituraPraca)
 local PracaCentral = require(script.Parent.Praca)
@@ -152,6 +153,32 @@ return function(t)
 		expect.truthy(n >= 3)
 		a:Destroy()
 		b:Destroy()
+	end)
+
+	t.test("pontos: ids únicos, iguais a cada construção e o que o centro precisa", function()
+		local vistos = {}
+		for id in Pontos.EXIGIDOS do
+			local l = lote(id, "servico", 0, 60, 60)
+			local a = Predios.montar(l, { l }, 10) :: Model
+			for _, problema in Pontos.conferir(a, id, vistos) do
+				error(problema)
+			end
+			if id == "banco" then
+				local b = Predios.montar(l, { l }, 10) :: Model
+				local antes = {}
+				for _, p in Pontos.doModelo(a).caixa do
+					antes[p:GetAttribute("id") :: string] = p.Position
+				end
+				for _, p in Pontos.doModelo(b).caixa do
+					expect.near((antes[p:GetAttribute("id") :: string] - p.Position).Magnitude, 0, 0.01)
+				end
+				expect.truthy(vistos["banco-cofre-1"])
+				b:Destroy()
+			end
+			a:Destroy()
+			task.wait()
+		end
+		expect.truthy(vistos["hotel-porta_do_quarto-301"]) -- o número do quarto vai no id
 	end)
 
 	t.test("recortar: vão fora da faixa não muda nada", function()

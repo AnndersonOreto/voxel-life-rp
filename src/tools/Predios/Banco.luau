@@ -842,7 +842,7 @@ local function subsolo(o: Kit.Obra)
 	Moveis.gavetas(em(o, -22.5, s, -10, 180), 12, 9)
 	o:caixa("Mesa", -24.5, -20.5, s + 2.6, s + 3, 2, 9, ACO)
 	o:enfeite("Pe", -23, -22, s, s + 2.6, 3, 8, World.cinza)
-	o:ponto("cofres-particulares", -22.5, s + 3, 13, 0)
+	o:ponto("cofres_particulares", -22.5, s + 3, 13, 0)
 	for _, p in { { -18, 43 }, { -20, 30 }, { 2, 30 }, { 18, 30 }, { -22.5, 12 }, { -22.5, -2 }, { -3, 6 }, { 17, 6 } } do
 		o:luminaria(p[1], t, p[2], 5, 2, 26, 0.5)
 	end

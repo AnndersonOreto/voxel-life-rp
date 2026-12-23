@@ -36,6 +36,7 @@ local LojaDeArmas = require(script.LojaDeArmas)
 local Lotes = require(script.Parent.Lotes)
 local MataDaRuaNorte = require(script.MataDaRuaNorte)
 local Mercado = require(script.Mercado)
+local Pontos = require(script.Pontos)
 local Posto = require(script.Posto)
 local Praca = require(script.Praca)
 local Prefeitura = require(script.Prefeitura)
@@ -405,6 +406,7 @@ function Predios.montar(lote: Lotes.Lote, lotes: { Lotes.Lote }, y: number): Mod
 	local cf = CFrame.new(0, y - pos.Y, 0) * lote.cf
 	if planta then
 		planta.construir(modelo, cf)
+		Pontos.identificar(modelo, lote.id, cf)
 		if planta.semChao then
 			return modelo
 		end
@@ -504,6 +506,39 @@ function Predios.gerar(opcoes: Opcoes?): number
 	end
 	print(string.format("[Predios] %d construídos (%d objetos), %d mantidos", feitos, pecas, mantidos))
 	return feitos
+end
+
+-- Confere os pontos de função de todos os prédios do mapa (veja Pontos.luau). `identificar`:
+-- antes, dá os ids de novo (prédios construídos antes de os pontos terem id).
+function Predios.conferirPontos(identificar: boolean?): { string }
+	local raiz = workspace:FindFirstChild(Predios.PASTA)
+	local problemas: { string } = {}
+	local vistos: { [string]: boolean } = {}
+	local feitos: { [string]: boolean } = {}
+	local total = 0
+	for _, lote in Lotes.ler() do
+		local pasta = raiz and raiz:FindFirstChild(lote.distrito)
+		local modelo = pasta and pasta:FindFirstChild(lote.id)
+		if modelo then
+			feitos[lote.id] = true
+			if identificar then
+				Pontos.identificar(modelo, lote.id, lote.cf)
+			end
+			for _, grupo in Pontos.doModelo(modelo) do
+				total += #grupo
+			end
+			for _, p in Pontos.conferir(modelo, lote.id, vistos) do
+				table.insert(problemas, p)
+			end
+		end
+	end
+	for id in Pontos.EXIGIDOS do
+		if not feitos[id] then
+			table.insert(problemas, `{id}: prédio não construído`)
+		end
+	end
+	print(string.format("[Predios] %d pontos de função, %d problema(s)", total, #problemas))
+	return problemas
 end
 
 return Predios

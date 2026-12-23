@@ -15,12 +15,16 @@
 --         estilo = { type = "choice", options = { "npc", "circulo", "placa", "botao" }, default = "placa" },
 --       },
 --     },
+--     caixa = { description = "...", building = "caixa" }, -- pontos que já nascem com os prédios
 --   }
 
 local Rules = {}
 
 -- Etiqueta (CollectionService) e atributos fixos de todo ponto.
 Rules.TAG = "Marcador"
+-- Etiqueta dos pontos que os prédios já trazem (src/tools/Predios): têm tipo e id, mas não
+-- modulo. Entram no módulo que declarar o tipo deles em `building`.
+Rules.BUILDING_TAG = "PontoDoPredio"
 Rules.MODULE = "modulo"
 Rules.KIND = "tipo"
 Rules.ID = "id"
@@ -40,6 +44,7 @@ export type FieldSpec = {
 export type TypeSpec = {
 	description: string,
 	min: number?,
+	building: (string | { string })?,
 	fields: { [string]: FieldSpec }?,
 }
 
@@ -50,6 +55,7 @@ export type Entry = {
 	kind: any,
 	path: string,
 	attributes: { [string]: any },
+	building: boolean?, -- veio de um prédio: pode ter atributos que não são campos
 }
 
 local function validName(name: any): boolean
@@ -140,6 +146,27 @@ function Rules.show(value: any): string
 	return tostring(value)
 end
 
+-- Os tipos de ponto de prédio que um tipo do módulo usa.
+function Rules.buildingKinds(spec: TypeSpec): { string }
+	local building = spec.building
+	if building == nil then
+		return {}
+	end
+	return if type(building) == "string" then { building } else building
+end
+
+-- De quem é um ponto de prédio: módulo e tipo dele no módulo (nil: ninguém usa ainda).
+function Rules.buildingOwner(declared: { [string]: { [string]: TypeSpec } }, buildingKind: any): (string?, string?)
+	for module, types in declared do
+		for kind, spec in types do
+			if table.find(Rules.buildingKinds(spec), buildingKind) then
+				return module, kind
+			end
+		end
+	end
+	return nil, nil
+end
+
 -- Os tipos de ponto do manifesto estão certos? Devolve o problema ou nil.
 function Rules.validateTypes(types: any): string?
 	if types == nil then
@@ -148,6 +175,7 @@ function Rules.validateTypes(types: any): string?
 	if type(types) ~= "table" then
 		return "Markers precisa ser uma tabela"
 	end
+	local claimed: { [any]: string } = {}
 	for kind, spec in types do
 		if not validName(kind) then
 			return `Markers: tipo de ponto inválido: {tostring(kind)} (minúsculas, números e _)`
@@ -157,6 +185,22 @@ function Rules.validateTypes(types: any): string?
 		end
 		if spec.min ~= nil and (type(spec.min) ~= "number" or spec.min < 0 or spec.min % 1 ~= 0) then
 			return `Markers.{kind}.min precisa ser um inteiro >= 0`
+		end
+		local building = spec.building
+		if building ~= nil then
+			local list = if type(building) == "table" then building else { building }
+			if #list == 0 then
+				return `Markers.{kind}.building está vazio`
+			end
+			for _, name in list do
+				if not validName(name) then
+					return `Markers.{kind}.building: tipo de ponto de prédio inválido: {tostring(name)}`
+				end
+				if claimed[name] then
+					return `Markers.{kind}.building: {name} já é do tipo {claimed[name]}`
+				end
+				claimed[name] = kind
+			end
 		end
 		if spec.fields ~= nil and type(spec.fields) ~= "table" then
 			return `Markers.{kind}.fields precisa ser uma tabela`
@@ -253,7 +297,7 @@ function Rules.check(
 			table.insert(problems, `{where} ({id}): {problem}`)
 		end
 		for name in entry.attributes do
-			if not Rules.RESERVED[name] and (spec.fields == nil or spec.fields[name] == nil) then
+			if not entry.building and not Rules.RESERVED[name] and (spec.fields == nil or spec.fields[name] == nil) then
 				table.insert(problems, `{where} ({id}): atributo {name} não é campo de {key}`)
 			end
 		end

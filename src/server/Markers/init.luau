@@ -7,6 +7,10 @@
 -- campos dentro do jogo (/pontos set); o ajuste fica no DataStore "Pontos" (chave "ajustes")
 -- e vale em todos os servidores, cidades e temporadas. Ordem: padrão do tipo < Studio < jogo.
 --
+-- Os prédios já trazem os pontos deles (caixa do banco, maca, cela...), com a etiqueta
+-- "PontoDoPredio". Um tipo com building = "caixa" no manifesto usa esses pontos sem precisar
+-- de outra peça; os que nenhum módulo declarou ficam quietos.
+--
 -- Cada módulo declara os seus tipos no manifesto (Markers) e usa ctx.markers:
 --   ctx.markers.get("venda")            -> lista de pontos desse tipo
 --   ctx.markers.find("hello-placa-1")   -> um ponto (de qualquer módulo)
@@ -73,6 +77,38 @@ local function entryOf(part: Instance): Rules.Entry
 	}
 end
 
+type Declared = { [string]: { [string]: Rules.TypeSpec } }
+
+-- Um ponto que veio com um prédio, já como ponto do módulo que o usa (nil: ninguém usa).
+local function buildingEntryOf(part: Instance, declared: Declared): Rules.Entry?
+	local module, kind = Rules.buildingOwner(declared, part:GetAttribute(Rules.KIND))
+	if module == nil then
+		return nil
+	end
+	local entry = entryOf(part)
+	entry.module, entry.kind, entry.building = module, kind, true
+	return entry
+end
+
+-- Todos os pontos do mapa como o validador vê.
+local function entriesOf(collection: any, root: Instance, declared: Declared): { Rules.Entry }
+	local entries = {}
+	for _, part in collection:GetTagged(Rules.TAG) do
+		if part:IsA("BasePart") and part:IsDescendantOf(root) then
+			table.insert(entries, entryOf(part))
+		end
+	end
+	for _, part in collection:GetTagged(Rules.BUILDING_TAG) do
+		if part:IsA("BasePart") and part:IsDescendantOf(root) then
+			local entry = buildingEntryOf(part, declared)
+			if entry then
+				table.insert(entries, entry)
+			end
+		end
+	end
+	return entries
+end
+
 local silent = { info = function() end, warn = function() end }
 
 function Markers.new(options: Options?)
@@ -125,11 +161,7 @@ function Markers.new(options: Options?)
 		return changed
 	end
 
-	local function add(part: Instance)
-		if not part:IsA("BasePart") or byPart[part] or not part:IsDescendantOf(root) then
-			return
-		end
-		local entry = entryOf(part)
+	local function register(part: Instance, entry: Rules.Entry)
 		local id, module, kind = entry.id, entry.module, entry.kind
 		if type(id) ~= "string" or type(module) ~= "string" or type(kind) ~= "string" then
 			log:warn("ponto sem id, modulo ou tipo em %s: fica de fora", entry.path)
@@ -167,6 +199,23 @@ function Markers.new(options: Options?)
 		fire("added", marker)
 	end
 
+	local function usable(part: Instance): boolean
+		return part:IsA("BasePart") and byPart[part] == nil and part:IsDescendantOf(root)
+	end
+
+	local function add(part: Instance)
+		if usable(part) then
+			register(part, entryOf(part))
+		end
+	end
+
+	local function addBuilding(part: Instance)
+		local entry = usable(part) and buildingEntryOf(part, self.declared)
+		if entry then
+			register(part, entry)
+		end
+	end
+
 	local function remove(part: Instance)
 		local id = byPart[part]
 		if id == nil then
@@ -185,6 +234,14 @@ function Markers.new(options: Options?)
 		local problem = Rules.validateTypes(types)
 		if problem then
 			error(`{module}: {problem}`, 0)
+		end
+		for kind, spec in types or {} do
+			for _, name in Rules.buildingKinds(spec) do
+				local owner = Rules.buildingOwner(self.declared, name)
+				if owner and owner ~= module then
+					error(`{module}: Markers.{kind}.building: os pontos {name} já são do módulo {owner}`, 0)
+				end
+			end
 		end
 		if types then
 			self.declared[module] = types
@@ -328,13 +385,7 @@ function Markers.new(options: Options?)
 
 	-- O validador: todos os problemas dos pontos deste mapa e dos ajustes.
 	function self.problems(): { string }
-		local entries = {}
-		for _, part in collection:GetTagged(Rules.TAG) do
-			if part:IsA("BasePart") and part:IsDescendantOf(root) then
-				table.insert(entries, entryOf(part))
-			end
-		end
-		return Rules.check(entries, self.declared, self.overrides)
+		return Rules.check(entriesOf(collection, root, self.declared), self.declared, self.overrides)
 	end
 
 	-- A parte de um módulo: o que vai em ctx.markers.
@@ -386,8 +437,13 @@ function Markers.new(options: Options?)
 		for _, part in collection:GetTagged(Rules.TAG) do
 			add(part)
 		end
+		for _, part in collection:GetTagged(Rules.BUILDING_TAG) do
+			addBuilding(part)
+		end
 		table.insert(connections, collection:GetInstanceAddedSignal(Rules.TAG):Connect(add))
 		table.insert(connections, collection:GetInstanceRemovedSignal(Rules.TAG):Connect(remove))
+		table.insert(connections, collection:GetInstanceAddedSignal(Rules.BUILDING_TAG):Connect(addBuilding))
+		table.insert(connections, collection:GetInstanceRemovedSignal(Rules.BUILDING_TAG):Connect(remove))
 		local problems = self.problems()
 		if #problems > 0 then
 			log:warn("%d problema(s) nos pontos (veja /pontos check):\n%s", #problems, table.concat(problems, "\n"))
@@ -431,12 +487,7 @@ function Markers.validateStudio(): { string }
 			end
 		end
 	end
-	local entries = {}
-	for _, part in CollectionService:GetTagged(Rules.TAG) do
-		if part:IsA("BasePart") and part:IsDescendantOf(workspace) then
-			table.insert(entries, entryOf(part))
-		end
-	end
+	local entries = entriesOf(CollectionService, workspace, declared)
 	local problems = Rules.check(entries, declared, nil)
 	if #problems == 0 then
 		print(`[Pontos] {#entries} ponto(s) conferido(s), nenhum problema.`)

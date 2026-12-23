@@ -1,0 +1,140 @@
+--!strict
+-- Pontos de função dos prédios (etiqueta PontoDoPredio): dá um id único a cada um e confere
+-- se cada prédio tem o que as mecânicas precisam. Um módulo usa esses pontos declarando
+-- `building = "<tipo>"` no tipo de ponto do manifesto (veja src/server/Markers).
+--
+-- O id é <lote>-<tipo>-<n>: n é o número do próprio ponto (quarto 301, bomba 4), se todos os
+-- pontos do tipo tiverem um; senão, é a ordem pela posição no prédio (de baixo para cima e
+-- da frente para o fundo). Construir o mesmo prédio de novo dá os mesmos ids.
+
+local Kit = require(script.Parent.Kit)
+
+local Pontos = {}
+
+-- Atributos que já numeram o ponto.
+local NUMEROS = { "quarto", "numero" }
+
+-- O mínimo de cada prédio do centro (critérios do VOX-29): lote -> tipo -> quantos.
+Pontos.EXIGIDOS = {
+	academia = { recepcao = 1, mensalidade = 1, treino = 10 },
+	agencia = { recepcao = 1, vagas = 22 },
+	banco = { caixa = 5, atm = 2, cofre = 1, gerencia = 1 },
+	delegacia = {
+		recepcao = 1,
+		cela_comum = 12,
+		cela_federal = 7,
+		arsenal = 1,
+		uniforme_policial = 1,
+		viatura = 1,
+		vaga_de_viatura = 1,
+		heliponto = 1,
+	},
+	faculdade = { matricula = 1, mensalidade = 1, aula = 4, professor = 4, prova = 1, diploma = 1 },
+	hospital = { recepcao = 1, maca = 5, leito = 12, farmacia = 1, uniforme_medico = 1, ambulancia = 1 },
+	hotel = {
+		recepcao_do_hotel = 1,
+		porta_do_quarto = 20,
+		cama_do_quarto = 20,
+		bau_do_quarto = 20,
+		vaga_do_hotel = 20,
+		giro_diario = 1,
+	},
+	jornal = { recepcao = 1, redacao = 1, banca = 1, grafica = 1 },
+	["loja-de-armas"] = { loja_de_armas = 1, municao = 1, porte = 1, prova_de_porte = 1 },
+	mercado = { caixa_do_mercado = 1, mochilas = 1, kits_medicos = 1, entrega_de_mercadoria = 1 },
+	praca = { vaga = 1, retirada_de_veiculo = 1 },
+	prefeitura = { atendimento = 1, urna = 1, tesouro = 1, plenario_camara = 1, plenario_senado = 1, heliponto = 1 },
+} :: { [string]: { [string]: number } }
+
+-- Os pontos de um modelo, por tipo.
+function Pontos.doModelo(modelo: Instance): { [string]: { BasePart } }
+	local tipos: { [string]: { BasePart } } = {}
+	for _, p in modelo:GetDescendants() do
+		local tipo = p:GetAttribute("tipo")
+		if p:IsA("BasePart") and type(tipo) == "string" and p:HasTag(Kit.TAG_PONTO) then
+			tipos[tipo] = tipos[tipo] or {}
+			table.insert(tipos[tipo], p)
+		end
+	end
+	return tipos
+end
+
+-- O número que o grupo já traz (todos têm e nenhum repete), ou nil.
+local function numerados(grupo: { BasePart }): string?
+	for _, nome in NUMEROS do
+		local vistos: { [any]: boolean } = {}
+		local serve = true
+		for _, p in grupo do
+			local v = p:GetAttribute(nome)
+			if type(v) ~= "number" or vistos[v] then
+				serve = false
+				break
+			end
+			vistos[v] = true
+		end
+		if serve then
+			return nome
+		end
+	end
+	return nil
+end
+
+-- Dá os ids de um prédio. `cf`: o meio do lote (a ordem não depende do giro do prédio).
+function Pontos.identificar(modelo: Instance, id: string, cf: CFrame): number
+	local n = 0
+	for tipo, grupo in Pontos.doModelo(modelo) do
+		local nome = numerados(grupo)
+		local ordem: { { any } } = {}
+		for _, p in grupo do
+			local r = cf:PointToObjectSpace(p.Position)
+			table.insert(ordem, { p, math.round(r.Y), math.round(r.Z), math.round(r.X) })
+		end
+		table.sort(ordem, function(a: { any }, b: { any }): boolean
+			for k = 2, 4 do
+				if a[k] ~= b[k] then
+					return a[k] < b[k]
+				end
+			end
+			return false
+		end)
+		for i, item in ordem do
+			local p = item[1] :: BasePart
+			local numero = if nome then p:GetAttribute(nome) else i
+			p:SetAttribute("id", `{id}-{tipo}-{numero}`)
+			n += 1
+		end
+	end
+	return n
+end
+
+-- Confere um prédio: ids únicos, nomes de tipo que o manifesto aceita e os pontos exigidos.
+function Pontos.conferir(modelo: Instance, id: string, vistos: { [string]: boolean }?): { string }
+	local problemas = {}
+	local ja: { [string]: boolean } = vistos or {}
+	local tipos = Pontos.doModelo(modelo)
+	for tipo, grupo in tipos do
+		if #tipo > 32 or not string.match(tipo, "^[a-z][a-z0-9_]*$") then
+			table.insert(problemas, `{id}: tipo de ponto com nome inválido: {tipo}`)
+		end
+		for _, p in grupo do
+			local pid = p:GetAttribute("id")
+			if type(pid) ~= "string" then
+				table.insert(problemas, `{id}: um ponto {tipo} está sem id`)
+			elseif ja[pid] then
+				table.insert(problemas, `{id}: id repetido: {pid}`)
+			else
+				ja[pid] = true
+			end
+		end
+	end
+	for tipo, minimo in Pontos.EXIGIDOS[id] or {} do
+		local tem = if tipos[tipo] then #tipos[tipo] else 0
+		if tem < minimo then
+			table.insert(problemas, `{id}: precisa de {minimo} ponto(s) {tipo}, tem {tem}`)
+		end
+	end
+	table.sort(problemas)
+	return problemas
+end
+
+return Pontos

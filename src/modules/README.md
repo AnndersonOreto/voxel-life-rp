@@ -331,6 +331,21 @@ Tipos de campo: `string` (`max`, padrão 200 letras), `number` (`min`, `max`, `i
 - Os campos do tipo também podem ir como atributos (é o valor inicial). Sem atributo, vale o `default`.
 - Mover o ponto é só arrastar a peça no Studio e publicar.
 
+**Pontos que já vêm com os prédios.** Os prédios do mapa já trazem os pontos deles (caixa do banco, maca, cela, bomba do posto...), com a etiqueta `PontoDoPredio`, o `tipo` e um `id` único (`banco-caixa-1`, `hotel-porta_do_quarto-301`). Não crie outra peça: diga no tipo de ponto qual é o do prédio, com `building` (um nome ou uma lista):
+
+```lua
+Markers = {
+	saque = { description = "banco.marker.saque", min = 1, building = { "caixa", "atm" } },
+	quarto = {
+		description = "hotel.marker.quarto",
+		building = "porta_do_quarto",
+		fields = { quarto = { type = "number", default = 0 } }, -- o atributo que o prédio já traz
+	},
+},
+```
+
+Daí em diante eles são pontos do módulo como os outros (`ctx.markers.get("saque")`, `/pontos set`...). Cada tipo de prédio é de um módulo só; os outros leem com `ctx.markers.of`. Pontos que ninguém declarou ficam quietos. A lista de tipos de cada prédio está em `src/tools/README.md`.
+
 **3. Use no runtime** (os pontos estão prontos no `start`):
 
 ```lua
