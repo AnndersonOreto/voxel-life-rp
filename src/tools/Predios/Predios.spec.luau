@@ -8,6 +8,7 @@ local Delegacia = require(script.Parent.Delegacia)
 local Elevador = require(script.Parent.Elevador)
 local Fachada = require(script.Parent.Fachada)
 local Hospital = require(script.Parent.Hospital)
+local Hotel = require(script.Parent.Hotel)
 local Kit = require(script.Parent.Kit)
 local Lotes = require(script.Parent.Parent.Lotes)
 local Plenarios = require(script.Parent.PrefeituraPlenarios)
@@ -708,6 +709,113 @@ return function(t)
 		end
 		local mx, frente, tras = alcance(modelo, cf)
 		expect.truthy(mx <= 190 + 1 and frente <= 60 + 16 and tras <= 200)
+		modelo:Destroy()
+	end)
+
+	t.test("hotel: dá para chegar aos 20 quartos, à garagem, à piscina e ao Salão de Jogos", function()
+		local alvo = lote("hotel", "servico", 0, Hotel.LARGURA, Hotel.FUNDO)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local cf = alvo.cf
+		local n = Hotel.NIVEIS
+		local t1, topo = n.terreo + 3, n.terraco + 3
+		local lugares = {
+			entrada = Vector3.new(0, t1, -31),
+			portaDoRestaurante = Vector3.new(-32, t1, -5.7),
+			portaDaVaranda = Vector3.new(-64, t1, -5),
+			portaDaCozinha = Vector3.new(-32, t1, 3.6),
+			saidaDaCozinha = Vector3.new(-24, t1, 21),
+			corredorDaGerencia = Vector3.new(32, t1, -5),
+			portaDaPiscina = Vector3.new(21.5, t1, 21),
+			portaDoBar = Vector3.new(46.2, t1, 21),
+			deckDoSalao = Vector3.new(30, topo, -5.7),
+			varandaDoSalao = Vector3.new(-15.8, topo, -30),
+		}
+		for nivel, y in n do
+			lugares[`elevador1_{nivel}`] = Vector3.new(-8.9, y + 3, 1.6)
+			lugares[`elevador2_{nivel}`] = Vector3.new(-1.1, y + 3, 1.6)
+			lugares[`escada_{nivel}`] = Vector3.new(13.5, y + 3, 1.4)
+			lugares[`servico_{nivel}`] = Vector3.new(-14.9, y + 3, 2)
+		end
+		livreEm(modelo, cf, lugares)
+
+		local pontos = contar(modelo)
+		for _, tipo in { "porta_do_quarto", "cama_do_quarto", "bau_do_quarto", "vaga_do_hotel" } do
+			expect.equal(pontos[tipo], 20)
+		end
+		expect.equal(pontos.fliperama, 10)
+		expect.equal(pontos.basquete, 3)
+		expect.equal(pontos.boliche, 3)
+		expect.equal(pontos.hoquei_de_mesa, 4)
+		expect.equal(pontos.vaga, 6)
+		for _, tipo in
+			{
+				"recepcao_do_hotel",
+				"gerencia",
+				"restaurante",
+				"cozinha",
+				"bar",
+				"bar_da_piscina",
+				"bar_do_terraco",
+				"piscina",
+				"cerimonia",
+				"manobrista",
+				"entrada_da_garagem",
+				"giro_diario",
+				"balcao_de_premios",
+				"lanchonete_do_salao",
+				"sinuca",
+				"danca",
+				"dardos",
+				"vaga_reservada",
+			}
+		do
+			expect.equal(pontos[tipo], 1)
+		end
+
+		-- cada quarto tem porta, cama, baú e vaga com o mesmo número; um de cada tipo é percorrido
+		local quartos = {} :: { [number]: number }
+		local amostra = { [201] = true, [207] = true, [401] = true, [404] = true }
+		for _, p in modelo:GetDescendants() do
+			local tipo = p:GetAttribute("tipo")
+			if p:IsA("BasePart") and tipo then
+				local rel = cf:PointToObjectSpace(p.Position)
+				local quarto = p:GetAttribute("quarto") :: number?
+				if quarto then
+					quartos[quarto] = (quartos[quarto] or 0) + 1
+				end
+				if tipo == "vaga" or tipo == "vaga_reservada" then
+					expect.equal(bloqueio(modelo, cf, Vector3.new(rel.X, 4, rel.Z), Vector3.new(8, 6, 13)), nil)
+				elseif not quarto or amostra[quarto] then
+					livreEm(modelo, cf, { [tipo] = rel })
+				end
+			end
+		end
+		for andar, total in { [200] = 8, [300] = 8, [400] = 4 } do
+			for i = 1, total do
+				expect.equal(quartos[andar + i], 4)
+			end
+		end
+		-- pista da garagem, boca da rampa, embarque e entrada da rua
+		for _, c in
+			{
+				{ 0, n.garagem + 4.4, -9, 120, 9 },
+				{ 57, n.garagem + 4.4, -5, 14, 16 },
+				{ 112, 4.4, -5, 8, 15 },
+				{ 0, 4.4, -48, 90, 11 },
+				{ 40, 4.4, -64, 11, 14 },
+				{ -40, 4.4, -64, 11, 14 },
+			}
+		do
+			expect.equal(bloqueio(modelo, cf, Vector3.new(c[1], c[2], c[3]), Vector3.new(c[4], 6, c[5])), nil)
+		end
+		-- a água da piscina fica dentro do buraco cavado, abaixo do deck
+		local buraco, agua = Hotel.SUBSOLO[3], Hotel.AGUA[1]
+		for i = 1, 5, 2 do
+			expect.truthy(agua[i] >= buraco[i] and agua[i + 1] <= buraco[i + 1])
+		end
+		expect.truthy(agua[4] < 0)
+		local mx, frente, tras = alcance(modelo, cf)
+		expect.truthy(mx <= 115 + 16 and frente <= 71 + 17 and tras <= 71 + 3)
 		modelo:Destroy()
 	end)
 

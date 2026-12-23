@@ -19,6 +19,7 @@ local Empresa = require(script.Empresa)
 local Estacionamento = require(script.Estacionamento)
 local Fachada = require(script.Fachada)
 local Hospital = require(script.Hospital)
+local Hotel = require(script.Hotel)
 local Lotes = require(script.Parent.Lotes)
 local Prefeitura = require(script.Prefeitura)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
@@ -29,13 +30,15 @@ Predios.PASTA = "Predios"
 
 -- Planta própria de um lote. `construir` recebe o modelo e o CFrame do meio do lote, na
 -- altura da calçada. `semChao`: a planta faz o próprio calçamento. `subsolo`: caixas
--- { x0, x1, y0, y1, z0, z1 } tiradas do terreno (em coordenadas da obra). `alem`: áreas
+-- { x0, x1, y0, y1, z0, z1 } tiradas do terreno (em coordenadas da obra). `agua`: caixas que,
+-- depois disso, ficam cheias de água de verdade, para nadar (piscina). `alem`: áreas
 -- { x0, x1, z0, z1 } fora do lote que a planta também ocupa (perdem a grama do terreno).
 -- `lotes`: lotes-área da mesma quadra, sem prédio próprio (a placa deles some junto).
 export type Planta = {
 	construir: (Model, CFrame) -> (),
 	semChao: boolean?,
 	subsolo: { { number } }?,
+	agua: { { number } }?,
 	alem: { { number } }?,
 	lotes: { string }?,
 }
@@ -71,6 +74,7 @@ Predios.PLANTAS = {
 		end,
 	},
 	hospital = { construir = Hospital.construir, semChao = true },
+	hotel = { construir = Hotel.construir, semChao = true, subsolo = Hotel.SUBSOLO, agua = Hotel.AGUA },
 	prefeitura = { construir = Prefeitura.construir, semChao = true, subsolo = Prefeitura.SUBSOLO },
 } :: { [string]: Planta }
 
@@ -186,6 +190,16 @@ local function cavar(lote: Lotes.Lote, y: number, s: { number })
 	)
 end
 
+-- Enche de água uma caixa já cavada (piscina).
+local function encher(lote: Lotes.Lote, y: number, s: { number })
+	local cf = CFrame.new(0, y - lote.cf.Position.Y, 0) * lote.cf
+	workspace.Terrain:FillBlock(
+		cf * CFrame.new((s[1] + s[2]) / 2, (s[3] + s[4]) / 2, (s[5] + s[6]) / 2),
+		Vector3.new(s[2] - s[1], s[4] - s[3], s[6] - s[5]),
+		Enum.Material.Water
+	)
+end
+
 local function filha(pai: Instance, nome: string): Instance
 	local f = pai:FindFirstChild(nome)
 	if not f then
@@ -281,6 +295,11 @@ function Predios.gerar(opcoes: Opcoes?): number
 			for _, caixa in planta.subsolo do
 				cavar(lote, y, caixa)
 				task.wait()
+			end
+		end
+		if planta and planta.agua then
+			for _, caixa in planta.agua do
+				encher(lote, y, caixa)
 			end
 		end
 		feitos += 1

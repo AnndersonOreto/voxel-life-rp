@@ -135,9 +135,9 @@ Lista.LOTES = {
 		pino = 7,
 		via = "Rua do Hotel",
 		em = { 727, 620 },
-		frente = 110,
-		fundo = 90,
-		nota = "Salão de Jogos no terraço (pino 7)",
+		frente = 230,
+		fundo = 142,
+		nota = "Salão de Jogos no terraço (pino 7), garagem no subsolo, piscina e jardins",
 	},
 	{
 		id = "delegacia",
