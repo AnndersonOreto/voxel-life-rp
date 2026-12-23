@@ -228,6 +228,18 @@ Planta.BAIRROS = {
 		{ 477, 405, 10, 90, 50 },
 		{ 505, 394, 10, 50, 40 },
 	},
+	-- Estrada da Montanha: a subida e o patamar das Casas da Encosta, do lado do vale
+	{
+		{ 520, 341, 23, 22, 30 },
+		{ 531, 333, 29, 32, 40 },
+		{ 543, 326, 35, 42, 55 },
+		{ 556, 319, 42, 48, 60 },
+		{ 570, 313, 48, 45, 55 },
+		{ 584, 310, 52, 40, 52 },
+		{ 605, 309, 52, 34, 46 },
+		{ 690, 309, 52, 34, 46 },
+		{ 728, 308, 52, 36, 44 },
+	},
 }
 
 -- Deformação da costa: o contorno acima é desenhado à mão e liso; o gerador o deixa

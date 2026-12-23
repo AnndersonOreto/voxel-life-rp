@@ -7,6 +7,7 @@ local AgenciaCenas = require(script.Parent.AgenciaCenas)
 local AgenciaProfissoes = require(script.Parent.AgenciaProfissoes)
 local CasaDoReality = require(script.Parent.CasaDoReality)
 local CentralDeTaxi = require(script.Parent.CentralDeTaxi)
+local Chales = require(script.Parent.Chales)
 local Delegacia = require(script.Parent.Delegacia)
 local Elevador = require(script.Parent.Elevador)
 local EstacaoCentro = require(script.Parent.EstacaoCentro)
@@ -31,8 +32,10 @@ local LojaDeArmas = require(script.Parent.LojaDeArmas)
 local Lotes = require(script.Parent.Parent.Lotes)
 local MansaoCasa = require(script.Parent.MansaoCasa)
 local Mansoes = require(script.Parent.Mansoes)
+local MataDaEncosta = require(script.Parent.MataDaEncosta)
 local MataTerreno = require(script.Parent.MataTerreno)
 local Mercado = require(script.Parent.Mercado)
+local Parcela = require(script.Parent.Parent.Lotes.Parcela)
 local ParqueDasMansoes = require(script.Parent.ParqueDasMansoes)
 local Plenarios = require(script.Parent.PrefeituraPlenarios)
 local Pontos = require(script.Parent.Pontos)
@@ -1879,6 +1882,87 @@ return function(t)
 			local calcada = Ruas.pontoEm(ctx.via.am, ctx.via.ys, s).Y + Ruas.TOPO_CALCADA
 			expect.near(lajes[i].Position.Y + lajes[i].Size.Y / 2, calcada, 1)
 		end
+		expect.equal(modelo:FindFirstChildWhichIsA("SurfaceGui", true), nil)
+		modelo:Destroy()
+	end)
+
+	for i = 1, 5 do
+		local id = "casa-encosta-" .. i
+		t.test("encosta: " .. id .. " tem casa, 2 vagas, cozinha, varanda e dá para entrar", function()
+			local alvo = lote(id, "casa", 0, 56, 52)
+			local a = Predios.montar(alvo, { alvo }, 10) :: Model
+			expect.equal(contar(a).casa, 1)
+			expect.equal(contar(a).garagem, 2)
+			expect.equal(contar(a).cozinha, 1)
+			expect.equal(#Pontos.conferir(a, id, {}), 0)
+			for _, p in a:GetDescendants() do
+				if p:GetAttribute("tipo") == "casa" then
+					expect.equal(p:GetAttribute("classe"), "media")
+					expect.equal(p:GetAttribute("vagas"), 2)
+				end
+			end
+			expect.truthy(a:FindFirstChild("Deque", true))
+			expect.truthy(a:FindFirstChild("Chamine", true))
+			expect.equal(a:FindFirstChild("Piscina", true), nil)
+			local erros = Chales.conferir(id)
+			if #erros > 0 then
+				error(table.concat(erros, "\n"))
+			end
+			livreEm(a, alvo.cf, Chales.livres(id))
+			a:Destroy()
+		end)
+	end
+
+	t.test("encosta: casas diferentes, telhado inclinado e varanda virada para o vale", function()
+		local telhas, guardas, cercas = {}, {}, {}
+		local n = 0
+		for id, f in Chales.FICHAS do
+			n += 1
+			local telha = tostring(f.casa.cores.telha)
+			expect.equal(telhas[telha], nil)
+			telhas[telha] = id
+			expect.equal(guardas[f.quintal.guarda], nil)
+			guardas[f.quintal.guarda] = id
+			cercas[f.quintal.cerca.estilo] = true
+			local inclinado = false
+			for _, v in f.casa.volumes do
+				inclinado = inclinado or (v.teto == "duasx" or v.teto == "duasz")
+			end
+			expect.truthy(inclinado)
+			-- a varanda sai pelos fundos, por cima da encosta, e é grande
+			local area = 0
+			for _, a in f.quintal.varandas do
+				area += (a[2] - a[1]) * (a[4] - a[3])
+				expect.truthy(a[4] >= 58)
+			end
+			expect.truthy(area >= 700)
+			-- e lá embaixo o chão fica longe: tem vista
+			local p = Chales.contexto().parcelas[id]
+			local w = p.cf * Vector3.new(0, 0, 80)
+			expect.truthy(p.cf.Position.Y - Chales.solo(w.X, w.Z) > 15)
+		end
+		expect.equal(n, 5)
+		expect.truthy(cercas.tora and cercas.pedra and cercas.xis and cercas.tabuas)
+	end)
+
+	t.test("mata da encosta: longe das casas, sem tapar a vista e sem texto", function()
+		local modelo = Instance.new("Model")
+		MataDaEncosta.construir(modelo, CFrame.identity)
+		local ctx = Chales.contexto()
+		local folhas = 0
+		for _, p in modelo:GetDescendants() do
+			if p:IsA("BasePart") and p.Name == "Folhas" then
+				folhas += 1
+				for _, q in ctx.parcelas do
+					local l = q.cf:PointToObjectSpace(p.Position)
+					expect.truthy(Parcela.dentro(q, l.X, l.Z) < 0)
+					if l.X > q.esq[2][1] and l.X < q.dir[2][1] and l.Z > 60 then
+						expect.truthy(p.Position.Y < q.cf.Position.Y)
+					end
+				end
+			end
+		end
+		expect.truthy(folhas > 300)
 		expect.equal(modelo:FindFirstChildWhichIsA("SurfaceGui", true), nil)
 		modelo:Destroy()
 	end)

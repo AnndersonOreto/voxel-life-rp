@@ -36,6 +36,8 @@ export type Cores = {
 	portao: Color3?,
 	porta: Color3?,
 	faixa: Color3?,
+	telha: Color3?, -- casas de montanha
+	forro: Color3?,
 }
 
 export type Volume = {
@@ -50,12 +52,20 @@ export type Volume = {
 	t: string?,
 	e: string?,
 	d: string?,
-	acab: { [string]: string }?, -- revestimento de um lado: "pedra" ou "ripa"
+	acab: { [string]: string }?, -- revestimento de um lado: "pedra", "ripa" ou "tora"
 	teto: string?, -- reto (padrão), terraco, quatro, duasx, duasz (cumeeira em x ou em z)
 	beiral: number?, -- quanto a laje reta passa da parede
 	inclina: number?,
 	garagem: { lado: string, n: number }?,
 	aberto: boolean?, -- varanda: só laje e pilares
+	-- casas de montanha: teto "agua" (uma água só, subindo de z[1] para z[2], para alpendres);
+	-- vao: sem laje, com o telhado à vista e tesouras de madeira; avanco e ponta: quanto o
+	-- telhado passa da parede nas beiras e nos oitões; oitao: "vidro" ou "ripa" em cada lado
+	vao: boolean?,
+	tirante: number?, -- quanto a linha das tesouras fica acima das paredes (chalé em A)
+	avanco: number?,
+	ponta: number?,
+	oitao: { [string]: string }?,
 	pedra: boolean?, -- piso de mármore em vez de tábua
 }
 
@@ -63,7 +73,9 @@ export type Ficha = {
 	cores: Cores,
 	volumes: { Volume },
 	-- escadas: sobem de z[1] para z[2]
-	escadas: { { x: { number }, z: { number }, y: number } }?,
+	-- (solta: chega num mezanino, sem o guarda-corpo do buraco na laje)
+	escadas: { { x: { number }, z: { number }, y: number, solta: boolean? } }?,
+	mezaninos: { { x: { number }, z: { number }, y: number, escada: { number } } }?,
 	cozinha: { v: number, lado: string, a: number, largura: number, ilha: number? },
 	banheiros: {
 		{
@@ -80,7 +92,8 @@ export type Ficha = {
 	porta: { v: number, lado: string, a: number, largura: number?, vidro: boolean?, cobertura: string? },
 	servico: number?, -- onde fica a porta da garagem para a casa (z ou x, ao longo da parede)
 	sacadas: { { v: number, lado: string, a: { number }, fundo: number } }?,
-	chamines: { { number } }?, -- { x, z, altura }
+	chamines: { { number } }?, -- { x, z, altura, começo? } (começo: só a parte de cima do telhado)
+	classe: string?, -- classe do imóvel (padrão: luxo)
 	extra: ((Kit.Obra, Cores) -> ())?,
 }
 
@@ -286,6 +299,8 @@ local function revestir(
 		end
 		if tipo == "pedra" then
 			Q.pedras(f, r[1], r[2], r[3], r[4], -0.5, c.base)
+		elseif tipo == "tora" then
+			Q.toras(f, r[1], r[2], r[3], r[4], -0.5, c.madeira, y0)
 		else
 			Q.ripado(f, r[1], r[2], r[3], r[4], -0.5, c.madeira)
 		end
@@ -516,13 +531,25 @@ local function telhado(o: Kit.Obra, ficha: Ficha, i: number)
 	local topo = alto(v)
 	local tipo = v.teto or "reto"
 	local g = o:grupo("Telhado")
+	if tipo == "agua" then
+		local incl = v.inclina or 0.25
+		Q.agua(g, x0 - 1.4, x1 + 1.4, z0 - 1.6, z1 - 0.5, topo - 0.4, incl, c.telha, c.forro)
+		return
+	end
 	local sobra = if tipo == "reto" or tipo == "terraco" then math.max(v.beiral or 0.5, 0.5) else 0.5
 	local faixa = c.faixa or World.quartzo
 	-- a laje cobre o volume; o beiral só passa onde não há vizinho mais alto
-	g:laje("Laje", x0 - 0.5, x1 + 0.5, z0 - 0.5, z1 + 0.5, topo - 1, topo, faixa, furosDaEscada(ficha, topo))
+	if v.vao then
+		-- só a cinta em cima das paredes; o telhado fica à vista
+		for _, r in Kit.recortar(x0 - 0.5, x1 + 0.5, z0 - 0.5, z1 + 0.5, { { x0 + 0.5, x1 - 0.5, z0 + 0.5, z1 - 0.5 } }) do
+			g:caixa("Cinta", r[1], r[2], topo - 1, topo, r[3], r[4], c.madeira, LENHO)
+		end
+	else
+		g:laje("Laje", x0 - 0.5, x1 + 0.5, z0 - 0.5, z1 + 0.5, topo - 1, topo, faixa, furosDaEscada(ficha, topo))
+	end
 	if tipo == "quatro" or tipo == "duasx" or tipo == "duasz" then
 		local incl = v.inclina or 0.5
-		local fora = 1.8
+		local fora = v.avanco or 1.8
 		local y = topo + 0.25 - (fora - 0.5) * incl
 		-- a cumeeira corre ao longo de z? (quatro águas: ao longo do lado maior)
 		local quatro = tipo == "quatro"
@@ -530,27 +557,62 @@ local function telhado(o: Kit.Obra, ficha: Ficha, i: number)
 		-- `r`: meia largura do telhado, de beiral a beiral
 		local meia = (if aoLongo then x1 - x0 else z1 - z0) / 2
 		local a, b = if aoLongo then "f" else "e", if aoLongo then "t" else "d"
-		local ea, comoA = pontaDoTelhado(ficha, i, a, fora, meia + fora)
-		local eb, comoB = pontaDoTelhado(ficha, i, b, fora, meia + fora)
+		local ponta = v.ponta or fora
+		local ea, comoA = pontaDoTelhado(ficha, i, a, ponta, meia + fora)
+		local eb, comoB = pontaDoTelhado(ficha, i, b, ponta, meia + fora)
 		local esq, dir = quatro and comoA == "livre", quatro and comoB == "livre"
 		local cume = topo + (meia + 0.5) * incl - 0.1
 		-- visto de lado: o x novo é o z da casa e o z novo é -x
 		local l = em(g, 0, 0, 0, -90)
 		if aoLongo then
-			Q.telhado(l, z0 - ea, z1 + eb, -x1 - fora, -x0 + fora, y, incl, esq, dir)
+			Q.telhado(l, z0 - ea, z1 + eb, -x1 - fora, -x0 + fora, y, incl, esq, dir, c.telha, c.forro)
 		else
-			Q.telhado(g, x0 - ea, x1 + eb, z0 - fora, z1 + fora, y, incl, esq, dir)
+			Q.telhado(g, x0 - ea, x1 + eb, z0 - fora, z1 + fora, y, incl, esq, dir, c.telha, c.forro)
 		end
 		for k, como in { comoA, comoB } do
 			if quatro or como ~= "livre" then
 				continue
 			end
+			local estilo = v.oitao and v.oitao[if k == 1 then a else b]
+			local vidro = estilo == "vidro"
+			local grosso = if vidro then 0.15 else 0.5
+			-- a obra do oitão, com a cara para fora em -Z
+			local w: Kit.Obra
+			local u0, u1
 			if aoLongo then
-				local z = if k == 1 then z0 else z1
-				Q.oitao(g, x0 - 0.5, x1 + 0.5, topo, cume, z - 0.5, z + 0.5, corDe(v, c))
+				w = em(g, 0, 0, if k == 1 then z0 else z1, if k == 1 then 0 else 180)
+				u0, u1 = if k == 1 then x0 else -x1, if k == 1 then x1 else -x0
 			else
-				local x = if k == 1 then x0 else x1
-				Q.oitao(l, z0 - 0.5, z1 + 0.5, topo, cume, -x - 0.5, -x + 0.5, corDe(v, c))
+				w = em(g, if k == 1 then x0 else x1, 0, 0, if k == 1 then 90 else -90)
+				u0, u1 = if k == 1 then -z1 else z0, if k == 1 then -z0 else z1
+			end
+			Q.oitao(w, u0 - 0.5, u1 + 0.5, topo, cume, -grosso, grosso, corDe(v, c), vidro)
+			if estilo == "ripa" or estilo == "tora" then
+				Q.oitaoDeMadeira(w, u0 - 0.5, u1 + 0.5, topo, cume, -0.5, c.madeira, estilo == "tora")
+			end
+		end
+		if v.vao then
+			-- tesouras: linha, pendural e pernas, com uma luminária em cada
+			local p0, p1 = if aoLongo then z0 else x0, if aoLongo then z1 else x1
+			local q0, q1 = if aoLongo then x0 else z0, if aoLongo then x1 else z1
+			local n = math.max(1, math.floor((p1 - p0) / 11 + 0.5))
+			for k = 1, n do
+				local p = p0 + (k - 0.5) * (p1 - p0) / n
+				-- de frente para o comprimento: x é a largura
+				local w = if aoLongo then em(g, 0, 0, p, 0) else em(g, p, 0, 0, -90)
+				local m = (q0 + q1) / 2
+				local sobe = v.tirante or 0
+				local y0 = topo - 0.95 + sobe
+				local mi = (q1 - q0) / 2 - 0.4 - sobe / incl
+				w:enfeite("Tesoura", m - mi, m + mi, y0, y0 + 0.8, -0.35, 0.35, c.madeira, LENHO)
+				w:enfeite("Tesoura", m - 0.3, m + 0.3, y0 + 0.8, cume - 0.9, -0.3, 0.3, c.madeira, LENHO)
+				if sobe == 0 then
+					for _, s in { -1, 1 } do
+						local alto2 = Vector3.new(m + s * (q1 - q0) / 4, topo + (q1 - q0) / 4 * incl, 0)
+						w:barra("Tesoura", Vector3.new(m, topo, 0), alto2, 0.45, 0.45, c.madeira)
+					end
+				end
+				w:luminaria(m, y0, 0, 2.2, 0.8, 26, 0.42)
 			end
 		end
 		return
@@ -613,6 +675,36 @@ local function volume(o: Kit.Obra, ficha: Ficha, i: number)
 		end
 		g:laje("Laje", x0 - 0.5, x1 + 0.5, z0 - 0.5, z1 + 0.5, y - 1, y, c.faixa or World.quartzo, furos)
 	end
+	if v.aberto and v.teto == "agua" then
+		-- alpendre: pilares de madeira na beira de fora, viga e mãos-francesas
+		local n = math.max(1, math.floor((x1 - x0) / 9 + 0.5))
+		local topo = alto(v) - 0.6
+		for k = 0, n do
+			local x = x0 + 0.5 + (x1 - x0 - 1) * k / n
+			g:caixa("Pilar", x - 0.45, x + 0.45, y, topo - 0.8, z0 + 0.1, z0 + 1, c.madeira, LENHO)
+			g:caixa("Base", x - 0.8, x + 0.8, y, y + 1.4, z0 - 0.25, z0 + 1.35, c.base)
+			for _, s in { -1, 1 } do
+				if (k > 0 or s > 0) and (k < n or s < 0) then
+					local de, ate = Vector3.new(x, topo - 3, z0 + 0.55), Vector3.new(x + s * 2, topo - 0.9, z0 + 0.55)
+					g:barra("MaoFrancesa", de, ate, 0.4, 0.4, c.madeira)
+				end
+			end
+		end
+		g:enfeite("Viga", x0 - 0.6, x1 + 0.6, topo - 0.8, topo, z0 + 0.1, z0 + 1, c.madeira, LENHO)
+		g:enfeite(
+			"Tabuas",
+			x0 - 0.5,
+			x1 + 0.5,
+			0,
+			0.05,
+			z0 - 0.5,
+			z1 - 0.5,
+			c.piso or c.madeira,
+			Enum.Material.WoodPlanks
+		)
+		telhado(o, ficha, i)
+		return
+	end
 	if v.aberto then
 		for _, x in { x0, x1 } do
 			for _, z in { z0, z1 } do
@@ -642,6 +734,10 @@ local function volume(o: Kit.Obra, ficha: Ficha, i: number)
 			end
 		end
 		local topo = alto(v) - 1
+		if v.vao then
+			telhado(o, ficha, i)
+			return
+		end
 		local nx, nz = math.max(1, math.floor((x1 - x0) / 17 + 0.5)), math.max(1, math.floor((z1 - z0) / 17 + 0.5))
 		for a = 1, nx do
 			for b = 1, nz do
@@ -672,11 +768,18 @@ local function escadas(o: Kit.Obra, ficha: Ficha)
 					encosta = encosta or (z0 >= v.z[1] and z1 <= v.z[2])
 				end
 			end
+			if e.solta then
+				g:barra("Corrimao", Vector3.new(x, e.y + 3.4, za), Vector3.new(x, topo + 3.4, zb), 0.25, 0.35, M.METAL)
+				continue
+			end
 			if not encosta then
 				local fora = if x == x0 then -0.15 else 0.15
 				g:guarda("z", x + fora, z0, z1, topo, M.METAL)
 				g:barra("Corrimao", Vector3.new(x, e.y + 3.4, za), Vector3.new(x, topo + 3.4, zb), 0.25, 0.35, M.METAL)
 			end
+		end
+		if e.solta then
+			continue
 		end
 		local continua = false
 		for _, outra in ficha.escadas or {} do
@@ -685,6 +788,23 @@ local function escadas(o: Kit.Obra, ficha: Ficha)
 		if not continua then
 			g:guarda("x", za + (if zb > za then -0.15 else 0.15), x0, x1, topo, M.METAL)
 		end
+	end
+end
+
+-- Mezanino: laje com tábuas e guarda-corpo na beira de z[2], menos no fim da escada.
+local function mezaninos(o: Kit.Obra, ficha: Ficha)
+	for _, m in ficha.mezaninos or {} do
+		local g = o:grupo("Mezanino")
+		local c = ficha.cores
+		local x0, x1, z0, z1 = m.x[1], m.x[2], m.z[1], m.z[2]
+		g:caixa("Laje", x0, x1, m.y - 0.8, m.y, z0, z1, c.madeira, LENHO)
+		Q.tabua(g, x0, x1, z0, z1, m.y, c.piso or c.madeira)
+		for _, t in { { x0, m.escada[1] }, { m.escada[2], x1 } } do
+			if t[2] - t[1] > 0.6 then
+				g:guarda("x", z1 - 0.3, t[1], t[2], m.y, M.METAL)
+			end
+		end
+		g:luminaria((x0 + x1) / 2, m.y - 0.8, (z0 + z1) / 2, 2, 0.6, 18, 0.35)
 	end
 end
 
@@ -716,6 +836,9 @@ local function banheiros(o: Kit.Obra, ficha: Ficha)
 			end
 		end
 		P.piso(g, x0 + 0.4, x1 - 0.4, z0 + 0.4, z1 - 0.4, y + 0.03, World.branco, MARMORE)
+		if v.vao then
+			g:caixa("Forro", x0, x1, teto, teto + 0.4, z0, z1, ficha.cores.madeira, LENHO)
+		end
 		-- as peças encostam na parede do fundo
 		local w, d = x1 - x0 - 1, z1 - z0
 		local base = if b.parede == "t"
@@ -815,7 +938,8 @@ local function entrada(o: Kit.Obra, ficha: Ficha)
 		end
 		f:caixa("Viga", x - m - 2.6, x + m + 2.6, 10, 10.7, -6.8, -0.5, c.madeira, LENHO)
 		f:frontao(x - m - 2.4, x + m + 2.4, 10.7, 10.7 + (m + 2.4) * 0.6, -6.4, -5.8, c.parede)
-		Q.telhado(em(f, 0, 0, 0, -90), -7.6, -0.6, -x - m - 3.6, -x + m + 3.6, 10.1, 0.6, false, false)
+		local l = em(f, 0, 0, 0, -90)
+		Q.telhado(l, -7.6, -0.6, -x - m - 3.6, -x + m + 3.6, 10.1, 0.6, false, false, c.telha, c.forro)
 	end
 	if cob ~= "portico" then
 		for _, k in { -m - 1.3, m + 1.3 } do
@@ -823,7 +947,7 @@ local function entrada(o: Kit.Obra, ficha: Ficha)
 		end
 	end
 	local pt = f:ponto("casa", x, 3, -3.5, 180)
-	pt:SetAttribute("classe", "luxo")
+	pt:SetAttribute("classe", ficha.classe or "luxo")
 end
 
 local function sacadas(o: Kit.Obra, ficha: Ficha)
@@ -846,6 +970,7 @@ function Casa.construir(o: Kit.Obra, ficha: Ficha)
 		volume(o, ficha, i)
 	end
 	escadas(o, ficha)
+	mezaninos(o, ficha)
 	banheiros(o, ficha)
 	for _, w in ficha.paredes or {} do
 		local vaos = {}
@@ -861,7 +986,19 @@ function Casa.construir(o: Kit.Obra, ficha: Ficha)
 	sacadas(o, ficha)
 	for _, q in ficha.chamines or {} do
 		local cor = ficha.cores.base
-		o:caixa("Chamine", q[1] - 2, q[1] + 2, 0, q[3], q[2] - 1.5, q[2] + 1.5, cor)
+		o:caixa("Chamine", q[1] - 2, q[1] + 2, q[4] or 0, q[3], q[2] - 1.5, q[2] + 1.5, cor)
+		if ficha.cores.telha then
+			-- casa de montanha: chaminé de pedra, mais larga embaixo
+			local g = em(o, q[1], 0, q[2])
+			for k = 0, 3 do
+				local l = if k % 2 == 0 then 2 else 1.5
+				local a = if k % 2 == 0 then 1.5 else 2
+				Q.pedras(em(g, 0, 0, 0, k * 90), -l - 0.2, l + 0.2, q[4] or 0, q[3], -a, cor)
+			end
+			if not q[4] then
+				g:caixa("Base", -2.8, 2.8, -1.6, 3.4, -2.2, 2.2, cor:Lerp(World.cinza, 0.15))
+			end
+		end
 		o:enfeite("Chamine", q[1] - 2.4, q[1] + 2.4, q[3], q[3] + 0.6, q[2] - 1.9, q[2] + 1.9, World.cinza)
 	end
 	if ficha.extra then

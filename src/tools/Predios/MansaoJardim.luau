@@ -802,6 +802,26 @@ J.ITENS = {
 			o:frontao(-2, 2, 2.6, 4, -2, 2, World.cinza)
 		end,
 	},
+	lenha = {
+		4,
+		1.8,
+		function(o: Kit.Obra, n: number)
+			-- pilha de lenha debaixo de um telhadinho
+			for _, x in { -3.6, 3.6 } do
+				for _, z in { -1.2, 1.2 } do
+					o:caixa("Pilar", x - 0.2, x + 0.2, -0.5, 4.4 + z * 0.35, z - 0.2, z + 0.2, World.abeto, LENHO)
+				end
+			end
+			for k = 0, 3 do
+				for i = 0, 6 - k % 2 do
+					local x = -2.9 + i * 0.95 + k % 2 * 0.47
+					local cor = World.carvalho:Lerp(World.marrom, ((i * 5 + k * 3 + n) % 4) * 0.12)
+					o:enfeite("Lenha", x - 0.43, x + 0.43, 0.1 + k * 0.85, 0.9 + k * 0.85, -1.1, 1.1, cor, LENHO)
+				end
+			end
+			Q.agua(o, -4.1, 4.1, -1.9, 1.9, 3.9, 0.35, World.cinza, World.abeto)
+		end,
+	},
 	bar = {
 		7,
 		5,

@@ -16,6 +16,7 @@ local Academia = require(script.Academia)
 local Agencia = require(script.Agencia)
 local Banco = require(script.Banco)
 local CasaDoReality = require(script.CasaDoReality)
+local Chales = require(script.Chales)
 local Delegacia = require(script.Delegacia)
 local Empresa = require(script.Empresa)
 local EstacaoCentro = require(script.EstacaoCentro)
@@ -35,6 +36,7 @@ local LargoDoTeatro = require(script.LargoDoTeatro)
 local LojaDeArmas = require(script.LojaDeArmas)
 local Lotes = require(script.Parent.Lotes)
 local Mansoes = require(script.Mansoes)
+local MataDaEncosta = require(script.MataDaEncosta)
 local MataDaRuaNorte = require(script.MataDaRuaNorte)
 local Mercado = require(script.Mercado)
 local ParqueDasMansoes = require(script.ParqueDasMansoes)
@@ -163,6 +165,7 @@ Predios.PLANTAS = {
 		alem = Posto.ALEM,
 		lotes = { "posto-1-quadra" },
 	},
+	["mata-da-encosta"] = MataDaEncosta.planta(),
 	["parque-das-mansoes"] = { construir = ParqueDasMansoes.construir, semChao = true, natural = true },
 	praca = { construir = Praca.construir, semChao = true, alem = Praca.ALEM, terreno = Praca.terreno },
 	prefeitura = { construir = Prefeitura.construir, semChao = true, subsolo = Prefeitura.SUBSOLO },
@@ -197,8 +200,10 @@ Predios.PLANTAS = {
 	},
 } :: { [string]: Planta }
 
-for id, planta in Mansoes.plantas() do
-	Predios.PLANTAS[id] = planta
+for _, plantas in { Mansoes.plantas(), Chales.plantas() } do
+	for id, planta in plantas do
+		Predios.PLANTAS[id] = planta
+	end
 end
 
 export type Opcoes = { ids: { string }?, refazer: boolean?, raiz: Instance? }

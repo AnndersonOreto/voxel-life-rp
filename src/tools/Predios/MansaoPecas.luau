@@ -125,6 +125,85 @@ function Q.pedras(o: Kit.Obra, x0: number, x1: number, y0: number, y1: number, z
 	end
 end
 
+-- Toras deitadas, roliças, com as pontas cruzadas nos cantos da casa. As fiadas contam de
+-- `chao`, para casar entre os trechos de uma parede com janelas.
+function Q.toras(o: Kit.Obra, x0: number, x1: number, y0: number, y1: number, z: number, cor: Color3, chao: number)
+	local h = 1.1
+	for k = math.floor((y0 - chao) / h + 0.01), math.ceil((y1 - chao) / h - 0.01) - 1 do
+		local a, b = math.max(chao + k * h, y0), math.min(chao + (k + 1) * h, y1)
+		if b - a < 0.12 then
+			continue
+		end
+		local tom = cor:Lerp(if k % 2 == 0 then World.preto else World.betula, 0.05 + (k * 5) % 3 * 0.03)
+		o:enfeite("Tora", x0, x1, a, b, z - 0.22, z, tom:Lerp(World.preto, 0.3), LENHO)
+		if b - a > 0.35 then
+			o:enfeite("Tora", x0, x1, a + 0.1, b - 0.1, z - 0.42, z - 0.22, tom, LENHO)
+		end
+	end
+end
+
+-- Tábuas em pé (ou toras deitadas) sobre um oitão, com a face em z.
+function Q.oitaoDeMadeira(
+	o: Kit.Obra,
+	x0: number,
+	x1: number,
+	y0: number,
+	y1: number,
+	z: number,
+	cor: Color3,
+	toras: boolean
+)
+	local meio, meia = (x0 + x1) / 2, (x1 - x0) / 2
+	if toras then
+		local n = math.max(1, math.floor((y1 - y0) / 1.1))
+		for k = 0, n - 1 do
+			local a, b = y0 + k * 1.1, y0 + (k + 1) * 1.1
+			local m = meia * (1 - (b - y0) / (y1 - y0))
+			if m > 0.4 then
+				Q.toras(o, meio - m, meio + m, a, b, z, cor, y0)
+			end
+		end
+		return
+	end
+	local n = math.max(2, math.floor((x1 - x0) / 0.95))
+	for i = 1, n do
+		local x = x0 + (i - 0.5) * (x1 - x0) / n
+		local topo = y1 - (math.abs(x - meio) + 0.3) / meia * (y1 - y0)
+		if topo - y0 > 0.3 then
+			o:enfeite("Ripa", x - 0.3, x + 0.3, y0, topo, z - 0.3, z, cor, LENHO)
+		end
+	end
+end
+
+-- Telhado de uma água só: beira de baixo em z0, na altura y, subindo até z1.
+function Q.agua(
+	o: Kit.Obra,
+	x0: number,
+	x1: number,
+	z0: number,
+	z1: number,
+	y: number,
+	inclina: number,
+	telha: Color3?,
+	forro: Color3?
+)
+	local cor = telha or Q.TELHA
+	local ang = math.atan(inclina)
+	local l = (z1 - z0) / math.cos(ang)
+	local meio = CFrame.new((x0 + x1) / 2, y + (z1 - z0) / 2 * inclina, (z0 + z1) / 2) * CFrame.Angles(-ang, 0, 0)
+	local g = o:em(meio)
+	local m = (x1 - x0) / 2
+	g:caixa("Forro", -m, m, -0.35, 0, -l / 2, l / 2, forro or World.quartzo, LENHO)
+	local n = math.max(2, math.floor(l / 1.4))
+	for i = 1, n do
+		local z = -l / 2 + (i - 0.5) * l / n
+		local tom = cor:Lerp(World.preto, if i % 2 == 0 then 0.14 else 0.04)
+		g:em(CFrame.new(0, 0.12, z) * CFrame.Angles(0.07, 0, 0))
+			:enfeite("Telha", -m, m, -0.13, 0.13, -l / n / 2 - 0.2, l / n / 2 + 0.1, tom)
+	end
+	g:enfeite("Testeira", -m, m, -0.5, 0.2, -l / 2 - 0.2, -l / 2, M.METAL)
+end
+
 ---------------------------------------------------------------------------------------------
 -- Telhado
 
@@ -187,8 +266,11 @@ function Q.telhado(
 	y: number,
 	inclina: number,
 	esq: boolean,
-	dir: boolean
+	dir: boolean,
+	telha: Color3?,
+	forro: Color3?
 ): number
+	local corDaTelha, corDoForro = telha or Q.TELHA, forro or World.quartzo
 	local r = (z1 - z0) / 2
 	local cume = y + r * inclina
 	local meio = (z0 + z1) / 2
@@ -198,17 +280,17 @@ function Q.telhado(
 	end
 	-- forro inclinado (o que se vê por baixo) e a base das telhas
 	local function agua(a: Vector3, b: Vector3, c: Vector3, f: Vector3)
-		Pecas.triangulo(o.pai, "Forro", a, b, c, 0.4, World.quartzo, Mat.built)
-		Pecas.triangulo(o.pai, "Forro", a, c, f, 0.4, World.quartzo, Mat.built)
+		Pecas.triangulo(o.pai, "Forro", a, b, c, 0.4, corDoForro, Mat.built)
+		Pecas.triangulo(o.pai, "Forro", a, c, f, 0.4, corDoForro, Mat.built)
 	end
 	local ce, cd = mundo(x0 + e, cume, meio), mundo(x1 - d, cume, meio)
 	agua(mundo(x0, y, z0), mundo(x1, y, z0), cd, ce)
 	agua(mundo(x1, y, z1), mundo(x0, y, z1), ce, cd)
 	if esq then
-		Pecas.triangulo(o.pai, "Forro", mundo(x0, y, z1), mundo(x0, y, z0), ce, 0.4, World.quartzo, Mat.built)
+		Pecas.triangulo(o.pai, "Forro", mundo(x0, y, z1), mundo(x0, y, z0), ce, 0.4, corDoForro, Mat.built)
 	end
 	if dir then
-		Pecas.triangulo(o.pai, "Forro", mundo(x1, y, z0), mundo(x1, y, z1), cd, 0.4, World.quartzo, Mat.built)
+		Pecas.triangulo(o.pai, "Forro", mundo(x1, y, z0), mundo(x1, y, z1), cd, 0.4, corDoForro, Mat.built)
 	end
 	-- fiadas de telha
 	local ang = math.atan(inclina)
@@ -218,7 +300,7 @@ function Q.telhado(
 	for i = 1, n do
 		local dist = (i - 0.5) * passo
 		local h = y + dist * inclina + 0.24
-		local cor = Q.TELHA:Lerp(World.preto, if i % 2 == 0 then 0.14 else 0.04)
+		local cor = corDaTelha:Lerp(World.preto, if i % 2 == 0 then 0.14 else 0.04)
 		local a, b = x0 + (if esq then dist else 0), x1 - (if dir then dist else 0)
 		for _, s in { 1, -1 } do
 			local z = if s > 0 then z0 + dist else z1 - dist
@@ -234,7 +316,7 @@ function Q.telhado(
 		end
 	end
 	-- cumeeira e espigões
-	local escura = Q.TELHA:Lerp(World.preto, 0.3)
+	local escura = corDaTelha:Lerp(World.preto, 0.3)
 	local topo = Vector3.new(0, 0.42, 0)
 	local pe, pd = Vector3.new(x0 + e, cume, meio) + topo, Vector3.new(x1 - d, cume, meio) + topo
 	o:barra("Cumeeira", pe, pd, 1.5, 0.45, escura)

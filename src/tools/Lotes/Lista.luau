@@ -13,6 +13,7 @@
 --     para o que ainda não tem rua (montanha, aeroporto).
 -- `agua = true`: o lote pode ficar sobre a água (píer, Marina).
 
+local EstradaDaMontanha = require(script.Parent.EstradaDaMontanha)
 local RuaDasMansoes = require(script.Parent.RuaDasMansoes)
 
 local Lista = {}
@@ -442,17 +443,18 @@ Lista.LOTES = {
 	},
 	-- (os 21 terrenos da Rua das Mansões entram no fim deste arquivo)
 	{
-		id = "casa-encosta-%d",
-		nome = "Casa da Encosta %d",
-		inicio = 1,
-		tipo = "casa",
+		id = "mata-da-encosta",
+		nome = "Mata da Encosta",
+		tipo = "jardim",
 		distrito = "Encosta",
 		historia = "VOX-30",
-		fileira = { via = "Estrada da Montanha", de = { 520, 337 }, ate = { 612, 293 }, lado = { 560, 280 }, n = 5 },
-		frente = 45,
-		fundo = 45,
-		nota = "casa média, garagem para 2",
+		area = true,
+		centro = { 600, 284 },
+		frente = 60,
+		fundo = 30,
+		nota = "pinheiros e pedras da Estrada da Montanha e o mirante no fim dela; sem construção",
 	},
+	-- (as 5 Casas da Encosta também entram no fim deste arquivo)
 	{
 		id = "casa-%d",
 		nome = "Casa %d",
@@ -1403,6 +1405,23 @@ for _, terreno in RuaDasMansoes.TERRENOS do
 			distrito = "Mansões",
 			historia = "VOX-30",
 			via = RuaDasMansoes.VIA,
+			terreno = terreno,
+			nota = terreno.nota,
+		} :: any
+	)
+end
+
+-- As Casas da Encosta, na Estrada da Montanha.
+for _, terreno in EstradaDaMontanha.TERRENOS do
+	table.insert(
+		Lista.LOTES,
+		{
+			id = terreno.id,
+			nome = terreno.nome,
+			tipo = "casa",
+			distrito = "Encosta",
+			historia = "VOX-30",
+			via = EstradaDaMontanha.VIA,
 			terreno = terreno,
 			nota = terreno.nota,
 		} :: any

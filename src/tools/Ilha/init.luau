@@ -159,10 +159,13 @@ local function escreverPedaco(
 	terrain:WriteVoxels(regiao, v, materiais, ocupacao)
 end
 
--- (x, z) fica num bairro da planta (Planta.BAIRROS)?
-function Ilha.noBairro(x: number, z: number): boolean
+-- (x, z) fica num bairro da planta (Planta.BAIRROS)? `qual`: só o bairro desse número.
+function Ilha.noBairro(x: number, z: number, qual: number?): boolean
 	bairros = bairros or Altura.bairros(Planta)
-	for _, b in bairros :: any do
+	for i, b in bairros :: any do
+		if qual and i ~= qual then
+			continue
+		end
 		local _, vale = Altura.ladeira(b, x, z)
 		if vale > 0 then
 			return true
@@ -171,9 +174,10 @@ function Ilha.noBairro(x: number, z: number): boolean
 	return false
 end
 
--- Desenha de novo só o chão dos bairros da planta (Rua das Mansões), sem tocar no resto da
--- ilha. Depois: Ruas.gerar({ so = Ilha.noBairro }) e os prédios dali com refazer = true.
-function Ilha.gerarBairros(terreno: Terrain?): number
+-- Desenha de novo só o chão dos bairros da planta (Rua das Mansões, Estrada da Montanha), sem
+-- tocar no resto da ilha. `qual`: só o bairro desse número. Depois: Ruas.gerar({ so = ... })
+-- com o mesmo recorte de Ilha.noBairro e os prédios dali com refazer = true.
+function Ilha.gerarBairros(terreno: Terrain?, qual: number?): number
 	local terrain = terreno or workspace.Terrain
 	if Mapa.retocado(terrain.Parent) then
 		error("[Ilha] o mapa foi retocado à mão: faça uma cópia antes (Mapa.exportar)", 0)
@@ -182,7 +186,13 @@ function Ilha.gerarBairros(terreno: Terrain?): number
 	local g = Ilha.grade()
 	local n, feitos = 32, 0
 	local lado = n * Ilha.VOXEL
-	for _, pontos in Altura.bairros(Planta) do
+	local function so(x: number, z: number): boolean
+		return Ilha.noBairro(x, z, qual)
+	end
+	for i, pontos in Altura.bairros(Planta) do
+		if qual and i ~= qual then
+			continue
+		end
 		local x0, x1, z0, z1 = math.huge, -math.huge, math.huge, -math.huge
 		for _, p in pontos do
 			local r = p[4] + p[5]
@@ -191,7 +201,7 @@ function Ilha.gerarBairros(terreno: Terrain?): number
 		end
 		for x = math.floor(x0 / lado) * lado, x1, lado do
 			for z = math.floor(z0 / lado) * lado, z1, lado do
-				escreverPedaco(terrain, g, x, z, n, Ilha.noBairro)
+				escreverPedaco(terrain, g, x, z, n, so)
 				feitos += 1
 				task.wait()
 			end
