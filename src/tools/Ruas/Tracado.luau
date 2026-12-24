@@ -50,6 +50,7 @@ Tracado.ENTRADAS = {
 	{ 790.4, 640.8, 20 }, -- portão dos Estúdios Voxel
 	{ 590, 665.6, 24 }, -- escadaria do Teatro
 	{ 790.4, 589.2, 22 }, -- escadaria do Fórum
+	{ 708, 1014.6, 10 }, -- vagas da Fábrica de Gelo (Empresa 9)
 	-- Rua das Mansões: portão de pedestres e entrada de carros de cada casa, da 1 à 20
 	{ 460.5, 436.2, 5 },
 	{ 466.0, 427.1, 11 },
