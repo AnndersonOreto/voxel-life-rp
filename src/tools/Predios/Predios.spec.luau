@@ -32,6 +32,7 @@ local Lanchonete = require(script.Parent.Lanchonete)
 local LargoDoTeatro = require(script.Parent.LargoDoTeatro)
 local Lista = require(script.Parent.Parent.Lotes.Lista)
 local LojaDeArmas = require(script.Parent.LojaDeArmas)
+local Loteamento = require(script.Parent.Loteamento)
 local Lotes = require(script.Parent.Parent.Lotes)
 local MansaoCasa = require(script.Parent.MansaoCasa)
 local Mansoes = require(script.Parent.Mansoes)
@@ -49,10 +50,12 @@ local PracaCentral = require(script.Parent.Praca)
 local Predios = require(script.Parent)
 local Prefeitura = require(script.Parent.Prefeitura)
 local QuadraDoForum = require(script.Parent.QuadraDoForum)
+local RuaDoRetorno = require(script.Parent.Parent.Lotes.RuaDoRetorno)
 local Ruas = require(script.Parent.Parent.Ruas)
 local Teatro = require(script.Parent.Teatro)
 local TeatroMedidas = require(script.Parent.TeatroMedidas)
 local Terreno = require(script.Parent.PracaTerreno)
+local Terrenos = require(script.Parent.Terrenos)
 
 local function lote(id: string, tipo: string, x: number, largura: number, fundo: number): Lotes.Lote
 	return {
@@ -2056,6 +2059,102 @@ return function(t)
 		end
 		local modelo = Instance.new("Model")
 		AreaVerde.construir(modelo, CFrame.new(941, 12, 310))
+		expect.equal(modelo:FindFirstChildWhichIsA("SurfaceGui", true), nil)
+		modelo:Destroy()
+	end)
+
+	t.test("terrenos: 15 à venda, três tamanhos, colados e com a área marcada dentro deles", function()
+		local parcelas = Terrenos.contexto().parcelas
+		local conta: { [string]: number } = {}
+		local menor: { [string]: number }, maior: { [string]: number } = {}, {}
+		for _, q in RuaDoRetorno.TERRENOS do
+			local p, f, a = parcelas[q.id], Terrenos.FICHAS[q.id], Terrenos.area(q.id)
+			conta[q.tamanho] = (conta[q.tamanho] or 0) + 1
+			local studs = (a.x1 - a.x0) * (a.z1 - a.z0)
+			menor[q.tamanho] = math.min(menor[q.tamanho] or math.huge, studs)
+			maior[q.tamanho] = math.max(maior[q.tamanho] or 0, studs)
+			expect.truthy(a.x1 - a.x0 >= 24 and a.z1 - a.z0 >= 26)
+			for _, x in { a.x0, a.x1 } do
+				for _, z in { a.z0, a.z1 } do
+					expect.truthy(Parcela.dentro(p, x, z) >= 3.4)
+				end
+			end
+			-- a entrada chega na área e a placa não fica no meio dela
+			expect.truthy(f.entrada > a.x0 and f.entrada < a.x1)
+			expect.truthy(math.abs(f.placa - f.entrada) > 7)
+			expect.truthy(Parcela.dentro(p, f.placa, Parcela.frente(p, f.placa) + 3) > 2.5)
+		end
+		expect.deepEqual(conta, { pequeno = 6, medio = 5, grande = 4 })
+		expect.truthy(maior.pequeno < menor.medio and maior.medio < menor.grande)
+		-- sem vão entre os vizinhos do mesmo lado da rua
+		for i = 1, 14 do
+			local a, b = RuaDoRetorno.TERRENOS[i], RuaDoRetorno.TERRENOS[i + 1]
+			if a.s1 and b.s0 and a.lado == b.lado then
+				expect.truthy(a.s1 == b.s0 or a.s0 == b.s1)
+			end
+		end
+	end)
+
+	t.test("terrenos: placa com o número, estacas, pontos com id e nada na entrada", function()
+		for _, q in RuaDoRetorno.TERRENOS do
+			local p, f, a = Terrenos.contexto().parcelas[q.id], Terrenos.FICHAS[q.id], Terrenos.area(q.id)
+			local modelo = Instance.new("Model")
+			Terrenos.construir(q.id, modelo, CFrame.new(0, 0, (p.z0 + p.z1) / 2))
+			Pontos.identificar(modelo, q.id, CFrame.identity)
+			local pontos = Pontos.doModelo(modelo)
+			local dono = pontos.terreno[1]
+			expect.equal(dono:GetAttribute("id"), q.id .. "-terreno-1")
+			expect.equal(dono:GetAttribute("tamanho"), q.tamanho)
+			expect.truthy(dono:GetAttribute("vagas") >= 2)
+			local area = pontos.area_de_construcao[1]
+			expect.equal(area:GetAttribute("largura"), a.x1 - a.x0)
+			expect.equal(area:GetAttribute("fundo"), a.z1 - a.z0)
+			local textos, estacas = {}, 0
+			for _, d in modelo:GetDescendants() do
+				if d:IsA("TextLabel") then
+					textos[d.Text] = true
+				end
+				estacas += if d.Name == "Estaca" then 1 else 0
+			end
+			expect.truthy(textos["VENDE-SE"] and textos[string.match(q.id, "%d+$") :: string])
+			expect.truthy(estacas >= 10)
+			-- um carro passa pela entrada e para na área
+			local z0 = Parcela.frente(p, f.entrada) + 1
+			for z = z0, a.z0 + 4, 2 do
+				expect.equal(bloqueio(modelo, CFrame.identity, Vector3.new(f.entrada, 3, z), Vector3.new(7, 5, 2)), nil)
+			end
+			modelo:Destroy()
+		end
+	end)
+
+	t.test("loteamento: caminho livre do balão ao mirante, árvores fora das entradas e sem texto", function()
+		local L = Loteamento
+		local modelo = Instance.new("Model")
+		L.construir(modelo, CFrame.identity)
+		local eixo = L.eixo()
+		for _, trilha in L.TRILHAS do
+			for _, p in trilha do
+				expect.equal(bloqueio(modelo, eixo, Vector3.new(p[1], 3.6, p[2]), Vector3.new(3, 5, 3)), nil)
+			end
+		end
+		for _, lista in { L.BANCOS, L.POSTES } do
+			for _, q in lista do
+				expect.truthy(L.atePiso(q[1], q[2]) > -0.3 or math.abs(q[1] - L.RECANTO[1]) < L.RECANTO[3] + 1)
+			end
+		end
+		for _, q in L.ARVORES do
+			expect.truthy(L.atePiso(q[2], q[3]) > 1.4)
+		end
+		local calcadas = L.calcadas()
+		expect.truthy(#calcadas >= 20)
+		for _, q in calcadas do
+			for id, p in Terrenos.contexto().parcelas do
+				local l = p.cf:PointToObjectSpace(q.p)
+				if l.Z > -20 and l.Z < 8 then
+					expect.truthy(math.abs(l.X - Terrenos.FICHAS[id].entrada) > 7)
+				end
+			end
+		end
 		expect.equal(modelo:FindFirstChildWhichIsA("SurfaceGui", true), nil)
 		modelo:Destroy()
 	end)

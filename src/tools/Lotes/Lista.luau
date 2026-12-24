@@ -15,6 +15,7 @@
 
 local EstradaDaMontanha = require(script.Parent.EstradaDaMontanha)
 local RuaDasMansoes = require(script.Parent.RuaDasMansoes)
+local RuaDoRetorno = require(script.Parent.RuaDoRetorno)
 local RuasDasCasas = require(script.Parent.RuasDasCasas)
 
 local Lista = {}
@@ -506,89 +507,19 @@ Lista.LOTES = {
 		fundo = 58,
 		nota = "casamentos: 30 lugares, torre com sino e estacionamento de 5 vagas",
 	},
+	-- os 15 terrenos à venda entram no fim deste arquivo; aqui, o que fica em volta deles
 	{
-		id = "terreno-%d",
-		nome = "Terreno %d",
-		inicio = 1,
-		tipo = "terreno",
+		id = "loteamento",
+		nome = "Loteamento da Rua do Retorno",
+		tipo = "jardim",
 		distrito = "Residencial",
 		historia = "VOX-30",
-		pino = 13,
-		fileira = { via = "Rua do Retorno", de = { 1128, 587 }, ate = { 1186, 584 }, lado = { 1155, 560 }, n = 3 },
-		frente = 40,
-		fundo = 40,
-	},
-	{
-		id = "terreno-%d",
-		nome = "Terreno %d",
-		inicio = 4,
-		tipo = "terreno",
-		distrito = "Residencial",
-		historia = "VOX-30",
-		pino = 13,
-		fileira = { via = "Rua do Retorno", de = { 1148, 586 }, ate = { 1196, 584 }, lado = { 1155, 610 }, n = 3 },
-		frente = 36,
-		fundo = 44,
-	},
-	{
-		id = "terreno-%d",
-		nome = "Terreno %d",
-		inicio = 7,
-		tipo = "terreno",
-		distrito = "Residencial",
-		historia = "VOX-30",
-		pino = 13,
-		fileira = { via = "Rua do Retorno", de = { 1080, 646 }, ate = { 1120, 594 }, lado = { 1080, 615 }, n = 3 },
-		frente = 40,
-		fundo = 40,
-	},
-	{
-		id = "terreno-%d",
-		nome = "Terreno %d",
-		inicio = 10,
-		tipo = "terreno",
-		distrito = "Residencial",
-		historia = "VOX-30",
-		pino = 13,
-		fileira = { via = "Rua do Retorno", de = { 1086, 650 }, ate = { 1117, 601 }, lado = { 1112, 650 }, n = 3 },
-		frente = 36,
-		fundo = 44,
-	},
-	{
-		id = "terreno-13",
-		nome = "Terreno 13",
-		tipo = "terreno",
-		distrito = "Residencial",
-		historia = "VOX-30",
-		pino = 13,
-		centro = { 1224, 584 },
-		frente = 40,
-		fundo = 40,
-		angulo = 270,
-	},
-	{
-		id = "terreno-14",
-		nome = "Terreno 14",
-		tipo = "terreno",
-		distrito = "Residencial",
-		historia = "VOX-30",
-		pino = 13,
-		centro = { 1216, 563 },
-		frente = 40,
-		fundo = 40,
-		angulo = 225,
-	},
-	{
-		id = "terreno-15",
-		nome = "Terreno 15",
-		tipo = "terreno",
-		distrito = "Residencial",
-		historia = "VOX-30",
-		pino = 13,
-		centro = { 1216, 605 },
-		frente = 40,
-		fundo = 40,
-		angulo = 315,
+		area = true,
+		centro = { 1261.6, 584 },
+		frente = 112,
+		fundo = 84,
+		angulo = 0,
+		nota = "entrada com muro baixo e jardim, árvores da calçada, caminho com bancos e mirante no mar",
 	},
 
 	-- Costa (VOX-27)
@@ -1404,6 +1335,24 @@ for _, terreno in RuasDasCasas.TERRENOS do
 			distrito = "Residencial",
 			historia = "VOX-30",
 			via = terreno.via,
+			terreno = terreno,
+			nota = terreno.nota,
+		} :: any
+	)
+end
+
+-- Os terrenos à venda da Rua do Retorno.
+for _, terreno in RuaDoRetorno.TERRENOS do
+	table.insert(
+		Lista.LOTES,
+		{
+			id = terreno.id,
+			nome = terreno.nome,
+			tipo = "terreno",
+			distrito = "Residencial",
+			historia = "VOX-30",
+			pino = 13,
+			via = RuaDoRetorno.VIA,
 			terreno = terreno,
 			nota = terreno.nota,
 		} :: any

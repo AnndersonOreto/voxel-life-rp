@@ -37,6 +37,7 @@ local Jornal = require(script.Jornal)
 local Lanchonete = require(script.Lanchonete)
 local LargoDoTeatro = require(script.LargoDoTeatro)
 local LojaDeArmas = require(script.LojaDeArmas)
+local Loteamento = require(script.Loteamento)
 local Lotes = require(script.Parent.Lotes)
 local Mansoes = require(script.Mansoes)
 local MataDaEncosta = require(script.MataDaEncosta)
@@ -51,6 +52,7 @@ local Prefeitura = require(script.Prefeitura)
 local QuadraDoForum = require(script.QuadraDoForum)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
 local Teatro = require(script.Teatro)
+local Terrenos = require(script.Terrenos)
 
 local Predios = {}
 
@@ -177,6 +179,7 @@ Predios.PLANTAS = {
 		lotes = { "posto-1-quadra" },
 	},
 	["area-verde"] = AreaVerde.planta(),
+	loteamento = Loteamento.planta(),
 	["passeio-da-avenida"] = PasseioDaAvenida.planta(),
 	["mata-da-encosta"] = MataDaEncosta.planta(),
 	["parque-das-mansoes"] = { construir = ParqueDasMansoes.construir, semChao = true, natural = true },
@@ -213,7 +216,7 @@ Predios.PLANTAS = {
 	},
 } :: { [string]: Planta }
 
-for _, plantas in { Mansoes.plantas(), Chales.plantas(), Casas.plantas() } do
+for _, plantas in { Mansoes.plantas(), Chales.plantas(), Casas.plantas(), Terrenos.plantas() } do
 	for id, planta in plantas do
 		Predios.PLANTAS[id] = planta
 	end

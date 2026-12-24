@@ -12,6 +12,9 @@ export type Terreno = {
 	lado: number?,
 	fundo: number,
 	frente: number?,
+	balao: boolean?, -- a frente acompanha a calçada do balão de retorno
+	esquina: boolean?, -- por dentro da curva: os fundos afinam, e o lote é só a parte larga
+	canto: { number }?, -- depois do balão: distância do eixo da rua e largura
 	nota: string,
 }
 

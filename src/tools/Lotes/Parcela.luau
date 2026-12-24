@@ -49,8 +49,33 @@ local function retangulo(p: Parcela)
 	end
 end
 
+-- O maior retângulo de um terreno que afina nos fundos: menos fundo, mais largura.
+local function recortar(p: Parcela)
+	local maior = 0
+	for z = p.z0 + 12, math.min(p.esq[2][2], p.dir[2][2]), 2 do
+		local a, b = Parcela.divisas(p, z)
+		local c, d = Parcela.divisas(p, p.z0)
+		local meia = math.min(-a, b, -c, d)
+		if meia * (z - p.z0) > maior then
+			maior = meia * (z - p.z0)
+			p.meia, p.z1 = meia, z
+		end
+	end
+	for _, b in p.borda do
+		if math.abs(b[1]) <= p.meia + 2 then
+			p.z0 = math.max(p.z0, b[2])
+		end
+	end
+end
+
+-- Do meio do balão de retorno até a beira de fora da calçada dele (veja Ruas).
+function Parcela.raio(via: Ruas.Via): number
+	return via.total / 2 + 12
+end
+
 -- `lado`: 1 (esquerda da via, no sentido de s) ou -1.
-function Parcela.naVia(via: Ruas.Via, s0: number, s1: number, lado: number, fundo: number): Parcela
+-- `balao`: a frente recua para acompanhar a calçada do balão do fim da rua.
+function Parcela.naVia(via: Ruas.Via, s0: number, s1: number, lado: number, fundo: number, balao: boolean?): Parcela
 	local p, nx, nz = pontoENormal(via, (s0 + s1) / 2)
 	local n = Vector3.new(nx, 0, nz) * lado
 	local origem = p + n * (via.total / 2) + Vector3.yAxis * Ruas.TOPO_CALCADA
@@ -63,7 +88,13 @@ function Parcela.naVia(via: Ruas.Via, s0: number, s1: number, lado: number, fund
 	local borda = {}
 	local n2 = math.ceil((s1 - s0 + 24) / 4)
 	for i = 0, n2 do
-		table.insert(borda, em(s0 - 12 + (s1 - s0 + 24) * i / n2, via.total / 2))
+		local s = s0 - 12 + (s1 - s0 + 24) * i / n2
+		local longe = via.total / 2
+		if balao then
+			local d = math.max(via.comprimento - s, 0)
+			longe = math.max(longe, math.sqrt(math.max(Parcela.raio(via) ^ 2 - d * d, 0)))
+		end
+		table.insert(borda, em(s, longe))
 	end
 	if borda[1][1] > borda[#borda][1] then
 		local ao: { { number } } = {}
@@ -101,10 +132,46 @@ function Parcela.noFim(via: Ruas.Via, longe: number, largura: number, fundo: num
 	return parcela
 end
 
+-- Terreno ao lado do eixo da rua, depois do balão: a frente é o arco da calçada do balão. A
+-- origem fica na linha da ponta da rua, e `fundo` conta dali.
+function Parcela.noCanto(via: Ruas.Via, lado: number, vao: number, largura: number, fundo: number): Parcela
+	local p, dx, dz = Ruas.pontoEm(via.am, via.ys, via.comprimento)
+	local dir = Vector3.new(dx, 0, dz).Unit
+	local nx, nz = Geometria.normal(dir.X, dir.Z)
+	local m = largura / 2
+	local origem = p + Vector3.new(nx, 0, nz) * lado * (vao + m) + Vector3.yAxis * Ruas.TOPO_CALCADA
+	local cf = CFrame.lookAt(origem, origem - dir)
+	local fim = cf:PointToObjectSpace(p + Vector3.yAxis * Ruas.TOPO_CALCADA)
+	local raio = Parcela.raio(via)
+	local borda = {}
+	for x = -m - 12, m + 12, 2 do
+		table.insert(borda, { x, math.sqrt(math.max(raio * raio - (x - fim.X) ^ 2, 0)), 0 })
+	end
+	local parcela: Parcela = {
+		cf = cf,
+		fundo = fundo,
+		borda = borda,
+		esq = { { -m, 0 }, { -m, fundo } },
+		dir = { { m, 0 }, { m, fundo } },
+		meia = 0,
+		z0 = 0,
+		z1 = 0,
+	}
+	retangulo(parcela)
+	return parcela
+end
+
 -- A parcela de um terreno da lista (RuaDasMansoes).
 function Parcela.doTerreno(via: Ruas.Via, t: RuaDasMansoes.Terreno): Parcela
 	if t.s0 and t.s1 then
-		return Parcela.naVia(via, t.s0, t.s1, t.lado or 1, t.fundo)
+		local p = Parcela.naVia(via, t.s0, t.s1, t.lado or 1, t.fundo, t.balao)
+		if t.esquina then
+			recortar(p)
+		end
+		return p
+	end
+	if t.canto then
+		return Parcela.noCanto(via, t.lado or 1, t.canto[1], t.canto[2], t.fundo)
 	end
 	return Parcela.noFim(via, RuaDasMansoes.LONGE, t.frente or 100, t.fundo)
 end
