@@ -39,7 +39,7 @@ Pontos.EXIGIDOS = {
 	},
 	palco = { palco = 3, camarim = 2, mesa_de_som = 1, bilheteria_do_palco = 2 },
 	["praia-estacionamento"] = { vaga = 24 },
-	praia = { salva_vidas = 3, ducha = 3, volei_de_praia = 2, futebol_de_areia = 1, fogueira = 1, quiosque = 2 },
+	praia = { salva_vidas = 3, ducha = 3, fogueira = 1, quiosque = 2 },
 	banco = { caixa = 5, atm = 2, cofre = 1, gerencia = 1 },
 	concessionaria = {
 		exposicao_de_carro = 6,
@@ -121,7 +121,7 @@ for i = 1, 15 do -- terrenos à venda da Rua do Retorno
 	Pontos.EXIGIDOS["terreno-" .. i] = { terreno = 1, area_de_construcao = 1 }
 end
 
-for i = 1, 10 do -- empresas à venda
+for i = 1, 9 do -- empresas à venda
 	local e: { [string]: number } = { empresa = 1, balcao = 1, estoque = 2, entrega_de_mercadoria = 1, escritorio = 1 }
 	if i ~= 3 and i ~= 4 then
 		e.vaga = 2 -- as do centro usam o estacionamento ao lado

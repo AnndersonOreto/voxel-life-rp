@@ -1,13 +1,15 @@
 --!strict
 -- A praia (VOX-27): tudo o que fica na areia entre os prédios da costa. Calçadão de ondas, dois
--- caminhos de tábuas, quadras, quiosques, guaritas, fogueira, redário, guarda-sóis, coqueiros,
+-- caminhos de tábuas, quiosques, guaritas, fogueira, redário, guarda-sóis, coqueiros,
 -- dunas com capim, pedras, barcos e, no lado de cima, a mata baixa da orla. Quase sem texto.
+-- Também os coqueiros da Rua do Píer e a mata e as pedras dos dois morros (Planta.MORROS).
 --
 -- Tudo em coordenadas do mundo. O chão é lido do terreno de verdade; ruas e lotes ficam livres.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Alcas = require(script.Parent.Parent.Ruas.Alcas)
+local Altura = require(script.Parent.Parent.Ilha.Altura)
 local B = require(script.Parent.PraiaPecas)
 local C = require(script.Parent.PracaPecas)
 local Geometria = require(script.Parent.Parent.Ruas.Geometria)
@@ -15,9 +17,13 @@ local Kit = require(script.Parent.Kit)
 local Lotes = require(script.Parent.Parent.Lotes)
 local MataPecas = require(script.Parent.MataPecas)
 local Moveis = require(script.Parent.Moveis)
+local Orla = require(script.Parent.Parent.Ruas.Orla)
 local P = require(script.Parent.PrefeituraPecas)
+local Planta = require(script.Parent.Parent.Ilha.Planta)
 local Ruas = require(script.Parent.Parent.Ruas)
+local RuasPecas = require(script.Parent.Parent.Ruas.Pecas)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
+local Tracado = require(script.Parent.Parent.Ruas.Tracado)
 local U = require(script.Parent.UrbanoPecas)
 
 local World = Style.World
@@ -28,8 +34,8 @@ local em = P.em
 local Praia = {}
 
 Praia.NIVEL = 0.3 -- nível do mar no mundo
-Praia.CALCADAO = { -896, -760, 899, 927 } -- x0, x1, z0, z1
-Praia.PISO = 13.2 -- a mesma altura da calçada das ruas
+Praia.CALCADAO = { 30, 158, 26 } -- ao longo da Rua do Píer: de, até (s) e a largura
+Praia.DEGRAUS = { 72, 101, 134 } -- descidas para a areia (s)
 
 function Praia.planta(): any
 	return { construir = Praia.construir, semChao = true, natural = true, altura = 12 }
@@ -44,6 +50,8 @@ type Lugar = {
 	chao: (number, number) -> (number, Enum.Material?),
 	livre: (number, number, number) -> boolean,
 	marcar: (number, number, number) -> (),
+	pier: any, -- a Rua do Píer
+	avenida: any,
 }
 
 local function lugar(): Lugar
@@ -60,7 +68,9 @@ local function lugar(): Lugar
 		end
 	end
 	local perto = {}
+	local porNome: { [string]: any } = {}
 	for _, v in rede.vias do
+		porNome[v.nome] = v
 		for _, a in v.am do
 			if a.x < -500 and a.z > 480 then
 				table.insert(perto, v)
@@ -69,8 +79,11 @@ local function lugar(): Lugar
 		end
 	end
 	local postas: { { number } } = {}
-	local c = Praia.CALCADAO
+	local pier = porNome["Rua do Píer"]
+	local balao = Orla.ponto(pier, pier.comprimento, 0)
 	return {
+		pier = pier,
+		avenida = porNome["Avenida da Praia"],
 		chao = function(x: number, z: number): (number, Enum.Material?)
 			local r = workspace:Raycast(Vector3.new(x, 60, z), Vector3.new(0, -120, 0), filtro)
 			if r then
@@ -79,10 +92,16 @@ local function lugar(): Lugar
 			return ilha.altura(x, z), nil
 		end,
 		livre = function(x: number, z: number, r: number): boolean
-			if x > c[1] - r and x < c[2] + r and z > c[3] - 4 - r and z < c[4] + 6 + r then
-				return false
+			local s, longe = Alcas.projetar(pier.am, x, z)
+			local perto2 = longe < pier.total / 2 + Praia.CALCADAO[3] + 5 + r
+			if perto2 and s < Praia.CALCADAO[2] + r and z > Orla.ponto(pier, s, 0).Z then
+				return false -- o calçadão
 			elseif x < -1285 + r and math.abs(z - 875) < 12 + r then
 				return false -- o píer
+			elseif x < -1278 + r and x > -1352 - r and z > 812 - r and z < 890 + r then
+				return false -- o deque da loja de pesca
+			elseif Geometria.dist(x, z, balao.X, balao.Z) < Orla.balao(pier) + 3 + r then
+				return false
 			end
 			for _, p in postas do
 				if Geometria.dist(p[1], p[2], x, z) < p[3] + r then
@@ -114,42 +133,170 @@ local function lugar(): Lugar
 	}
 end
 
+-- Areia no lugar da grama embaixo do calçadão: senão o mato brota por cima do piso.
+local function semMato(L: Lugar)
+	local via = L.pier
+	local de, ate = Praia.CALCADAO[1] - 6, Praia.CALCADAO[2] + 6
+	local fora = via.total / 2 + Praia.CALCADAO[3]
+	local menor, maior = Vector3.one * math.huge, -Vector3.one * math.huge
+	for s = de, ate, 4 do
+		for _, lateral in { 0, fora + 8 } do
+			local p = Orla.ponto(via, s, lateral)
+			menor, maior = menor:Min(p), maior:Max(p)
+		end
+	end
+	local regiao = Region3.new(menor - Vector3.yAxis * 8, maior + Vector3.yAxis * 8):ExpandToGrid(4)
+	local materiais, cheio = workspace.Terrain:ReadVoxels(regiao, 4)
+	local canto = regiao.CFrame.Position - regiao.Size / 2
+	for i = 1, materiais.Size.X do
+		for m = 1, materiais.Size.Z do
+			local x, z = canto.X + (i - 0.5) * 4, canto.Z + (m - 0.5) * 4
+			local s, d = Alcas.projetar(via.am, x, z)
+			if s >= de and s <= ate and d <= fora + 6 and z > Orla.ponto(via, s, 0).Z then
+				for k = 1, materiais.Size.Y do
+					local mat = materiais[i][k][m]
+					if mat == Enum.Material.Grass or mat == Enum.Material.LeafyGrass then
+						materiais[i][k][m] = Enum.Material.Sand
+					end
+				end
+			end
+		end
+	end
+	workspace.Terrain:WriteVoxels(regiao, 4, materiais, cheio)
+end
+
 ---------------------------------------------------------------------------------------------
 -- Calçadão e caminhos
 
-local function calcadao(o: Kit.Obra)
-	local c, y = Praia.CALCADAO, Praia.PISO
-	local x0, x1, z0, z1 = c[1], c[2], c[3], c[4]
-	o:caixa("Calcadao", x0, x1, y - 5, y, z0, z1, B.BRANCO, Mat.sidewalk)
+-- O calçadão acompanha a curva da Rua do Píer, entre a calçada dela e a areia.
+local function calcadao(o: Kit.Obra, L: Lugar)
+	semMato(L)
+	local via = L.pier
+	local de, ate = Praia.CALCADAO[1], Praia.CALCADAO[2]
+	local dentro = via.total / 2
+	local fora = dentro + Praia.CALCADAO[3]
+	local function em3(s: number, lateral: number, sobe: number?): Vector3
+		return Orla.ponto(via, s, lateral) + Vector3.yAxis * (Ruas.TOPO_CALCADA + (sobe or 0))
+	end
+	-- perto da esquina com a avenida, a calçada dela toma o lugar
+	local function vale(s: number, lateral: number): boolean
+		local p = em3(s, lateral)
+		local _, d = Alcas.projetar(L.avenida.am, p.X, p.Z)
+		return d > L.avenida.total / 2 - 1
+	end
+	local n = math.floor((ate - de) / 6 + 0.5)
+	for i = 0, n - 1 do
+		local s0, s1 = de + (ate - de) * i / n, de + (ate - de) * (i + 1) / n
+		for k = 0, 3 do
+			local l0, l1 = dentro + (fora - dentro) * k / 4, dentro + (fora - dentro) * (k + 1) / 4
+			if vale((s0 + s1) / 2, (l0 + l1) / 2) then
+				local a, b, c, d = em3(s0, l0, -0.03), em3(s1, l0, -0.03), em3(s1, l1, -0.03), em3(s0, l1, -0.03)
+				RuasPecas.triangulo(o.pai, "Calcadao", a, b, c, 5, B.BRANCO, Mat.sidewalk)
+				RuasPecas.triangulo(o.pai, "Calcadao", a, c, d, 5, B.BRANCO, Mat.sidewalk)
+			end
+		end
+	end
 	-- ondas pretas, de ponta a ponta
 	local passo, alto = 3.2, 1.7
+	local preto = World.preto:Lerp(World.cinza, 0.25)
 	for k = 0, 4 do
-		local z = z0 + 3.4 + k * 5.3
-		for i = 0, math.floor((x1 - x0) / passo) - 1 do
-			local a, b = x0 + i * passo, x0 + (i + 1) * passo
-			local function onda(x: number): Vector3
-				return Vector3.new(x, y + 0.02, z + math.sin((x - x0) * math.pi / 9.6) * alto)
+		local meio = dentro + 3.2 + k * 4.9
+		for i = 0, math.floor((ate - de) / passo) - 1 do
+			local function onda(s: number): Vector3
+				return em3(s, meio + math.sin((s - de) * math.pi / 9.6) * alto)
 			end
-			o:barra("Onda", onda(a), onda(b), 2.1, 0.06, World.preto:Lerp(World.cinza, 0.25))
+			local a, b = de + i * passo, de + (i + 1) * passo
+			if vale(a, meio) and vale(b, meio) then
+				o:barra("Onda", onda(a), onda(b), 2.1, 0.06, preto)
+			end
 		end
 	end
-	o:caixa("Guia", x0, x1, y - 5, y + 0.35, z1, z1 + 0.8, World.cinzaClaro)
-	for _, x in { x0 + 24, x0 + 68, x1 - 24 } do
-		o:caixa("Degrau", x - 7, x + 7, y - 5, y - 0.6, z1 + 0.8, z1 + 3, World.cinzaClaro)
-	end
-	for i = 0, 5 do
-		local x = x0 + 12 + i * 22.4
-		local g = em(o, x, y, z1 - 3)
-		g:coluna("Canteiro", 0, 0, -1, 0.8, 5, B.BRANCO)
-		g:coluna("Areia", 0, 0, 0.8, 0.9, 4.4, World.arenito, false)
-		B.coqueiro(em(g, 0, 0.6, 0), 18 + i * 5 % 6, if i % 2 == 0 then 3 else -2.6)
-		if i < 5 then
-			Moveis.bancoDePraca(em(o, x + 11.2, y, z1 - 2.6, 180))
-			B.lampiao(em(o, x + 5.6, y, z1 - 1, 180), 12)
+	for i = 0, n - 1 do
+		local s0, s1 = de + (ate - de) * i / n, de + (ate - de) * (i + 1) / n
+		if vale(s0, fora) then
+			B.viga(o, "Guia", em3(s0, fora, -2.2), em3(s1, fora, -2.2), 0.8, 5, World.cinzaClaro, true)
 		end
 	end
-	U.lixeiras(em(o, x0 + 44, y, z1 - 2))
-	U.bicicletario(em(o, x1 - 14, y, z0 + 4), 6, { World.vermelho, World.azul, World.amarelo, World.verde })
+	-- de frente para o mar em `s`: x ao longo da rua, z negativo para o mar
+	local function aqui(s: number, lateral: number): Kit.Obra
+		local a, b = em3(s, lateral), em3(s, lateral + 1)
+		return o:em(CFrame.lookAt(a, b))
+	end
+	for _, s in Praia.DEGRAUS do
+		aqui(s, fora + 1.6):caixa("Degrau", -7, 7, -5, -0.6, -1.3, 1.3, World.cinzaClaro)
+	end
+	for i = 0, 4 do
+		local s = de + 16 + i * 22.4
+		if vale(s, fora) then
+			local g = aqui(s, fora - 3.2)
+			g:coluna("Canteiro", 0, 0, -1, 0.8, 5, B.BRANCO)
+			g:coluna("Areia", 0, 0, 0.8, 0.9, 4.4, World.arenito, false)
+			B.coqueiro(em(g, 0, 0.6, 0), 18 + i * 5 % 6, if i % 2 == 0 then 3 else -2.6)
+			if i < 4 then
+				Moveis.bancoDePraca(aqui(s + 11.2, fora - 2.8))
+				B.lampiao(aqui(s + 5.6, fora - 1.2), 12)
+			end
+		end
+	end
+	U.lixeiras(aqui(de + 60, fora - 2.2))
+	U.bicicletario(aqui(ate - 14, dentro + 4), 6, { World.vermelho, World.azul, World.amarelo, World.verde })
+end
+
+-- Os coqueiros, canteiros e bancos nas ilhas e na calçada da Rua do Píer. Nada na frente das
+-- entradas, das travessias nem na ciclovia.
+local function rua(o: Kit.Obra, L: Lugar)
+	local via = L.pier
+	local meia = via.asfalto / 2
+	local function aqui(s: number, lateral: number): Kit.Obra
+		local a = Orla.ponto(via, s, lateral) + Vector3.yAxis * Ruas.TOPO_CALCADA
+		local b = Orla.ponto(via, s, 0) + Vector3.yAxis * Ruas.TOPO_CALCADA
+		return o:em(CFrame.lookAt(a, b)) -- de frente para a pista
+	end
+	local function vale(s: number, lateral: number, r: number): boolean
+		for _, c in via.cortes do
+			if c.tipo == "no" and s > c.de - 7 - r and s < c.ate + 7 + r then
+				return false
+			end
+		end
+		local p = Orla.ponto(via, s, lateral)
+		for _, e in Tracado.ENTRADAS do
+			local x, z = w(e[1], e[2])
+			if Geometria.dist(p.X, p.Z, x, z) < 12 + r then
+				return false
+			end
+		end
+		return true
+	end
+	local meio = -(meia + Orla.BANDA / 2)
+	for i, q in Orla.recuos(via).ilhas do
+		local len = q[2] - q[1]
+		local n = math.max(1, math.floor(len / 16))
+		for k = 1, n do
+			local s = q[1] + (k - 0.5) * len / n
+			if vale(s, meio, 0) then
+				local g = aqui(s, meio)
+				local x = math.min(len / n / 2 - 1, 4)
+				g:caixa("Canteiro", -x, x, -1, 0.9, -3, 3, World.quartzo)
+				g:enfeite("Terra", -x + 0.4, x - 0.4, 0.9, 1, -2.6, 2.6, World.marrom)
+				B.coqueiro(em(g, 0, 0.8, 0), 19 + (i * 7 + k * 3) % 6, if k % 2 == 0 then 2.4 else -2.4)
+				local q2 = Random.new(i * 31 + k)
+				for _, dx in { -x * 0.6, x * 0.6 } do
+					MataPecas.flores(em(g, dx, 0.95, 1.2), q2)
+					MataPecas.arbusto(em(g, dx, 0.7, -1.3), 1.1, q2)
+				end
+			end
+		end
+	end
+	-- lado do mar: coqueiros em grelhas, na beira de fora da calçada
+	local s = 172
+	while s < via.comprimento - 70 do
+		if vale(s, meia + Orla.BANDA + 6.4, 1) then
+			local g = aqui(s, meia + Orla.BANDA + 6.2)
+			g:enfeite("Grelha", -1.7, 1.7, 0, 0.08, -1.5, 1.5, World.cinza)
+			B.coqueiro(em(g, 0, 0, 0), 20 + s % 5, if s % 2 == 0 then 2 else -2)
+		end
+		s += 27
+	end
 end
 
 -- Caminho de tábuas por cima da areia, passando pelos pontos (em pixels do mapa).
@@ -164,7 +311,7 @@ local function caminho(o: Kit.Obra, L: Lugar, pontos: { { number } }, largura: n
 		for j = 0, k - 1 do
 			local function em3(t: number): Vector3
 				local x, z = ax + (bx - ax) * t, az + (bz - az) * t
-				return Vector3.new(x, (L.chao(x, z)) + 0.12, z)
+				return Vector3.new(x, (L.chao(x, z)) + 0.32, z)
 			end
 			local a, b = em3(j / k), em3((j + 1) / k)
 			local p = g:em(CFrame.lookAt((a + b) / 2, b))
@@ -193,11 +340,9 @@ local function fixos(o: Kit.Obra, L: Lugar)
 		L.marcar(x, z, r)
 		return em(o, x, (L.chao(x, z)) + (sobe or 0), z, graus)
 	end
-	B.quadra(por(398, 1036, 0, 28), 44, 24, true)
-	B.quadra(por(392, 1062, 0, 38, 0.1), 60, 34, false)
 	B.quiosque(por(349, 1021, 0, 13, 0.6), World.ciano, "quiosque")
-	B.quiosque(por(374, 1021, 0, 13, 0.6), World.laranja, "quiosque")
-	local a = por(424, 1022, 180, 9)
+	B.quiosque(por(376, 1016, 0, 13, 0.6), World.laranja, "quiosque")
+	local a = por(392, 1024, 180, 9)
 	B.pranchas(em(a, -4, 0, 0), 5, 0)
 	B.caiaque(em(a, 6, 0, 0, 10), World.amarelo)
 	B.caiaque(em(a, 9.4, 0, 0.6, 4), World.vermelho)
@@ -205,7 +350,7 @@ local function fixos(o: Kit.Obra, L: Lugar)
 	-- guaritas viradas para o mar (sul), com a escada para a areia seca
 	B.guarita(por(366, 1088, 180, 13))
 	B.guarita(por(300, 1076, 180, 13))
-	B.guarita(por(446, 1034, 150, 13))
+	B.guarita(por(424, 1066, 165, 13))
 	B.fogueira(por(268, 1070, 0, 13))
 	-- redário embaixo dos coqueiros, na sombra da orla
 	for i, q in { { 352, 936 }, { 364, 944 }, { 376, 936 }, { 370, 960 }, { 356, 966 } } do
@@ -214,10 +359,12 @@ local function fixos(o: Kit.Obra, L: Lugar)
 		g:ponto("rede", 0, 3, -3.4, 180)
 	end
 	-- duchas perto dos degraus do calçadão
-	for i, px in { 346, 356, 390 } do
-		B.chuveiro(por(px, 1014.4, 0, 4, 0.2))
+	for i, s in { Praia.DEGRAUS[1] + 12, Praia.DEGRAUS[2] + 12, Praia.DEGRAUS[3] + 12 } do
+		local p = Orla.ponto(L.pier, s, L.pier.total / 2 + Praia.CALCADAO[3] + 5)
+		local px, py = p.X / 2.5 + 700, p.Z / 2.5 + 640
+		B.chuveiro(por(px, py, 0, 4, 0.2))
 		if i == 2 then
-			U.lixeiras(por(361, 1014, 0, 3))
+			U.lixeiras(por(px + 4, py + 0.4, 0, 3))
 		end
 	end
 	-- mirante da ponta norte
@@ -240,8 +387,8 @@ local function fixos(o: Kit.Obra, L: Lugar)
 			B.jangada(b, if i == 1 then World.laranja else B.BRANCO)
 		end
 	end
-	B.barco(por(446, 1024, -60, 8, 0.2), World.vermelho, World.amarelo)
-	-- toldos grandes de sombra perto do futebol
+	B.barco(por(434, 1080, -60, 8, 0.2), World.vermelho, World.amarelo)
+	-- toldos grandes de sombra
 	for i, px in { 330, 342 } do
 		local s = por(px, 1072, i * 12, 9)
 		for _, x in { -6, 6 } do
@@ -286,7 +433,8 @@ local function espalhar(
 	altura: { number },
 	materiais: { [Enum.Material]: boolean }?,
 	peca: (Kit.Obra, Random) -> (),
-	virada: number?
+	virada: number?,
+	so: ((number, number) -> boolean)?
 )
 	local postas = 0
 	for _ = 1, n * 14 do
@@ -295,7 +443,9 @@ local function espalhar(
 		end
 		local x, z = w(s:NextNumber(area[1], area[2]), s:NextNumber(area[3], area[4]))
 		local y, material = L.chao(x, z)
-		if y < altura[1] or y > altura[2] then
+		if so and not so(x, z) then
+			continue
+		elseif y < altura[1] or y > altura[2] then
 			continue
 		elseif materiais and material and not materiais[material] then
 			continue
@@ -312,6 +462,42 @@ end
 local SO_AREIA = { [Enum.Material.Sand] = true }
 local SO_GRAMA = { [Enum.Material.Grass] = true, [Enum.Material.LeafyGrass] = true, [Enum.Material.Ground] = true }
 
+-- Os dois morros: pedra na encosta e na falésia, mata em cima.
+local function morros(o: Kit.Obra, L: Lugar)
+	local s = Random.new(1041)
+	local g = o:grupo("Morros")
+	local function dentro(x: number, z: number): boolean
+		return Altura.morros(Planta, x, z) > 0.8
+	end
+	for _, q in
+		{
+			{ area = { 172, 366, 830, 922 }, pedras = 34, arvores = 38, baixas = 62 },
+			{ area = { 392, 480, 1000, 1078 }, pedras = 22, arvores = 18, baixas = 46 },
+		}
+	do
+		espalhar(g, L, s, q.area, q.pedras, 4.5, { 3, 40 }, nil, function(p, r)
+			B.rochedo(p, r:NextNumber(3.5, 7.5), r)
+		end, nil, dentro)
+		espalhar(g, L, s, q.area, q.arvores, 4.4, { 12.5, 45 }, SO_GRAMA, function(p, r)
+			C.frondosa(p, r:NextNumber(8, 14), r:NextNumber(6, 10), COPAS[r:NextInteger(1, #COPAS)])
+		end, nil, dentro)
+		espalhar(g, L, s, q.area, q.baixas, 1.6, { 12, 45 }, SO_GRAMA, function(p, r)
+			if r:NextNumber() < 0.55 then
+				MataPecas.arbusto(p, r:NextNumber(1.3, 2.8), r)
+			else
+				MataPecas.capim(p, r:NextNumber(1.6, 3), r)
+			end
+		end, nil, dentro)
+	end
+	-- onde ficava o Entreposto, ao lado da avenida
+	espalhar(g, L, s, { 432, 476, 952, 992 }, 9, 5, { 10, 16 }, SO_GRAMA, function(p, r)
+		C.frondosa(p, r:NextNumber(9, 13), r:NextNumber(7, 9), COPAS[r:NextInteger(1, #COPAS)])
+	end)
+	espalhar(g, L, s, { 432, 476, 952, 992 }, 22, 1.8, { 10, 16 }, SO_GRAMA, function(p, r)
+		MataPecas.arbusto(p, r:NextNumber(1.2, 2.4), r)
+	end)
+end
+
 local function natureza(o: Kit.Obra, L: Lugar)
 	local s = Random.new(2712)
 	local areia, mata, mar = o:grupo("Areia"), o:grupo("Orla"), o:grupo("Pedras")
@@ -323,10 +509,10 @@ local function natureza(o: Kit.Obra, L: Lugar)
 		end)
 	end
 	-- famílias na areia seca, viradas para o mar (sul)
-	espalhar(areia, L, s, { 272, 440, 1056, 1098 }, 34, 6.6, { 5, 12.6 }, SO_AREIA, function(g, q)
+	espalhar(areia, L, s, { 272, 440, 1056, 1098 }, 38, 6.6, { 5, 12.6 }, SO_AREIA, function(g, q)
 		B.acampamento(g, q)
 	end, 180)
-	espalhar(areia, L, s, { 340, 446, 1012, 1060 }, 12, 6.6, { 6, 12.6 }, SO_AREIA, function(g, q)
+	espalhar(areia, L, s, { 340, 430, 1012, 1060 }, 24, 6.6, { 6, 12.6 }, SO_AREIA, function(g, q)
 		B.acampamento(g, q)
 	end, 180)
 	espalhar(areia, L, s, { 200, 285, 1052, 1080 }, 7, 6.6, { 4, 12.6 }, SO_AREIA, function(g, q)
@@ -374,15 +560,17 @@ end
 function Praia.construir(modelo: Model, _cf: CFrame)
 	local o = Kit.nova(modelo, CFrame.identity)
 	local L = lugar()
-	calcadao(o:grupo("Calcadao"))
-	caminho(o:grupo("Tabuas"), L, { { 362, 1012.6 }, { 362, 1056 }, { 222, 1055 } }, 7)
+	calcadao(o:grupo("Calcadao"), L)
+	rua(o:grupo("Rua"), L)
+	caminho(o:grupo("Tabuas"), L, { { 362, 1009 }, { 362, 1062 }, { 222, 1061 } }, 7)
 	caminho(o:grupo("Tabuas"), L, { { 192, 972 }, { 190, 940 }, { 182, 922 } }, 6)
 	fixos(o:grupo("Lugares"), L)
+	morros(o, L)
 	natureza(o, L)
 end
 
 -- Pontos da areia aonde se tem de chegar a pé, no mundo (só x e z).
-Praia.ALVOS = { { 362, 1050 }, { 230, 1055 }, { 398, 1036 }, { 349, 1015 }, { 366, 1098 } }
+Praia.ALVOS = { { 362, 1050 }, { 230, 1061 }, { 392, 1044 }, { 349, 1015 }, { 366, 1098 } }
 Praia.mundo = w
 
 return Praia

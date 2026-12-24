@@ -44,7 +44,7 @@ function Patio.construir(modelo: Model, cf: CFrame)
 	PatioPecas.entrada(o, MEIA, Patio.CALCADA)
 	for _, k in { -1, 1 } do
 		local a, b = P.lados(k, MEIA, m)
-		o:caixa("Calcada", a, b, -3, 0, -6.5, 0, World.cinzaClaro, Style.Material.sidewalk)
+		o:caixa("Calcada", a, b, -3, 0, -6.5, 0, B.PASSEIO, Style.Material.sidewalk)
 	end
 	-- fileira do fundo: 15 vagas e duas ilhas
 	for i = 0, 16 do

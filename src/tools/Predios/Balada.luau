@@ -1,8 +1,10 @@
 --!strict
--- Balada da praia (VOX-27): caixa branca de ripas e luz, com foyer (bilheteria e chapelaria),
--- pista de LED com a cabine de DJ de costas para o mar, bar comprido, camarote num mezanino com
--- o escritório do Promoter, jogos, e um terraço com piscina, cabanas e jardim que desce para a
--- areia. Só bebidas sem álcool.
+-- Balada da praia (VOX-27): caixa branca de ripas por fora e toda preta por dentro, sem janela:
+-- só as luzes da festa iluminam. O foyer (bilheteria e chapelaria) não abre para a pista: sai-se
+-- dele por um túnel de luz com uma curva, e as saídas para o terraço têm antecâmara, então a
+-- luz do dia não entra. Dentro: pista de LED, cabine de DJ, bar comprido, camarote num mezanino
+-- com o escritório do Promoter e jogos. Fora: terraço com piscina, cabanas e jardim que desce
+-- para a areia. Só bebidas sem álcool.
 --
 -- Coordenadas: z = 0 na beira do lote (a rua em -Z), +z para o mar. A areia fica 1,2 abaixo.
 
@@ -38,14 +40,16 @@ local X0, X1, Z0, Z1, ALTO = -80, 44, 8, 68, 26
 local MEZ = 12 -- piso do camarote
 local XM, ZW = -44, 26 -- beira do mezanino; parede dos sanitários
 local PORTA = -12 -- meio da entrada
+local TUNEL = { 2, 12 } -- entre o foyer e a pista
+local SAIDAS: { { number } } = { { -61.4, -54.6, 1 }, { 23.6, 30.4, -1 } } -- para o terraço
 local FIM = 118 -- beira do terraço
 local PISCINA = { 8, 90 } -- meio
 local FORMA = { { -26, -10, 10 }, { 26, -10, 10 } }
 local ESCADA = { -43.5, -37.5, 30, 54 }
 
 local BRANCO = B.BRANCO
-local NOITE = World.azul:Lerp(World.preto, 0.78)
 local PRETO = L.ESCURO
+local FOSCO = World.preto -- paredes e teto da festa
 local MADEIRA = World.carvalho:Lerp(World.abeto, 0.45)
 local CIANO, MAGENTA, ROXO = World.ciano, World.magenta, World.roxo
 
@@ -54,40 +58,66 @@ function Balada.planta(): any
 	return {
 		construir = Balada.construir,
 		semChao = true,
+		chao = Enum.Material.Sand,
 		subsolo = { { cx - 29, cx + 29, J.FUNDURA - 3, -0.6, cz - 13, cz + 13 } },
 		agua = { { cx - 26.7, cx + 26.7, J.FUNDURA - 1, -1.2, cz - 10.7, cz + 10.7 } },
 	}
 end
 
+-- Antecâmara de uma saída: um corredor preto em S. A passagem para a pista fica do lado `s` da
+-- porta, com uma divisória no meio: de nenhum ponto da pista se vê o lado de fora.
+local function antecamara(o: Kit.Obra, v: Kit.Vao, s: number)
+	local z = Z1 - 7.5
+	local function x(t: number): number
+		return if s < 0 then v[1] - t else v[2] + t
+	end
+	local function de(t0: number, t1: number): (number, number)
+		return math.min(x(t0), x(t1)), math.max(x(t0), x(t1))
+	end
+	local longe, perto = 11, -(v[2] - v[1]) - 1
+	local a, b = de(perto, longe)
+	local p0, p1 = de(6.8, 10.6)
+	o:parede("x", z, a - 0.4, b + 0.4, 0, 10.4, 0.8, FOSCO, { { p0, p1, PISO, 9 } })
+	for _, t in { perto, longe } do
+		o:parede("z", x(t), z + 0.4, Z1 - 0.5, 0, 10.4, 0.8, FOSCO)
+	end
+	o:parede("z", x(3.2), z + 0.4, Z1 - 3.2, 0, 10.4, 0.8, FOSCO)
+	o:caixa("Forro", a - 0.4, b + 0.4, 10.4, 10.8, z - 0.4, Z1 - 0.5, FOSCO)
+	o:enfeite("Batente", p0, p1, 9, 9.3, z - 0.6, z - 0.4, CIANO, LUZ)
+end
+
 local function casca(o: Kit.Obra)
-	o:caixa("Calcada", -85, 85, -3, 0, -6.5, 1, World.cinzaClaro, Mat.sidewalk)
+	o:caixa("Calcada", -85, 85, -3, 0, -6.5, 1, B.PASSEIO, Mat.sidewalk)
 	o:caixa("Embasamento", X0 - 2, 84, -4, 0, 1, Z1, World.pedra)
 	o:enfeite("Praca", X0 - 1, X1 + 1, 0, 0.06, 1, Z0, BRANCO:Lerp(World.cinzaClaro, 0.35))
 	o:enfeite("Piso", X0, X1, 0, PISO, Z0, Z1, PRETO)
 
 	local entrada: Kit.Vao = { PORTA - 8, PORTA + 8, PISO, 10.6 }
 	local porta: Kit.Vao = { PORTA - 3.6, PORTA + 3.6, PISO, 9.2 }
-	o:parede("x", Z0, X0 - 0.5, X1 + 0.5, 0, ALTO, 1, BRANCO, { entrada }, NOITE)
+	o:parede("x", Z0, X0 - 0.5, X1 + 0.5, 0, ALTO, 1, BRANCO, { entrada }, FOSCO)
 	M.vidraca(o, "x", Z0, entrada, 4, { porta })
 	M.portaDeVidro(o, "x", Z0, porta)
-	o:parede("z", X0, Z0 + 0.5, Z1 - 0.5, 0, ALTO, 1, BRANCO, {}, NOITE)
-	o:parede("z", X1, Z0 + 0.5, Z1 - 0.5, 0, ALTO, 1, NOITE, {}, BRANCO)
-	-- fundos: vidro para o mar
-	local fundos: { Kit.Vao } = {
-		{ -76, -46, PISO, 10.4 },
-		{ -76, -46, 13.4, 22 },
-		{ -34, 10, PISO, 22 },
-		{ 14, 40, PISO, 10.4 },
-	}
-	local s1: Kit.Vao = { -62, -54, PISO, 9 }
-	local s2: Kit.Vao = { 23, 31, PISO, 9 }
-	o:parede("x", Z1, X0 - 0.5, X1 + 0.5, 0, ALTO, 1, NOITE, fundos, BRANCO)
-	M.vidraca(o, "x", Z1, fundos[1], 4, { s1 })
-	M.vidraca(o, "x", Z1, fundos[2], 5)
-	M.vidraca(o, "x", Z1, fundos[3], 5.5)
-	M.vidraca(o, "x", Z1, fundos[4], 4, { s2 })
-	M.portaDeVidro(o, "x", Z1, s1)
-	M.portaDeVidro(o, "x", Z1, s2)
+	o:parede("z", X0, Z0 + 0.5, Z1 - 0.5, 0, ALTO, 1, BRANCO, {}, FOSCO)
+	o:parede("z", X1, Z0 + 0.5, Z1 - 0.5, 0, ALTO, 1, FOSCO, {}, BRANCO)
+	-- fundos: parede fechada; cada saída tem uma antecâmara preta
+	local saidas: { Kit.Vao } = {}
+	for i, q in SAIDAS do
+		saidas[i] = { q[1], q[2], PISO, 9 }
+	end
+	o:parede("x", Z1, X0 - 0.5, X1 + 0.5, 0, ALTO, 1, FOSCO, saidas, BRANCO)
+	for i, v in saidas do
+		o:portaNoVao("x", Z1, v, PRETO, M.METAL)
+		antecamara(o, v, SAIDAS[i][3])
+		o:enfeite("Saida", v[1] + 1.6, v[2] - 1.6, 9.8, 10.2, Z1 + 0.5, Z1 + 0.7, CIANO, LUZ)
+	end
+	-- por fora, os fundos têm ripas de madeira e jardim vertical, para o terraço não ver um muro
+	local atras = em(o, 0, 0, Z1 + 0.5, 180)
+	Q.ripado(atras, 52, 76, 0.1, ALTO, 0, MADEIRA)
+	Q.ripado(atras, -10, 36, 0.1, ALTO, 0, MADEIRA)
+	M.jardimVertical(em(o, 13, 0, Z1 + 0.5, 180), 5, 0.6, 20)
+	M.jardimVertical(em(o, -44, 0, Z1 + 0.5, 180), 12, 0.6, 20)
+	M.jardimVertical(em(o, 38, 0, Z1 + 0.5, 180), 8, 0.6, 20)
+	o:enfeite("Teto", X0 + 0.5, X1 - 0.5, ALTO - 0.15, ALTO, Z0 + 0.5, Z1 - 0.5, FOSCO)
 	o:caixa("Laje", X0 - 1.6, X1 + 1.6, ALTO, ALTO + 1.2, Z0 - 1.6, Z1 + 1.6, BRANCO)
 	for _, x in { -60, 20 } do
 		o:caixa("ArCondicionado", x - 4, x + 4, ALTO + 1.2, ALTO + 4.4, 34, 40, L.ACO)
@@ -123,22 +153,22 @@ local function casca(o: Kit.Obra)
 end
 
 local function foyer(o: Kit.Obra)
-	local a, b, z = PORTA - 14, PORTA + 14, 22
-	local passa: Kit.Vao = { PORTA - 4, PORTA + 4, PISO, 9 }
-	o:parede("x", z, a, b, 0, MEZ, 0.8, ROXO:Lerp(World.preto, 0.6), { passa }, NOITE)
-	o:parede("z", a, Z0 + 0.5, z + 0.4, 0, MEZ, 0.8, NOITE, {}, ROXO:Lerp(World.preto, 0.6))
-	o:parede("z", b, Z0 + 0.5, z + 0.4, 0, MEZ, 0.8, ROXO:Lerp(World.preto, 0.6), {}, NOITE)
-	o:caixa("Forro", a - 0.4, b + 0.4, MEZ, MEZ + 0.8, Z0 + 0.5, z + 0.4, PRETO)
+	local a, b, z = PORTA - 14, TUNEL[1], 22
+	local sai: Kit.Vao = { 9.4, 15, PISO, 9 } -- para o túnel
+	o:parede("x", z, a, b, 0, MEZ, 0.8, FOSCO)
+	o:parede("z", a, Z0 + 0.5, z + 0.4, 0, MEZ, 0.8, FOSCO)
+	o:parede("z", b, Z0 + 0.5, ZW + 0.4, 0, MEZ, 0.8, FOSCO, { sai })
+	o:caixa("Forro", a - 0.4, b + 0.4, MEZ, MEZ + 0.8, Z0 + 0.5, z + 0.4, FOSCO)
 	o:enfeite("Fita", a - 0.4, b + 0.4, MEZ + 0.2, MEZ + 0.5, z + 0.4, z + 0.5, MAGENTA, LUZ)
-	for _, x in { passa[1] - 0.3, passa[2] } do
-		o:enfeite("Batente", x, x + 0.3, PISO, 9.3, z - 0.5, z + 0.5, CIANO, LUZ)
+	for _, k in { sai[1] - 0.3, sai[2] } do
+		o:enfeite("Batente", b - 0.5, b + 0.5, PISO, 9.3, k, k + 0.3, MAGENTA, LUZ)
 	end
-	o:enfeite("Batente", passa[1] - 0.3, passa[2] + 0.3, 9, 9.3, z - 0.5, z + 0.5, CIANO, LUZ)
-	for i, q in { { a + 3.4, -90 }, { b - 3.4, 90 } } do
-		local g = em(o, q[1], PISO, 14.6, q[2])
-		g:caixa("Balcao", -4, 4, 0, 3.4, -0.8, 0.8, BRANCO)
+	o:enfeite("Batente", b - 0.5, b + 0.5, 9, 9.3, sai[1] - 0.3, sai[2] + 0.3, MAGENTA, LUZ)
+	for i, q in { { a + 3.4, 14.6, -90 }, { PORTA + 1, z - 4, 0 } } do
+		local g = em(o, q[1], PISO, q[2], q[3])
+		g:caixa("Balcao", -4, 4, 0, 3.4, -0.8, 0.8, PRETO)
 		g:enfeite("Luz", -4, 4, 0.3, 0.6, -0.9, -0.8, MAGENTA, LUZ)
-		g:caixa("Tampo", -4.2, 4.2, 3.4, 3.7, -1.1, 1, PRETO)
+		g:caixa("Tampo", -4.2, 4.2, 3.4, 3.7, -1.1, 1, World.cinza)
 		if i == 1 then
 			g:enfeite("Tela", -2.4, -0.8, 4, 5.2, -0.1, 0.1, CIANO, LUZ)
 			g:enfeite("Pulseiras", 0.8, 2.6, 3.7, 4.1, -0.5, 0.4, World.lima)
@@ -156,7 +186,29 @@ local function foyer(o: Kit.Obra)
 	for _, x in { PORTA - 6, PORTA + 6 } do
 		L.luzDeCor(o, x, MEZ - 0.1, 15, ROXO, 18, 0.7)
 	end
-	o:luminaria(PORTA, MEZ, 14, 1.4, 1.4, 16, 0.35)
+end
+
+-- Túnel de luz: do lado do foyer para a pista, com uma curva (de fora não se vê a festa).
+local function tunel(o: Kit.Obra)
+	local a, b = TUNEL[1], TUNEL[2]
+	local sai: Kit.Vao = { a + 0.8, a + 7.2, PISO, 9.4 }
+	o:parede("z", b, Z0 + 0.5, ZW + 0.4, 0, MEZ, 0.8, FOSCO)
+	o:parede("x", ZW, a + 0.4, b - 0.4, 0, MEZ, 0.8, FOSCO, { sai })
+	o:caixa("Forro", a + 0.4, b + 0.4, MEZ, MEZ + 0.8, Z0 + 0.5, ZW + 0.4, FOSCO)
+	for i, z in { 10, 13.4, 16.8, 20.2, 23.6 } do
+		local cor = ({ MAGENTA, ROXO, CIANO })[i % 3 + 1]
+		o:enfeite("Arco", b - 0.7, b - 0.4, PISO, MEZ - 0.6, z, z + 0.4, cor, LUZ)
+		if z > 16 then
+			o:enfeite("Arco", a + 0.4, a + 0.7, PISO, MEZ - 0.6, z, z + 0.4, cor, LUZ)
+		end
+		o:enfeite("Arco", a + 0.4, b - 0.4, MEZ - 0.6, MEZ - 0.3, z, z + 0.4, cor, LUZ)
+	end
+	L.luzDeCor(o, (a + b) / 2, MEZ, 12, MAGENTA, 16, 0.6)
+	L.luzDeCor(o, (a + b) / 2, MEZ, 21, CIANO, 16, 0.6)
+	for _, x in { sai[1] - 0.3, sai[2] } do
+		o:enfeite("Batente", x, x + 0.3, PISO, 9.7, ZW - 0.5, ZW + 0.5, CIANO, LUZ)
+	end
+	o:enfeite("Batente", sai[1] - 0.3, sai[2] + 0.3, 9.4, 9.7, ZW - 0.5, ZW + 0.5, CIANO, LUZ)
 end
 
 local function pista(o: Kit.Obra)
@@ -176,7 +228,7 @@ local function pista(o: Kit.Obra)
 				PISO + 0.16,
 				z + 0.15,
 				z + 5.05,
-				if acesa then cor:Lerp(World.preto, 0.25) else NOITE,
+				if acesa then cor:Lerp(World.preto, 0.25) else FOSCO,
 				if acesa then LUZ else nil
 			)
 		end
@@ -185,7 +237,7 @@ local function pista(o: Kit.Obra)
 		o:ponto("pista_de_danca", q[1], 3, q[2], 180)
 	end
 
-	-- cabine: palco baixo na frente do vidro, de costas para o mar
+	-- cabine: palco baixo na frente de uma parede preta com molduras de luz
 	local c = em(o, PORTA, PISO, 61)
 	c:caixa("PalcoDoDj", -13, 13, 0, 2, -4.6, 5.4, PRETO)
 	c:enfeite("Luz", -13, 13, 1.5, 1.8, -4.7, -4.6, CIANO, LUZ)
@@ -201,6 +253,16 @@ local function pista(o: Kit.Obra)
 		for k = 0, 5 do
 			c:enfeite("Led", a + 0.2, b - 0.2, 2.6 + k * 2.4, 4.6 + k * 2.4, 2.9, 3, cores[(k + s) % 4 + 1], LUZ)
 		end
+	end
+
+	for i = 0, 4 do
+		local m, y0, y1 = 20 - i * 3.6, 3 + i * 1.7, 23 - i * 1.7
+		local f = em(o, PORTA, 0, Z1 - 0.5)
+		local cor = cores[i % 4 + 1]
+		f:enfeite("Moldura", -m, m, y1 - 0.4, y1, -0.3, 0, cor, LUZ)
+		f:enfeite("Moldura", -m, m, y0, y0 + 0.4, -0.3, 0, cor, LUZ)
+		f:enfeite("Moldura", -m, -m + 0.4, y0 + 0.4, y1 - 0.4, -0.3, 0, cor, LUZ)
+		f:enfeite("Moldura", m - 0.4, m, y0 + 0.4, y1 - 0.4, -0.3, 0, cor, LUZ)
 	end
 
 	-- no alto: treliça com refletores, anéis de luz e o globo
@@ -250,7 +312,7 @@ end
 local function salao(o: Kit.Obra)
 	-- bar comprido na parede leste
 	local b = em(o, 35.6, PISO, 45, 90)
-	M.balcaoDeBar(b, 28, 8, PRETO, BRANCO)
+	M.balcaoDeBar(b, 28, 8, PRETO, World.cinza)
 	b:enfeite("Luz", -14, 14, 0.3, 0.6, -1.3, -1.2, CIANO, LUZ)
 	b:ponto("bar", -7, 3, -4.6, 180)
 	b:ponto("bar", 7, 3, -4.6, 180)
@@ -281,15 +343,16 @@ local function salao(o: Kit.Obra)
 		L.luzDeCor(o, -70, MEZ - 0.9, z, if i == 2 then CIANO else MAGENTA, 15, 0.6)
 	end
 	-- mesas altas em volta da pista
-	for _, q in { { 16, 32 }, { 22, 40 }, { 16, 50 }, { -50, 34 }, { -50, 50 } } do
+	for _, q in { { 18, 32 }, { 22, 40 }, { 16, 50 }, { -50, 34 }, { -50, 50 }, { 22, 21 }, { 32, 22 } } do
 		o:coluna("MesaAlta", q[1], q[2], PISO, 3.6, 0.6, World.cinzaClaro)
-		o:coluna("MesaAlta", q[1], q[2], 3.6, 3.9, 3.6, BRANCO)
+		o:coluna("MesaAlta", q[1], q[2], 3.6, 3.9, 3.6, World.cinza)
 		o:coluna("Copo", q[1] + 0.6, q[2], 3.9, 4.8, 0.5, World.laranja, false)
 	end
 
-	-- jogos, a leste do foyer
-	Jogos.danca(em(o, 13, PISO, 11.4, 180))
-	Jogos.sinuca(em(o, 27, PISO, 18, 90))
+	-- jogos e sofás, a leste do túnel
+	Jogos.danca(em(o, 18, PISO, 11.4, 180))
+	Moveis.sofa(em(o, 31, PISO, 10.6, 180), 10, ROXO)
+	Moveis.mesaDeCentro(em(o, 31, PISO, 15), 4, 2.4)
 	for i = 0, 2 do
 		local nomes = { "NAVE", "CORRIDA", "LUTA" }
 		Jogos.fliperama(
@@ -298,11 +361,8 @@ local function salao(o: Kit.Obra)
 			nomes[i + 1]
 		)
 	end
-	o:luminaria(27, 14, 18, 5, 1, 20, 0.45)
-	for _, x in { 25, 29 } do
-		o:enfeite("Fio", x - 0.05, x + 0.05, 14, ALTO, 17.95, 18.05, World.cinza)
-	end
-	L.luzDeCor(o, 13, 14, 16, MAGENTA, 18, 0.6)
+	L.luzDeCor(o, 18, 14, 16, MAGENTA, 18, 0.6)
+	L.luzDeCor(o, 31, 14, 16, ROXO, 18, 0.6)
 end
 
 local function altos(o: Kit.Obra)
@@ -310,12 +370,12 @@ local function altos(o: Kit.Obra)
 	-- sanitários embaixo, escritório do Promoter em cima
 	local wc: { Kit.Vao } = { { -75, -71.4, PISO, 8.6 }, { -60.6, -57, PISO, 8.6 } }
 	local sala: Kit.Vao = { -62, -58, MEZ, MEZ + 8.6 }
-	o:parede("x", ZW, X0 + 0.5, -52, 0, MEZ - 0.8, 0.8, BRANCO, wc, NOITE)
-	o:parede("x", ZW, X0 + 0.5, -52, MEZ, ALTO, 0.8, BRANCO, { sala }, NOITE)
+	o:parede("x", ZW, X0 + 0.5, -52, 0, MEZ - 0.8, 0.8, FOSCO, wc)
+	o:parede("x", ZW, X0 + 0.5, -52, MEZ, ALTO, 0.8, FOSCO, { sala })
 	local janela: Kit.Vao = { 11, 24, MEZ + 2.6, MEZ + 9 }
-	o:parede("z", -52, Z0 + 0.5, ZW + 0.4, 0, ALTO, 0.8, BRANCO, { janela }, NOITE)
+	o:parede("z", -52, Z0 + 0.5, ZW + 0.4, 0, ALTO, 0.8, FOSCO, { janela })
 	M.vidraca(o, "z", -52, janela, 4.4)
-	o:parede("z", -66, Z0 + 0.5, ZW - 0.4, 0, MEZ - 0.8, 0.8, BRANCO)
+	o:parede("z", -66, Z0 + 0.5, ZW - 0.4, 0, MEZ - 0.8, 0.8, FOSCO)
 	o:caixa("Mezanino", X0 + 0.5, -52, MEZ - 0.8, MEZ, Z0 + 0.5, ZW, PRETO)
 	o:caixa("Mezanino", X0 + 0.5, XM, MEZ - 0.8, MEZ, ZW, Z1 - 0.5, PRETO)
 	o:caixa("Mezanino", XM, e[2], MEZ - 0.8, MEZ, e[4] - 0.3, e[4] + 6, PRETO)
@@ -344,10 +404,10 @@ local function altos(o: Kit.Obra)
 	o:guarda("x", ZW + 0.1, -52, XM, MEZ, CIANO)
 	o:enfeite("Fita", XM, XM + 0.12, MEZ - 0.6, MEZ - 0.2, ZW, Z1 - 0.6, MAGENTA, LUZ)
 	for _, z in { ZW + 1, 62 } do
-		o:coluna("Pilar", XM - 1, z, 0, MEZ - 0.8, 1.2, BRANCO)
+		o:coluna("Pilar", XM - 1, z, 0, MEZ - 0.8, 1.2, PRETO)
 	end
 
-	-- camarote: sofás virados para a pista, bar próprio e vista para o mar
+	-- camarote: sofás virados para a pista, bar próprio
 	for i, z in { 32, 42, 52 } do
 		local s = em(o, -72, MEZ, z, -90)
 		Moveis.sofa(em(s, 0, 0, 1), 8, World.latao:Lerp(PRETO, 0.35))
@@ -357,7 +417,7 @@ local function altos(o: Kit.Obra)
 		end
 		o:luminaria(-64, ALTO, z, 1.4, 1.4, 22, 0.4)
 	end
-	M.balcaoDeBar(em(o, -56, MEZ, 63.4, 180), 12, 4, PRETO, BRANCO)
+	M.balcaoDeBar(em(o, -56, MEZ, 63.4, 180), 12, 4, PRETO, World.cinza)
 	L.corda(em(o, 0, MEZ, 0), -47, 57.6, 60.4)
 	o:ponto("camarote", -60, MEZ + 3, 42, -90)
 
@@ -370,7 +430,7 @@ local function altos(o: Kit.Obra)
 	Moveis.planta(em(o, -54, MEZ, 10.4), 6)
 	d:ponto("escritorio_do_promoter", 0, 3, 3.6, 0)
 	o:luminaria(-66, ALTO - 4, 17, 3, 2, 22, 0.4)
-	o:caixa("Forro", X0 + 0.5, -52.4, ALTO - 4, ALTO - 3.6, Z0 + 0.5, ZW - 0.4, BRANCO)
+	o:caixa("Forro", X0 + 0.5, -52.4, ALTO - 4, ALTO - 3.6, Z0 + 0.5, ZW - 0.4, FOSCO)
 end
 
 local function terraco(o: Kit.Obra)
@@ -414,7 +474,8 @@ local function terraco(o: Kit.Obra)
 			B.guardaSol(em(o, -8.4 + i * 7.6, 0.06, 109, i * 15), BRANCO, if i % 4 == 0 then CIANO else MAGENTA)
 		end
 	end
-	for _, q in { { -47, 74 }, { -28, 74 }, { 12, 72.6 }, { 41, 74 }, { 41, 105 } } do
+	-- a copa tem 8,5 studs para cada lado: longe da parede, para não atravessar
+	for _, q in { { -47, 78.5 }, { -28, 78.5 }, { 41, 78.5 }, { 41, 105 } } do
 		o:caixa("Canteiro", q[1] - 2, q[1] + 2, 0, 1.2, q[2] - 2, q[2] + 2, BRANCO)
 		B.coqueiro(em(o, q[1], 1, q[2]), 17 + q[2] % 5, if q[1] < 0 then 2.4 else -2.4)
 	end
@@ -440,7 +501,7 @@ local function jardim(o: Kit.Obra)
 	for i, z in { 44, 53, 62 } do
 		B.rede(em(o, 70, 0.08, z), B.VIVAS[i * 2])
 	end
-	for _, q in { { 50, 8, 1 }, { 80, 7, -2 }, { 50, 38, 1.4 }, { 79, 76, -3 }, { 50, 80, 2 }, { 79, 114, -2 } } do
+	for _, q in { { 54.5, 8, 1 }, { 80, 7, -2 }, { 54.5, 38, 1.4 }, { 79, 76, -3 }, { 54.5, 80, 2 }, { 79, 114, -2 } } do
 		o:caixa("Canteiro", q[1] - 2, q[1] + 2, 0, 1.2, q[2] - 2, q[2] + 2, B.VIGA)
 		B.coqueiro(em(o, q[1], 1, q[2]), 18 + q[2] % 4, q[3])
 	end
@@ -457,6 +518,7 @@ function Balada.construir(modelo: Model, cf: CFrame)
 	local o = Kit.nova(modelo, cf * CFrame.new(0, 0, -Balada.FUNDO / 2))
 	casca(o:grupo("Casca"))
 	foyer(o:grupo("Foyer"))
+	tunel(o:grupo("Tunel"))
 	pista(o:grupo("Festa"))
 	salao(o:grupo("Salao"))
 	altos(o:grupo("Altos"))
@@ -466,7 +528,8 @@ end
 
 function Balada.alvos(): { [string]: Vector3 }
 	return {
-		foyer = Vector3.new(PORTA, PISO, 14),
+		foyer = Vector3.new(PORTA, PISO, 13),
+		tunel = Vector3.new(7, PISO, 18),
 		pista = Vector3.new(-12, PISO, 40),
 		cabine = Vector3.new(PORTA, PISO + 2, 63.4),
 		bar = Vector3.new(28, PISO, 45),

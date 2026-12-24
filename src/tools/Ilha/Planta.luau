@@ -201,6 +201,34 @@ Planta.CURVA = 1.4 -- >1: encosta mais íngreme perto do topo e suave no pé
 Planta.BARRANCO = 0.25 -- parte de cada degrau que é barranco (o resto é plano)
 Planta.TERRACOS = true -- false: encosta natural, sem degraus
 
+-- Morros baixos de pedra da praia (VOX-27, pedido do dono em 24/12): divisórias naturais, com
+-- falésia onde encostam no mar. Cada linha é a crista: { px, py, altura (studs acima do chão),
+-- largura de cada lado (studs) }. A largura para antes das ruas e dos lotes.
+Planta.MORROS = {
+	-- entre a praia e a zona industrial, do mar até a alça da via expressa
+	{
+		{ 184, 880, 11, 42 },
+		{ 204, 876, 17, 50 },
+		{ 224, 872, 20, 52 },
+		{ 238, 882, 18, 54 },
+		{ 250, 870, 22, 54 },
+		{ 266, 865, 21, 56 },
+		{ 306, 863, 27, 68 },
+		{ 322, 861, 21, 62 },
+		{ 338, 862, 17, 56 },
+	},
+	-- entre a praia e a avenida que vai para a ponte do aeroporto
+	{
+		{ 406, 1019, 9, 27 },
+		{ 415, 1025, 15, 32 },
+		{ 426, 1030, 13, 33 },
+		{ 441, 1035, 21, 38 },
+		{ 456, 1037, 17, 38 },
+		{ 462, 1031, 14, 32 },
+	},
+	{ { 441, 1035, 19, 38 }, { 450, 1048, 16, 38 }, { 457, 1060, 11, 34 } },
+}
+
 -- Bairros na montanha (VOX-30): em volta destas linhas o chão deixa os terraços e vira uma
 -- ladeira suave. Cada ponto: { px, py, altura, até onde é ladeira pura (studs), em quantos
 -- studs ela volta ao relevo natural }.

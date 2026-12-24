@@ -81,6 +81,7 @@ Predios.PASTA = "Predios"
 -- `terreno`: função que desenha o chão de todo o `alem` (parque): recebe (x, z) da obra e
 -- devolve a altura (0 = calçada; nil = não mexe ali), o material e o nível da água, se houver.
 -- `natural`: sem construção: a grama do lote fica.
+-- `chao`: o material que troca a grama do lote e do `alem` (padrão: concreto).
 -- `calcada`: distância da frente do lote até a calçada que dá a altura do piso (padrão: 7).
 -- `rua`: em vez disso, o ponto { x, z } do mundo, em cima de uma calçada, que dá essa altura.
 -- `altura`: em vez disso, a altura do piso no mundo (terreno íngreme).
@@ -95,6 +96,7 @@ export type Planta = {
 	alem: { { number } }?,
 	terreno: ((x: number, z: number) -> (number?, Enum.Material, number?))?,
 	natural: boolean?,
+	chao: Enum.Material?,
 	calcada: number?,
 	rua: { number }?,
 	altura: number?,
@@ -203,8 +205,8 @@ Predios.PLANTAS = {
 	praia = Praia.planta(),
 	pier = Pier.planta(),
 	["artigos-de-pesca"] = LojaDePesca.planta(),
-	restaurante = { construir = RestauranteDaPraia.construir, semChao = true, natural = true },
-	bar = { construir = BarDaPraia.construir, semChao = true, natural = true },
+	restaurante = { construir = RestauranteDaPraia.construir, semChao = true, chao = Enum.Material.Sand },
+	bar = { construir = BarDaPraia.construir, semChao = true, chao = Enum.Material.Sand },
 	club = Balada.planta(),
 	palco = PalcoDaPraia.planta(),
 	["praia-estacionamento"] = { construir = EstacionamentoDaPraia.construir, semChao = true },
@@ -323,7 +325,7 @@ end
 
 -- Troca a grama debaixo do prédio por concreto (só o material, o chão não muda de altura):
 -- senão os tufos furam o piso.
-local function tirarGrama(lote: Lotes.Lote, y: number, area: { number })
+local function tirarGrama(lote: Lotes.Lote, y: number, area: { number }, por: Enum.Material?)
 	local cf = CFrame.new(0, y - lote.cf.Position.Y - 1, 0)
 		* lote.cf
 		* CFrame.new((area[1] + area[2]) / 2, 0, (area[3] + area[4]) / 2)
@@ -347,7 +349,7 @@ local function tirarGrama(lote: Lotes.Lote, y: number, area: { number })
 				if linha[m] == Enum.Material.Grass or linha[m] == Enum.Material.LeafyGrass then
 					local rel = cf:PointToObjectSpace(canto + Vector3.new(i - 0.5, k - 0.5, m - 0.5) * 4)
 					if math.abs(rel.X) <= tamanho.X / 2 and math.abs(rel.Z) <= tamanho.Z / 2 then
-						linha[m] = Enum.Material.Concrete
+						linha[m] = por or Enum.Material.Concrete
 					end
 				end
 			end
@@ -548,11 +550,11 @@ function Predios.gerar(opcoes: Opcoes?): number
 		local mx, mz = lote.largura / 2 + 4, lote.fundo / 2 + 4
 		local planta = Predios.PLANTAS[lote.id]
 		if not (planta and planta.natural) then
-			tirarGrama(lote, y, { -mx, mx, -mz, mz })
+			tirarGrama(lote, y, { -mx, mx, -mz, mz }, planta and planta.chao)
 		end
 		if planta and planta.alem and not planta.natural then
 			for _, area in planta.alem do
-				tirarGrama(lote, y, area)
+				tirarGrama(lote, y, area, planta.chao)
 			end
 		end
 		if planta and planta.alem and planta.terreno then

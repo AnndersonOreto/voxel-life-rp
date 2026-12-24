@@ -21,6 +21,7 @@ local Geometria = require(script.Geometria)
 local Ilha = require(script.Parent.Ilha)
 local Levadica = require(script.Levadica)
 local Mapa = require(script.Parent.Mapa)
+local Orla = require(script.Orla)
 local Pecas = require(script.Pecas)
 local Planta = require(script.Parent.Ilha.Planta)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
@@ -82,6 +83,7 @@ export type Via = {
 	inicio: Alcas.Ligacao?, -- alças: de onde saem e onde entram
 	fim: Alcas.Ligacao?,
 	solto: { number }?, -- alças: o trecho em que já estão separadas da via de onde saem
+	praia: { number }?, -- de onde até onde (em s) a calçada é de praia (Orla.luau)
 }
 
 -- fundo: onde começa a via mais perto atrás da plataforma (studs a partir do eixo do
@@ -310,7 +312,17 @@ local function montarVia(
 		viaduto = v
 		table.insert(cortes, { de = v.de, ate = v.ate, tipo = "viaduto" })
 	end
+	local praia: { number }? = nil
+	if type(def.praia) == "table" then
+		praia = {}
+		for i, p in def.praia do
+			(praia :: any)[i] = Alcas.projetar(am, mundo(p[1], p[2]))
+		end
+	elseif def.praia then
+		praia = { 0, am[#am].s }
+	end
 	return {
+		praia = praia,
 		nome = def.nome,
 		tipo = def.tipo,
 		t = t,
@@ -421,6 +433,7 @@ local function montarCruzamentos(vias: { Via }): { Cruzamento }
 						dz = dz / l,
 						meia = via.asfalto / 2,
 						calcada = via.t.calcada,
+						orla = via.t.orla,
 						ponto = function(t: number, lateral: number): Vector3
 							local sp = math.clamp(s0 + sentido * t, 0, via.comprimento)
 							local p = Ruas.pontoEm(via.am, via.ys, sp)
@@ -791,6 +804,16 @@ function Ruas.montar(chao: Chao, tracado: any?, mundo: ((number, number) -> (num
 			fixos[no.i] = true
 		end
 		via.ys = Geometria.limitarRampa(ys, via.am, via.t.rampa, fixos)
+		if via.t.orla and via.retorno and #via.nos > 0 then
+			-- a rua de praia segue plana do último cruzamento até o balão e o píer
+			local ultimo = 1
+			for _, no in via.nos do
+				ultimo = math.max(ultimo, no.i)
+			end
+			for i = ultimo + 1, #via.ys do
+				via.ys[i] = via.ys[ultimo]
+			end
+		end
 		if via.viaduto then
 			for i, a in via.am do
 				via.ys[i] += Alcas.elevacao(via.viaduto, a.s)
@@ -1002,6 +1025,8 @@ local function construirVia(via: Via, pai: Instance, rede: Rede)
 			local limite = math.pi - math.asin(math.min(1, (W / 2) / r0))
 			local partes = 28
 			local topo = fim + Vector3.yAxis * (Ruas.TOPO_CALCADA + 0.03)
+			local corAnel = if via.praia then Orla.CALCADA else World.cinzaClaro
+			local meioFio = {}
 			local function anel(f: number, r: number): Vector3
 				return topo + (frente * math.cos(f) + esquerda * math.sin(f)) * r
 			end
@@ -1009,32 +1034,43 @@ local function construirVia(via: Via, pai: Instance, rede: Rede)
 				local f0 = -limite + 2 * limite * k / partes
 				local f1 = -limite + 2 * limite * (k + 1) / partes
 				local a, b, c, d = anel(f0, r0), anel(f0, r1), anel(f1, r1), anel(f1, r0)
-				triangulo(pasta, "Calcada", a, b, c, 2.4, World.cinzaClaro, Mat.sidewalk)
-				triangulo(pasta, "Calcada", a, c, d, 2.4, World.cinzaClaro, Mat.sidewalk)
+				triangulo(pasta, "Calcada", a, b, c, 2.4, corAnel, Mat.sidewalk)
+				triangulo(pasta, "Calcada", a, c, d, 2.4, corAnel, Mat.sidewalk)
+				table.insert(meioFio, anel(f0, r0 + 0.4) - Vector3.yAxis * Ruas.TOPO_CALCADA)
+			end
+			if via.praia then
+				table.insert(meioFio, anel(limite, r0 + 0.4) - Vector3.yAxis * Ruas.TOPO_CALCADA)
+				Orla.esquina(pasta, meioFio)
 			end
 		end
 	end
 	-- calçadas
-	if cal > 0 then
+	if via.t.orla then
+		Orla.construir(pasta, via)
+	elseif cal > 0 then
 		for _, lado in if via.t.mao then { -1 } else { 1, -1 } do
 			local lateral = lado * (W / 2 + cal / 2)
-			trechos(Ruas.livres(via, nil, 0, -1, lado), function(_k, u, v, k0, k1)
-				tira(
-					pasta,
-					"Calcada",
-					Ruas.pontoEm(am, ys, u),
-					Ruas.pontoEm(am, ys, v),
-					cal,
-					2.4,
-					Ruas.TOPO_CALCADA,
-					lateral,
-					if k0 then esticar(k0, lateral, cal / 2) else 0,
-					if k1 then esticar(k1, lateral, cal / 2) else 0,
-					World.cinzaClaro,
-					Mat.sidewalk,
-					true
-				)
+			local calcadas = Ruas.livres(via, nil, 0, -1, lado)
+			trechos(calcadas, function(_k, u, v, k0, k1)
+				for _, q in Orla.partir(via, u, v) do
+					tira(
+						pasta,
+						"Calcada",
+						Ruas.pontoEm(am, ys, q[1]),
+						Ruas.pontoEm(am, ys, q[2]),
+						cal,
+						2.4,
+						Ruas.TOPO_CALCADA,
+						lateral,
+						if k0 and q[1] == u then esticar(k0, lateral, cal / 2) else 0,
+						if k1 and q[2] == v then esticar(k1, lateral, cal / 2) else 0,
+						if q[3] then Orla.CALCADA else World.cinzaClaro,
+						Mat.sidewalk,
+						true
+					)
+				end
 			end)
+			Orla.acabamento(pasta, via, calcadas, lado)
 		end
 	end
 	-- sinalização: para antes da faixa de pedestre
@@ -1090,7 +1126,7 @@ local function construirVia(via: Via, pai: Instance, rede: Rede)
 			linhaTracejada(f * Tracado.FAIXA, World.branco)
 			linhaTracejada(-f * Tracado.FAIXA, World.branco)
 		end
-	elseif via.tipo == "rua" then
+	elseif via.tipo == "rua" or via.t.orla then
 		linhaTracejada(0, World.amarelo)
 	elseif via.tipo == "estrada" then
 		linhaTracejada(0, World.amarelo)
@@ -1192,6 +1228,9 @@ local function construirVia(via: Via, pai: Instance, rede: Rede)
 			if not dentro(Ruas.livres(via, nil, 6), s, s) then
 				return
 			end
+			if via.t.orla and lado == 1 and s > via.comprimento - Orla.FIM - 10 then
+				return -- ali a ciclovia passa pela beira de fora
+			end
 			-- as cabeceiras da ponte de içamento têm sinais e cancelas no lugar dos postes
 			if via.levadica and math.abs(s - via.levadica) < Levadica.CANCELA + 10 then
 				return
@@ -1230,7 +1269,7 @@ local function construirVia(via: Via, pai: Instance, rede: Rede)
 			if via.tipo == "avenida" or via.tipo == "calcadao" then
 				poste(s, 1)
 				poste(s + espaco / 2, -1)
-			elseif via.tipo == "rua" then
+			elseif via.tipo == "rua" or via.t.orla then
 				poste(s, if k % 2 == 0 then 1 else -1)
 			else
 				poste(s, -1)
@@ -1282,6 +1321,18 @@ local function construirCruzamento(cz: Cruzamento, pai: Instance)
 			Mat.street
 		)
 	end
+	-- cruzamento de praia: basta uma das vias ter a calçada de praia ali
+	local praia = false
+	for _, b in cz.geo.bracos do
+		local id = b.id :: Braco
+		local de, ate = Orla.praia(id.via)
+		praia = praia or (ate > de and id.s >= de - 1 and id.s <= ate + 1)
+	end
+	if praia then
+		for _, g in cz.geo.guias do
+			Orla.esquina(pasta, g)
+		end
+	end
 	for _, t in cz.geo.calcadas do
 		triangulo(
 			pasta,
@@ -1290,7 +1341,7 @@ local function construirCruzamento(cz: Cruzamento, pai: Instance)
 			t[2] + up * (Ruas.TOPO_CALCADA + 0.03),
 			t[3] + up * (Ruas.TOPO_CALCADA + 0.03),
 			2.4,
-			World.cinzaClaro,
+			if praia then Orla.CALCADA else World.cinzaClaro,
 			Mat.sidewalk
 		)
 	end

@@ -54,7 +54,7 @@ R.MESAS = {
 }
 
 local function casca(o: Kit.Obra)
-	o:caixa("Calcada", -49, 49, -3, 0, -6.5, 0.5, World.cinzaClaro, Mat.sidewalk)
+	o:caixa("Calcada", -49, 49, -3, 0, -6.5, 0.5, B.PASSEIO, Mat.sidewalk)
 	o:caixa("Embasamento", -48, 48, -4, 0, 0.5, 91, World.pedra)
 	o:caixa("Varanda", -46, 46, -0.3, PISO, 2, Z0, B.DEQUE, TABUA)
 	P.piso(o, -X, X, Z0, ZC, PISO - 0.06, PISOS, TABUA)

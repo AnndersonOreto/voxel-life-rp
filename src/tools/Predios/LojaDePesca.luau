@@ -32,7 +32,7 @@ local AZUL = World.azul:Lerp(World.ciano, 0.5):Lerp(World.quartzo, 0.12)
 local INTERNA = B.CLARA
 
 function Loja.planta(): any
-	return { construir = Loja.construir, semChao = true, natural = true, altura = Pier.ALTURA }
+	return { construir = Loja.construir, semChao = true, chao = Enum.Material.Sand, altura = Pier.ALTURA }
 end
 
 -- Ripas deitadas por fora da parede (tábuas sobrepostas).

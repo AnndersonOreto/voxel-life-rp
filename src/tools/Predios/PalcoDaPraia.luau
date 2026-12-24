@@ -36,7 +36,7 @@ local BRANCO = B.BRANCO
 local CIANO, MAGENTA = World.ciano, World.magenta
 
 function Palco.planta(): any
-	return { construir = Palco.construir, semChao = true, natural = true }
+	return { construir = Palco.construir, semChao = true, chao = Enum.Material.Sand }
 end
 
 -- Cerca de bambu ao longo de x (em `z`) ou de z (em `x`).
@@ -56,7 +56,7 @@ local function bambu(o: Kit.Obra, a: Vector3, b: Vector3, alto: number)
 end
 
 local function entrada(o: Kit.Obra)
-	o:caixa("Calcada", -56, 56, -3, 0, -6.5, 1, World.cinzaClaro, Mat.sidewalk)
+	o:caixa("Calcada", -56, 56, -3, 0, -6.5, 1, B.PASSEIO, Mat.sidewalk)
 	o:caixa("Deque", -55, 55, FUNDURA, 0.06, 1, 11, B.DEQUE, TABUA)
 	o:caixa("Degrau", -24, 24, FUNDURA, -0.55, 11, 13, B.DEQUE, TABUA)
 	-- pórtico
@@ -186,10 +186,7 @@ local function palco(o: Kit.Obra)
 	o:ponto("palco", 0, ALTO + 3, 86, 0)
 	o:ponto("palco", -14, ALTO + 3, 90, 0)
 	o:ponto("palco", 14, ALTO + 3, 90, 0)
-	-- descida para a areia, atrás
-	o:lance(-5, 5, FUNDOS + 13, FUNDOS + 0.4, -8, ALTO, nil, World.abeto)
-	o:guarda("x", FUNDOS, -40, -5.4, ALTO, BRANCO)
-	o:guarda("x", FUNDOS, 5.4, 40, ALTO, BRANCO)
+	o:guarda("x", FUNDOS, -40, 40, ALTO, BRANCO) -- atrás é só o mar: não se desce por ali
 end
 
 -- Camarim: x para fora do palco, espelhado por `s`.

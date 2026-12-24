@@ -21,6 +21,7 @@ export type Tipo = {
 	madeira: boolean?, -- calçadão: tábuas no lugar do asfalto
 	concreto: boolean?, -- pista de concreto (via expressa)
 	mao: boolean?, -- mão única, no sentido dos pontos; calçada só à direita
+	orla: boolean?, -- a calçada tem uma faixa de ciclovia (à esquerda) ou de vagas (Orla.luau)
 }
 
 export type ParadaDoTrem = {
@@ -35,6 +36,8 @@ Tracado.TIPOS = {
 	avenida = { faixas = 2, calcada = 10, acostamento = 0, rampa = 0.08, prioridade = 3, postes = 48 },
 	rua = { faixas = 1, calcada = 8, acostamento = 0, rampa = 0.12, prioridade = 2, postes = 56 },
 	estrada = { faixas = 1, calcada = 0, acostamento = 2, rampa = 0.14, prioridade = 1, postes = 80 },
+	-- rua de praia: a calçada inclui a ciclovia ou as vagas (9,5) e o passeio (8)
+	orla = { faixas = 1, calcada = 17.5, acostamento = 0, rampa = 0.12, prioridade = 2, postes = 56, orla = true },
 	-- alça de acesso da via expressa: uma faixa só (0,5 por sentido) e acostamento
 	alca = {
 		faixas = 0.5,
@@ -69,12 +72,10 @@ Tracado.ENTRADAS = {
 	{ 1001.7, 591.5, 10 }, -- carros e caminhões da Loja de Móveis
 	{ 298.4, 779.6, 22 }, -- entrada da Oficina
 	{ 306, 926, 14 }, -- carros do Estacionamento da Praia
-	{ 239, 981, 12 }, -- entrada do Restaurante
-	{ 306, 981, 12 }, -- entrada do Bar
-	{ 301.2, 999, 14 }, -- entrada da Balada
-	{ 243, 999, 18 }, -- pórtico do Palco
-	{ 442.4, 987.4, 11 }, -- caminhões do Entreposto de Pescado (Empresa 10)
-	{ 457.5, 988.2, 12 }, -- vagas do Entreposto
+	{ 239, 978, 12 }, -- entrada do Restaurante
+	{ 306, 978, 12 }, -- entrada do Bar
+	{ 301.2, 1002, 14 }, -- entrada da Balada
+	{ 243, 1002, 18 }, -- pórtico do Palco
 	-- Rua das Mansões: portão de pedestres e entrada de carros de cada casa, da 1 à 20
 	{ 460.5, 436.2, 5 },
 	{ 466.0, 427.1, 11 },
@@ -242,6 +243,7 @@ export type Via = {
 	viaduto: Viaduto?,
 	inicio: Encaixe?,
 	fim: Encaixe?,
+	praia: any?, -- calçada de praia (Orla.luau): true, ou { de, ate } em px, só nesse trecho
 	raio: number?, -- raio do meio-fio de dentro nas dobras (padrão: Ruas.RAIO_DAS_DOBRAS)
 }
 
@@ -269,6 +271,7 @@ Tracado.VIAS = {
 		tipo = "avenida",
 		curva = true,
 		levadica = true, -- a ponte até a ilha sobe para os barcos passarem
+		praia = { { 397, 925 }, { 458, 1003 } },
 		viaduto = {
 			de = { 503, 551 },
 			sobe = { 480.5, 600 },
@@ -448,13 +451,20 @@ Tracado.VIAS = {
 	{
 		-- as duas ruas do lazer, na praia do sudoeste (pedido de 24/12): da avenida até o píer...
 		nome = "Rua do Píer",
-		tipo = "rua",
+		tipo = "orla",
+		praia = true,
 		curva = true,
 		retorno = true,
 		pontos = { "b_av", { 372, 980 }, "b_l", { 306, 990 }, "b_o", { 236, 990 }, { 203, 990 } },
 	},
 	-- ... e a volta na quadra do bar
-	{ nome = "Rua do Coqueiral", tipo = "rua", raio = 40, pontos = { "b_l", { 342, 935 }, { 270, 935 }, "b_o" } },
+	{
+		nome = "Rua do Coqueiral",
+		tipo = "rua",
+		praia = true,
+		raio = 38,
+		pontos = { "b_l", { 342, 932.6 }, { 270, 932.6 }, "b_o" },
+	},
 	{
 		nome = "Calçadão",
 		tipo = "calcadao",

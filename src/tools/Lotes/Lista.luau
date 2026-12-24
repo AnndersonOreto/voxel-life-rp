@@ -293,7 +293,7 @@ Lista.LOTES = {
 		nota = "pista de corrida e barras; construída com a Academia",
 	},
 
-	-- As 10 empresas (VOX-31), cada uma num canto da cidade: distâncias diferentes até o
+	-- As 9 empresas (VOX-31), cada uma num canto da cidade: distâncias diferentes até o
 	-- depósito de mercadorias (Industrial) e lotes de valores diferentes (pedido de 22/12).
 	{
 		id = "empresa-1",
@@ -587,7 +587,7 @@ Lista.LOTES = {
 		frente = 780,
 		fundo = 640,
 		angulo = 0,
-		nota = "areia, calçadão, quadras, quiosques, coqueiros e mata da orla; sem prédio próprio",
+		nota = "areia, calçadão, quiosques, coqueiros e mata da orla; sem prédio próprio",
 	},
 	{
 		id = "pier",
@@ -674,18 +674,6 @@ Lista.LOTES = {
 		em = { 306, 915 },
 		frente = 176,
 		fundo = 66,
-	},
-	{
-		id = "empresa-10",
-		nome = "Entreposto de Pescado (Empresa 10)",
-		tipo = "empresa",
-		distrito = "Empresas",
-		historia = "VOX-27",
-		via = "Avenida da Praia",
-		em = { 450, 975 },
-		frente = 62,
-		fundo = 66,
-		nota = "perto do píer",
 	},
 	{
 		id = "marina",

@@ -3,9 +3,12 @@
 -- passagens de nível e o traçado real sobre a ilha planejada.
 
 local Alcas = require(script.Parent.Alcas)
+local Altura = require(script.Parent.Parent.Ilha.Altura)
 local Cruzamentos = require(script.Parent.Cruzamentos)
 local Direcao = require(script.Parent.Direcao)
 local Geometria = require(script.Parent.Geometria)
+local Orla = require(script.Parent.Orla)
+local Planta = require(script.Parent.Parent.Ilha.Planta)
 local Ruas = require(script.Parent)
 local Tracado = require(script.Parent.Tracado)
 local Viaduto = require(script.Parent.Viaduto)
@@ -152,6 +155,69 @@ return function(t)
 		end
 		expect.equal(retos, 2)
 		expect.equal(#geo.pedestres, 3)
+	end)
+
+	t.test("rua de praia: ciclovia até o fim, vagas fora das entradas e calçada direta no lado do mar", function()
+		local rede = Ruas.montar(Ruas.chaoDaIlha())
+		local pier = viaPorNome(rede, "Rua do Píer")
+		expect.truthy(pier.t.orla)
+		-- a ciclovia não entra na pista nem sai da calçada, e acaba no eixo do píer
+		local pontos = Orla.ciclovia(pier)
+		local fim = Orla.ponto(pier, pier.comprimento, 0)
+		for i, p in pontos do
+			local s = Alcas.projetar(pier.am, p.X, p.Z)
+			local d = Geometria.dist(p.X, p.Z, fim.X, fim.Z)
+			if d > Orla.balao(pier) - 4 then -- ainda na reta
+				local q = Orla.ponto(pier, s, 0)
+				local lateral = Geometria.dist(p.X, p.Z, q.X, q.Z)
+				expect.truthy(lateral - Orla.LARGURA / 2 > pier.asfalto / 2)
+				expect.truthy(lateral + Orla.LARGURA / 2 < pier.total / 2)
+			else
+				expect.truthy(d + Orla.LARGURA / 2 < Orla.balao(pier))
+				expect.truthy(d - Orla.LARGURA / 2 > pier.asfalto / 2)
+			end
+			if i > 1 then
+				expect.truthy(Geometria.dist(p.X, p.Z, pontos[i - 1].X, pontos[i - 1].Z) < 6)
+			end
+		end
+		expect.near(pontos[#pontos].Z, fim.Z, 1.5)
+		-- vagas: compridas o bastante, longe dos cruzamentos e das entradas dos prédios
+		local n = 0
+		for _, v in Orla.recuos(pier).vagas do
+			n += v[3]
+			expect.truthy((v[2] - v[1]) / v[3] >= Orla.VAGA - 0.01)
+			for _, c in pier.cortes do
+				expect.truthy(v[2] < c.de or v[1] > c.ate)
+			end
+			for _, e in Tracado.ENTRADAS do
+				local x, z = Altura.mundo(Planta, e[1], e[2])
+				local s, d = Alcas.projetar(pier.am, x, z)
+				if d < pier.total / 2 + 6 and Orla.ponto(pier, s, 0).Z > z then
+					expect.truthy(s < v[1] or s > v[2])
+				end
+			end
+		end
+		expect.truthy(n >= 6)
+	end)
+
+	t.test("morros da praia: altos no meio e longe de todas as ruas", function()
+		local chao = Ruas.chaoDaIlha()
+		local rede = Ruas.montar(chao)
+		for _, linha in Planta.MORROS do
+			for _, m in linha do
+				local x, z = Altura.mundo(Planta, m[1], m[2])
+				if m[3] >= 13 then
+					expect.truthy(Altura.morros(Planta, x, z) > 6)
+				end
+			end
+		end
+		for _, via in rede.vias do
+			for _, a in via.am do
+				if a.x < -500 and a.z > 480 then
+					expect.equal(Altura.morros(Planta, a.x, a.z), 0)
+				end
+			end
+		end
 	end)
 
 	t.test("ponte sobre a água fica acima do nível do mar", function()

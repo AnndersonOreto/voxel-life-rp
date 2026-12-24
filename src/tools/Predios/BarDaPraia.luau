@@ -58,7 +58,7 @@ end
 
 local function chao(o: Kit.Obra)
 	local s = Random.new(27)
-	o:caixa("Calcada", -62, 62, -3, 0, -6.5, 1, World.cinzaClaro, Mat.sidewalk)
+	o:caixa("Calcada", -62, 62, -3, 0, -6.5, 1, B.PASSEIO, Mat.sidewalk)
 	o:caixa("Deque", -61, 61, -3, PISO, 1, 73, B.DEQUE, TABUA)
 	-- cerca-viva em volta, com entradas na frente e uma nos fundos
 	local function sebe(x0: number, x1: number, z0: number, z1: number)

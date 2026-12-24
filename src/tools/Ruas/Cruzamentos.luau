@@ -21,6 +21,7 @@ export type Braco = {
 	dz: number,
 	meia: number, -- meia largura do asfalto
 	calcada: number,
+	orla: boolean?, -- rua de praia: do lado reto, Orla.luau faz a calçada passar direto
 	-- ponto do braço a t studs do nó, deslocado `lateral` para a esquerda de quem sai do nó
 	ponto: (t: number, lateral: number) -> Vector3,
 }
@@ -42,6 +43,7 @@ export type Resultado = {
 	recuo: { [any]: number },
 	asfalto: { { Vector3 } },
 	calcadas: { { Vector3 } },
+	guias: { { Vector3 } }, -- o meio-fio de cada esquina
 	pedestres: { { id: any, de: number, ate: number } },
 	avisos: { string },
 	-- só nas emendas em curva: o eixo do arco, para a sinalização seguir a curva
@@ -188,7 +190,8 @@ function Cruzamentos.calcular(centro: Vector3, lista: { Braco }): Resultado
 		return angulo(x) < angulo(y)
 	end)
 	local n = #bracos
-	local res: Resultado = { bracos = bracos, recuo = {}, asfalto = {}, calcadas = {}, pedestres = {}, avisos = {} }
+	local res: Resultado =
+		{ bracos = bracos, recuo = {}, asfalto = {}, calcadas = {}, guias = {}, pedestres = {}, avisos = {} }
 	if n < 2 then
 		return res
 	end
@@ -252,6 +255,15 @@ function Cruzamentos.calcular(centro: Vector3, lista: { Braco }): Resultado
 		for _, p in curva do
 			table.insert(contorno, p)
 		end
+		local direto = not c.convexo and a.orla == true and b.orla == true
+		if a.calcada > 0 and b.calcada > 0 and not direto then
+			table.insert(res.guias, if #curva > 0 then table.clone(curva) else { ain, bin })
+			if #curva > 0 then
+				local g = res.guias[#res.guias]
+				table.insert(g, 1, ain)
+				table.insert(g, bin)
+			end
+		end
 		-- calçada do canto
 		if a.calcada > 0 and b.calcada > 0 then
 			local aout = a.ponto(ta, a.meia + a.calcada)
@@ -269,7 +281,7 @@ function Cruzamentos.calcular(centro: Vector3, lista: { Braco }): Resultado
 				for j = 1, #anel - 1 do
 					table.insert(res.calcadas, { o, anel[j], anel[j + 1] })
 				end
-			elseif not c.convexo and c.angulo < 1.6 * math.pi then
+			elseif not c.convexo and not direto and c.angulo < 1.6 * math.pi then
 				table.insert(res.calcadas, { ain, aout, bout })
 				table.insert(res.calcadas, { ain, bout, bin })
 			end

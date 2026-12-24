@@ -240,6 +240,34 @@ function Altura.ladeira(pontos: { Ponto }, x: number, z: number): (number, numbe
 	return soma / pesos, vale
 end
 
+-- Quanto um dos morros baixos da planta (Planta.MORROS) sobe em (x, z), em studs do mundo: o lado
+-- é íngreme no meio e a beira é irregular. 0 = fora de todos.
+function Altura.morros(planta: any, x: number, z: number): number
+	local melhor = 0
+	for _, linha in planta.MORROS or {} do
+		for i = 1, #linha - 1 do
+			local a, b = linha[i], linha[i + 1]
+			local ax, az = Altura.mundo(planta, a[1], a[2])
+			local bx, bz = Altura.mundo(planta, b[1], b[2])
+			local dx, dz = bx - ax, bz - az
+			local t = math.clamp(((x - ax) * dx + (z - az) * dz) / math.max(dx * dx + dz * dz, 1e-6), 0, 1)
+			local d = math.sqrt((x - ax - dx * t) ^ 2 + (z - az - dz * t) ^ 2)
+			local largura = a[4] + (b[4] - a[4]) * t
+			if d >= largura then
+				continue
+			end
+			-- a beira entra até 22% (nunca sai: as ruas ficam livres)
+			largura *= 0.89 + 0.11 * Altura.ruido(x, z, { { 34, 1 }, { 15, 0.5 } }, 61)
+			if d < largura then
+				local topo = a[3] + (b[3] - a[3]) * t
+				topo *= 1 + 0.3 * Altura.ruido(x, z, { { 30, 1 }, { 13, 0.7 } }, 23)
+				melhor = math.max(melhor, topo * suave((largura - d) / (largura * 0.72)))
+			end
+		end
+	end
+	return melhor
+end
+
 -- Ruído suave e determinístico em [-1, 1] (aprox.), somando oitavas { comprimento em studs,
 -- peso }.
 function Altura.ruido(x: number, z: number, oitavas: { { number } }, semente: number): number
@@ -368,6 +396,8 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 	local agua = table.create(total, Altura.SEM_AGUA)
 	local noRio = table.create(total, false)
 	local montanhaDe = table.create(total, 0)
+	local morro = table.create(total, 0)
+	local pedral = table.create(total, false) -- beira de mar na encosta de um morro: rocha até a água
 	local maxima = -math.huge
 	for k = 1, nz do
 		local z = z0 + (k - 0.5) * tamanho
@@ -397,6 +427,14 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 						h += (ladeira - h) * vale
 						montanhaDe[idx] *= 1 - vale
 					end
+				end
+				-- morros baixos da praia: perto do mar acabam numa falésia
+				local alto = Altura.morros(planta, x, z)
+				if alto > 0 then
+					local perto = suave((d - tamanho / 4) / (tamanho * 1.3))
+					morro[idx] = alto * perto
+					pedral[idx] = alto > 4
+					h += (math.max(h, alt.planicie) - h) * perto * suave(alto / 6) + morro[idx]
 				end
 				-- Rio: um canal em U com a água no nível do rio; dos lados, o barranco desce até
 				-- o rio (na montanha, vira a parede do cânion).
@@ -429,7 +467,7 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 			local idx = i + (k - 1) * nx
 			if not terra[idx] or noRio[idx] then
 				material[idx] = "fundo"
-			elseif praia[idx] or ateAgua[idx] < larg.areia then
+			elseif morro[idx] < 1.5 and not pedral[idx] and (praia[idx] or ateAgua[idx] < larg.areia) then
 				material[idx] = "areia"
 			else
 				local h = altura[idx]
@@ -441,7 +479,11 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 				end
 				-- Pedra só onde é íngreme: nos degraus, o barranco; na encosta natural, que é
 				-- inclinada em toda parte, só o que é bem íngreme (perto do topo e no cânion).
-				if inclinacao > (if terracos then 0.55 else 0.95) then
+				if
+					inclinacao > (if terracos then 0.55 else 0.95)
+					or (morro[idx] > 0 and inclinacao > 0.42)
+					or (pedral[idx] and ateAgua[idx] < larg.areia)
+				then
 					material[idx] = "pedra"
 				elseif montanhaDe[idx] > 40 and h > alt.planicie + alt.degrau then
 					material[idx] = "montanha"

@@ -15,7 +15,6 @@ local E = require(script.Parent.EmpresaCasco)
 local H = require(script.Parent.HospitalMoveis)
 local J = require(script.Parent.JornalMoveis)
 local Kit = require(script.Parent.Kit)
-local Lazer = require(script.Parent.LazerPecas)
 local M = require(script.Parent.HotelMoveis)
 local Moveis = require(script.Parent.Moveis)
 local P = require(script.Parent.PrefeituraPecas)
@@ -196,29 +195,6 @@ Empresas.FICHAS = {
 		telhado = "arco",
 		placa = { -9, 13.4, 30, 3.2 },
 		corDaPlaca = World.azul,
-	},
-	["empresa-10"] = {
-		nome = "ENTREPOSTO DE PESCADO",
-		s = 1,
-		largura = 62,
-		fundo = 66,
-		x = 30,
-		z0 = 20,
-		z1 = 65,
-		alto = 15,
-		calcada = 12,
-		porta = { -11, -5 },
-		carga = { { 11, 24 } },
-		vagas = { -25, -16 },
-		escritorio = { -29, -15, 10 },
-		vidros = { { -27, -17, 3.8, 8.4 }, { -2.5, 7.5, 3.8, 8.4 } },
-		parede = World.quartzo,
-		base = World.azul:Lerp(World.ciano, 0.4),
-		detalhe = World.laranja,
-		piso = CONCRETO,
-		telhado = "agua",
-		placa = { -8, 12.8, 34, 2.8 },
-		corDaPlaca = World.azul:Lerp(World.preto, 0.2),
 	},
 } :: { [string]: E.Ficha }
 
@@ -517,66 +493,6 @@ DENTRO["empresa-9"] = function(L, f, d)
 	Q.paleteira(L(3.6, 20, 100))
 	-- geada nos cantos da entrada
 	Q.paleteDeGelo(L(27 * (f.x / 30), 17), 1)
-end
-
--- Entreposto de pescado: bancas de gelo, linha de limpeza e câmara fria com as caixas.
-DENTRO["empresa-10"] = function(L, _, d)
-	-- câmara fria no fundo, do lado do escritório
-	local g = L(-17.6, d - 1)
-	local m, z0 = 11.4, -19
-	local vao: Kit.Vao = { -4, 4, 0, 9 }
-	g:parede("x", z0, -m, m, 0, 11, 0.8, World.quartzo, { vao })
-	for _, s in { -1, 1 } do
-		g:parede("z", s * (m - 0.4), z0 + 0.4, 0, 0, 11, 0.8, World.quartzo)
-	end
-	g:caixa("Teto", -m, m, 11, 11.6, z0 - 0.4, 0, World.quartzo)
-	g:enfeite("Friso", -m - 0.05, m + 0.05, 9.6, 10.4, z0 - 0.5, z0 - 0.4, World.laranja)
-	g:enfeite("Piso", -m + 0.8, m - 0.8, 0, 0.06, z0 + 0.4, 0, World.azulClaro:Lerp(World.quartzo, 0.55))
-	g:caixa("PortaDaCamara", 4.6, 11, 0.2, 9.2, z0 - 1.1, z0 - 0.5, E.ACO)
-	g:enfeite("Puxador", 5.2, 5.6, 3.4, 5.2, z0 - 1.5, z0 - 1.1, World.preto)
-	for i, x in { -8.4, -4.8, 4.8, 8.4 } do
-		Lazer.pilhaDeCaixas(g:em(CFrame.new(x, 0, -2.4)), 3 + i % 3, World.azulClaro, i)
-	end
-	for i, x in { -8.4, 8.4 } do
-		Lazer.pilhaDeCaixas(g:em(CFrame.new(x, 0, -8)), 4, World.quartzo, i * 2)
-		Q.paleteDeGelo(g:em(CFrame.new(x, 0, -14)), 2)
-	end
-	g:caixa("Evaporador", -3, 3, 8.6, 10.8, -2.4, 0, E.ACO)
-	for _, x in { -1.5, 1.5 } do
-		Q.deitado(g, "Ventilador", "z", 1.6, 0.2, x, 9.7, -2.45, World.preto)
-	end
-	g:luminaria(0, 11, -9, 6, 1, 24, 0.6, true)
-	g:ponto("estoque", 0, 3, -5.6, 180)
-
-	-- linha de limpeza: esteira, bancadas, pias e a balança
-	local linha = L(19, d - 12, 90)
-	Q.esteira(linha, 20, 3)
-	for i = 0, 5 do
-		Lazer.peixe(linha:em(CFrame.new(-8 + i * 3.2, 3, -0.2) * CFrame.Angles(0, i * 0.5, 0)), 2.4, i)
-	end
-	Lazer.bancada(L(28, d - 12, 90), 18, 1)
-	local b = L(7, d - 2.6)
-	Lazer.bancada(b, 14, 0)
-	b:ponto("estoque", 0, 3, -4.4, 180)
-	for i = 0, 2 do
-		Lazer.pilhaDeCaixas(
-			L(3.4 + i * 4, d - 14, i * 7),
-			3 + i % 2,
-			if i == 1 then World.laranja else World.azulClaro,
-			i
-		)
-	end
-	-- balança de chão e gelo perto do portão
-	local p = L(26, 11)
-	p:caixa("Balanca", -2.2, 2.2, 0, 0.35, -2, 2, E.ACO)
-	p:coluna("Haste", 0, 1.7, 0.35, 4.6, 0.3, World.cinza)
-	p:enfeite("Visor", -0.9, 0.9, 4.4, 5.6, 1.4, 1.7, World.preto)
-	p:enfeite("Tela", -0.7, 0.7, 4.7, 5.3, 1.34, 1.4, World.lima, Mat.light)
-	Lazer.caixaDePeixe(p:em(CFrame.new(0, 0.35, 0)), World.azulClaro, 3)
-	Q.paleteira(L(8, 20, 60))
-	Q.tanque(L(-3, d - 5), 4.6, 8, World.azul)
-	-- banca de mostra na recepção
-	Lazer.banca(L(2.4, 19.4), 9, 2)
 end
 
 function Empresas.construir(id: string, modelo: Model, cf: CFrame)

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local E = require(script.Parent.EstudiosPecas)
 local Kit = require(script.Parent.Kit)
+local Orla = require(script.Parent.Parent.Ruas.Orla)
 local P = require(script.Parent.PrefeituraPecas)
 local PatioPecas = require(script.Parent.PatioPecas)
 local Pecas = require(script.Parent.Parent.Ruas.Pecas)
@@ -22,6 +23,7 @@ local em = P.em
 
 local B = {}
 
+B.PASSEIO = Orla.CALCADA -- a calçada das ruas da praia
 B.DEQUE = World.carvalho:Lerp(World.abeto, 0.25)
 B.VIGA = World.abeto:Lerp(World.marrom, 0.35)
 B.CLARA = World.betula:Lerp(World.quartzo, 0.35)
@@ -566,47 +568,6 @@ function B.guarita(o: Kit.Obra)
 		viga(g, "Corrimao", Vector3.new(x, 2.6, 17), Vector3.new(x, p + 3, 6), 0.25, 0.25, B.BRANCO)
 	end
 	g:ponto("salva_vidas", 0, p + 3, -4.8, 0)
-end
-
--- Quadra de areia marcada com fita. `rede`: vôlei; sem ela, dois gols (futebol de areia).
-function B.quadra(o: Kit.Obra, lx: number, lz: number, rede: boolean)
-	local g = o:grupo(if rede then "QuadraDeVolei" else "CampoDeAreia")
-	local x, z = lx / 2, lz / 2
-	local fita = if rede then World.azulClaro else World.amarelo
-	for _, s in { -1, 1 } do
-		g:enfeite("Fita", -x, x, 0, 0.16, s * z - 0.15, s * z + 0.15, fita)
-		g:enfeite("Fita", s * x - 0.15, s * x + 0.15, 0, 0.16, -z, z, fita)
-	end
-	if rede then
-		for _, s in { -1, 1 } do
-			g:coluna("Poste", 0, s * (z + 2), -1.4, 9, 0.6, B.VIGA)
-		end
-		g:enfeite("FaixaDaRede", -0.1, 0.1, 8, 8.5, -z - 2, z + 2, World.amarelo)
-		g:enfeite("FaixaDaRede", -0.08, 0.08, 5, 5.25, -z - 2, z + 2, World.amarelo)
-		local malha = g:enfeite("Rede", -0.03, 0.03, 5.2, 8, -z - 2, z + 2, B.BRANCO)
-		malha.Transparency = 0.62
-		for i = 0, 11 do
-			local k = -z - 1 + i * (2 * z + 2) / 11
-			g:enfeite("Malha", -0.05, 0.05, 5.2, 8, k - 0.04, k + 0.04, B.BRANCO)
-		end
-		g:ponto("volei_de_praia", -x / 2, 3, 0, -90)
-		g:ponto("volei_de_praia", x / 2, 3, 0, 90)
-		B.bola(em(g, x * 0.4, 0, z * 0.3), 1.5, World.amarelo)
-	else
-		for _, s in { -1, 1 } do
-			local f = em(g, s * x, 0, 0, if s == 1 then 90 else -90)
-			for _, k in { -5.5, 5.5 } do
-				f:coluna("Trave", k, 0, -1, 6.6, 0.45, B.BRANCO)
-				viga(f, "Trave", Vector3.new(k, 6.5, 0), Vector3.new(k, 0, 3.4), 0.2, 0.2, B.BRANCO)
-			end
-			f:caixa("Trave", -5.7, 5.7, 6.4, 6.8, -0.22, 0.22, B.BRANCO)
-			local malha = f:enfeite("Rede", -5.5, 5.5, 0, 7.2, -0.03, 0.03, B.BRANCO)
-			malha.CFrame = f.cf * CFrame.new(0, 3.2, 1.75) * CFrame.Angles(math.rad(-28), 0, 0)
-			malha.Transparency = 0.6
-		end
-		B.bola(em(g, 0, 0, 0), 1.3, World.preto)
-		g:ponto("futebol_de_areia", 0, 3, -3, 180)
-	end
 end
 
 function B.caiaque(o: Kit.Obra, cor: Color3)

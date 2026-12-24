@@ -10,6 +10,7 @@ local Balada = require(script.Parent.Balada)
 local BarDaPraia = require(script.Parent.BarDaPraia)
 local LojaDePesca = require(script.Parent.LojaDePesca)
 local Lotes = require(script.Parent.Parent.Lotes)
+local Orla = require(script.Parent.Parent.Ruas.Orla)
 local PalcoDaPraia = require(script.Parent.PalcoDaPraia)
 local Pier = require(script.Parent.Pier)
 local Predios = require(script.Parent)
@@ -75,6 +76,48 @@ return function(t)
 		end
 	end)
 
+	t.test("balada: da pista não se vê a rua nem o mar (só as luzes de dentro iluminam)", function()
+		local alvo = lote("club", Balada.LARGURA, Balada.FUNDO, NO_ALTO)
+		local modelo = Predios.montar(alvo, { alvo }, NO_ALTO) :: Model
+		modelo.Parent = Workspace
+		local base = alvo.cf * CFrame.new(0, 0, -Balada.FUNDO / 2)
+		local escapou: string? = nil
+		for _, de in
+			{ Vector3.new(-12, 5, 40), Vector3.new(16, 5, 34), Vector3.new(-40, 5, 52), Vector3.new(24, 12, 56) }
+		do
+			for i = 0, 179 do
+				local a = math.rad(i * 2)
+				local origem = base * de
+				local dir = base:VectorToWorldSpace(Vector3.new(math.cos(a), 0, math.sin(a))) * 400
+				local vistos: { Instance } = {}
+				local filtro = RaycastParams.new()
+				filtro.FilterType = Enum.RaycastFilterType.Exclude
+				local parou = false
+				for _ = 1, 40 do
+					filtro.FilterDescendantsInstances = vistos
+					local r = Workspace:Raycast(origem, dir, filtro)
+					if not r then
+						break
+					end
+					local peca = r.Instance :: BasePart
+					if peca:IsA("BasePart") and peca.Transparency < 0.1 then
+						local p = base:PointToObjectSpace(r.Position)
+						parou = p.X > -81 and p.X < 45 and p.Z > 7 and p.Z < 69
+						break
+					end
+					table.insert(vistos, peca)
+				end
+				if not parou then
+					escapou = `de {de}, a {i * 2} graus`
+				end
+			end
+		end
+		modelo:Destroy()
+		if escapou then
+			error("dá para ver o lado de fora " .. escapou)
+		end
+	end)
+
 	t.test("praia: os prédios não passam dos lados nem dos fundos do lote", function()
 		for _, q in LUGARES do
 			local id, modulo = q[1], q[2]
@@ -106,14 +149,14 @@ return function(t)
 			expect.truthy(not x:IsA("SurfaceGui")) -- nada escrito na areia
 		end
 		expect.equal(n.Guarita, 3)
-		expect.equal(n.QuadraDeVolei, 1)
-		expect.equal(n.CampoDeAreia, 1)
+		expect.equal(n.QuadraDeVolei, nil) -- o dono tirou as quadras
+		expect.equal(n.CampoDeAreia, nil)
 		expect.equal(n.Quiosque, 2)
 		expect.equal(n.Fogueira, 1)
 		expect.truthy((n.Coqueiro or 0) >= 60)
 		expect.truthy((n.GuardaSol or 0) >= 35)
 		expect.truthy((n.Rochedo or 0) >= 10)
-		expect.truthy(pecas < 8000)
+		expect.truthy(pecas < 8500) -- com a mata dos morros e os coqueiros da rua
 
 		local rede = Ruas.montar(Ruas.chaoDaIlha())
 		local vias = {}
@@ -127,9 +170,16 @@ return function(t)
 		end
 		for _, p in modelo:GetDescendants() do
 			if p:IsA("BasePart") and p.CanCollide and p.Name ~= "Calcadao" then
+				-- os canteiros da Rua do Píer ficam nas ilhas e na calçada, fora da pista e da ciclovia
+				local daRua = p:FindFirstAncestor("Rua") ~= nil
 				for _, v in vias do
-					local _, d = Alcas.projetar(v.am, p.Position.X, p.Position.Z)
-					if d < v.total / 2 then
+					local s, d = Alcas.projetar(v.am, p.Position.X, p.Position.Z)
+					local livre = v.total / 2
+					if daRua and v.t.orla then
+						local mar = p.Position.Z > Orla.ponto(v, s, 0).Z
+						livre = v.asfalto / 2 + if mar then Orla.BANDA else 0
+					end
+					if d < livre then
 						error(`{p.Name} em cima da {v.nome}, em {p.Position}`)
 					end
 				end

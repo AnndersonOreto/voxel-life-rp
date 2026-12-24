@@ -22,7 +22,7 @@ local em = P.em
 
 local Pier = {}
 
-Pier.ALTURA = 11.3 -- no mundo
+Pier.ALTURA = 13.2 -- no mundo
 Pier.LARGURA = 70
 Pier.FUNDO = 330
 Pier.MEIA = 10
@@ -32,11 +32,17 @@ Pier.GALERIA = 32
 Pier.LOJA = { -58, 0, 58 } -- deque da loja: x de fora, z0, z1
 Pier.ESCADA = { 196, 206 } -- descida para os barcos, no lado sul
 
-local FUNDO_DO_MAR = -41
-local AGUA = -11 -- nível do mar, contado do piso
+local FUNDO_DO_MAR = -43
+local AGUA = -12.9 -- nível do mar, contado do piso
 
 function Pier.planta(): any
-	return { construir = Pier.construir, semChao = true, natural = true, altura = Pier.ALTURA }
+	return {
+		construir = Pier.construir,
+		semChao = true,
+		altura = Pier.ALTURA,
+		chao = Enum.Material.Sand, -- sem grama furando as tábuas da entrada
+		alem = { { -64, 24, -Pier.FUNDO / 2 - 24, -Pier.FUNDO / 2 + 70 } },
+	}
 end
 
 local function piso(o: Kit.Obra, x0: number, x1: number, z0: number, z1: number)
@@ -203,7 +209,8 @@ function Pier.construir(modelo: Model, cf: CFrame)
 	local o = Kit.nova(modelo, cf * CFrame.new(0, 0, -Pier.FUNDO / 2))
 	local m, t, loja = Pier.MEIA, Pier.T, Pier.LOJA
 	local g = o:grupo("Estrutura")
-	piso(g, -m, m, -14, t[3])
+	piso(g, -m, m, -14, t[3]) -- começa na calçada do balão, no fim da rua
+	piso(g, -34, -m, -11, 0) -- da calçada direto para o deque da loja
 	piso(g, t[1], t[2], t[3], t[4])
 	piso(g, loja[1], -m, loja[2], loja[3])
 	for z = -8, t[3] - 6, 15 do
@@ -294,18 +301,18 @@ function Pier.construir(modelo: Model, cf: CFrame)
 	local cais = o:grupo("Cais")
 	local zc = (e[1] + e[2]) / 2
 	local descida = cais:em(CFrame.new(m, 0, zc) * CFrame.Angles(0, math.pi / 2, 0))
-	descida:lance(-3.4, 3.4, 0, 13, 0, AGUA + 1.4, nil, B.DEQUE)
+	descida:lance(-3.4, 3.4, 0, 15.5, 0, AGUA + 1.4, nil, B.DEQUE)
 	for _, x in { -3.6, 3.6 } do
-		B.viga(descida, "Corrimao", Vector3.new(x, 3.2, 0), Vector3.new(x, AGUA + 4.6, 13), 0.3, 0.3, B.CLARA)
+		B.viga(descida, "Corrimao", Vector3.new(x, 3.2, 0), Vector3.new(x, AGUA + 4.6, 15.5), 0.3, 0.3, B.CLARA)
 	end
-	cais:caixa("Flutuante", m + 13, m + 23, AGUA - 0.6, AGUA + 1.4, zc - 24, zc + 24, B.DEQUE, TABUA)
+	cais:caixa("Flutuante", m + 15.5, m + 25.5, AGUA - 0.6, AGUA + 1.4, zc - 24, zc + 24, B.DEQUE, TABUA)
 	for _, z in { zc - 22, zc, zc + 22 } do
-		cais:coluna("Estaca", m + 22.2, z, FUNDO_DO_MAR, AGUA + 5, 1.2, B.VIGA)
+		cais:coluna("Estaca", m + 24.7, z, FUNDO_DO_MAR, AGUA + 5, 1.2, B.VIGA)
 	end
 	for i, z in { zc - 14, zc + 13 } do
 		local cor = if i == 1 then World.azul else World.verde
-		B.barco(em(cais, m + 27, AGUA - 0.5, z, 180 * (i - 1)), cor, B.BRANCO)
-		cais:ponto("atracadouro", m + 18, AGUA + 4.4, z, -90)
+		B.barco(em(cais, m + 29.5, AGUA - 0.5, z, 180 * (i - 1)), cor, B.BRANCO)
+		cais:ponto("atracadouro", m + 20.5, AGUA + 4.4, z, -90)
 	end
 
 	pergola(o, -22, t[3] + 32, -1)
@@ -336,7 +343,7 @@ function Pier.alvos(): { [string]: Vector3 }
 		ponta_norte = Vector3.new(-29, 0, 316),
 		dentro_do_farol = Vector3.new(-4.2, 0, 294.8),
 		mirante = Vector3.new(4.4, Pier.GALERIA, 305),
-		cais = Vector3.new(27, AGUA + 1.4, zc),
+		cais = Vector3.new(29.5, AGUA + 1.4, zc),
 		loja = Vector3.new(-14, 0, 30),
 		pescar = Vector3.new(-7, 0, 76),
 	}
