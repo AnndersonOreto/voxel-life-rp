@@ -15,6 +15,7 @@
 
 local EstradaDaMontanha = require(script.Parent.EstradaDaMontanha)
 local RuaDasMansoes = require(script.Parent.RuaDasMansoes)
+local RuasDasCasas = require(script.Parent.RuasDasCasas)
 
 local Lista = {}
 
@@ -427,7 +428,8 @@ Lista.LOTES = {
 		fundo = 45,
 	},
 
-	-- Moradias (VOX-30): 39 casas, 2 prédios (40 apartamentos), Igreja e 15 terrenos
+	-- Moradias (VOX-30): 49 casas (os terrenos delas entram no fim do arquivo), 2 prédios (40
+	-- apartamentos), Igreja e 15 terrenos
 	-- o verde dentro da curva da Rua das Mansões; a planta cuida também das palmeiras da rua
 	{
 		id = "parque-das-mansoes",
@@ -456,64 +458,16 @@ Lista.LOTES = {
 	},
 	-- (as 5 Casas da Encosta também entram no fim deste arquivo)
 	{
-		id = "casa-%d",
-		nome = "Casa %d",
-		inicio = 1,
-		tipo = "casa",
+		id = "area-verde",
+		nome = "Área verde do Residencial",
+		tipo = "jardim",
 		distrito = "Residencial",
 		historia = "VOX-30",
-		fileira = { via = "Rua das Casas 2", de = { 1052, 776 }, ate = { 1094, 808 }, lado = { 1085, 770 }, n = 3 },
-		frente = 40,
-		fundo = 40,
-		nota = "casa simples, garagem para 1",
-	},
-	{
-		id = "casa-%d",
-		nome = "Casa %d",
-		inicio = 4,
-		tipo = "casa",
-		distrito = "Residencial",
-		historia = "VOX-30",
-		fileira = { via = "Rua das Casas 2", de = { 1052, 776 }, ate = { 1100, 813 }, lado = { 1070, 820 }, n = 3 },
-		frente = 40,
-		fundo = 40,
-		nota = "casa simples, garagem para 1",
-	},
-	{
-		id = "casa-%d",
-		nome = "Casa %d",
-		inicio = 7,
-		tipo = "casa",
-		distrito = "Residencial",
-		historia = "VOX-30",
-		fileira = { via = "Rua das Casas 1", de = { 1160, 770 }, ate = { 1132, 800 }, lado = { 1130, 770 }, n = 2 },
-		frente = 45,
-		fundo = 45,
-		nota = "casa média, garagem para 2",
-	},
-	{
-		id = "casa-%d",
-		nome = "Casa %d",
-		inicio = 9,
-		tipo = "casa",
-		distrito = "Residencial",
-		historia = "VOX-30",
-		fileira = { via = "Rua das Casas 1", de = { 1160, 770 }, ate = { 1124, 809 }, lado = { 1170, 810 }, n = 2 },
-		frente = 45,
-		fundo = 45,
-		nota = "casa média, garagem para 2",
-	},
-	{
-		id = "casa-%d",
-		nome = "Casa %d",
-		inicio = 11,
-		tipo = "casa",
-		distrito = "Residencial",
-		historia = "VOX-30",
-		fileira = { via = "Rua das Casas 4", de = { 1090, 708 }, ate = { 1052, 754 }, lado = { 1050, 715 }, n = 3 },
-		frente = 40,
-		fundo = 40,
-		nota = "casa simples, garagem para 1",
+		via = "Rua das Casas 2",
+		em = { 1076.6, 764.2 },
+		frente = 80,
+		fundo = 70,
+		nota = "gramado com árvores, bancos e caminhos; também as árvores das calçadas do bairro",
 	},
 	{
 		id = "predio-%d",
@@ -1422,6 +1376,23 @@ for _, terreno in EstradaDaMontanha.TERRENOS do
 			distrito = "Encosta",
 			historia = "VOX-30",
 			via = EstradaDaMontanha.VIA,
+			terreno = terreno,
+			nota = terreno.nota,
+		} :: any
+	)
+end
+
+-- As casas do Residencial, nas quatro ruas das casas.
+for _, terreno in RuasDasCasas.TERRENOS do
+	table.insert(
+		Lista.LOTES,
+		{
+			id = terreno.id,
+			nome = terreno.nome,
+			tipo = "casa",
+			distrito = "Residencial",
+			historia = "VOX-30",
+			via = terreno.via,
 			terreno = terreno,
 			nota = terreno.nota,
 		} :: any

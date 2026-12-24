@@ -1,10 +1,12 @@
 --!strict
 -- O terreno em volta de uma casa da Rua das Mansões (VOX-30): muros nas divisas, portões,
 -- entrada de carros, caminho, piscina, jardim e o que mais a ficha pedir. Tudo em coordenadas
--- da parcela (veja Lotes/Parcela.luau), com y = 0 no piso da casa.
+-- da parcela (veja Lotes/Parcela.luau), com y = 0 no piso da casa. As casas do Residencial usam
+-- o mesmo quintal com o campo `bairro`: sem muro nem portão, com o gramado da frente aberto.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Cerca = require(script.Parent.CasaCerca)
 local J = require(script.Parent.MansaoJardim)
 local Kit = require(script.Parent.Kit)
 local M = require(script.Parent.HotelMoveis)
@@ -47,6 +49,7 @@ export type Ficha = {
 		azulejo: Color3?,
 		borda: Color3?,
 	}?,
+	bairro: Cerca.Ficha?, -- casa de subúrbio: cerca baixa ou nenhuma na frente
 	largo: boolean?, -- o largo entre o balão de retorno e os portões (só no fim da rua)
 	nivel: { z: number, y: number, escada: number }?, -- fundo do terreno mais alto ou mais baixo
 	itens: { { any } }?, -- { tipo, x, z, graus }
@@ -380,6 +383,9 @@ local function carros(o: Kit.Obra, p: Parcela.Parcela, f: Ficha)
 				end
 			end
 		end
+		if f.bairro then
+			continue
+		end
 		-- portão de correr, aberto atrás do muro
 		local e0, d0 = Parcela.divisas(p, Parcela.frente(p, x) + 3)
 		local s = if d0 - (x + m) > (x - m) - e0 then 1 else -1
@@ -657,8 +663,16 @@ local function contencao(o: Kit.Obra, p: Parcela.Parcela, f: Ficha)
 end
 
 function Quintal.construir(o: Kit.Obra, p: Parcela.Parcela, f: Ficha, casa: { Area }, numero: number)
-	muros(o, p, f)
-	pedestres(o, p, f, numero)
+	if f.bairro then
+		local vaos = { { f.portao - 2.6, f.portao + 2.6 } }
+		for _, c in f.carros do
+			table.insert(vaos, { c.x - c.w / 2 - 0.4, c.x + c.w / 2 + 0.4 })
+		end
+		Cerca.construir(o, p, f.bairro, vaos, casa, f.portao, rua(p, f, f.portao), numero)
+	else
+		muros(o, p, f)
+		pedestres(o, p, f, numero)
+	end
 	carros(o, p, f)
 	arrimo(o, p, f)
 	contencao(o, p, f)
@@ -714,7 +728,7 @@ function Quintal.conferir(p: Parcela.Parcela, f: Ficha, casa: { Area }): { strin
 	end
 	local areas: { { any } } = {}
 	for i, a in casa do
-		cabe("casa " .. i, a, 2.6)
+		cabe("casa " .. i, a, if f.bairro then 0.9 else 2.6)
 		table.insert(areas, { "casa " .. i, a })
 	end
 	for _, i in f.itens or {} do

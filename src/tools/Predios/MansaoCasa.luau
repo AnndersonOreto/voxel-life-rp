@@ -258,13 +258,25 @@ local function janelas(estilo: string, u: number, v: number, y: number, topo: nu
 		end
 		return vaos, nil
 	end
+	if estilo == "servico" or (estilo == "fundos" and b - a < 7.4) then
+		-- uma porta simples, no meio do trecho
+		if b - a < 4.2 then
+			return vaos, nil
+		end
+		local m, w = (a + b) / 2, math.min(b - a, 5) / 2
+		table.insert(vaos, Q.vao(m - w, m + w, y, y + 8.6))
+		return vaos, nil
+	end
 	-- altas e porta: do chão ao teto, em panos de até 24 studs
 	local n = math.max(1, math.ceil((b - a) / 24))
 	local porta: Kit.Vao? = nil
 	for i = 1, n do
 		local c = a + (i - 1) * (b - a) / n + (if i > 1 then 0.6 else 0)
 		local d = a + i * (b - a) / n - (if i < n then 0.6 else 0)
-		local comPorta = estilo == "porta" and porta == nil and d - c >= 7.4 and i >= (n + 1) / 2
+		local comPorta = (estilo == "porta" or estilo == "fundos")
+			and porta == nil
+			and d - c >= 7.4
+			and i >= (n + 1) / 2
 		table.insert(vaos, Q.vao(c, d, if comPorta then y else y + 0.5, topo - 1.4))
 		if comPorta then
 			local m = (c + d) / 2
@@ -406,6 +418,12 @@ local function parede(o: Kit.Obra, ficha: Ficha, i: number, lado: string)
 			local function livre(ate: number)
 				if ate - cursor > 1.5 then
 					local lista, porta = janelas(estilo, cursor, ate, y0, y1)
+					if #lista == 1 and lista[1][3] == y0 and not porta and estilo ~= "altas" then
+						local vp = lista[1]
+						table.insert(vaos, vp)
+						f:portaNoVao("x", 0, vp, c.porta or c.madeira, c.caixilho or M.METAL, estilo == "fundos", true)
+						return
+					end
 					for n, j in lista do
 						table.insert(vaos, j)
 						local tem = porta and porta[1] > j[1] and porta[2] < j[2]

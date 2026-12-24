@@ -14,8 +14,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Academia = require(script.Academia)
 local Agencia = require(script.Agencia)
+local AreaVerde = require(script.AreaVerde)
 local Banco = require(script.Banco)
 local CasaDoReality = require(script.CasaDoReality)
+local Casas = require(script.Casas)
 local Chales = require(script.Chales)
 local Delegacia = require(script.Delegacia)
 local Empresa = require(script.Empresa)
@@ -165,6 +167,7 @@ Predios.PLANTAS = {
 		alem = Posto.ALEM,
 		lotes = { "posto-1-quadra" },
 	},
+	["area-verde"] = AreaVerde.planta(),
 	["mata-da-encosta"] = MataDaEncosta.planta(),
 	["parque-das-mansoes"] = { construir = ParqueDasMansoes.construir, semChao = true, natural = true },
 	praca = { construir = Praca.construir, semChao = true, alem = Praca.ALEM, terreno = Praca.terreno },
@@ -200,7 +203,7 @@ Predios.PLANTAS = {
 	},
 } :: { [string]: Planta }
 
-for _, plantas in { Mansoes.plantas(), Chales.plantas() } do
+for _, plantas in { Mansoes.plantas(), Chales.plantas(), Casas.plantas() } do
 	for id, planta in plantas do
 		Predios.PLANTAS[id] = planta
 	end

@@ -1751,7 +1751,8 @@ local function terrenoDaRede(rede: Rede, chao: Chao, terrain: Terrain, so: ((num
 		end
 		if via.retorno and not fora(via.am[#via.am], via.am[#via.am]) then
 			local fim = Vector3.new(via.am[#via.am].x, via.ys[#via.ys], via.am[#via.am].z)
-			table.insert(faixas, faixa(fim, fim, (via.asfalto + 24) / 2 + 2))
+			-- o balão com a calçada em volta
+			table.insert(faixas, faixa(fim, fim, (via.asfalto + 24) / 2 + (via.total - via.asfalto) / 2 + 2))
 		end
 	end
 	carimbar(terrain, chao, faixas)

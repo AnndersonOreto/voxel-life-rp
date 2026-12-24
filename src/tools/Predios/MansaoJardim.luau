@@ -822,6 +822,70 @@ J.ITENS = {
 			Q.agua(o, -4.1, 4.1, -1.9, 1.9, 3.9, 0.35, World.cinza, World.abeto)
 		end,
 	},
+	camaElastica = {
+		5,
+		5,
+		function(o: Kit.Obra, n: number)
+			for i = 0, 5 do
+				local t = i * math.pi / 3
+				local x, z = math.cos(t) * 4.2, math.sin(t) * 4.2
+				o:enfeite("Haste", x - 0.12, x + 0.12, -0.3, 7, z - 0.12, z + 0.12, M.METAL)
+			end
+			o:coluna("Aro", 0, 0, 2, 2.35, 9, TOALHAS[n % #TOALHAS + 1])
+			o:coluna("Lona", 0, 0, 2.35, 2.42, 7.6, World.preto, false)
+			local rede = o:coluna("Rede", 0, 0, 2.42, 6.8, 8.5, World.cinza, false)
+			rede.Transparency = 0.82
+		end,
+	},
+	varal = {
+		6,
+		1.5,
+		function(o: Kit.Obra, n: number)
+			for _, s in { -1, 1 } do
+				o:caixa("Poste", s * 5.6 - 0.2, s * 5.6 + 0.2, -0.5, 6.4, -0.2, 0.2, World.cinzaClaro)
+				o:enfeite("Travessa", s * 5.6 - 0.15, s * 5.6 + 0.15, 6.1, 6.4, -1.2, 1.2, World.cinzaClaro)
+			end
+			for _, z in { -1, 1 } do
+				o:enfeite("Corda", -5.6, 5.6, 6.2, 6.26, z - 0.03, z + 0.03, World.quartzo)
+			end
+			for i, x in { -4.2, -1.6, 1.2, 3.6 } do
+				local z = if i % 2 == 0 then -1 else 1
+				local cor = TOALHAS[(n + i) % #TOALHAS + 1]
+				o:enfeite("Roupa", x - 1, x + 1, 3.4 + i % 3 * 0.5, 6.25, z - 0.06, z + 0.06, cor, Enum.Material.Fabric)
+			end
+		end,
+	},
+	galpao = {
+		4.6,
+		3.6,
+		function(o: Kit.Obra, n: number)
+			local cor = if n % 2 == 0
+				then World.vermelho:Lerp(World.tijolo, 0.4)
+				else World.azulClaro:Lerp(World.cinza, 0.5)
+			o:caixa("Galpao", -3.8, 3.8, -0.6, 6.6, -2.8, 2.8, cor)
+			o:enfeite("Porta", -1.8, 1.8, 0, 5.6, -2.95, -2.8, World.quartzo)
+			o:enfeite("Fresta", -0.06, 0.06, 0, 5.6, -3, -2.95, cor)
+			Q.telhado(o, -4.3, 4.3, -3.4, 3.4, 6.5, 0.6, false, false, World.cinza)
+			for _, s in { -1, 1 } do
+				local w = em(o, s * 3.8, 0, 0, if s > 0 then -90 else 90)
+				Q.oitao(w, -2.8, 2.8, 6.6, 8.3, 0, 0.3, cor, false)
+			end
+		end,
+	},
+	piscininha = {
+		4.8,
+		4.8,
+		function(o: Kit.Obra, n: number)
+			local cor = if n % 2 == 0 then World.azulClaro else World.ciano
+			o:coluna("Piscina", 0, 0, -0.4, 2.2, 9, cor)
+			o:coluna("Borda", 0, 0, 2.2, 2.5, 9.3, World.quartzo)
+			local a = o:coluna("Agua", 0, 0, 2.5, 2.53, 8.4, World.azulClaro:Lerp(World.vidro, 0.4), false)
+			a.Material = Mat.glass
+			a.Transparency = 0.1
+			o:coluna("Boia", 1.4, 1, 2.5, 3, 2.6, TOALHAS[(n + 1) % #TOALHAS + 1], false)
+			o:coluna("Boia", 1.4, 1, 3, 3.03, 1.2, World.azulClaro, false)
+		end,
+	},
 	bar = {
 		7,
 		5,

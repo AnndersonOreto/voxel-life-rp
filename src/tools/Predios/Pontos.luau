@@ -52,6 +52,10 @@ end
 for i = 1, 5 do -- Casas da Encosta
 	Pontos.EXIGIDOS["casa-encosta-" .. i] = { casa = 1, garagem = 2, cozinha = 1 }
 end
+for i = 1, 23 do -- Residencial
+	local media = i <= 3 or i == 6 or i == 11 or i == 13
+	Pontos.EXIGIDOS["casa-" .. i] = { casa = 1, garagem = if media then 2 else 1, cozinha = 1 }
+end
 
 -- Os pontos de um modelo, por tipo.
 function Pontos.doModelo(modelo: Instance): { [string]: { BasePart } }

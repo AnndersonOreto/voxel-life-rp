@@ -5,7 +5,9 @@ local Academia = require(script.Parent.Academia)
 local Agencia = require(script.Parent.Agencia)
 local AgenciaCenas = require(script.Parent.AgenciaCenas)
 local AgenciaProfissoes = require(script.Parent.AgenciaProfissoes)
+local AreaVerde = require(script.Parent.AreaVerde)
 local CasaDoReality = require(script.Parent.CasaDoReality)
+local Casas = require(script.Parent.Casas)
 local CentralDeTaxi = require(script.Parent.CentralDeTaxi)
 local Chales = require(script.Parent.Chales)
 local Delegacia = require(script.Parent.Delegacia)
@@ -1963,6 +1965,95 @@ return function(t)
 			end
 		end
 		expect.truthy(folhas > 300)
+		expect.equal(modelo:FindFirstChildWhichIsA("SurfaceGui", true), nil)
+		modelo:Destroy()
+	end)
+
+	for i = 1, Casas.TOTAL do
+		local id = "casa-" .. i
+		t.test("residencial: " .. id .. " tem casa, vagas, cozinha, quintal e dá para entrar", function()
+			local p = Casas.contexto().parcelas[id]
+			local alvo = lote(id, "casa", 0, p.meia * 2, p.z1 - p.z0)
+			local a = Predios.montar(alvo, { alvo }, 10) :: Model
+			local ficha = Casas.FICHAS[id].casa
+			local vagas = MansaoCasa.vagas(ficha)
+			expect.equal(contar(a).casa, 1)
+			expect.equal(contar(a).garagem, vagas)
+			expect.equal(contar(a).cozinha, 1)
+			expect.equal(#Pontos.conferir(a, id, {}), 0)
+			for _, q in a:GetDescendants() do
+				if q:GetAttribute("tipo") == "casa" then
+					expect.equal(q:GetAttribute("classe"), ficha.classe)
+					expect.equal(q:GetAttribute("vagas"), vagas)
+				end
+			end
+			expect.truthy(a:FindFirstChild("Correio", true))
+			expect.equal(a:FindFirstChild("Muro", true), nil)
+			local erros = Casas.conferir(id)
+			if #erros > 0 then
+				error(table.concat(erros, "\n"))
+			end
+			livreEm(a, alvo.cf, Casas.livres(id))
+			a:Destroy()
+		end)
+	end
+
+	t.test("residencial: simples e médias, e vizinho nenhum repete planta ou cor", function()
+		local parcelas = Casas.contexto().parcelas
+		local classes: { [string]: number } = {}
+		local iguais: { [string]: string } = {}
+		for id, f in Casas.FICHAS do
+			local classe = f.casa.classe :: string
+			classes[classe] = (classes[classe] or 0) + 1
+			expect.equal(MansaoCasa.vagas(f.casa), if classe == "media" then 2 else 1)
+			-- a mesma planta com a mesma cor não aparece duas vezes no bairro
+			local chave = f.planta .. tostring(f.casa.cores.parede)
+			expect.equal(iguais[chave], nil)
+			iguais[chave] = id
+			for outro, g in Casas.FICHAS do
+				if outro ~= id and (parcelas[id].cf.Position - parcelas[outro].cf.Position).Magnitude < 62 then
+					expect.truthy(f.planta ~= g.planta)
+					expect.truthy(f.casa.cores.parede ~= g.casa.cores.parede)
+				end
+			end
+		end
+		expect.equal(classes.media, 6)
+		expect.equal(classes.simples, 17)
+	end)
+
+	t.test("área verde: caminhos ligados à calçada, árvores fora deles e sem texto", function()
+		-- três caminhos saem da beira do lote e chegam ao largo
+		for i = 1, 3 do
+			local de, ate = AreaVerde.CAMINHOS[i][1], AreaVerde.CAMINHOS[i][4]
+			expect.truthy(math.abs(de[1]) > AreaVerde.LOTE[1] or math.abs(de[2]) > AreaVerde.LOTE[2])
+			local x, z = ate[1] - AreaVerde.LARGO[1], ate[2] - AreaVerde.LARGO[2]
+			expect.truthy(math.sqrt(x * x + z * z) < AreaVerde.LARGO[3])
+		end
+		for _, lista in { AreaVerde.POSTES, AreaVerde.BANCOS } do
+			for _, q in lista do
+				expect.truthy(AreaVerde.atePiso(q[1], q[2]) > 0.4)
+			end
+		end
+		for _, q in AreaVerde.ARVORES do
+			expect.truthy(AreaVerde.atePiso(q[2], q[3]) > 1.4)
+		end
+		-- as árvores da calçada não tapam caminho nem entrada de carros
+		local calcadas = AreaVerde.calcadas()
+		expect.truthy(#calcadas >= 40)
+		for _, q in calcadas do
+			for id, p in Casas.contexto().parcelas do
+				local l = p.cf:PointToObjectSpace(q.p)
+				if l.Z > -20 and l.Z < 8 then
+					local f = Casas.FICHAS[id].quintal
+					expect.truthy(math.abs(l.X - f.portao) > 4)
+					for _, c in f.carros do
+						expect.truthy(math.abs(l.X - c.x) > c.w / 2 + 2)
+					end
+				end
+			end
+		end
+		local modelo = Instance.new("Model")
+		AreaVerde.construir(modelo, CFrame.new(941, 12, 310))
 		expect.equal(modelo:FindFirstChildWhichIsA("SurfaceGui", true), nil)
 		modelo:Destroy()
 	end)
