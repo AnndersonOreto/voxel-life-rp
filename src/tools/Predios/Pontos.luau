@@ -39,6 +39,7 @@ Pontos.EXIGIDOS = {
 		vaga_do_hotel = 20,
 		giro_diario = 1,
 	},
+	igreja = { altar = 1, sino = 1, vaga = 5 },
 	jornal = { recepcao = 1, redacao = 1, banca = 1, grafica = 1 },
 	["loja-de-armas"] = { loja_de_armas = 1, municao = 1, porte = 1, prova_de_porte = 1 },
 	mercado = { caixa_do_mercado = 1, mochilas = 1, kits_medicos = 1, entrega_de_mercadoria = 1 },

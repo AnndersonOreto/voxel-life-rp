@@ -25,6 +25,7 @@ local Forum = require(script.Parent.Forum)
 local Galeria = require(script.Parent.Galeria)
 local Hospital = require(script.Parent.Hospital)
 local Hotel = require(script.Parent.Hotel)
+local Igreja = require(script.Parent.Igreja)
 local Jornal = require(script.Parent.Jornal)
 local Kit = require(script.Parent.Kit)
 local Lanchonete = require(script.Parent.Lanchonete)
@@ -2097,6 +2098,42 @@ return function(t)
 		expect.equal(jatos, 20)
 		expect.equal(mesas, #A.MESAS)
 		expect.equal(paineis, #A.PAINEIS)
+		modelo:Destroy()
+	end)
+
+	t.test("Igreja: 30 lugares, altar, sino e 5 vagas, com os corredores livres e sem texto", function()
+		local A = Igreja
+		local alvo = lote("igreja", "servico", 0, A.LARGURA, A.FUNDO)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local cf = alvo.cf * CFrame.new(A.NAVE[1], 0, A.NAVE[2] + A.RECUO)
+		local lugares, sinos, vagas, noivos = 0, 0, 0, 0
+		for _, p in modelo:GetDescendants() do
+			expect.truthy(not p:IsA("SurfaceGui"))
+			lugares += if p.Name == "Assento" then 1 else 0
+			sinos += if p.Name == "Badalo" then 1 else 0
+			vagas += if p.Name == "vaga" then 1 else 0
+			noivos += if p:GetAttribute("noivos") then 1 else 0
+			-- nada sólido passa do lote (a guia rebaixada e a entrada vão até a rua)
+			if p:IsA("BasePart") and p.CanCollide and p.Name ~= "GuiaRebaixada" then
+				local l = alvo.cf:PointToObjectSpace(p.Position)
+				expect.truthy(math.abs(l.X) <= A.LARGURA / 2 and l.Z >= -35 and l.Z <= A.FUNDO / 2)
+			end
+		end
+		expect.equal(lugares, A.LUGARES)
+		expect.equal(sinos, 1)
+		expect.equal(vagas, A.VAGAS)
+		expect.equal(noivos, 1)
+		local piso, alto = A.PISO + 2.7, A.CORO + 2.7
+		livreEm(modelo, cf, {
+			porta = Vector3.new(0, piso, 0.7),
+			corredor = Vector3.new(0, piso, 20),
+			corredor_esquerdo = Vector3.new(-10, piso, 20),
+			corredor_direito = Vector3.new(10, piso, 20),
+			frente_do_altar = Vector3.new(0, alto, 35),
+			atras_do_altar = Vector3.new(0, alto, 42.2),
+			porta_lateral = Vector3.new(12.3, piso, 5),
+			porta_da_torre = Vector3.new(-12.3, piso, 3.8),
+		})
 		modelo:Destroy()
 	end)
 

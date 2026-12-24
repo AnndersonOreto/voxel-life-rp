@@ -155,7 +155,7 @@ function Moveis.tv(o: Kit.Obra, y: number, largura: number)
 end
 
 -- Lustre: corrente até o teto (y1), dois aros dourados e lâmpadas.
-function Moveis.lustre(o: Kit.Obra, y: number, y1: number, diametro: number, alcance: number)
+function Moveis.lustre(o: Kit.Obra, y: number, y1: number, diametro: number, alcance: number, brilho: number?)
 	o:enfeite("Corrente", -0.12, 0.12, y, y1, -0.12, 0.12, World.latao)
 	-- dois aros vazados (o de baixo é menor), presos por barras até a corrente
 	local n = 12
@@ -188,7 +188,7 @@ function Moveis.lustre(o: Kit.Obra, y: number, y1: number, diametro: number, alc
 	local centro = o:enfeite("Lampada", -0.7, 0.7, y - 3, y - 1.8, -0.7, 0.7, World.betula, Mat.light)
 	local luz = Instance.new("PointLight")
 	luz.Range = alcance
-	luz.Brightness = 0.5
+	luz.Brightness = brilho or 0.5
 	luz.Color = Color3.fromRGB(255, 230, 190)
 	luz.Parent = centro
 end

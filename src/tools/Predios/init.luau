@@ -32,6 +32,7 @@ local Forum = require(script.Forum)
 local Galeria = require(script.Galeria)
 local Hospital = require(script.Hospital)
 local Hotel = require(script.Hotel)
+local Igreja = require(script.Igreja)
 local Jornal = require(script.Jornal)
 local Lanchonete = require(script.Lanchonete)
 local LargoDoTeatro = require(script.LargoDoTeatro)
@@ -136,6 +137,13 @@ Predios.PLANTAS = {
 		agua = Hotel.AGUA,
 		alem = Hotel.ALEM,
 		lotes = { "hotel-fundos" },
+	},
+	igreja = {
+		construir = Igreja.construir,
+		semChao = true,
+		alem = Igreja.ALEM,
+		terreno = Igreja.terreno,
+		faixa = { -12, 8 },
 	},
 	jornal = { construir = Jornal.construir, semChao = true, alem = Jornal.ALEM },
 	lanchonete = { construir = Lanchonete.construir, semChao = true, calcada = 15 },
