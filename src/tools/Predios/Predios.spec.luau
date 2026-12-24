@@ -7,10 +7,12 @@ local AgenciaCenas = require(script.Parent.AgenciaCenas)
 local AgenciaProfissoes = require(script.Parent.AgenciaProfissoes)
 local Alcas = require(script.Parent.Parent.Ruas.Alcas)
 local AreaVerde = require(script.Parent.AreaVerde)
+local Carros = require(script.Parent.CarrosPecas)
 local CasaDoReality = require(script.Parent.CasaDoReality)
 local Casas = require(script.Parent.Casas)
 local CentralDeTaxi = require(script.Parent.CentralDeTaxi)
 local Chales = require(script.Parent.Chales)
+local Concessionaria = require(script.Parent.Concessionaria)
 local Delegacia = require(script.Parent.Delegacia)
 local Elevador = require(script.Parent.Elevador)
 local Empresas = require(script.Parent.Empresas)
@@ -43,6 +45,7 @@ local Mansoes = require(script.Parent.Mansoes)
 local MataDaEncosta = require(script.Parent.MataDaEncosta)
 local MataTerreno = require(script.Parent.MataTerreno)
 local Mercado = require(script.Parent.Mercado)
+local Oficina = require(script.Parent.Oficina)
 local Parcela = require(script.Parent.Parent.Lotes.Parcela)
 local ParqueDasMansoes = require(script.Parent.ParqueDasMansoes)
 local PasseioDaAvenida = require(script.Parent.PasseioDaAvenida)
@@ -390,6 +393,82 @@ return function(t)
 			task.wait()
 		end
 		expect.equal(n, 9)
+	end)
+
+	t.test("concessionária: 6 modelos, 2 de luxo, todos dentro do salão e com lugar para olhar", function()
+		local alvo = lote("concessionaria", "servico", 0, 100, 72)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local base = alvo.cf * CFrame.new(0, 0, -36)
+		local vistos: { [string]: boolean } = {}
+		local carros = 0
+		for _, c in modelo:GetDescendants() do
+			local id = c:GetAttribute("modelo")
+			if c.Name == "Carro" and type(id) == "string" then
+				carros += 1
+				expect.falsy(vistos[id])
+				vistos[id] = true
+				expect.truthy(Carros.FICHAS[id])
+				for _, p in c:GetDescendants() do
+					if p:IsA("BasePart") then
+						local v = base:PointToObjectSpace(p.Position)
+						expect.truthy(math.abs(v.X) < Concessionaria.X - 1)
+						expect.truthy(v.Z > Concessionaria.Z0 + 1 and v.Z < Concessionaria.MURO)
+						-- luxo de um lado, popular do outro
+						expect.equal(v.X > 0, Carros.FICHAS[id].classe == "luxo")
+					end
+				end
+			end
+		end
+		expect.equal(carros, 6)
+		local luxo = 0
+		for _, d in modelo:GetDescendants() do
+			if d:GetAttribute("classe") == "luxo" then
+				luxo += 1
+			end
+		end
+		expect.equal(luxo, 2)
+		local alvos = Concessionaria.alvos()
+		for nome, v in alvos do
+			alvos[nome] = v + Vector3.yAxis * 2.7
+		end
+		alvos.porta = Vector3.new(0, 2.8, Concessionaria.Z0 + 0.4)
+		livreEm(modelo, base, alvos)
+		-- o carro comprado sai da baia até a rua
+		expect.equal(bloqueio(modelo, base, Vector3.new(-30, 3.4, 4.3), Vector3.new(30, 5, 7.4)), nil)
+		expect.equal(bloqueio(modelo, base, Vector3.new(-39, 3.4, -4), Vector3.new(9, 5, 14)), nil)
+		modelo:Destroy()
+	end)
+
+	t.test("oficina: 4 elevadores com portão livre, cabine de pintura e guincho que sai para a rua", function()
+		local alvo = lote("oficina", "servico", 0, 100, 80)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local base = alvo.cf * CFrame.new(0, 0, -40)
+		local pontos = contar(modelo)
+		expect.equal(pontos.elevador, 4)
+		expect.equal(pontos.pintura, 1)
+		expect.equal(pontos.guincho, 1)
+		local alvos = Oficina.alvos()
+		for nome, v in alvos do
+			alvos[nome] = v + Vector3.yAxis * 2.7
+		end
+		alvos.porta = Vector3.new(-35, 2.8, Oficina.Z0 + 0.5)
+		livreEm(modelo, base, alvos)
+		-- cada portão: um carro da frente do pátio até a porta do box
+		for _, x in Oficina.BOXES do
+			expect.equal(bloqueio(modelo, base, Vector3.new(x, 4.4, 18), Vector3.new(7.4, 7, 24)), nil)
+		end
+		-- o box vazio recebe um carro inteiro, entre as colunas
+		expect.equal(bloqueio(modelo, base, Vector3.new(4, 4.9, 40), Vector3.new(7.2, 7, 22)), nil)
+		expect.equal(bloqueio(modelo, base, Vector3.new(33.3, 4.4, 20), Vector3.new(7.4, 7, 20)), nil)
+		expect.equal(bloqueio(modelo, base, Vector3.new(44.8, 5, -4), Vector3.new(8.4, 8, 10)), nil)
+		modelo:Destroy()
+		-- o dono pediu a oficina longe da concessionária
+		local distrito: { [string]: string } = {}
+		for _, l in Lista.LOTES :: { any } do
+			distrito[l.id] = l.distrito
+		end
+		expect.equal(distrito.oficina, "Industrial")
+		expect.falsy(distrito.concessionaria == distrito.oficina)
 	end)
 
 	t.test("agência: todas as profissões têm cena, painel e lugar para parar na frente", function()
@@ -2041,8 +2120,11 @@ return function(t)
 			if p:IsA("BasePart") and p.Name == "Tronco" then
 				troncos += 1
 				for _, via in rede.vias do
-					local _, d = Alcas.projetar(via.am, p.Position.X, p.Position.Z)
-					if d < via.total / 2 then
+					local s, d = Alcas.projetar(via.am, p.Position.X, p.Position.Z)
+					-- no trecho do viaduto não há calçada: a beira é o asfalto e a mureta
+					local v = via.viaduto
+					local semCalcada = v ~= nil and s > v.de and s < v.ate
+					if d < (if semCalcada then via.asfalto / 2 + 4 else via.total / 2) then
 						ruins += 1
 					end
 				end

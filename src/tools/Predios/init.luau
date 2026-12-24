@@ -19,6 +19,7 @@ local Banco = require(script.Banco)
 local CasaDoReality = require(script.CasaDoReality)
 local Casas = require(script.Casas)
 local Chales = require(script.Chales)
+local Concessionaria = require(script.Concessionaria)
 local Delegacia = require(script.Delegacia)
 local Empresa = require(script.Empresa)
 local Empresas = require(script.Empresas)
@@ -45,6 +46,7 @@ local Mansoes = require(script.Mansoes)
 local MataDaEncosta = require(script.MataDaEncosta)
 local MataDaRuaNorte = require(script.MataDaRuaNorte)
 local Mercado = require(script.Mercado)
+local Oficina = require(script.Oficina)
 local ParqueDasMansoes = require(script.ParqueDasMansoes)
 local PasseioDaAvenida = require(script.PasseioDaAvenida)
 local Pontos = require(script.Pontos)
@@ -187,6 +189,8 @@ Predios.PLANTAS = {
 	["passeio-da-avenida"] = PasseioDaAvenida.planta(),
 	["mata-da-encosta"] = MataDaEncosta.planta(),
 	["verde-do-viaduto"] = VerdeDoViaduto.planta(),
+	concessionaria = { construir = Concessionaria.construir, semChao = true },
+	oficina = { construir = Oficina.construir, semChao = true },
 	["parque-das-mansoes"] = { construir = ParqueDasMansoes.construir, semChao = true, natural = true },
 	praca = { construir = Praca.construir, semChao = true, alem = Praca.ALEM, terreno = Praca.terreno },
 	prefeitura = { construir = Prefeitura.construir, semChao = true, subsolo = Prefeitura.SUBSOLO },

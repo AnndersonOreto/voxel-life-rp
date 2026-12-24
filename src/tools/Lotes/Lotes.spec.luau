@@ -223,7 +223,8 @@ return function(t)
 			end
 		end
 		-- o número cai conforme as quadras ganham prédios com interior (VOX-29 a VOX-31)
-		expect.truthy(fachadas >= 150)
+		-- e com a via expressa, que ocupou o lugar de várias
+		expect.truthy(fachadas >= 120)
 		local rel = Lotes.verificar(lotes, rede, chao)
 		if #rel.erros > 0 then
 			error(table.concat(rel.erros, "\n", 1, math.min(#rel.erros, 10)))

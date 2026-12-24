@@ -19,6 +19,13 @@ Pontos.EXIGIDOS = {
 	academia = { recepcao = 1, mensalidade = 1, treino = 10 },
 	agencia = { recepcao = 1, vagas = 22 },
 	banco = { caixa = 5, atm = 2, cofre = 1, gerencia = 1 },
+	concessionaria = {
+		exposicao_de_carro = 6,
+		venda_de_carro = 2,
+		contrato_de_carro = 2,
+		gerencia_da_concessionaria = 1,
+		entrega_de_carro = 1,
+	},
 	delegacia = {
 		recepcao = 1,
 		cela_comum = 12,
@@ -44,6 +51,16 @@ Pontos.EXIGIDOS = {
 	jornal = { recepcao = 1, redacao = 1, banca = 1, grafica = 1 },
 	["loja-de-armas"] = { loja_de_armas = 1, municao = 1, porte = 1, prova_de_porte = 1 },
 	mercado = { caixa_do_mercado = 1, mochilas = 1, kits_medicos = 1, entrega_de_mercadoria = 1 },
+	oficina = {
+		elevador = 4,
+		pintura = 1,
+		guincho = 1,
+		balcao_da_oficina = 1,
+		ponto_do_mecanico = 1,
+		estoque_de_pecas = 1,
+		bancada = 1,
+		vaga = 2,
+	},
 	praca = { vaga = 1, retirada_de_veiculo = 1 },
 	prefeitura = { atendimento = 1, urna = 1, tesouro = 1, plenario_camara = 1, plenario_senado = 1, heliponto = 1 },
 } :: { [string]: { [string]: number } }
