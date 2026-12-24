@@ -32,7 +32,12 @@ local TETO = 9.2 -- forro da cabine
 -- y: piso do andar; teto: até onde a torre sobe nesse andar.
 export type Andar = { nome: string, sigla: string, y: number, teto: number }
 
-local function andar(o: Kit.Obra, lista: { Andar }, i: number, fora: Color3)
+-- As cores por dentro: a cabine de mármore dos prédios e a gaiola de madeira das Minas.
+local LUXO = { piso = World.quartzo, chao = Enum.Material.Marble, forro = World.quartzo, metal = World.latao }
+local RUSTICO = { piso = World.abeto, chao = Enum.Material.WoodPlanks, forro = World.marrom, metal = World.cinza }
+
+local function andar(o: Kit.Obra, lista: { Andar }, i: number, fora: Color3, rustico: boolean?)
+	local tom = if rustico then RUSTICO else LUXO
 	local a = lista[i]
 	local m = Instance.new("Model")
 	m.Name = Layout.FLOOR
@@ -56,18 +61,20 @@ local function andar(o: Kit.Obra, lista: { Andar }, i: number, fora: Color3)
 
 	-- cabine: piso de mármore, madeira com frisos, espelho no fundo e corrimão
 	local x, z = MX - PAREDE, MZ - PAREDE
-	q:enfeite("Piso", -x, x, 0, 0.08, -MZ, z, World.quartzo, Enum.Material.Marble)
-	q:caixa("Forro", -x, x, TETO, TETO + 0.4, z1, z, World.quartzo)
+	q:enfeite("Piso", -x, x, 0, 0.08, -MZ, z, tom.piso, tom.chao)
+	q:caixa("Forro", -x, x, TETO, TETO + 0.4, z1, z, tom.forro)
 	q:enfeite("Lambri", -x, -x + 0.1, 0, TETO, z1, z, World.marrom, Enum.Material.Wood)
 	q:enfeite("Lambri", x - 0.1, x, 0, TETO, z1, z, World.marrom, Enum.Material.Wood)
 	q:enfeite("Lambri", -x, x, 0, 3.2, z - 0.1, z, World.marrom, Enum.Material.Wood)
-	local espelho = q:enfeite("Espelho", -x + 0.3, x - 0.3, 3.6, TETO - 0.4, z - 0.12, z, World.vidro, Mat.glass)
-	espelho.Reflectance = 0.45
-	for _, y in { 0.5, 3.3 } do
-		q:enfeite("Friso", -x, x, y, y + 0.16, z - 0.2, z, World.latao)
-		q:enfeite("Friso", x - 0.2, x, y, y + 0.16, z1, z, World.latao)
+	if not rustico then
+		local espelho = q:enfeite("Espelho", -x + 0.3, x - 0.3, 3.6, TETO - 0.4, z - 0.12, z, World.vidro, Mat.glass)
+		espelho.Reflectance = 0.45
 	end
-	q:enfeite("Corrimao", -x + 0.4, x - 0.4, 2.7, 2.95, z - 0.5, z - 0.25, World.latao)
+	for _, y in { 0.5, 3.3 } do
+		q:enfeite("Friso", -x, x, y, y + 0.16, z - 0.2, z, tom.metal)
+		q:enfeite("Friso", x - 0.2, x, y, y + 0.16, z1, z, tom.metal)
+	end
+	q:enfeite("Corrimao", -x + 0.4, x - 0.4, 2.7, 2.95, z - 0.5, z - 0.25, tom.metal)
 	q:luminaria(0, TETO, 0, 3.4, 2.4, 9, 0.25)
 
 	-- porta: as folhas guardam onde ficam fechadas; abertas, somem dentro da parede
@@ -87,12 +94,12 @@ local function andar(o: Kit.Obra, lista: { Andar }, i: number, fora: Color3)
 		folha:SetAttribute(Layout.WIDTH, PORTA)
 		folha:SetAttribute(Layout.SIDE, s)
 	end
-	q:enfeite("Batente", -PORTA - 0.4, -PORTA, 0, ALTURA + 0.4, -MZ - 0.12, -MZ, World.latao)
-	q:enfeite("Batente", PORTA, PORTA + 0.4, 0, ALTURA + 0.4, -MZ - 0.12, -MZ, World.latao)
-	q:enfeite("Batente", -PORTA, PORTA, ALTURA, ALTURA + 0.4, -MZ - 0.12, -MZ, World.latao)
+	q:enfeite("Batente", -PORTA - 0.4, -PORTA, 0, ALTURA + 0.4, -MZ - 0.12, -MZ, tom.metal)
+	q:enfeite("Batente", PORTA, PORTA + 0.4, 0, ALTURA + 0.4, -MZ - 0.12, -MZ, tom.metal)
+	q:enfeite("Batente", -PORTA, PORTA, ALTURA, ALTURA + 0.4, -MZ - 0.12, -MZ, tom.metal)
 
 	-- botão de chamar e visores (fora e dentro)
-	q:enfeite("Placa", 2.95, 3.65, 3, 4.6, -MZ - 0.1, -MZ, World.latao)
+	q:enfeite("Placa", 2.95, 3.65, 3, 4.6, -MZ - 0.1, -MZ, tom.metal)
 	local chamar = q:enfeite(Layout.CALL, 3.08, 3.52, 3.55, 4, -MZ - 0.2, -MZ - 0.1, World.quartzo)
 	chamar.CanQuery = true
 	for _, v in { { -MZ - 0.14, -MZ, Enum.NormalId.Front }, { z1, z1 + 0.14, Enum.NormalId.Back } } :: { any } do
@@ -107,7 +114,7 @@ local function andar(o: Kit.Obra, lista: { Andar }, i: number, fora: Color3)
 	-- painel dos andares, na parede à direita de quem entra
 	local painel = q:em(CFrame.new(-x + 0.1, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0))
 	local n = #lista
-	painel:enfeite("Placa", -2.1, 2.1, 1.9, 2.3 + n * 0.74, -0.08, 0, World.latao)
+	painel:enfeite("Placa", -2.1, 2.1, 1.9, 2.3 + n * 0.74, -0.08, 0, tom.metal)
 	for k, outro in lista do
 		local y = 2.1 + (k - 1) * 0.74
 		local botao = painel:enfeite(Layout.BUTTON, -1.95, 1.95, y, y + 0.62, -0.2, -0.08, World.cinza)
@@ -117,13 +124,15 @@ local function andar(o: Kit.Obra, lista: { Andar }, i: number, fora: Color3)
 	end
 end
 
-function Elevador.construir(o: Kit.Obra, nome: string, lista: { Andar }, fora: Color3)
+function Elevador.construir(o: Kit.Obra, nome: string, lista: { Andar }, fora: Color3, rustico: boolean?)
 	local m = Instance.new("Model")
 	m.Name = "Elevador"
 	m:SetAttribute(Layout.LABEL, nome)
 	local q = Kit.nova(m, o.cf)
-	for i in lista do
-		andar(q, lista, i, fora)
+	for i, a in lista do
+		-- a seta do visor sai da ordem: o primeiro da lista é o andar mais baixo
+		assert(i == 1 or a.y > lista[i - 1].y, `elevador {nome}: andares fora de ordem`)
+		andar(q, lista, i, fora, rustico)
 	end
 	CollectionService:AddTag(m, Layout.TAG)
 	m.Parent = o.pai

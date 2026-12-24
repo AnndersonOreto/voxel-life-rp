@@ -225,7 +225,23 @@ end
 
 -- A altura da ladeira do bairro num ponto (a média da linha, pesada pela distância) e quanto
 -- ela vale ali: 1 perto da linha, 0 fora do alcance.
+local caixas: { [any]: { number } } = setmetatable({}, { __mode = "k" }) :: any
+
 function Altura.ladeira(pontos: { Ponto }, x: number, z: number): (number, number)
+	-- fora da caixa do bairro não há o que somar (a ilha tem centenas de milhares de pontos)
+	local c = caixas[pontos]
+	if not c then
+		c = { math.huge, -math.huge, math.huge, -math.huge }
+		for _, p in pontos do
+			local r = p[4] + p[5]
+			c[1], c[2] = math.min(c[1], p[1] - r), math.max(c[2], p[1] + r)
+			c[3], c[4] = math.min(c[3], p[2] - r), math.max(c[4], p[2] + r)
+		end
+		caixas[pontos] = c
+	end
+	if x < c[1] or x > c[2] or z < c[3] or z > c[4] then
+		return 0, 0
+	end
 	local soma, pesos, vale = 0, 0, 0
 	for _, p in pontos do
 		local d2 = (x - p[1]) ^ 2 + (z - p[2]) ^ 2

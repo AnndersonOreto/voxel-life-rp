@@ -214,6 +214,9 @@ Tracado.NOS = {
 	b_av = { 401.5, 968 }, -- Avenida da Praia x Rua do Píer
 	b_l = { 342, 990 }, -- Rua do Píer x Rua do Coqueiral
 	b_o = { 270, 990 },
+	-- Montanha (VOX-26)
+	e_fim = { 725, 299 }, -- o balão da Estrada da Montanha: dali segue a Estrada das Minas
+	e_pico = { 1033, 262 }, -- Estrada das Minas x Estrada do Pico, na garganta
 }
 
 -- Trecho elevado de uma avenida (via expressa de concreto). de/ate: onde começam e acabam as
@@ -411,9 +414,58 @@ Tracado.VIAS = {
 			{ 588, 301 },
 			{ 620, 298 },
 			{ 655, 298 },
-			{ 725, 299 },
+			"e_fim",
 		},
 		retorno = true,
+	},
+	{
+		-- para as minas e a Madeireira, no lado norte da montanha
+		nome = "Estrada das Minas",
+		tipo = "estrada",
+		curva = true,
+		retorno = true,
+		pontos = {
+			"e_fim",
+			{ 760, 299 },
+			{ 800, 297 },
+			{ 850, 297 },
+			{ 900, 299 },
+			{ 945, 299 },
+			{ 985, 296 },
+			{ 1015, 291 },
+			{ 1030, 277 },
+			"e_pico",
+			{ 1029, 246 },
+			{ 1008, 233 },
+			{ 975, 219 },
+			{ 945, 206 },
+			{ 915, 193 },
+			{ 885, 178 },
+			{ 850, 167 },
+			{ 815, 163 },
+			{ 780, 157 },
+			{ 745, 147 },
+			{ 712, 138 },
+			{ 680, 134 },
+			{ 655, 134 },
+			{ 634, 135 },
+		},
+	},
+	{
+		-- pela crista, até o base jump
+		nome = "Estrada do Pico",
+		tipo = "estrada",
+		curva = true,
+		retorno = true,
+		pontos = {
+			"e_pico",
+			{ 1005, 264 },
+			{ 978, 269 },
+			{ 950, 264 },
+			{ 920, 250 },
+			{ 885, 234 },
+			{ 850, 227 },
+		},
 	},
 	{
 		nome = "Rua do Sul",

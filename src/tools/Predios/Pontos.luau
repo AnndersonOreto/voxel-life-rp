@@ -89,6 +89,11 @@ Pontos.EXIGIDOS = {
 	igreja = { altar = 1, sino = 1, vaga = 5 },
 	jornal = { recepcao = 1, redacao = 1, banca = 1, grafica = 1 },
 	["loja-de-armas"] = { loja_de_armas = 1, municao = 1, porte = 1, prova_de_porte = 1 },
+	minas = { minerio_1 = 24, minerio_2 = 20, minerio_3 = 20 },
+	mineradora = { venda_minerio = 2, forno = 6, entrega_de_mercadoria = 2, vaga = 3 },
+	madeireira = { venda_tora = 2, serra = 2, entrega_de_mercadoria = 2 },
+	floresta = { arvore = 60 },
+	["base-jump"] = { salto = 1, pouso = 1 },
 	mercado = { caixa_do_mercado = 1, mochilas = 1, kits_medicos = 1, entrega_de_mercadoria = 1 },
 	oficina = {
 		elevador = 4,

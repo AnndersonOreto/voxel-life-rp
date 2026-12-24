@@ -72,7 +72,10 @@ return function(t)
 	end)
 
 	t.test("encosta natural: a montanha não fica em degraus", function()
-		local g = Altura.grade(Planta, 16, { terracos = false })
+		-- sem os pátios e as estradas, que são planos de propósito
+		local planta = table.clone(Planta)
+		planta.BAIRROS = {}
+		local g = Altura.grade(planta, 16, { terracos = false })
 		local x, z = Altura.mundo(Planta, 830, 215)
 		expect.truthy(Altura.em(g, x, z) > 200)
 		-- Uma subida contínua: alturas diferentes a cada passo, sem patamares iguais.

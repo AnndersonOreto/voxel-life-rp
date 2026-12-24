@@ -18,6 +18,7 @@ local AreaVerde = require(script.AreaVerde)
 local Balada = require(script.Balada)
 local Banco = require(script.Banco)
 local BarDaPraia = require(script.BarDaPraia)
+local BaseJump = require(script.BaseJump)
 local CasaDoReality = require(script.CasaDoReality)
 local Casas = require(script.Casas)
 local Chales = require(script.Chales)
@@ -34,6 +35,7 @@ local EstudioMilhao = require(script.EstudioMilhao)
 local Estudios = require(script.Estudios)
 local Fachada = require(script.Fachada)
 local Faculdade = require(script.Faculdade)
+local Floresta = require(script.Floresta)
 local Forum = require(script.Forum)
 local Galeria = require(script.Galeria)
 local Hospital = require(script.Hospital)
@@ -48,10 +50,13 @@ local LojaDeMoveis = require(script.LojaDeMoveis)
 local LojaDePesca = require(script.LojaDePesca)
 local Loteamento = require(script.Loteamento)
 local Lotes = require(script.Parent.Lotes)
+local Madeireira = require(script.Madeireira)
 local Mansoes = require(script.Mansoes)
 local MataDaEncosta = require(script.MataDaEncosta)
 local MataDaRuaNorte = require(script.MataDaRuaNorte)
 local Mercado = require(script.Mercado)
+local Minas = require(script.Minas)
+local Mineradora = require(script.Mineradora)
 local Oficina = require(script.Oficina)
 local PalcoDaPraia = require(script.PalcoDaPraia)
 local ParqueDasMansoes = require(script.ParqueDasMansoes)
@@ -64,6 +69,7 @@ local Praia = require(script.Praia)
 local Prefeitura = require(script.Prefeitura)
 local QuadraDoForum = require(script.QuadraDoForum)
 local RestauranteDaPraia = require(script.RestauranteDaPraia)
+local Serra = require(script.Serra)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
 local Teatro = require(script.Teatro)
 local Terrenos = require(script.Terrenos)
@@ -86,6 +92,7 @@ Predios.PASTA = "Predios"
 -- `rua`: em vez disso, o ponto { x, z } do mundo, em cima de uma calçada, que dá essa altura.
 -- `altura`: em vez disso, a altura do piso no mundo (terreno íngreme).
 -- `faixa`: de onde até onde (contado do piso) o `terreno` é redesenhado; padrão -24 a 16.
+-- `esculpir`: função que mexe direto no terreno (as cavernas das Minas), com o CFrame do lote.
 -- `limpar`: caixas de onde só se tira a terra (o morro por cima da calçada).
 -- `lotes`: lotes-área da mesma quadra, sem prédio próprio (a placa deles some junto).
 export type Planta = {
@@ -102,6 +109,7 @@ export type Planta = {
 	altura: number?,
 	limpar: { { number } }?,
 	faixa: { number }?,
+	esculpir: ((CFrame, Terrain) -> ())?,
 	lotes: { string }?,
 }
 
@@ -200,6 +208,12 @@ Predios.PLANTAS = {
 	loteamento = Loteamento.planta(),
 	["passeio-da-avenida"] = PasseioDaAvenida.planta(),
 	["mata-da-encosta"] = MataDaEncosta.planta(),
+	["base-jump"] = BaseJump.planta(),
+	floresta = Floresta.planta(),
+	madeireira = Madeireira.planta(),
+	minas = Minas.planta(),
+	mineradora = Mineradora.planta(),
+	serra = Serra.planta(),
 	["verde-do-viaduto"] = VerdeDoViaduto.planta(),
 	-- a praia do sudoeste
 	praia = Praia.planta(),
@@ -572,6 +586,9 @@ function Predios.gerar(opcoes: Opcoes?): number
 			for _, caixa in planta.limpar do
 				encher(lote, y, caixa, Enum.Material.Air)
 			end
+		end
+		if planta and planta.esculpir then
+			planta.esculpir(CFrame.new(0, y - lote.cf.Position.Y, 0) * lote.cf, workspace.Terrain)
 		end
 		if planta and planta.agua then
 			for _, caixa in planta.agua do

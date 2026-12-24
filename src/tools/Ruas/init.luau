@@ -1921,7 +1921,11 @@ local function terrenoDaRede(rede: Rede, chao: Chao, terrain: Terrain, so: ((num
 			if not (via.ponte[ia] or via.ponte[ib] or alto or fora(via.am[ia], via.am[ib])) then
 				local a = Vector3.new(via.am[ia].x, via.ys[ia], via.am[ia].z)
 				local b = Vector3.new(via.am[ib].x, via.ys[ib], via.am[ib].z)
-				table.insert(faixas, faixa(a, b, via.total / 2 + 2))
+				-- na ladeira forte de uma estrada, sem calçada, o chão desce mais: os blocos de
+				-- 4 studs do terreno passavam por cima do asfalto
+				local rampa = math.abs(b.Y - a.Y) / math.max((b - a).Magnitude, 1)
+				local desce = if via.t.calcada == 0 then math.max(0, rampa - 0.05) * 7 else 0
+				table.insert(faixas, faixa(a, b, via.total / 2 + 2, nil, Ruas.CARIMBO_ABAIXO + desce))
 			end
 		end
 		if via.retorno and not fora(via.am[#via.am], via.am[#via.am]) then
