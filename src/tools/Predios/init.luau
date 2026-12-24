@@ -21,6 +21,7 @@ local Casas = require(script.Casas)
 local Chales = require(script.Chales)
 local Delegacia = require(script.Delegacia)
 local Empresa = require(script.Empresa)
+local Empresas = require(script.Empresas)
 local EstacaoCentro = require(script.EstacaoCentro)
 local EstacaoLeste = require(script.EstacaoLeste)
 local Estacionamento = require(script.Estacionamento)
@@ -117,12 +118,12 @@ Predios.PLANTAS = {
 	},
 	["empresa-3"] = {
 		construir = function(modelo: Model, cf: CFrame)
-			Empresa.construir(modelo, cf)
+			Empresa.construir(modelo, cf, Empresa.LAVANDERIA)
 		end,
 	},
 	["empresa-4"] = {
 		construir = function(modelo: Model, cf: CFrame)
-			Empresa.construir(modelo, cf, Empresa.CLARA)
+			Empresa.construir(modelo, cf, Empresa.GRAFICA)
 		end,
 	},
 	faculdade = {
@@ -218,6 +219,13 @@ Predios.PLANTAS = {
 	},
 } :: { [string]: Planta }
 
+for id in Empresas.FICHAS do
+	Predios.PLANTAS[id] = {
+		construir = function(modelo: Model, cf: CFrame)
+			Empresas.construir(id, modelo, cf)
+		end,
+	}
+end
 for _, plantas in { Mansoes.plantas(), Chales.plantas(), Casas.plantas(), Terrenos.plantas() } do
 	for id, planta in plantas do
 		Predios.PLANTAS[id] = planta

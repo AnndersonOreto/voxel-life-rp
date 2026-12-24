@@ -12,6 +12,7 @@ local CentralDeTaxi = require(script.Parent.CentralDeTaxi)
 local Chales = require(script.Parent.Chales)
 local Delegacia = require(script.Parent.Delegacia)
 local Elevador = require(script.Parent.Elevador)
+local Empresas = require(script.Parent.Empresas)
 local EstacaoCentro = require(script.Parent.EstacaoCentro)
 local EstacaoGare = require(script.Parent.EstacaoGare)
 local EstacaoLeste = require(script.Parent.EstacaoLeste)
@@ -322,7 +323,7 @@ return function(t)
 		modelo:Destroy()
 	end)
 
-	t.test("empresa: loja, estoque e escritório são entráveis", function()
+	t.test("Lavanderia e Gráfica: salão, estoque e escritório são entráveis", function()
 		local alvo = lote("empresa-3", "empresa", 0, 45, 45)
 		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
 		livreEm(modelo, alvo.cf, {
@@ -334,6 +335,59 @@ return function(t)
 			escritorio = Vector3.new(17.5, 16.4, 18.5),
 		})
 		modelo:Destroy()
+	end)
+
+	t.test("empresas: 9 ramos diferentes, com vagas, portão livre para o caminhão e letreiro com nome", function()
+		-- o jogador vai usar estes de verdade em outros lugares: não podem ser empresa
+		local proibidos = { "PADARIA", "ROUPA", "PET", "FLORICULTURA", "LAVA-", "MECÂNICA", "OFICINA" }
+		local nomes: { [string]: boolean } = {}
+		local n = 0
+		for i = 1, 9 do
+			local id = "empresa-" .. i
+			local ficha = Empresas.FICHAS[id]
+			local w, d = 45, 45
+			if ficha then
+				w, d = ficha.largura, ficha.fundo
+				for _, l in Lista.LOTES :: { any } do
+					if l.id == id then
+						expect.equal(l.frente, w)
+						expect.equal(l.fundo, d)
+					end
+				end
+			end
+			local alvo = lote(id, "empresa", 0, w, d)
+			local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+			local placa = modelo:FindFirstChild("LetreiroDaEmpresa", true) :: BasePart
+			local texto = (placa:FindFirstChildWhichIsA("TextLabel", true) :: TextLabel).Text
+			expect.falsy(nomes[texto])
+			nomes[texto] = true
+			n += 1
+			for _, p in proibidos do
+				expect.falsy(string.find(texto, p, 1, true))
+			end
+			expect.truthy(modelo:FindFirstChild("AVenda", true))
+			if ficha then
+				expect.truthy(ficha.x <= w / 2 and ficha.z1 <= d)
+				local base = alvo.cf * CFrame.new(0, 0, -d / 2)
+				for _, q in ficha.carga do
+					-- um caminhão (8 x 10) da rua até a área de entrega
+					local x = ficha.s * (q[1] + q[2]) / 2
+					expect.equal(
+						bloqueio(modelo, base, Vector3.new(x, 5.8, ficha.z0 / 2 + 5), Vector3.new(8, 10, ficha.z0 + 8)),
+						nil
+					)
+				end
+				for _, v in ficha.vagas do
+					expect.equal(
+						bloqueio(modelo, base, Vector3.new(ficha.s * v, 3.4, 8.6), Vector3.new(7.4, 5, 15)),
+						nil
+					)
+				end
+			end
+			modelo:Destroy()
+			task.wait()
+		end
+		expect.equal(n, 9)
 	end)
 
 	t.test("agência: todas as profissões têm cena, painel e lugar para parar na frente", function()

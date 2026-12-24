@@ -63,6 +63,14 @@ for i = 1, 15 do -- terrenos à venda da Rua do Retorno
 	Pontos.EXIGIDOS["terreno-" .. i] = { terreno = 1, area_de_construcao = 1 }
 end
 
+for i = 1, 9 do -- empresas à venda
+	local e: { [string]: number } = { empresa = 1, balcao = 1, estoque = 2, entrega_de_mercadoria = 1, escritorio = 1 }
+	if i ~= 3 and i ~= 4 then
+		e.vaga = 2 -- as do centro usam o estacionamento ao lado
+	end
+	Pontos.EXIGIDOS["empresa-" .. i] = e
+end
+
 -- Os pontos de um modelo, por tipo.
 function Pontos.doModelo(modelo: Instance): { [string]: { BasePart } }
 	local tipos: { [string]: { BasePart } } = {}
