@@ -22,7 +22,7 @@ Pontos.EXIGIDOS = {
 	concessionaria = {
 		exposicao_de_carro = 6,
 		venda_de_carro = 2,
-		contrato_de_carro = 2,
+		contrato_de_carro = 3,
 		gerencia_da_concessionaria = 1,
 		entrega_de_carro = 1,
 	},
@@ -54,6 +54,8 @@ Pontos.EXIGIDOS = {
 	oficina = {
 		elevador = 4,
 		pintura = 1,
+		tunagem = 1,
+		pneus = 1,
 		guincho = 1,
 		balcao_da_oficina = 1,
 		ponto_do_mecanico = 1,

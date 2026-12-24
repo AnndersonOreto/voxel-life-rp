@@ -395,10 +395,10 @@ return function(t)
 		expect.equal(n, 9)
 	end)
 
-	t.test("concessionária: 6 modelos, 2 de luxo, todos dentro do salão e com lugar para olhar", function()
-		local alvo = lote("concessionaria", "servico", 0, 100, 72)
+	t.test("Fusion: 6 modelos no salão alto, com espaço em volta de cada um, e a rampa de entrega livre", function()
+		local alvo = lote("concessionaria", "servico", 0, 180, 72)
 		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
-		local base = alvo.cf * CFrame.new(0, 0, -36)
+		local base = alvo.cf * CFrame.new(Concessionaria.MEIO, 0, -36)
 		local vistos: { [string]: boolean } = {}
 		local carros = 0
 		for _, c in modelo:GetDescendants() do
@@ -427,40 +427,51 @@ return function(t)
 			end
 		end
 		expect.equal(luxo, 2)
+		-- pedido do dono: poucos degraus e a altura de 2 a 3 andares
+		expect.truthy(Concessionaria.PISO <= 3)
+		expect.truthy(Concessionaria.ALTO - Concessionaria.PISO >= 28)
 		local alvos = Concessionaria.alvos()
 		for nome, v in alvos do
 			alvos[nome] = v + Vector3.yAxis * 2.7
 		end
-		alvos.porta = Vector3.new(0, 2.8, Concessionaria.Z0 + 0.4)
+		alvos.porta = Vector3.new(0, Concessionaria.PISO + 2.8, Concessionaria.Z0 + 0.4)
 		livreEm(modelo, base, alvos)
-		-- o carro comprado sai da baia até a rua
-		expect.equal(bloqueio(modelo, base, Vector3.new(-30, 3.4, 4.3), Vector3.new(30, 5, 7.4)), nil)
-		expect.equal(bloqueio(modelo, base, Vector3.new(-39, 3.4, -4), Vector3.new(9, 5, 14)), nil)
+		-- o carro comprado sai do cubo até a rua
+		local y = Concessionaria.PISO
+		expect.equal(bloqueio(modelo, base, Vector3.new(-86, y + 3.4, 50), Vector3.new(8, 5, 26)), nil)
+		expect.equal(bloqueio(modelo, base, Vector3.new(-86, 3.4, 8), Vector3.new(9, 5, 30)), nil)
 		modelo:Destroy()
 	end)
 
-	t.test("oficina: 4 elevadores com portão livre, cabine de pintura e guincho que sai para a rua", function()
-		local alvo = lote("oficina", "servico", 0, 100, 80)
+	t.test("oficina: portões, elevadores, cabine e guincho com passagem, e um ponto para cada etapa", function()
+		local alvo = lote("oficina", "servico", 0, Oficina.LARGURA, Oficina.FUNDO)
 		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
-		local base = alvo.cf * CFrame.new(0, 0, -40)
+		local base = alvo.cf * CFrame.new(0, 0, -Oficina.FUNDO / 2)
 		local pontos = contar(modelo)
 		expect.equal(pontos.elevador, 4)
-		expect.equal(pontos.pintura, 1)
-		expect.equal(pontos.guincho, 1)
+		for _, tipo in { "pintura", "guincho", "tunagem", "pneus", "bancada" } do
+			expect.equal(pontos[tipo], 1)
+		end
 		local alvos = Oficina.alvos()
 		for nome, v in alvos do
 			alvos[nome] = v + Vector3.yAxis * 2.7
 		end
-		alvos.porta = Vector3.new(-35, 2.8, Oficina.Z0 + 0.5)
+		alvos.porta = Vector3.new(-63, 2.8, Oficina.Z0 + 0.5)
 		livreEm(modelo, base, alvos)
-		-- cada portão: um carro da frente do pátio até a porta do box
-		for _, x in Oficina.BOXES do
-			expect.equal(bloqueio(modelo, base, Vector3.new(x, 4.4, 18), Vector3.new(7.4, 7, 24)), nil)
+		-- pedido do dono: a altura de dois andares e os elevadores longe da entrada
+		expect.truthy(Oficina.ALTO >= 24)
+		expect.truthy(Oficina.BOXES[1] - Oficina.Z0 > 30)
+		-- o corredor deixa passar um caminhão, da rua até o fundo
+		expect.equal(bloqueio(modelo, base, Vector3.new(1, 5.4, 56), Vector3.new(12, 9, 118)), nil)
+		-- do corredor até cada elevador e até dentro da cabine
+		for _, z in Oficina.BOXES do
+			expect.equal(bloqueio(modelo, base, Vector3.new(-13, 4.4, z), Vector3.new(10, 7, 7.4)), nil)
 		end
-		-- o box vazio recebe um carro inteiro, entre as colunas
-		expect.equal(bloqueio(modelo, base, Vector3.new(4, 4.9, 40), Vector3.new(7.2, 7, 22)), nil)
-		expect.equal(bloqueio(modelo, base, Vector3.new(33.3, 4.4, 20), Vector3.new(7.4, 7, 20)), nil)
-		expect.equal(bloqueio(modelo, base, Vector3.new(44.8, 5, -4), Vector3.new(8.4, 8, 10)), nil)
+		expect.equal(bloqueio(modelo, base, Vector3.new(-28, 4.9, Oficina.BOXES[3]), Vector3.new(24, 7, 7.2)), nil)
+		expect.equal(bloqueio(modelo, base, Vector3.new(17, 4.4, 77), Vector3.new(14, 7, 8)), nil)
+		-- entrada dos pneus e a saída do guincho
+		expect.equal(bloqueio(modelo, base, Vector3.new(-31, 4.4, 24), Vector3.new(8, 7, 26)), nil)
+		expect.equal(bloqueio(modelo, base, Vector3.new(30, 5, -4), Vector3.new(8.4, 8, 10)), nil)
 		modelo:Destroy()
 		-- o dono pediu a oficina longe da concessionária
 		local distrito: { [string]: string } = {}

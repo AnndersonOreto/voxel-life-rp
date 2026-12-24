@@ -189,7 +189,7 @@ Predios.PLANTAS = {
 	["passeio-da-avenida"] = PasseioDaAvenida.planta(),
 	["mata-da-encosta"] = MataDaEncosta.planta(),
 	["verde-do-viaduto"] = VerdeDoViaduto.planta(),
-	concessionaria = { construir = Concessionaria.construir, semChao = true },
+	concessionaria = { construir = Concessionaria.construir, semChao = true, alem = Concessionaria.ALEM },
 	oficina = { construir = Oficina.construir, semChao = true },
 	["parque-das-mansoes"] = { construir = ParqueDasMansoes.construir, semChao = true, natural = true },
 	praca = { construir = Praca.construir, semChao = true, alem = Praca.ALEM, terreno = Praca.terreno },
