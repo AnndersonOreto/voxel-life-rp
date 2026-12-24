@@ -350,7 +350,7 @@ return function(t)
 		local proibidos = { "PADARIA", "ROUPA", "PET", "FLORICULTURA", "LAVA-", "MECÂNICA", "OFICINA" }
 		local nomes: { [string]: boolean } = {}
 		local n = 0
-		for i = 1, 9 do
+		for i = 1, 10 do
 			local id = "empresa-" .. i
 			local ficha = Empresas.FICHAS[id]
 			local w, d = 45, 45
@@ -395,7 +395,7 @@ return function(t)
 			modelo:Destroy()
 			task.wait()
 		end
-		expect.equal(n, 9)
+		expect.equal(n, 10)
 	end)
 
 	t.test("Fusion: 6 modelos no salão alto, com espaço em volta de cada um, e a rampa de entrega livre", function()

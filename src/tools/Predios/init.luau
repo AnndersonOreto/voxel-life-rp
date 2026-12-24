@@ -15,7 +15,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Academia = require(script.Academia)
 local Agencia = require(script.Agencia)
 local AreaVerde = require(script.AreaVerde)
+local Balada = require(script.Balada)
 local Banco = require(script.Banco)
+local BarDaPraia = require(script.BarDaPraia)
 local CasaDoReality = require(script.CasaDoReality)
 local Casas = require(script.Casas)
 local Chales = require(script.Chales)
@@ -26,6 +28,7 @@ local Empresas = require(script.Empresas)
 local EstacaoCentro = require(script.EstacaoCentro)
 local EstacaoLeste = require(script.EstacaoLeste)
 local Estacionamento = require(script.Estacionamento)
+local EstacionamentoDaPraia = require(script.EstacionamentoDaPraia)
 local EstudioMaletas = require(script.EstudioMaletas)
 local EstudioMilhao = require(script.EstudioMilhao)
 local Estudios = require(script.Estudios)
@@ -42,6 +45,7 @@ local Lanchonete = require(script.Lanchonete)
 local LargoDoTeatro = require(script.LargoDoTeatro)
 local LojaDeArmas = require(script.LojaDeArmas)
 local LojaDeMoveis = require(script.LojaDeMoveis)
+local LojaDePesca = require(script.LojaDePesca)
 local Loteamento = require(script.Loteamento)
 local Lotes = require(script.Parent.Lotes)
 local Mansoes = require(script.Mansoes)
@@ -49,13 +53,17 @@ local MataDaEncosta = require(script.MataDaEncosta)
 local MataDaRuaNorte = require(script.MataDaRuaNorte)
 local Mercado = require(script.Mercado)
 local Oficina = require(script.Oficina)
+local PalcoDaPraia = require(script.PalcoDaPraia)
 local ParqueDasMansoes = require(script.ParqueDasMansoes)
 local PasseioDaAvenida = require(script.PasseioDaAvenida)
+local Pier = require(script.Pier)
 local Pontos = require(script.Pontos)
 local Posto = require(script.Posto)
 local Praca = require(script.Praca)
+local Praia = require(script.Praia)
 local Prefeitura = require(script.Prefeitura)
 local QuadraDoForum = require(script.QuadraDoForum)
+local RestauranteDaPraia = require(script.RestauranteDaPraia)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
 local Teatro = require(script.Teatro)
 local Terrenos = require(script.Terrenos)
@@ -191,6 +199,15 @@ Predios.PLANTAS = {
 	["passeio-da-avenida"] = PasseioDaAvenida.planta(),
 	["mata-da-encosta"] = MataDaEncosta.planta(),
 	["verde-do-viaduto"] = VerdeDoViaduto.planta(),
+	-- a praia do sudoeste
+	praia = Praia.planta(),
+	pier = Pier.planta(),
+	["artigos-de-pesca"] = LojaDePesca.planta(),
+	restaurante = { construir = RestauranteDaPraia.construir, semChao = true, natural = true },
+	bar = { construir = BarDaPraia.construir, semChao = true, natural = true },
+	club = Balada.planta(),
+	palco = PalcoDaPraia.planta(),
+	["praia-estacionamento"] = { construir = EstacionamentoDaPraia.construir, semChao = true },
 	concessionaria = { construir = Concessionaria.construir, semChao = true, alem = Concessionaria.ALEM },
 	oficina = { construir = Oficina.construir, semChao = true },
 	["loja-de-moveis"] = { construir = LojaDeMoveis.construir, semChao = true, alem = LojaDeMoveis.ALEM },

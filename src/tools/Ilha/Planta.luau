@@ -33,22 +33,10 @@ Planta.LARGURA = {
 	margemRio = 24, -- barranco de cada lado do rio (no alto da montanha vira a parede do cânion)
 }
 
--- Contorno da ilha principal (sentido horário, começando no canto noroeste do aeroporto).
+-- Contorno da ilha principal (sentido horário, começando no canto noroeste da linha do trem).
+-- A península do aeroporto, a noroeste, saiu do mapa (pedido de 24/12): a costa passa ao lado
+-- do trilho.
 Planta.COSTA = {
-	-- aeroporto (península a oeste)
-	{ 75, 45 },
-	{ 150, 42 },
-	{ 230, 45 },
-	{ 300, 47 },
-	{ 307, 100 },
-	{ 310, 150 },
-	{ 308, 200 },
-	{ 270, 220 },
-	{ 235, 240 },
-	{ 205, 270 },
-	{ 197, 300 },
-	{ 210, 314 },
-	{ 245, 305 },
 	-- costa norte (pé da montanha)
 	{ 290, 272 },
 	{ 330, 235 },
@@ -133,18 +121,25 @@ Planta.COSTA = {
 	{ 130, 790 },
 	{ 90, 770 },
 	{ 70, 740 },
-	-- costa oeste (ao lado da pista)
-	{ 66, 650 },
-	{ 68, 600 },
-	{ 70, 500 },
-	{ 70, 400 },
-	{ 72, 300 },
-	{ 73, 200 },
-	{ 74, 100 },
+	-- costa oeste (a beira da linha do trem)
+	{ 66, 690 },
+	{ 66, 645 },
+	{ 78, 624 },
+	{ 110, 611 },
+	{ 140, 603 },
+	{ 152, 580 },
+	{ 155, 533 },
+	{ 158, 480 },
+	{ 166, 425 },
+	{ 176, 378 },
+	{ 198, 340 },
+	{ 222, 312 },
+	{ 248, 294 },
 }
 
--- Ilha da praia do sul (Bar, Club, Palco). Liga-se à ilha principal pela estrada (ponte a
--- oeste, em y ≈ 1000) e pelo calçadão de madeira (a leste, vindo do Residencial): VOX-25.
+-- Ilha do sul, o lugar do aeroporto (pedido de 24/12; a pista e o terminal vêm no VOX-33).
+-- Liga-se à ilha principal pela estrada (ponte a oeste, em y ≈ 1000) e pelo calçadão de
+-- madeira (a leste, vindo do Residencial): VOX-25.
 Planta.ILHOTAS = {
 	{
 		{ 545, 960 },
@@ -183,10 +178,9 @@ Planta.PRAIAS = {
 	{ { 515, 1008 }, { 1050, 1008 }, { 1100, 1008 }, { 1100, 1190 }, { 515, 1190 } },
 }
 
--- Áreas que ficam planas na altura da planície, sem montanha (pista do aeroporto).
-Planta.PLANOS = {
-	{ { 60, 35 }, { 320, 35 }, { 320, 215 }, { 250, 250 }, { 205, 320 }, { 60, 640 } },
-}
+-- Áreas que ficam planas na altura da planície, sem montanha (nenhuma por enquanto; a pista do
+-- aeroporto, na ilha do sul, entra aqui no VOX-33).
+Planta.PLANOS = {}
 
 -- Montanha em ferradura: a crista passa por estes pontos (px), com a altura do topo em
 -- studs. O chão desce da crista até "raio" px de distância. A altura é cortada em
@@ -245,17 +239,18 @@ Planta.BAIRROS = {
 -- Deformação da costa: o contorno acima é desenhado à mão e liso; o gerador o deixa
 -- irregular com um ruído (baías, pontas e prainhas). amplitude: quanto a costa pode entrar
 -- ou sair (studs). oitavas: { comprimento da onda em studs, peso }. semente: troque para
--- outra costa com o mesmo jeito. Na pista do aeroporto, só "noPlano" da amplitude.
+-- outra costa com o mesmo jeito.
 Planta.DEFORMACAO = {
 	amplitude = 70,
 	oitavas = { { 420, 1 }, { 160, 0.6 }, { 55, 0.3 } },
 	semente = 7,
 	noPlano = 0.2,
 }
--- Áreas em que a costa segue o desenho, quase sem deformação (só "noPlano" da amplitude,
--- como na pista do aeroporto): a enseada entre o distrito comercial e a Igreja.
+-- Áreas em que a costa segue o desenho, quase sem deformação (só "noPlano" da amplitude): a
+-- enseada entre o distrito comercial e a Igreja e a beira da linha do trem, a oeste.
 Planta.SEM_DEFORMAR = {
 	{ { 825, 670 }, { 965, 670 }, { 995, 810 }, { 815, 800 } },
+	{ { 40, 600 }, { 110, 340 }, { 215, 270 }, { 262, 300 }, { 200, 420 }, { 178, 660 }, { 40, 660 } },
 }
 -- A borda da areia com a grama nas praias: ondas grandes e suaves (sem o ruído fino).
 Planta.DEFORMACAO_PRAIA = {

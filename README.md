@@ -252,7 +252,7 @@ O terreno da ilha sai de um gerador no repositório, a partir da planta aprovada
 
 ## Ponte de içamento
 
-A ponte da Avenida da Praia até a ilhota (Bar, Club, Palco) tem um vão que sobe para os barcos passarem (módulo [Bridge](src/modules/Bridge), modelo feito pelo gerador de ruas). A staff (a partir de moderador, permissão `bridge.operate`) usa `/bridge` (ou `/ponte`) para ver o estado, `/bridge up` para subir e `/bridge down` para descer.
+A ponte da Avenida da Praia até a ilha do sul (lugar do aeroporto) tem um vão que sobe para os barcos passarem (módulo [Bridge](src/modules/Bridge), modelo feito pelo gerador de ruas). A staff (a partir de moderador, permissão `bridge.operate`) usa `/bridge` (ou `/ponte`) para ver o estado, `/bridge up` para subir e `/bridge down` para descer.
 
 - **Subir:** os sinais piscam e as cancelas fecham; o vão só sobe vazio (espera até 20 s e desiste, abrindo as cancelas de novo). Enquanto o vão não está embaixo, paredes invisíveis nas pontas impedem que alguém pule a cancela e caia.
 - **Descer:** o vão desce e, quando chega, as cancelas abrem e os sinais apagam. Dá para inverter no meio do caminho.

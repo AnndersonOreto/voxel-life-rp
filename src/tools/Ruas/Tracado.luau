@@ -68,6 +68,13 @@ Tracado.ENTRADAS = {
 	{ 556.4, 742.6, 10 }, -- saída dos carros comprados na Fusion
 	{ 1001.7, 591.5, 10 }, -- carros e caminhões da Loja de Móveis
 	{ 298.4, 779.6, 22 }, -- entrada da Oficina
+	{ 306, 926, 14 }, -- carros do Estacionamento da Praia
+	{ 239, 981, 12 }, -- entrada do Restaurante
+	{ 306, 981, 12 }, -- entrada do Bar
+	{ 301.2, 999, 14 }, -- entrada da Balada
+	{ 243, 999, 18 }, -- pórtico do Palco
+	{ 442.4, 987.4, 11 }, -- caminhões do Entreposto de Pescado (Empresa 10)
+	{ 457.5, 988.2, 12 }, -- vagas do Entreposto
 	-- Rua das Mansões: portão de pedestres e entrada de carros de cada casa, da 1 à 20
 	{ 460.5, 436.2, 5 },
 	{ 466.0, 427.1, 11 },
@@ -199,10 +206,13 @@ Tracado.NOS = {
 	i_x2 = { 322, 680 },
 	i_b1 = { 237, 765 },
 	i_b2 = { 322, 765 },
-	-- Costa sul e a ilhota da praia
+	-- Costa sul, a praia e a ilha do aeroporto
 	x_o = { 350, 765 }, -- Rua do Sul x Alça Industrial–Praia
 	x_l = { 447, 815 }, -- Rua do Sul x Alça Praia–Centro
 	p_fim = { 945, 1000 },
+	b_av = { 401.5, 968 }, -- Avenida da Praia x Rua do Píer
+	b_l = { 342, 990 }, -- Rua do Píer x Rua do Coqueiral
+	b_o = { 270, 990 },
 }
 
 -- Trecho elevado de uma avenida (via expressa de concreto). de/ate: onde começam e acabam as
@@ -253,12 +263,12 @@ Tracado.VIAS = {
 		pontos = { "v_base", "r_a", "r_b", "r_c", "r_d" },
 	},
 	{
-		-- do centro até a ilhota; no caminho vira via expressa e passa por cima da Alça
+		-- do centro até a ilha do aeroporto; no caminho vira via expressa e passa por cima da Alça
 		-- Industrial–Centro e da Rua do Sul (pedido de 24/12: o viaduto divide a cidade)
 		nome = "Avenida da Praia",
 		tipo = "avenida",
 		curva = true,
-		levadica = true, -- a ponte até a ilhota sobe para os barcos passarem
+		levadica = true, -- a ponte até a ilha sobe para os barcos passarem
 		viaduto = {
 			de = { 503, 551 },
 			sobe = { 480.5, 600 },
@@ -285,8 +295,9 @@ Tracado.VIAS = {
 			{ 398, 810 },
 			{ 397, 845 },
 			{ 397, 900 },
-			{ 397, 955 },
-			{ 410, 985 },
+			{ 397, 945 },
+			"b_av",
+			{ 413, 987 },
 			{ 432, 1000 },
 			{ 545, 1000 },
 			{ 745, 1000 },
@@ -435,6 +446,16 @@ Tracado.VIAS = {
 	},
 	{ nome = "Rua das Casas 4", tipo = "rua", retorno = true, pontos = { "r_c", "r_h", { 1022, 790 } } },
 	{
+		-- as duas ruas do lazer, na praia do sudoeste (pedido de 24/12): da avenida até o píer...
+		nome = "Rua do Píer",
+		tipo = "rua",
+		curva = true,
+		retorno = true,
+		pontos = { "b_av", { 372, 980 }, "b_l", { 306, 990 }, "b_o", { 236, 990 }, { 203, 990 } },
+	},
+	-- ... e a volta na quadra do bar
+	{ nome = "Rua do Coqueiral", tipo = "rua", raio = 40, pontos = { "b_l", { 342, 935 }, { 270, 935 }, "b_o" } },
+	{
 		nome = "Calçadão",
 		tipo = "calcadao",
 		curva = true,
@@ -566,7 +587,8 @@ Tracado.TREM = {
 			propria = true,
 		},
 		{ nome = "Industrial", trilho = { 280, 655 }, lado = { 280, 667 } },
-		{ nome = "Aeroporto", trilho = { 212, 380 }, lado = { 200, 372 } },
+		-- era a do aeroporto, que foi para a ilha do sul (24/12)
+		{ nome = "Oeste", trilho = { 212, 380 }, lado = { 200, 372 } },
 	} :: { ParadaDoTrem },
 	-- O túnel curto: um "dente" do primeiro terraço da montanha chega até o mar e o trilho
 	-- passa por dentro dele, logo a leste da estação da Montanha.

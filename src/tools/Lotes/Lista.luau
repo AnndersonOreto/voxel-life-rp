@@ -10,7 +10,7 @@
 --     `de` até `ate`, do lado do ponto `lado`. `id` e `nome` levam %d (o número do lote).
 --   * solto: `centro` + `angulo` (para onde a frente olha, em graus: 0 = norte, 90 = leste,
 --     180 = sul, 270 = oeste). Para áreas (`area = true`: floresta, fazendas, Favela) e
---     para o que ainda não tem rua (montanha, aeroporto).
+--     para o que ainda não tem rua (montanha).
 -- `agua = true`: o lote pode ficar sobre a água (píer, Marina).
 
 local EstradaDaMontanha = require(script.Parent.EstradaDaMontanha)
@@ -401,7 +401,7 @@ Lista.LOTES = {
 		em = { 700, 1018 },
 		frente = 62,
 		fundo = 66,
-		nota = "Ilhota da praia",
+		nota = "na ilha do aeroporto",
 	},
 	-- Comércio (VOX-31)
 	{
@@ -574,29 +574,20 @@ Lista.LOTES = {
 		nota = "estação de bairro, com praça para a rua, plataforma coberta e mata em volta dos trilhos",
 	},
 
-	-- Costa (VOX-27)
+	-- Costa (VOX-27): o lazer da cidade fica todo na praia do sudoeste (pedido de 24/12)
 	{
-		id = "artigos-de-pesca",
-		nome = "Artigos de pesca",
-		tipo = "servico",
+		id = "praia",
+		nome = "Praia",
+		tipo = "jardim",
 		distrito = "Costa",
 		historia = "VOX-27",
-		via = "Avenida da Praia",
-		em = { 372, 945 },
-		frente = 40,
-		fundo = 40,
-	},
-	{
-		id = "empresa-10",
-		nome = "Restaurante",
-		tipo = "empresa",
-		distrito = "Empresas",
-		historia = "VOX-27",
-		via = "Avenida da Praia",
-		em = { 372, 972 },
-		frente = 50,
-		fundo = 45,
-		nota = "Restaurante, na praia do píer",
+		area = true,
+		agua = true,
+		centro = { 320, 1000 },
+		frente = 780,
+		fundo = 640,
+		angulo = 0,
+		nota = "areia, calçadão, quadras, quiosques, coqueiros e mata da orla; sem prédio próprio",
 	},
 	{
 		id = "pier",
@@ -606,10 +597,95 @@ Lista.LOTES = {
 		historia = "VOX-27",
 		area = true,
 		agua = true,
-		centro = { 222, 1150 },
-		frente = 16,
-		fundo = 260,
-		angulo = 0,
+		centro = { 116, 990 },
+		frente = 70,
+		fundo = 330,
+		angulo = 90,
+		nota = "começa no fim da Rua do Píer",
+	},
+	{
+		id = "artigos-de-pesca",
+		nome = "Artigos de pesca",
+		tipo = "servico",
+		distrito = "Costa",
+		historia = "VOX-27",
+		agua = true,
+		centro = { 170, 976 },
+		frente = 44,
+		fundo = 34,
+		angulo = 180,
+		nota = "em cima do deque, na entrada do píer",
+	},
+	{
+		id = "restaurante",
+		nome = "Restaurante",
+		tipo = "servico",
+		distrito = "Costa",
+		historia = "VOX-27",
+		via = "Rua do Píer",
+		em = { 239, 960 },
+		frente = 98,
+		fundo = 92,
+		nota = "restaurante da praia; não é uma das empresas",
+	},
+	{
+		id = "bar",
+		nome = "Bar",
+		tipo = "servico",
+		distrito = "Costa",
+		historia = "VOX-27",
+		via = "Rua do Píer",
+		em = { 306, 965 },
+		frente = 124,
+		fundo = 74,
+		nota = "só bebidas sem álcool",
+	},
+	{
+		id = "club",
+		nome = "Balada",
+		tipo = "servico",
+		distrito = "Costa",
+		historia = "VOX-27",
+		via = "Rua do Píer",
+		em = { 306, 1020 },
+		frente = 170,
+		fundo = 120,
+		nota = "boate do Promoter, com terraço para o mar",
+	},
+	{
+		id = "palco",
+		nome = "Palco",
+		tipo = "servico",
+		distrito = "Costa",
+		historia = "VOX-27",
+		via = "Rua do Píer",
+		em = { 243, 1020 },
+		frente = 112,
+		fundo = 130,
+		nota = "shows ao ar livre, com o mar atrás",
+	},
+	{
+		id = "praia-estacionamento",
+		nome = "Estacionamento da Praia",
+		tipo = "estacionamento",
+		distrito = "Costa",
+		historia = "VOX-27",
+		via = "Rua do Coqueiral",
+		em = { 306, 915 },
+		frente = 176,
+		fundo = 66,
+	},
+	{
+		id = "empresa-10",
+		nome = "Entreposto de Pescado (Empresa 10)",
+		tipo = "empresa",
+		distrito = "Empresas",
+		historia = "VOX-27",
+		via = "Avenida da Praia",
+		em = { 450, 975 },
+		frente = 62,
+		fundo = 66,
+		nota = "perto do píer",
 	},
 	{
 		id = "marina",
@@ -625,40 +701,6 @@ Lista.LOTES = {
 		fundo = 70,
 		angulo = 180,
 		nota = "sem rua: acesso pela estação Montanha ou pelo mar",
-	},
-	{
-		id = "bar",
-		nome = "Bar",
-		tipo = "servico",
-		distrito = "Costa",
-		historia = "VOX-27",
-		via = "Avenida da Praia",
-		em = { 665, 975 },
-		frente = 50,
-		fundo = 45,
-	},
-	{
-		id = "club",
-		nome = "Club",
-		tipo = "servico",
-		distrito = "Costa",
-		historia = "VOX-27",
-		via = "Avenida da Praia",
-		em = { 745, 972 },
-		frente = 70,
-		fundo = 55,
-		nota = "boate do Promoter",
-	},
-	{
-		id = "palco",
-		nome = "Palco",
-		tipo = "servico",
-		distrito = "Costa",
-		historia = "VOX-27",
-		via = "Avenida da Praia",
-		em = { 835, 970 },
-		frente = 60,
-		fundo = 50,
 	},
 
 	-- Montanha (VOX-26): ainda sem rua (a história da montanha faz os acessos)
@@ -825,7 +867,7 @@ Lista.LOTES = {
 		nota = "caminhão-tanque",
 	},
 
-	-- Aeroporto (VOX-33): ainda sem rua até o terminal
+	-- Aeroporto (VOX-33), na ilha do sul (pedido de 24/12): lugares guardados
 	{
 		id = "pista",
 		nome = "Pista do aeroporto",
@@ -833,10 +875,11 @@ Lista.LOTES = {
 		distrito = "Aeroporto",
 		historia = "VOX-33",
 		area = true,
-		centro = { 115, 330 },
-		frente = 100,
-		fundo = 1280,
-		angulo = 0,
+		agua = true,
+		centro = { 771, 1058 },
+		frente = 80,
+		fundo = 990,
+		angulo = 90,
 	},
 	{
 		id = "terminal",
@@ -845,10 +888,10 @@ Lista.LOTES = {
 		distrito = "Aeroporto",
 		historia = "VOX-33",
 		pino = 22,
-		centro = { 228, 150 },
+		via = "Avenida da Praia",
+		em = { 780, 1030 },
 		frente = 110,
 		fundo = 60,
-		angulo = 270,
 	},
 	{
 		id = "hangar",
@@ -857,10 +900,10 @@ Lista.LOTES = {
 		distrito = "Aeroporto",
 		historia = "VOX-33",
 		pino = 22,
-		centro = { 200, 225 },
+		via = "Avenida da Praia",
+		em = { 840, 1030 },
 		frente = 80,
 		fundo = 60,
-		angulo = 270,
 	},
 	{
 		id = "heliponto",
@@ -869,10 +912,10 @@ Lista.LOTES = {
 		distrito = "Aeroporto",
 		historia = "VOX-33",
 		pino = 22,
-		centro = { 262, 95 },
+		via = "Avenida da Praia",
+		em = { 890, 1030 },
 		frente = 40,
 		fundo = 40,
-		angulo = 270,
 	},
 
 	-- Postos de gasolina (VOX-34)
@@ -1205,7 +1248,6 @@ Lista.LOTES = {
 local CENTRO = { 44, 36, 52, 40, 60, 48 }
 local GALPAO = { 60, 50, 70 }
 local CASA = { 36, 40, 44, 38 }
-local PRAIA = { 32, 40, 36 }
 local PREDIO = "prédio de fachada (sem interior)"
 
 Lista.PREENCHER = {
@@ -1348,17 +1390,6 @@ Lista.PREENCHER = {
 		distrito = "Residencial",
 		historia = "VOX-30",
 		nota = "casa de fachada (sem interior)",
-	},
-	{
-		via = "Avenida da Praia",
-		desde = { 397, 922 }, -- a via expressa não tem frente para prédio
-		fundo = 50,
-		frentes = PRAIA,
-		fundoMax = 50,
-		larguraMax = 50,
-		distrito = "Costa",
-		historia = "VOX-27",
-		nota = "quiosque ou loja de fachada (sem interior)",
 	},
 }
 

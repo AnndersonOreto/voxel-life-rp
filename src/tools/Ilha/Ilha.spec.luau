@@ -3,6 +3,7 @@
 
 local Altura = require(script.Parent.Altura)
 local Planta = require(script.Parent.Planta)
+local Tracado = require(script.Parent.Parent.Ruas.Tracado)
 
 return function(t)
 	local expect = t.expect
@@ -84,7 +85,7 @@ return function(t)
 		end
 	end)
 
-	t.test("deformação: a costa muda, mas a pista do aeroporto continua em terra", function()
+	t.test("deformação: a costa muda, mas a linha do trem continua em terra", function()
 		local lisa = table.clone(Planta)
 		lisa.DEFORMACAO = nil
 		local g = Altura.grade(Planta, 16)
@@ -96,11 +97,11 @@ return function(t)
 			end
 		end
 		expect.truthy(diferentes > 200, "a costa deformada deve mudar bastante células")
-		-- A pista inteira (x 95..130 px, y 70..590 px) continua em terra.
-		for py = 70, 590, 20 do
-			for _, px in { 95, 130 } do
-				local x, z = Altura.mundo(Planta, px, py)
-				expect.truthy(Altura.em(g, x, z) > 5, string.format("pista em (%d, %d)", px, py))
+		-- O trilho da costa oeste, que passa perto do mar, continua em terra.
+		for _, p in Tracado.TREM.pontos do
+			if p[1] < 260 then
+				local x, z = Altura.mundo(Planta, p[1], p[2])
+				expect.truthy(Altura.em(g, x, z) > 5, string.format("trilho em (%d, %d)", p[1], p[2]))
 			end
 		end
 	end)
@@ -115,8 +116,10 @@ return function(t)
 		expect.near(em(725, 455), Planta.ALTURA.planicie, 0.5)
 		-- Topo (18): alto, em terraços.
 		expect.truthy(em(830, 215) > 150)
-		-- Pista do aeroporto (22): plana.
-		expect.near(em(110, 300), Planta.ALTURA.planicie, 0.5)
+		-- A península do noroeste saiu do mapa (24/12): água.
+		for _, p in { { 110, 100 }, { 250, 100 }, { 110, 300 }, { 110, 500 } } do
+			expect.truthy(em(p[1], p[2]) < 0)
+		end
 		-- Mar longe da costa e a baía do sul: água.
 		expect.truthy(em(700, 0) < 0)
 		expect.truthy(em(750, 850) < 0)
@@ -125,7 +128,7 @@ return function(t)
 		expect.truthy(em(900, 740) < 0)
 		expect.near(em(870, 610), Planta.ALTURA.planicie, 0.5)
 		expect.near(em(940, 700), Planta.ALTURA.planicie, 0.5)
-		-- Ilhota da praia (Bar e Club): terra.
+		-- Ilha do sul (aeroporto): terra.
 		expect.truthy(em(720, 960) > 0)
 		-- Praia do sul: areia.
 		local x, z = Altura.mundo(Planta, 780, 1080)

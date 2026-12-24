@@ -261,7 +261,7 @@ local function mobiliaDoSaguao(o: Kit.Obra)
 	t:enfeite("Moldura", -13.3, 13.3, 2.6, 3, -0.6, 0, World.latao)
 	t:enfeite("Moldura", -13.3, 13.3, -2.8, -2.4, -0.6, 0, World.latao)
 	t:letreiro("PARTIDAS", 0, 1.7, -0.5, 12, 1.2, E.PLACA, World.quartzo)
-	for i, nome in { "INDUSTRIAL", "AEROPORTO", "MONTANHA", "LESTE" } do
+	for i, nome in { "INDUSTRIAL", "OESTE", "MONTANHA", "LESTE" } do
 		local x, y = if i % 2 == 1 then -6.3 else 6.3, if i <= 2 then 0.2 else -1.4
 		t:letreiro(nome, x, y, -0.5, 10.4, 1.2, World.preto, World.amarelo)
 	end

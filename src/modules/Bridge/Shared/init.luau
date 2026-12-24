@@ -1,5 +1,5 @@
 --!strict
--- Manifesto do módulo Bridge: a ponte de içamento da ilhota (VOX-25). A staff sobe e desce
+-- Manifesto do módulo Bridge: a ponte de içamento da ilha do aeroporto (VOX-25). A staff sobe e desce
 -- o vão com /bridge up e /bridge down: as cancelas fecham, os sinais piscam e o vão só sobe
 -- vazio. Quando os barcos existirem, eles chamam a mesma API (Bridge.raise e Bridge.lower).
 -- O modelo vem do gerador de ruas (src/tools/Ruas/Levadica.luau), nos nomes do Layout.

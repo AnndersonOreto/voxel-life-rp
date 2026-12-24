@@ -255,12 +255,12 @@ export type Deformacao = {
 	amplitude: number, -- quanto a costa entra ou sai, no máximo (studs)
 	oitavas: { { number } },
 	semente: number,
-	noPlano: number?, -- fração da amplitude dentro das áreas planas (pista do aeroporto)
+	noPlano: number?, -- fração da amplitude dentro das áreas planas (como a pista do aeroporto)
 }
 
 -- Deixa o contorno irregular: cada célula passa a valer o que estava numa célula próxima,
 -- deslocada por um ruído (baías, pontas e prainhas). Dentro das áreas planas (plano), o
--- deslocamento é menor, para não comer a pista do aeroporto.
+-- deslocamento é menor, para não comer uma pista de pouso.
 function Altura.deformar(mascara: { boolean }, grade: any, def: Deformacao?, plano: { boolean }?): { boolean }
 	if def == nil or def.amplitude <= 0 then
 		return mascara
@@ -350,7 +350,7 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 	pintar(praia, grade, praias)
 	local plano = table.create(total, false)
 	pintar(plano, grade, planos)
-	-- Na pista do aeroporto e nas áreas SEM_DEFORMAR, a costa quase não se mexe.
+	-- Nas áreas planas e nas SEM_DEFORMAR, a costa quase não se mexe.
 	local calma = table.clone(plano)
 	pintar(calma, grade, semDeformar)
 	terra = Altura.deformar(terra, grade, planta.DEFORMACAO, calma)
