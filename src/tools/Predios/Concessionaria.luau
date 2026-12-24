@@ -173,16 +173,6 @@ local function cobertura(o: Kit.Obra)
 	PatioPecas.noite(noite)
 end
 
--- Vidro de vitrine: mais claro que o das janelas, para ver os carros da rua.
-local function clarear(g: Kit.Obra)
-	for _, p in g.pai:GetDescendants() do
-		if p:IsA("BasePart") and p.Name == "Vidro" then
-			p.Transparency = 0.78
-			p.Color = World.vidro
-		end
-	end
-end
-
 local function casco(o: Kit.Obra)
 	local g = o:grupo("Casco")
 	g:caixa("Podio", -72, 72, -2.4, PISO - 0.1, 20, Z1 + 2, GRAFITE)
@@ -201,7 +191,7 @@ local function casco(o: Kit.Obra)
 	M.portaDeVidro(v, "x", Z0 + 0.4, porta)
 	M.vidraca(v, "z", -X + 0.4, { Z0 + 0.8, 39.6, PISO, ALTO }, 11)
 	M.vidraca(v, "z", X - 0.4, { Z0 + 0.8, 64, PISO, ALTO }, 11.7)
-	clarear(v)
+	M.clarear(v)
 	v:enfeite("Travessa", -X + 0.6, X - 0.6, Y2 - 0.3, Y2 + 0.3, Z0, Z0 + 0.8, PRETO)
 	-- pórtico dourado da entrada
 	for _, s in { -1, 1 } do
@@ -527,7 +517,7 @@ local function entrega(o: Kit.Obra)
 	local saida = { EM - 6.4, EM + 6.4, PISO, PISO + 11 }
 	M.vidraca(v, "x", EZ0 + 0.4, { EX0, EX1, PISO, alto }, 7, { saida })
 	M.vidraca(v, "z", EX0 + 0.2, { EZ0 + 0.4, EZ1, PISO, alto }, 7)
-	clarear(v)
+	M.clarear(v)
 	g:parede("x", EZ1 + 0.4, EX0, EX1, PISO, alto, 0.8, World.abeto, nil, GRAFITE)
 	g:caixa("Teto", EX0 - 1.2, EX1, alto, alto + 1.2, EZ0 - 2, EZ1 + 1.2, GRAFITE)
 	g:enfeite("Filete", EX0 - 1.2, EX1, alto + 0.4, alto + 0.7, EZ0 - 2.15, EZ0 - 2, LED, Mat.light)
@@ -642,7 +632,7 @@ function C.construir(modelo: Model, cf: CFrame)
 	escada(o)
 	mezanino(o)
 	salas(o)
-	clarear(o)
+	M.clarear(o)
 	ambiente(o)
 	entrega(o)
 	frente(o)

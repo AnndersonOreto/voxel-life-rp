@@ -245,8 +245,19 @@ end
 
 local PEDRA = World.pedra:Lerp(World.arenito, 0.35)
 
+-- Os outros lotes da cidade em volta (nem áreas, nem terrenos): nada daqui entra neles.
+local function vizinhosDaRua(): { Lotes.Lote }
+	local lista = {}
+	for _, l in Lotes.ler() do
+		if not l.area and l.tipo ~= "terreno" then
+			table.insert(lista, l)
+		end
+	end
+	return lista
+end
+
 -- Um lado da entrada: floreira na calçada, muro baixo de pedra entre dois pilares e o jardim.
-local function entrada(o: Kit.Obra, lado: number, s: Random)
+local function entrada(o: Kit.Obra, lado: number, s: Random, vizinhos: { Lotes.Lote })
 	local via = Terrenos.contexto().via
 	local de, ate = Loteamento.ENTRADA, RuaDoRetorno.INICIO[lado]
 	local meio = sobre(via, (de + ate) / 2, lado, via.total / 2)
@@ -270,13 +281,24 @@ local function entrada(o: Kit.Obra, lado: number, s: Random)
 		C.pilar(g:em(CFrame.new(k * (m - 1.4), 0, 3.9)), 5.2)
 	end
 	g:enfeite("CercaViva", -m + 3, m - 3, -0.8, 3.1, 4.9, 6.9, World.folha:Lerp(World.verde, 0.4), GRAMA)
-	-- atrás do muro, árvores floridas e canteiros
+	local function livre(x: number, z: number, folga: number): boolean
+		local p = g.cf * Vector3.new(x, 0, z)
+		for _, l in vizinhos do
+			if Lotes.distancia(l, p.X, p.Z) <= folga then
+				return false
+			end
+		end
+		return true
+	end
+	-- atrás do muro, árvores floridas e canteiros (ao lado de um prédio, só o que couber)
 	local arvores = { "jacaranda", "oliveira", "cerejeira" }
 	local n = math.max(2, math.floor(2 * m / 13))
 	for i = 1, n do
 		local x = -m + (i - 0.5) * 2 * m / n
-		J.ARVORES[arvores[(i + lado) % #arvores + 1]](g:em(CFrame.new(x, -0.4, 10.4 + s:NextNumber(-0.6, 0.6))), s)
-		if i < n then
+		if livre(x, 10.4, 4) then
+			J.ARVORES[arvores[(i + lado) % #arvores + 1]](g:em(CFrame.new(x, -0.4, 10.4 + s:NextNumber(-0.6, 0.6))), s)
+		end
+		if i < n and livre(x + m / n, 9, 1.4) then
 			J.PLANTAS[if i % 2 == 0 then "hortensia" else "arbusto"](g:em(CFrame.new(x + m / n, -0.3, 9)), s)
 		end
 	end
@@ -438,13 +460,7 @@ local function verde(o: Kit.Obra)
 		end
 	end
 
-	-- os outros lotes, ainda sem prédio: a mata não entra neles
-	local vizinhos = {}
-	for _, l in Lotes.ler() do
-		if not l.area and l.tipo ~= "terreno" then
-			table.insert(vizinhos, l)
-		end
-	end
+	local vizinhos = vizinhosDaRua()
 	local mata = o:grupo("Verde")
 	local postas: { Vector3 } = {}
 	local arvores = { "pinheiro", "copada", "pinheiro", "frondosa", "oliveira" }
@@ -500,8 +516,9 @@ end
 function Loteamento.construir(modelo: Model, _cf: CFrame)
 	local mundo = Kit.nova(modelo, CFrame.identity)
 	local s = Random.new(811)
-	entrada(mundo, 1, s)
-	entrada(mundo, -1, s)
+	local vizinhos = vizinhosDaRua()
+	entrada(mundo, 1, s, vizinhos)
+	entrada(mundo, -1, s, vizinhos)
 	verde(mundo)
 	caminho(Kit.nova(modelo, Loteamento.eixo()))
 end

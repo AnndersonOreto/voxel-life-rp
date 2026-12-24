@@ -98,6 +98,16 @@ function M.vidraca(o: Kit.Obra, eixo: string, pos: number, v: Kit.Vao, passo: nu
 	f:enfeite("Montante", -(v[2] - v[1]) / 2, (v[2] - v[1]) / 2, v[4] - 0.3, v[4], -0.35, 0.35, M.METAL)
 end
 
+-- Vidro de vitrine: mais claro que o das janelas, para ver o interior da rua.
+function M.clarear(g: Kit.Obra, transparencia: number?)
+	for _, p in g.pai:GetDescendants() do
+		if p:IsA("BasePart") and p.Name == "Vidro" then
+			p.Transparency = transparencia or 0.78
+			p.Color = World.vidro
+		end
+	end
+end
+
 -- Jardim vertical encostado na parede (+Z): blocos de folhagem de três verdes.
 function M.jardimVertical(o: Kit.Obra, largura: number, y0: number, y1: number)
 	local m = largura / 2

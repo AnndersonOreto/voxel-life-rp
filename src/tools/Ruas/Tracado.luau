@@ -66,6 +66,7 @@ Tracado.ENTRADAS = {
 	{ 708, 1014.6, 10 }, -- vagas da Fábrica de Gelo (Empresa 9)
 	{ 481, 794.4, 13 }, -- portão da Distribuidora de Água (Empresa 2)
 	{ 556.4, 742.6, 10 }, -- saída dos carros comprados na Fusion
+	{ 1001.7, 591.5, 10 }, -- carros e caminhões da Loja de Móveis
 	{ 298.4, 779.6, 22 }, -- entrada da Oficina
 	-- Rua das Mansões: portão de pedestres e entrada de carros de cada casa, da 1 à 20
 	{ 460.5, 436.2, 5 },

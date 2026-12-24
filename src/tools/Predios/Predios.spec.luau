@@ -32,12 +32,15 @@ local Galeria = require(script.Parent.Galeria)
 local Hospital = require(script.Parent.Hospital)
 local Hotel = require(script.Parent.Hotel)
 local Igreja = require(script.Parent.Igreja)
+local Imobiliaria = require(script.Parent.Imobiliaria)
+local ImobiliariaMaquetes = require(script.Parent.ImobiliariaMaquetes)
 local Jornal = require(script.Parent.Jornal)
 local Kit = require(script.Parent.Kit)
 local Lanchonete = require(script.Parent.Lanchonete)
 local LargoDoTeatro = require(script.Parent.LargoDoTeatro)
 local Lista = require(script.Parent.Parent.Lotes.Lista)
 local LojaDeArmas = require(script.Parent.LojaDeArmas)
+local LojaDeMoveis = require(script.Parent.LojaDeMoveis)
 local Loteamento = require(script.Parent.Loteamento)
 local Lotes = require(script.Parent.Parent.Lotes)
 local MansaoCasa = require(script.Parent.MansaoCasa)
@@ -480,6 +483,66 @@ return function(t)
 		end
 		expect.equal(distrito.oficina, "Industrial")
 		expect.falsy(distrito.concessionaria == distrito.oficina)
+	end)
+
+	t.test("loja de móveis: 25 ambientes que não se encostam, caixas, retirada e a faixa dos carros livre", function()
+		local L = LojaDeMoveis
+		local alvo = lote("loja-de-moveis", "servico", 0, L.LARGURA, L.FUNDO)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local base = alvo.cf * CFrame.new(L.MEIO, 0, -L.FUNDO / 2)
+		local pontos = contar(modelo)
+		expect.equal(pontos.exposicao_de_moveis, 25)
+		expect.equal(pontos.caixa_da_loja_de_moveis, #L.CAIXAS)
+		expect.equal(pontos.vaga, #L.VAGAS)
+		for i, a in L.AMBIENTES do
+			expect.truthy(a.x[1] >= -L.X and a.x[2] <= L.X and a.z[1] >= L.Z0 and a.z[2] <= L.Z1)
+			for j = i + 1, #L.AMBIENTES do
+				local b = L.AMBIENTES[j]
+				local cruza = a.andar == b.andar
+					and a.x[1] < b.x[2] - 0.01
+					and b.x[1] < a.x[2] - 0.01
+					and a.z[1] < b.z[2] - 0.01
+					and b.z[1] < a.z[2] - 0.01
+				expect.falsy(cruza)
+			end
+		end
+		local alvos = L.alvos()
+		for nome, v in alvos do
+			alvos[nome] = v + Vector3.yAxis * 2.7
+		end
+		livreEm(modelo, base, alvos)
+		-- a faixa dos carros, da rua até a última vaga
+		expect.equal(bloqueio(modelo, base, Vector3.new(71, 3.4, 38), Vector3.new(8, 5, 74)), nil)
+		modelo:Destroy()
+	end)
+
+	t.test("imobiliária: maquetes da cidade e de 8 casas, os 15 terrenos no mapa e espaço em volta", function()
+		local I = Imobiliaria
+		local alvo = lote("imobiliaria", "servico", 0, I.LARGURA, I.FUNDO)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local base = alvo.cf * CFrame.new(0, 0, -I.FUNDO / 2)
+		local pontos = contar(modelo)
+		expect.equal(pontos.maquete_da_cidade, 1)
+		expect.equal(pontos.maquete_de_casa, #I.MESAS)
+		expect.equal(#I.MESAS, #ImobiliariaMaquetes.CASAS)
+		local terrenos: { [any]: boolean } = {}
+		local n = 0
+		for _, p in modelo:GetDescendants() do
+			local id = p:GetAttribute("terreno")
+			if p.Name == "TerrenoNoMapa" and id ~= nil then
+				expect.falsy(terrenos[id])
+				terrenos[id] = true
+				n += 1
+			end
+		end
+		expect.equal(n, 15)
+		local alvos = I.alvos()
+		for nome, v in alvos do
+			alvos[nome] = v + Vector3.yAxis * 2.7
+		end
+		alvos.porta = Vector3.new(0, I.PISO + 2.8, I.Z0 + 0.5)
+		livreEm(modelo, base, alvos)
+		modelo:Destroy()
 	end)
 
 	t.test("agência: todas as profissões têm cena, painel e lugar para parar na frente", function()

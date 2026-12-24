@@ -36,10 +36,12 @@ local Galeria = require(script.Galeria)
 local Hospital = require(script.Hospital)
 local Hotel = require(script.Hotel)
 local Igreja = require(script.Igreja)
+local Imobiliaria = require(script.Imobiliaria)
 local Jornal = require(script.Jornal)
 local Lanchonete = require(script.Lanchonete)
 local LargoDoTeatro = require(script.LargoDoTeatro)
 local LojaDeArmas = require(script.LojaDeArmas)
+local LojaDeMoveis = require(script.LojaDeMoveis)
 local Loteamento = require(script.Loteamento)
 local Lotes = require(script.Parent.Lotes)
 local Mansoes = require(script.Mansoes)
@@ -191,6 +193,8 @@ Predios.PLANTAS = {
 	["verde-do-viaduto"] = VerdeDoViaduto.planta(),
 	concessionaria = { construir = Concessionaria.construir, semChao = true, alem = Concessionaria.ALEM },
 	oficina = { construir = Oficina.construir, semChao = true },
+	["loja-de-moveis"] = { construir = LojaDeMoveis.construir, semChao = true, alem = LojaDeMoveis.ALEM },
+	imobiliaria = { construir = Imobiliaria.construir, semChao = true, alem = Imobiliaria.ALEM },
 	["parque-das-mansoes"] = { construir = ParqueDasMansoes.construir, semChao = true, natural = true },
 	praca = { construir = Praca.construir, semChao = true, alem = Praca.ALEM, terreno = Praca.terreno },
 	prefeitura = { construir = Prefeitura.construir, semChao = true, subsolo = Prefeitura.SUBSOLO },
