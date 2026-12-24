@@ -171,14 +171,18 @@ end
 
 function Loteamento.terreno(x: number, z: number): (number?, Enum.Material)
 	local p = Loteamento.CENTRO + Vector3.new(x, 0, z)
+	local e = Loteamento.eixo():PointToObjectSpace(Vector3.new(p.X, Loteamento.eixo().Position.Y, p.Z))
+	local raio = math.sqrt(e.X * e.X + e.Z * e.Z)
+	if raio < 34 then
+		return -1.3, TERRA -- debaixo do balão: a grama furava a calçada
+	end
 	if emTerreno(p, 0.5) then
 		return nil, GRAMA
 	end
 	if noJardim(p) then
 		return -0.35, RALA
 	end
-	local e = Loteamento.eixo():PointToObjectSpace(Vector3.new(p.X, Loteamento.eixo().Position.Y, p.Z))
-	if e.Z < 20 or math.sqrt(e.X * e.X + e.Z * e.Z) < 34.4 then
+	if e.Z < 20 or raio < 34.4 then
 		return nil, GRAMA
 	end
 	if noDeque(e.X, e.Z, 3) then
@@ -517,9 +521,9 @@ function Loteamento.planta(): { [string]: any }
 			elseif campo == "faixa" then
 				return { -16, 8 }
 			elseif campo == "alem" then
-				-- o caminho até o mar e os dois lados da entrada
+				-- o balão, o caminho até o mar e os dois lados da entrada
 				return {
-					{ 1276 - c.X, 1486 - c.X, -206 - c.Z, -70 - c.Z },
+					{ 1206 - c.X, 1486 - c.X, -206 - c.Z, -70 - c.Z },
 					{ 900 - c.X, 1010 - c.X, -60 - c.Z, 70 - c.Z },
 				}
 			elseif campo == "terreno" then

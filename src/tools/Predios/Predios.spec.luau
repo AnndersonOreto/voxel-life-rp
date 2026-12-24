@@ -2128,6 +2128,13 @@ return function(t)
 	end)
 
 	t.test("loteamento: caminho livre do balão ao mirante, árvores fora das entradas e sem texto", function()
+		-- debaixo da calçada do balão não há grama: os tufos furam o piso
+		for g = 0, 330, 30 do
+			local e = Loteamento.eixo() * CFrame.Angles(0, math.rad(g), 0) * Vector3.new(0, 0, 30)
+			local d = e - Loteamento.CENTRO
+			local _, material = Loteamento.terreno(d.X, d.Z)
+			expect.equal(material, Enum.Material.Ground)
+		end
 		local L = Loteamento
 		local modelo = Instance.new("Model")
 		L.construir(modelo, CFrame.identity)

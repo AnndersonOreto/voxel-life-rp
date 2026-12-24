@@ -329,7 +329,7 @@ function Terrenos.chao(id: string, x: number, z: number): (number?, Enum.Materia
 	local mancha = math.noise(x / 13 + n, z / 13, 0.5) + math.noise(x / 5, z / 5, n) * 0.35
 	if mancha > 0.62 - f.terra then
 		return Terrenos.CHAO - 0.08, Enum.Material.Ground
-	elseif mancha < f.mato - 0.75 then
+	elseif mancha < f.mato - 0.75 and z - Parcela.frente(p, x) > 5 then
 		return Terrenos.CHAO + 0.05, Enum.Material.Grass
 	end
 	return Terrenos.CHAO, Enum.Material.LeafyGrass
