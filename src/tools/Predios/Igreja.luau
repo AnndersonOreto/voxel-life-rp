@@ -255,12 +255,12 @@ local function torre(o: Kit.Obra, s: Random)
 	-- por dentro: piso da sineira com alçapão e escada de mão
 	local w = r - e
 	g:caixa("Piso", -w, w, -1.6, piso, -w, w, I.CLARA:Lerp(World.pedra, 0.4))
-	g:laje("Sobrado", -w, w, -w, w, alto - 0.6, alto, I.MADEIRA, { { -w, 0, -0.6, w } }, Enum.Material.WoodPlanks)
+	g:laje("Sobrado", -w, w, -w, w, alto - 0.6, alto, I.MADEIRA, { { -w, -0.5, -1.9, w } }, Enum.Material.WoodPlanks)
 	local truss = Instance.new("TrussPart")
 	truss.Name = "EscadaDeMao"
 	truss.Anchored = true
 	truss.Size = Vector3.new(2, 32, 2)
-	truss.CFrame = g.cf * CFrame.new(-w + 1.6, piso + 16, w - 1)
+	truss.CFrame = g.cf * CFrame.new(-w + 1.1, piso + 16, w - 1.1)
 	truss.Color = I.MADEIRA
 	truss.Material = Mat.built
 	truss.Parent = g.pai
@@ -268,9 +268,6 @@ local function torre(o: Kit.Obra, s: Random)
 	em(g, 0.9, 0, 0.9):ponto("sino", 0, 2.4, 0)
 	g:luminaria(0, 13.2, 0, 0.8, 0.8, 14, 0.2)
 	g:enfeite("Viga", -w, w, 13.2, 13.7, -0.3, 0.3, I.MADEIRA)
-	-- um baú no canto
-	g:caixa("Bau", -w + 0.2, -w + 1.9, piso, piso + 1.7, -w + 0.4, -w + 3, I.MADEIRA)
-	g:enfeite("Bau", -w + 0.1, -w + 2, piso + 1.1, piso + 1.3, -w + 0.3, -w + 3.1, I.FERRO)
 end
 
 local function dentro(o: Kit.Obra, s: Random)
