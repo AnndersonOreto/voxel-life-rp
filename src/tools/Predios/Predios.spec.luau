@@ -5,6 +5,7 @@ local Academia = require(script.Parent.Academia)
 local Agencia = require(script.Parent.Agencia)
 local AgenciaCenas = require(script.Parent.AgenciaCenas)
 local AgenciaProfissoes = require(script.Parent.AgenciaProfissoes)
+local Alcas = require(script.Parent.Parent.Ruas.Alcas)
 local AreaVerde = require(script.Parent.AreaVerde)
 local CasaDoReality = require(script.Parent.CasaDoReality)
 local Casas = require(script.Parent.Casas)
@@ -59,6 +60,7 @@ local Teatro = require(script.Parent.Teatro)
 local TeatroMedidas = require(script.Parent.TeatroMedidas)
 local Terreno = require(script.Parent.PracaTerreno)
 local Terrenos = require(script.Parent.Terrenos)
+local VerdeDoViaduto = require(script.Parent.VerdeDoViaduto)
 
 local function lote(id: string, tipo: string, x: number, largura: number, fundo: number): Lotes.Lote
 	return {
@@ -2026,6 +2028,32 @@ return function(t)
 			end
 		end
 		expect.truthy(folhas > 300)
+		expect.equal(modelo:FindFirstChildWhichIsA("SurfaceGui", true), nil)
+		modelo:Destroy()
+	end)
+
+	t.test("verde do viaduto: nada em cima das pistas nem do trilho, e sem texto", function()
+		local modelo = Instance.new("Model")
+		VerdeDoViaduto.construir(modelo, CFrame.identity)
+		local rede = Ruas.montar(Ruas.chaoDaIlha())
+		local troncos, ruins = 0, 0
+		for _, p in modelo:GetDescendants() do
+			if p:IsA("BasePart") and p.Name == "Tronco" then
+				troncos += 1
+				for _, via in rede.vias do
+					local _, d = Alcas.projetar(via.am, p.Position.X, p.Position.Z)
+					if d < via.total / 2 then
+						ruins += 1
+					end
+				end
+				local _, d = Alcas.projetar((rede.trem :: any).am, p.Position.X, p.Position.Z)
+				if d < 16 then
+					ruins += 1
+				end
+			end
+		end
+		expect.truthy(troncos > 60)
+		expect.equal(ruins, 0)
 		expect.equal(modelo:FindFirstChildWhichIsA("SurfaceGui", true), nil)
 		modelo:Destroy()
 	end)

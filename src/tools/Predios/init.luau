@@ -55,6 +55,7 @@ local QuadraDoForum = require(script.QuadraDoForum)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
 local Teatro = require(script.Teatro)
 local Terrenos = require(script.Terrenos)
+local VerdeDoViaduto = require(script.VerdeDoViaduto)
 
 local Predios = {}
 
@@ -185,6 +186,7 @@ Predios.PLANTAS = {
 	loteamento = Loteamento.planta(),
 	["passeio-da-avenida"] = PasseioDaAvenida.planta(),
 	["mata-da-encosta"] = MataDaEncosta.planta(),
+	["verde-do-viaduto"] = VerdeDoViaduto.planta(),
 	["parque-das-mansoes"] = { construir = ParqueDasMansoes.construir, semChao = true, natural = true },
 	praca = { construir = Praca.construir, semChao = true, alem = Praca.ALEM, terreno = Praca.terreno },
 	prefeitura = { construir = Prefeitura.construir, semChao = true, subsolo = Prefeitura.SUBSOLO },

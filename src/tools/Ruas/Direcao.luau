@@ -52,6 +52,9 @@ end
 -- Centros das faixas, em studs a partir do eixo da via (os dois sentidos).
 function Direcao.faixas(via: any): { number }
 	local lista = {}
+	if via.t.mao then
+		return { 0 }
+	end
 	local k = via.t.faixas
 	if k <= 0 then
 		return lista
@@ -121,6 +124,14 @@ function Direcao.testar(rede: any, pasta: Instance?): Relatorio
 								local q = base + dir * (v.comprimento * u) + lado * w
 								local y = tras.Y + (frente.Y - tras.Y) * u
 								local r = workspace:Raycast(Vector3.new(q.X, y + 6, q.Z), Vector3.new(0, -14, 0), raio)
+								if not r then
+									-- bem na emenda de duas peças o raio passa direto: tenta ao lado
+									r = workspace:Raycast(
+										Vector3.new(q.X + 0.07, y + 6, q.Z + 0.05),
+										Vector3.new(0, -14, 0),
+										raio
+									)
+								end
 								if not r then
 									motivo, onde = "fora da via", q
 								elseif r.Instance.Name == "Calcada" then

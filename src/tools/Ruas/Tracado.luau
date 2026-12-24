@@ -19,6 +19,8 @@ export type Tipo = {
 	prioridade: number, -- quem fica por cima no cruzamento (asfalto)
 	postes: number, -- distância entre postes (0: sem postes)
 	madeira: boolean?, -- calçadão: tábuas no lugar do asfalto
+	concreto: boolean?, -- pista de concreto (via expressa)
+	mao: boolean?, -- mão única, no sentido dos pontos; calçada só à direita
 }
 
 export type ParadaDoTrem = {
@@ -33,6 +35,17 @@ Tracado.TIPOS = {
 	avenida = { faixas = 2, calcada = 10, acostamento = 0, rampa = 0.08, prioridade = 3, postes = 48 },
 	rua = { faixas = 1, calcada = 8, acostamento = 0, rampa = 0.12, prioridade = 2, postes = 56 },
 	estrada = { faixas = 1, calcada = 0, acostamento = 2, rampa = 0.14, prioridade = 1, postes = 80 },
+	-- alça de acesso da via expressa: uma faixa só (0,5 por sentido) e acostamento
+	alca = {
+		faixas = 0.5,
+		calcada = 10,
+		acostamento = 3,
+		rampa = 0.08,
+		prioridade = 1,
+		postes = 56,
+		concreto = true,
+		mao = true,
+	},
 	calcadao = { faixas = 0, calcada = 0, acostamento = 8, rampa = 0.08, prioridade = 0, postes = 40, madeira = true },
 } :: { [string]: Tipo }
 
@@ -161,7 +174,7 @@ Tracado.NOS = {
 	c_l = { 783, 505 },
 	c_so = { 670, 600 },
 	c_se = { 783, 600 },
-	m_jn = { 595, 505 }, -- Av. Central x Av. Industrial x Mansões x Rua do Sul
+	m_jn = { 595, 505 }, -- Av. Central x Av. da Praia x Mansões x Rua do Sul
 	m_n = { 505, 394 }, -- Rua das Mansões x Estrada da Montanha
 	m_s = { 597, 600 },
 	-- Posto (21) e a saída para a Favela; a Av. Central dobra e segue como Av. do Residencial
@@ -180,13 +193,30 @@ Tracado.NOS = {
 	-- Industrial e rural (19, 20)
 	i_x1 = { 237, 680 },
 	i_x2 = { 322, 680 },
-	i_ne = { 425, 680 },
 	i_b1 = { 237, 765 },
 	i_b2 = { 322, 765 },
 	-- Costa sul e a ilhota da praia
-	p_j = { 397, 826 }, -- Av. da Praia x Rua do Sul (Posto 21)
+	x_o = { 350, 765 }, -- Rua do Sul x Alça Industrial–Praia
+	x_l = { 447, 815 }, -- Rua do Sul x Alça Praia–Centro
 	p_fim = { 945, 1000 },
 }
+
+-- Trecho elevado de uma avenida (via expressa de concreto). de/ate: onde começam e acabam as
+-- alças (a calçada para ali); sobe: onde a subida começa; base: onde a descida acaba.
+export type Viaduto = {
+	de: { number },
+	sobe: { number },
+	subida: number, -- comprimento da subida e da descida (studs)
+	base: { number },
+	descida: number,
+	ate: { number },
+	altura: number,
+	rampa: number,
+}
+
+-- Ponta de uma alça, na beira de outra via: sai (ou entra) pela faixa da direita de quem vai
+-- em `sentido` (1: no sentido dos pontos da via; -1: ao contrário).
+export type Encaixe = { via: string, em: { number }, sentido: number }
 
 export type Via = {
 	nome: string,
@@ -195,6 +225,9 @@ export type Via = {
 	curva: boolean?,
 	retorno: boolean?, -- termina num balão de retorno
 	levadica: boolean?, -- a ponte mais comprida da via vira uma ponte de içamento
+	viaduto: Viaduto?,
+	inicio: Encaixe?,
+	fim: Encaixe?,
 	raio: number?, -- raio do meio-fio de dentro nas dobras (padrão: Ruas.RAIO_DAS_DOBRAS)
 }
 
@@ -208,19 +241,7 @@ Tracado.VIAS = {
 		nome = "Avenida Industrial",
 		tipo = "avenida",
 		curva = true,
-		pontos = {
-			"m_jn",
-			{ 550, 509 },
-			{ 520, 522 },
-			{ 505, 545 },
-			{ 497, 580 },
-			{ 482, 615 },
-			{ 452, 662 },
-			"i_ne",
-			"i_x2",
-			"i_x1",
-			{ 115, 680 },
-		},
+		pontos = { { 390, 680 }, "i_x2", "i_x1", { 115, 680 } },
 	},
 	{
 		nome = "Avenida do Residencial",
@@ -228,17 +249,38 @@ Tracado.VIAS = {
 		pontos = { "v_base", "r_a", "r_b", "r_c", "r_d" },
 	},
 	{
+		-- do centro até a ilhota; no caminho vira via expressa e passa por cima da Alça
+		-- Industrial–Centro e da Rua do Sul (pedido de 24/12: o viaduto divide a cidade)
 		nome = "Avenida da Praia",
 		tipo = "avenida",
 		curva = true,
 		levadica = true, -- a ponte até a ilhota sobe para os barcos passarem
+		viaduto = {
+			de = { 503, 551 },
+			sobe = { 480.5, 600 },
+			subida = 225,
+			base = { 397, 886 },
+			descida = 212,
+			ate = { 397, 922 },
+			altura = 19,
+			rampa = 0.115,
+		},
 		pontos = {
-			"i_b1",
-			"i_b2",
-			{ 370, 765 },
-			{ 392, 780 },
-			{ 397, 805 },
-			"p_j",
+			"m_jn",
+			{ 550, 509 },
+			{ 520, 522 },
+			{ 505, 545 },
+			{ 497.8, 570 },
+			{ 485.9, 590.7 },
+			{ 462, 627 },
+			{ 447, 657 },
+			{ 436, 688 },
+			{ 426, 718 },
+			{ 414, 748 },
+			{ 404, 778 },
+			{ 398, 810 },
+			{ 397, 845 },
+			{ 397, 900 },
 			{ 397, 955 },
 			{ 410, 985 },
 			{ 432, 1000 },
@@ -246,6 +288,59 @@ Tracado.VIAS = {
 			{ 745, 1000 },
 			"p_fim",
 		},
+	},
+	{ nome = "Avenida Industrial Sul", tipo = "avenida", pontos = { "i_b1", "i_b2" } },
+	-- alças da via expressa, na mão de quem passa
+	{
+		nome = "Alça Centro–Industrial",
+		tipo = "alca",
+		curva = true,
+		inicio = { via = "Avenida da Praia", em = { 503, 551 }, sentido = 1 },
+		pontos = {
+			{ 488.5, 566.5 },
+			{ 480, 576 },
+			{ 471, 586 },
+			{ 463, 596 },
+			{ 455, 606 },
+			{ 447, 619.5 },
+			{ 437, 637 },
+			{ 425.6, 657.8 },
+			{ 414.6, 668.8 },
+		},
+		fim = { via = "Avenida Industrial", em = { 390, 680 }, sentido = 1 },
+	},
+	{
+		-- a beira de fora é a da avenida antiga (o muro da Delegacia não muda)
+		nome = "Alça Industrial–Centro",
+		tipo = "alca",
+		curva = true,
+		inicio = { via = "Avenida Industrial", em = { 390, 680 }, sentido = -1 },
+		pontos = {
+			{ 415, 690 },
+			{ 436, 687.5 },
+			{ 452, 679 },
+			{ 464, 665 },
+			{ 470.6, 650.4 },
+			{ 482.7, 629 },
+			{ 493.9, 607.3 },
+			{ 503.1, 584.3 },
+			{ 506.4, 571.7 },
+		},
+		fim = { via = "Avenida da Praia", em = { 503, 551 }, sentido = -1 },
+	},
+	{
+		nome = "Alça Industrial–Praia",
+		tipo = "alca",
+		curva = true,
+		pontos = { "x_o", { 351.5, 788 }, { 357.5, 817 }, { 367, 848 }, { 378, 875 }, { 387.4, 898.7 } },
+		fim = { via = "Avenida da Praia", em = { 397, 922 }, sentido = 1 },
+	},
+	{
+		nome = "Alça Praia–Centro",
+		tipo = "alca",
+		curva = true,
+		inicio = { via = "Avenida da Praia", em = { 397, 922 }, sentido = -1 },
+		pontos = { { 414.5, 884 }, { 425, 861 }, { 436, 838 }, "x_l" },
 	},
 	{ nome = "Rua Norte da Praça", tipo = "rua", pontos = { "c_no", "c_ne", { 866, 406 }, "v_alto" } },
 	{ nome = "Rua Oeste da Praça", tipo = "rua", pontos = { "c_no", "c_o", "c_so" } },
@@ -306,7 +401,21 @@ Tracado.VIAS = {
 		nome = "Rua do Sul",
 		tipo = "rua",
 		curva = true,
-		pontos = { "m_jn", "m_s", { 598, 690 }, { 580, 733 }, { 545, 760 }, { 470, 810 }, { 440, 822 }, "p_j" },
+		pontos = {
+			"m_jn",
+			"m_s",
+			{ 598, 690 },
+			{ 580, 733 },
+			{ 545, 760 },
+			{ 470, 810 },
+			"x_l",
+			{ 430, 810 },
+			{ 411, 797 },
+			{ 391, 781 },
+			{ 371, 769 },
+			"x_o",
+			"i_b2",
+		},
 	},
 	{ nome = "Rua Industrial 1", tipo = "rua", pontos = { "i_x1", "i_b1" } },
 	{ nome = "Rua Industrial 2", tipo = "rua", pontos = { "i_x2", "i_b2" } },

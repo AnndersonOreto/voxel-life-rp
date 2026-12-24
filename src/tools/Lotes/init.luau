@@ -457,6 +457,8 @@ export type Regra = {
 	fundoMax: number?, -- até onde cresce para o miolo da quadra (padrão Lotes.FUNDO_MAXIMO)
 	larguraMax: number?, -- até onde alarga para fechar frestas (padrão Lotes.LARGURA_MAXIMA)
 	lado: { number }?, -- só o lado deste ponto (px); sem: os dois lados
+	desde: { number }?, -- só daqui (px) em diante, no sentido da via
+	ate: { number }?, -- só até aqui (px)
 }
 
 -- Enche as quadras: ao longo de cada via das regras, dos dois lados, põe prédios de
@@ -505,16 +507,23 @@ function Lotes.preencher(
 			local lx, lz = paraMundo(r.lado[1], r.lado[2])
 			lados = { ladoDe(via, Lotes.projetar(via, lx, lz), lx, lz) }
 		end
+		local comeco, final = 0, via.comprimento
+		if r.desde then
+			comeco = Lotes.projetar(via, paraMundo(r.desde[1], r.desde[2]))
+		end
+		if r.ate then
+			final = Lotes.projetar(via, paraMundo(r.ate[1], r.ate[2]))
+		end
 		for _, lado in lados do
-			local s, k = 0, 0
+			local s, k = comeco, 0
 			local fundoMin = r.fundoMin or Lotes.FUNDO_MINIMO
-			while s + Lotes.FRENTE_MINIMA <= via.comprimento do
+			while s + Lotes.FRENTE_MINIMA <= final do
 				-- a largura da vez; se não couber (esquina, curva), tenta mais estreito. Para
 				-- cada largura, o fundo mais comprido que couber (enche a quadra até o meio).
 				local achado: Lote? = nil
 				local w = r.frentes[(k % #r.frentes) + 1]
 				while w >= Lotes.FRENTE_MINIMA and not achado do
-					if s + w <= via.comprimento then
+					if s + w <= final then
 						local f = r.fundo
 						while f >= fundoMin do
 							local lote = novoLote({

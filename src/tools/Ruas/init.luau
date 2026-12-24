@@ -12,6 +12,7 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Alcas = require(script.Alcas)
 local Altura = require(script.Parent.Ilha.Altura)
 local Boca = require(script.Boca)
 local Cruzamentos = require(script.Cruzamentos)
@@ -24,6 +25,7 @@ local Pecas = require(script.Pecas)
 local Planta = require(script.Parent.Ilha.Planta)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
 local Tracado = require(script.Tracado)
+local Viaduto = require(script.Viaduto)
 
 local Ruas = {}
 
@@ -76,6 +78,10 @@ export type Via = {
 	vertices: { number },
 	comprimento: number,
 	levadica: number?, -- s do meio do vão móvel da ponte de içamento
+	viaduto: Alcas.Viaduto?,
+	inicio: Alcas.Ligacao?, -- alças: de onde saem e onde entram
+	fim: Alcas.Ligacao?,
+	solto: { number }?, -- alças: o trecho em que já estão separadas da via de onde saem
 }
 
 -- fundo: onde começa a via mais perto atrás da plataforma (studs a partir do eixo do
@@ -189,14 +195,32 @@ local function prioridadeTopo(via: Via, k: number): number
 	return 0.5 + via.t.prioridade * 0.03 + (k % 2) * 0.015
 end
 
+-- Normal esquerda da via (no sentido de s) num ponto.
+local function normalDaVia(via: Via, s: number): (number, number)
+	local passo = 2
+	local a = Ruas.pontoEm(via.am, via.ys, math.max(s - passo, 0))
+	local b = Ruas.pontoEm(via.am, via.ys, math.min(s + passo, via.comprimento))
+	local dx, dz = b.X - a.X, b.Z - a.Z
+	local l = math.sqrt(dx * dx + dz * dz)
+	if l < 1e-6 then
+		return 0, 1
+	end
+	return Geometria.normal(dx / l, dz / l)
+end
+
 local function montarVia(
 	def: Tracado.Via,
 	nos: { [string]: { number } },
 	chao: Chao,
-	mundo: (number, number) -> (number, number)
+	mundo: (number, number) -> (number, number),
+	feitas: { [string]: Via }
 ): Via
 	local t = Tracado.TIPOS[def.tipo]
 	assert(t, "[Ruas] tipo de via desconhecido: " .. tostring(def.tipo))
+	if def.viaduto then
+		t = table.clone(t)
+		t.rampa = def.viaduto.rampa
+	end
 	local pts: { Geometria.P2 } = {}
 	local nomes: { [number]: string } = {}
 	for i, p in def.pontos do
@@ -211,6 +235,26 @@ local function montarVia(
 		end
 		local x, z = mundo(px, py)
 		pts[i] = { x, z }
+	end
+	-- alças: as pontas ficam na beira da via de onde saem (ou em que entram)
+	local inicio, fim: Alcas.Ligacao? = nil, nil
+	if def.inicio then
+		local mae = assert(feitas[def.inicio.via], "[Ruas] " .. def.nome .. ": a via do início vem antes na lista")
+		local antes
+		antes, inicio = Alcas.pontas(def.inicio, mae, Ruas.larguras(t) / 2, false, mundo)
+		local movidos = {}
+		for i, nome in nomes do
+			movidos[i + #antes] = nome
+		end
+		nomes = movidos
+		table.move(pts, 1, #pts, #antes + 1, antes)
+		pts = antes
+	end
+	if def.fim then
+		local mae = assert(feitas[def.fim.via], "[Ruas] " .. def.nome .. ": a via do fim vem antes na lista")
+		local depois
+		depois, fim = Alcas.pontas(def.fim, mae, Ruas.larguras(t) / 2, true, mundo)
+		table.move(depois, 1, #depois, #pts + 1, pts)
 	end
 	local linha, idx
 	if def.curva then
@@ -260,6 +304,12 @@ local function montarVia(
 		local meio = Levadica.VAO / 2
 		table.insert(cortes, { de = levadica - meio, ate = levadica + meio, tipo = "levadica" })
 	end
+	local viaduto: Alcas.Viaduto? = nil
+	if def.viaduto then
+		local v = Alcas.viaduto(def.viaduto, am, mundo)
+		viaduto = v
+		table.insert(cortes, { de = v.de, ate = v.ate, tipo = "viaduto" })
+	end
 	return {
 		nome = def.nome,
 		tipo = def.tipo,
@@ -275,20 +325,55 @@ local function montarVia(
 		vertices = {},
 		comprimento = am[#am].s,
 		levadica = levadica,
+		viaduto = viaduto,
+		inicio = inicio,
+		fim = fim,
 	}
 end
 
--- Normal esquerda da via (no sentido de s) num ponto.
-local function normalDaVia(via: Via, s: number): (number, number)
-	local passo = 2
-	local a = Ruas.pontoEm(via.am, via.ys, math.max(s - passo, 0))
-	local b = Ruas.pontoEm(via.am, via.ys, math.min(s + passo, via.comprimento))
-	local dx, dz = b.X - a.X, b.Z - a.Z
-	local l = math.sqrt(dx * dx + dz * dz)
-	if l < 1e-6 then
-		return 0, 1
+-- Alça: a altura acompanha a via de onde ela sai enquanto as duas estão juntas; depois disso
+-- (`solto`) ela tem a própria guia, e o viaduto, a mureta daquele lado.
+local function encaixar(via: Via)
+	local meia = via.asfalto / 2
+	local fixos: { [number]: boolean } = {}
+	for _, no in via.nos do
+		fixos[no.i] = true
 	end
-	return Geometria.normal(dx / l, dz / l)
+	local solto = { 0, via.comprimento }
+	local n = #via.am
+	for ponta, lig in { via.inicio or false, via.fim or false } :: { any } do
+		if not lig then
+			continue
+		end
+		local mae = lig.mae :: Via
+		local de, ate, passo = 1, n, 1
+		if ponta == 2 then
+			de, ate, passo = n, 1, -1
+		end
+		for i = de, ate, passo do
+			local a = via.am[i]
+			local s, d = Alcas.projetar(mae.am, a.x, a.z)
+			local juntas = if lig.naPonta
+				then math.abs(a.s - via.am[de].s) < 0.5
+				else d < mae.asfalto / 2 + meia + Alcas.FOLGA
+			if juntas then
+				via.ys[i] = Ruas.pontoEm(mae.am, mae.ys, s).Y
+				fixos[i] = true
+				continue
+			end
+			if not lig.naPonta then
+				solto[ponta] = a.s
+				local v = mae.viaduto
+				if v then
+					local qual = if math.abs(s - v.de) < math.abs(s - v.ate) then 1 else 2
+					v.mureta[lig.lado][qual] = s
+				end
+			end
+			break
+		end
+	end
+	via.solto = solto
+	via.ys = Geometria.limitarRampa(via.ys, via.am, via.t.rampa, fixos)
 end
 
 -- Monta os cruzamentos: em cada nó por onde passam duas vias ou mais, um braço por via que
@@ -667,13 +752,21 @@ local function montarTrem(def: any, vias: { Via }, chao: Chao, mundo: (number, n
 	}
 end
 
+-- O trecho elevado do viaduto não mexe no terreno (o chão embaixo fica como é).
+function Ruas.noAlto(via: Via, i: number): boolean
+	return Alcas.elevacao(via.viaduto, via.am[i].s) > 1.5
+end
+
 -- Calcula a rede inteira (sem criar nada). tracado e mundo são para os testes.
 function Ruas.montar(chao: Chao, tracado: any?, mundo: ((number, number) -> (number, number))?): Rede
 	local tr = tracado or Tracado
 	local paraMundo = mundo or mundoPadrao
 	local vias: { Via } = {}
+	local feitas: { [string]: Via } = {}
 	for _, def in tr.VIAS do
-		table.insert(vias, montarVia(def, tr.NOS, chao, paraMundo))
+		local via = montarVia(def, tr.NOS, chao, paraMundo, feitas)
+		feitas[via.nome] = via
+		table.insert(vias, via)
 	end
 	-- Altura de cada nó: a média das vias que passam por ele.
 	local somas: { [string]: { number } } = {}
@@ -698,6 +791,16 @@ function Ruas.montar(chao: Chao, tracado: any?, mundo: ((number, number) -> (num
 			fixos[no.i] = true
 		end
 		via.ys = Geometria.limitarRampa(ys, via.am, via.t.rampa, fixos)
+		if via.viaduto then
+			for i, a in via.am do
+				via.ys[i] += Alcas.elevacao(via.viaduto, a.s)
+			end
+		end
+	end
+	for _, via in vias do
+		if via.inicio or via.fim then
+			encaixar(via)
+		end
 	end
 	local cruzamentos = montarCruzamentos(vias)
 	local trem = if tr.TREM then montarTrem(tr.TREM, vias, chao, paraMundo) else nil
@@ -712,6 +815,10 @@ function Ruas.montar(chao: Chao, tracado: any?, mundo: ((number, number) -> (num
 		end
 		for i = 2, #via.am do
 			if via.ponte[i] ~= via.ponte[i - 1] then
+				manter[i], manter[i - 1] = true, true
+			end
+			local v = via.viaduto
+			if v and Ruas.noAlto(via, i) ~= Ruas.noAlto(via, i - 1) then
 				manter[i], manter[i - 1] = true, true
 			end
 		end
@@ -805,7 +912,7 @@ local function criarPoste(pai: Instance, base: Vector3, paraRua: Vector3, altura
 end
 
 -- Monta uma via (pasta com asfalto, calçadas, faixas, postes e ponte).
-local function construirVia(via: Via, pai: Instance)
+local function construirVia(via: Via, pai: Instance, rede: Rede)
 	local pasta = Instance.new("Folder")
 	pasta.Name = via.nome
 	pasta:SetAttribute("Tipo", via.tipo)
@@ -816,8 +923,9 @@ local function construirVia(via: Via, pai: Instance)
 	local W = via.asfalto
 	local cal = via.t.calcada
 	local madeira = via.t.madeira == true
-	local corPiso = if madeira then World.carvalho else World.cinza
-	local matPiso = if madeira then Mat.boardwalk else Mat.street
+	local concreto = via.t.concreto == true
+	local corPiso = if madeira then World.carvalho elseif concreto then Viaduto.CONCRETO else World.cinza
+	local matPiso = if madeira then Mat.boardwalk elseif concreto then Mat.sidewalk else Mat.street
 	-- giro em cada vértice
 	local giros, lados = {}, {}
 	for k = 2, #vs - 1 do
@@ -855,7 +963,7 @@ local function construirVia(via: Via, pai: Instance)
 	end
 	-- asfalto (ou tábuas): para nos cruzamentos, onde começa o miolo
 	-- (entra 1,5 stud por baixo do miolo, para não ficar fresta nas vias em curva)
-	trechos(Ruas.livres(via, { "no", "levadica" }, 0, -1.5), function(k, u, v, k0, k1)
+	trechos(Ruas.livres(via, { "no", "levadica", "viaduto" }, 0, -1.5), function(k, u, v, k0, k1)
 		tira(
 			pasta,
 			"Asfalto",
@@ -908,7 +1016,7 @@ local function construirVia(via: Via, pai: Instance)
 	end
 	-- calçadas
 	if cal > 0 then
-		for _, lado in { 1, -1 } do
+		for _, lado in if via.t.mao then { -1 } else { 1, -1 } do
 			local lateral = lado * (W / 2 + cal / 2)
 			trechos(Ruas.livres(via, nil, 0, -1, lado), function(_k, u, v, k0, k1)
 				tira(
@@ -987,6 +1095,8 @@ local function construirVia(via: Via, pai: Instance)
 	elseif via.tipo == "estrada" then
 		linhaTracejada(0, World.amarelo)
 		linhaContinua(W / 2 - 0.8, World.branco)
+		linhaContinua(-(W / 2 - 0.8), World.branco)
+	elseif via.tipo == "alca" then
 		linhaContinua(-(W / 2 - 0.8), World.branco)
 	end
 	-- pontes: guarda-corpo e pilares
@@ -1103,6 +1213,9 @@ local function construirVia(via: Via, pai: Instance)
 				altura = 16
 			end
 			local pos = p + n * lado * lateral + Vector3.yAxis * base
+			if Viaduto.porCima(rede, pos, 8) then
+				return -- embaixo do viaduto a luz fica presa nas vigas
+			end
 			for _, e in Tracado.ENTRADAS do
 				local ex, ez = Altura.mundo(Planta, e[1], e[2])
 				if (Vector3.new(ex, 0, ez) - Vector3.new(pos.X, 0, pos.Z)).Magnitude < e[3] then
@@ -1125,6 +1238,12 @@ local function construirVia(via: Via, pai: Instance)
 			s += espaco
 			k += 1
 		end
+	end
+	if via.viaduto then
+		Viaduto.construir(pasta, via, rede, prioridadeTopo(via, 0))
+	end
+	if via.solto then
+		Viaduto.alca(pasta, via, prioridadeTopo(via, 0))
 	end
 	-- ponte de içamento
 	if via.levadica then
@@ -1738,12 +1857,17 @@ local function terrenoDaRede(rede: Rede, chao: Chao, terrain: Terrain, so: ((num
 	end
 	for _, via in rede.vias do
 		aplainar(terrain, chao, via.am, via.ys, via.vertices, via.total, function(ia, ib)
-			return via.ponte[ia] or via.ponte[ib] or fora(via.am[ia], via.am[ib])
+			return via.ponte[ia]
+				or via.ponte[ib]
+				or Ruas.noAlto(via, ia)
+				or Ruas.noAlto(via, ib)
+				or fora(via.am[ia], via.am[ib])
 		end)
 		local vs = via.vertices
 		for k = 1, #vs - 1 do
 			local ia, ib = vs[k], vs[k + 1]
-			if not (via.ponte[ia] or via.ponte[ib] or fora(via.am[ia], via.am[ib])) then
+			local alto = Ruas.noAlto(via, ia) or Ruas.noAlto(via, ib)
+			if not (via.ponte[ia] or via.ponte[ib] or alto or fora(via.am[ia], via.am[ib])) then
 				local a = Vector3.new(via.am[ia].x, via.ys[ia], via.am[ia].z)
 				local b = Vector3.new(via.am[ib].x, via.ys[ib], via.am[ib].z)
 				table.insert(faixas, faixa(a, b, via.total / 2 + 2))
@@ -1765,10 +1889,12 @@ export type Opcoes = {
 	forcar: boolean?,
 	terrain: Terrain?,
 	so: ((x: number, z: number) -> boolean)?,
+	vias: { string }?,
 }
 
 -- Gera tudo. terreno = false: só refaz as peças (não mexe no terreno). so: refaz as peças, mas
--- aplaina só o terreno em que a função diz sim (ex.: Ilha.noBairro).
+-- aplaina só o terreno em que a função diz sim (ex.: Ilha.noBairro). vias: refaz só as peças
+-- destas vias e dos cruzamentos delas (e tira as vias e os cruzamentos que saíram do traçado).
 function Ruas.gerar(opcoes: Opcoes?): Rede
 	local opts = opcoes or {}
 	local terrain = opts.terrain or workspace.Terrain
@@ -1786,22 +1912,57 @@ function Ruas.gerar(opcoes: Opcoes?): Rede
 	local rede = Ruas.montar(chao)
 	local raiz = terrain.Parent :: Instance
 	local antiga = raiz:FindFirstChild("Ruas")
-	if antiga then
+	local quais: { [string]: boolean }? = nil
+	if opts.vias and antiga then
+		local lista: { [string]: boolean } = {}
+		for _, nome in opts.vias do
+			lista[nome] = true
+		end
+		for _, cz in rede.cruzamentos do
+			for _, b in cz.geo.bracos do
+				if lista[(b.id :: Braco).via.nome] then
+					lista["Cruzamento " .. cz.nome] = true
+				end
+			end
+		end
+		local existem: { [string]: boolean } = { ["Linha de Trem"] = true }
+		for _, via in rede.vias do
+			existem[via.nome] = true
+		end
+		for _, cz in rede.cruzamentos do
+			existem["Cruzamento " .. cz.nome] = true
+		end
+		for _, filho in antiga:GetChildren() do
+			if lista[filho.Name] or not existem[filho.Name] then
+				filho:Destroy()
+			end
+		end
+		quais = lista
+	elseif antiga then
 		antiga:Destroy()
 	end
 	if mexerNoTerreno then
 		terrenoDaRede(rede, chao, terrain, opts.so)
 	end
-	local pasta = Instance.new("Folder")
-	pasta.Name = "Ruas"
-	if rede.trem then
+	local pasta: Instance
+	if quais and antiga then
+		pasta = antiga
+	else
+		pasta = Instance.new("Folder")
+		pasta.Name = "Ruas"
+	end
+	if rede.trem and not quais then
 		construirTrem(rede.trem, Tracado.TREM, pasta)
 	end
 	for _, via in rede.vias do
-		construirVia(via, pasta)
+		if not quais or quais[via.nome] then
+			construirVia(via, pasta, rede)
+		end
 	end
 	for _, cz in rede.cruzamentos do
-		construirCruzamento(cz, pasta)
+		if not quais or quais["Cruzamento " .. cz.nome] then
+			construirCruzamento(cz, pasta)
+		end
 	end
 	pasta.Parent = raiz
 	local pecas = 0

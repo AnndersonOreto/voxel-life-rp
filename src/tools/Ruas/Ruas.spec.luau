@@ -2,11 +2,13 @@
 -- Testes do gerador de ruas e trilhos (VOX-25): contas da geometria, cruzamentos, pontes,
 -- passagens de nível e o traçado real sobre a ilha planejada.
 
+local Alcas = require(script.Parent.Alcas)
 local Cruzamentos = require(script.Parent.Cruzamentos)
 local Direcao = require(script.Parent.Direcao)
 local Geometria = require(script.Parent.Geometria)
 local Ruas = require(script.Parent)
 local Tracado = require(script.Parent.Tracado)
+local Viaduto = require(script.Parent.Viaduto)
 
 local function chaoPlano(aguaDepoisDeX: number?): Ruas.Chao
 	return {
@@ -339,5 +341,54 @@ return function(t)
 		expect.equal(av[4], 21)
 		expect.equal(#Direcao.faixas(via("rua")), 2)
 		expect.equal(#Direcao.faixas(via("calcadao")), 0)
+		expect.deepEqual(Direcao.faixas(via("alca")), { 0 })
+	end)
+
+	t.test("viaduto: caminhão passa por baixo, e o perfil sobe e desce sem degrau", function()
+		local rede = Ruas.montar(Ruas.chaoDaIlha())
+		local praia = viaPorNome(rede, "Avenida da Praia")
+		local v = praia.viaduto :: Alcas.Viaduto
+		expect.equal(Alcas.elevacao(v, v.sobe - 1), 0)
+		expect.near(Alcas.elevacao(v, (v.topo + v.desce) / 2), v.altura, 1e-6)
+		expect.equal(Alcas.elevacao(v, v.base + 1), 0)
+		local cruzam = 0
+		for _, via in rede.vias do
+			if via == praia then
+				continue
+			end
+			local passou = false
+			for i, a in via.am do
+				local s, d = Alcas.projetar(praia.am, a.x, a.z)
+				if d < praia.asfalto / 2 + 3 and Alcas.elevacao(v, s) > 5 then
+					local livre = Ruas.pontoEm(praia.am, praia.ys, s).Y + Viaduto.EMBAIXO - via.ys[i]
+					expect.truthy(livre > 14)
+					passou = true
+				end
+			end
+			cruzam += if passou then 1 else 0
+		end
+		expect.equal(cruzam, 2) -- a Rua do Sul e a Alça Industrial–Centro
+	end)
+
+	t.test("alças: saem da beira da via, na mesma altura, e se separam da pista elevada", function()
+		local rede = Ruas.montar(Ruas.chaoDaIlha())
+		local n = 0
+		for _, via in rede.vias do
+			if via.tipo ~= "alca" then
+				continue
+			end
+			n += 1
+			expect.truthy(via.solto ~= nil)
+			for ponta, lig in { via.inicio or false, via.fim or false } :: { any } do
+				if lig then
+					local a = via.am[if ponta == 1 then 1 else #via.am]
+					local y = via.ys[if ponta == 1 then 1 else #via.ys]
+					local s, d = Alcas.projetar(lig.mae.am, a.x, a.z)
+					expect.near(d, lig.mae.asfalto / 2 - via.asfalto / 2, 0.6)
+					expect.near(Ruas.pontoEm(lig.mae.am, lig.mae.ys, s).Y, y, 0.05)
+				end
+			end
+		end
+		expect.equal(n, 4)
 	end)
 end

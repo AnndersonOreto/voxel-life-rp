@@ -159,6 +159,24 @@ local function escreverPedaco(
 	terrain:WriteVoxels(regiao, v, materiais, ocupacao)
 end
 
+local function escreverRegiao(
+	terrain: Terrain,
+	g: Altura.Grade,
+	area: { number },
+	so: (number, number) -> boolean
+): number
+	local n, feitos = 32, 0
+	local lado = n * Ilha.VOXEL
+	for x = math.floor(area[1] / lado) * lado, area[2], lado do
+		for z = math.floor(area[3] / lado) * lado, area[4], lado do
+			escreverPedaco(terrain, g, x, z, n, so)
+			feitos += 1
+			task.wait()
+		end
+	end
+	return feitos
+end
+
 -- (x, z) fica num bairro da planta (Planta.BAIRROS)? `qual`: só o bairro desse número.
 function Ilha.noBairro(x: number, z: number, qual: number?): boolean
 	bairros = bairros or Altura.bairros(Planta)
@@ -184,8 +202,7 @@ function Ilha.gerarBairros(terreno: Terrain?, qual: number?): number
 	end
 	grade, bairros = nil, nil
 	local g = Ilha.grade()
-	local n, feitos = 32, 0
-	local lado = n * Ilha.VOXEL
+	local feitos = 0
 	local function so(x: number, z: number): boolean
 		return Ilha.noBairro(x, z, qual)
 	end
@@ -199,15 +216,19 @@ function Ilha.gerarBairros(terreno: Terrain?, qual: number?): number
 			x0, x1 = math.min(x0, p[1] - r), math.max(x1, p[1] + r)
 			z0, z1 = math.min(z0, p[2] - r), math.max(z1, p[2] + r)
 		end
-		for x = math.floor(x0 / lado) * lado, x1, lado do
-			for z = math.floor(z0 / lado) * lado, z1, lado do
-				escreverPedaco(terrain, g, x, z, n, so)
-				feitos += 1
-				task.wait()
-			end
-		end
+		feitos += escreverRegiao(terrain, g, { x0, x1, z0, z1 }, so)
 	end
 	return feitos
+end
+
+-- Desenha de novo só o chão em que `so` diz sim, dentro da caixa { x0, x1, z0, z1 }: apaga o
+-- rastro de uma rua que mudou de lugar. Depois: Ruas.gerar com o mesmo `so`.
+function Ilha.gerarRegiao(so: (number, number) -> boolean, area: { number }, terreno: Terrain?): number
+	local terrain = terreno or workspace.Terrain
+	if Mapa.retocado(terrain.Parent) then
+		error("[Ilha] o mapa foi retocado à mão: faça uma cópia antes (Mapa.exportar)", 0)
+	end
+	return escreverRegiao(terrain, Ilha.grade(), area, so)
 end
 
 export type Opcoes = { limpar: boolean?, cores: boolean?, terrain: Terrain?, terracos: boolean?, forcar: boolean? }
