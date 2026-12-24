@@ -168,10 +168,10 @@ local function serraria(o: Kit.Obra, s: Random)
 			local t = g:coluna("Pilar", x, z, -1, alto, 1.7, G.CASCA)
 			t.Material = LENHO
 		end
-		g:caixa("Tirante", x - 0.5, x + 0.5, alto - 1, alto, z0 - 1.4, z1 + 1.4, G.ESCURA, LENHO)
+		g:caixa("Tirante", x - 0.5, x + 0.5, alto - 1.1, alto - 0.1, z0 - 0.6, z1 + 0.6, G.ESCURA, LENHO)
 		g:caixa("Pendural", x - 0.4, x + 0.4, alto, alto + 8, zc - 0.4, zc + 0.4, G.ESCURA, LENHO)
 		for _, l in { -1, 1 } do
-			local a, b = Vector3.new(x, alto + 7.4, zc), Vector3.new(x, alto - 0.2, zc + l * (zc - z0 + 1.4))
+			local a, b = Vector3.new(x, alto + 7.4, zc), Vector3.new(x, alto - 1.1, zc + l * (zc - z0 + 1.4))
 			G.viga(g, "Perna", a, b, 0.8, 0.8, G.ESCURA, LENHO)
 			local c, d = Vector3.new(x, alto + 0.2, zc + l * 1), Vector3.new(x, alto + 4, zc + l * 8)
 			G.viga(g, "Escora", c, d, 0.5, 0.5, G.TORA, LENHO)
@@ -188,7 +188,7 @@ local function serraria(o: Kit.Obra, s: Random)
 		end
 	end
 	for _, z in { z0, z1 } do
-		g:caixa("Frechal", x0 - 1, x1 + 1, alto - 0.2, alto + 0.8, z - 0.5, z + 0.5, G.ESCURA, LENHO)
+		g:caixa("Frechal", x0 - 1, x1 + 1, alto - 1.1, alto - 0.1, z - 0.5, z + 0.5, G.ESCURA, LENHO)
 	end
 	agua(g, x0 - 3, x1 + 3, zc, alto + 8.6, z0 - 4, alto - 1.6, TELHA)
 	agua(g, x0 - 3, x1 + 3, zc, alto + 8.6, z1 + 4, alto - 1.6, TELHA)
