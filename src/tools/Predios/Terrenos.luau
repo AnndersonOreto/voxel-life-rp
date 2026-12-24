@@ -1,12 +1,14 @@
 --!strict
 -- Os 15 terrenos à venda da Rua do Retorno (VOX-30): nada construído, só o mato, a terra batida
--- da entrada, a placa de "Vende-se" com o número e a área de construção marcada com estacas e
--- corda. Nenhum é igual ao outro (FICHAS). As medidas dos lotes estão em Lotes/RuaDoRetorno.
+-- da entrada, a placa de "Vende-se" com o número e a cerca de madeira em todas as divisas.
+-- Nenhum é igual ao outro (FICHAS). As medidas dos lotes estão em Lotes/RuaDoRetorno.
+--
+-- Nada no chão mostra onde a casa vai: a área em que ela cabe é só um ponto invisível.
 --
 -- Cada terreno tem dois pontos: `terreno`, na placa (terreno-1-terreno-1 é o id da propriedade),
--- com `tamanho` e `vagas`; e `area_de_construcao`, no meio da área marcada e virado para a rua,
--- com `largura` e `fundo`. O grupo "AVenda" (placa, estacas, corda e o mato de dentro da área)
--- é o que some quando alguém compra; o resto fica.
+-- com `tamanho` e `vagas`; e `area_de_construcao`, no meio da área e virado para a rua, com
+-- `largura` e `fundo`. O grupo "AVenda" (a placa e o mato de dentro da área) é o que some quando
+-- alguém compra; a cerca e o resto ficam.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -38,8 +40,7 @@ type Ficha = {
 	placa: number, -- x da placa
 	estilo: string, -- postes, forca ou cavalete
 	cor: string, -- da placa
-	divisa: string?, -- a cerca da divisa do lado -x
-	fundos: string?,
+	cerca: string, -- ripas, tres ou xis
 	terra: number, -- quanto chão pelado e quanto mato alto (0 a 1)
 	mato: number,
 	extras: { Extra },
@@ -51,8 +52,7 @@ Terrenos.FICHAS = {
 		placa = -7,
 		estilo = "postes",
 		cor = "vermelha",
-		divisa = "arame",
-		fundos = "arame",
+		cerca = "ripas",
 		terra = 0.3,
 		mato = 0.4,
 		extras = { { "arvore", "oliveira", -0.7, 0.9 }, { "toco", 0.55, 0.62 }, { "touceira", 0.8, 0.94 } },
@@ -62,6 +62,7 @@ Terrenos.FICHAS = {
 		placa = 6,
 		estilo = "forca",
 		cor = "verde",
+		cerca = "ripas",
 		terra = 0.55,
 		mato = 0.2,
 		extras = { { "pedras", 0.6, 0.85 }, { "touceira", -0.6, 0.93 }, { "flores", 0.2, 0.95 } },
@@ -71,8 +72,7 @@ Terrenos.FICHAS = {
 		placa = -5,
 		estilo = "cavalete",
 		cor = "amarela",
-		divisa = "mato",
-		fundos = "arame",
+		cerca = "tres",
 		terra = 0.2,
 		mato = 0.7,
 		extras = { { "tombada", 0.1, 0.55 }, { "arvore", "copada", 0.75, 0.91 }, { "flores", -0.5, 0.5 } },
@@ -82,7 +82,7 @@ Terrenos.FICHAS = {
 		placa = -7,
 		estilo = "postes",
 		cor = "verde",
-		divisa = "ripas",
+		cerca = "ripas",
 		terra = 0.45,
 		mato = 0.35,
 		extras = { { "arbustos", -0.8, 0.9 }, { "pedras", 0.1, 0.92 }, { "pneu", 0.7, 0.35 } },
@@ -92,7 +92,7 @@ Terrenos.FICHAS = {
 		placa = 3,
 		estilo = "forca",
 		cor = "vermelha",
-		fundos = "ripas",
+		cerca = "xis",
 		terra = 0.3,
 		mato = 0.5,
 		extras = { { "arvore", "bordo", -0.75, 0.9 }, { "toco", -0.2, 0.45 }, { "touceira", 0.85, 0.6 } },
@@ -102,35 +102,17 @@ Terrenos.FICHAS = {
 		placa = -6,
 		estilo = "cavalete",
 		cor = "verde",
-		divisa = "arame",
-		fundos = "arame",
+		cerca = "ripas",
 		terra = 0.6,
 		mato = 0.15,
 		extras = { { "pedras", -0.7, 0.6 }, { "flores", 0.6, 0.93 }, { "arbustos", 0.1, 0.94 } },
 	},
 	["terreno-7"] = {
-		entrada = 10,
-		placa = -9,
-		estilo = "postes",
-		cor = "amarela",
-		divisa = "mato",
-		fundos = "arame",
-		terra = 0.25,
-		mato = 0.5,
-		extras = {
-			{ "arvore", "copada", 0.8, 0.9 },
-			{ "arvore", "oliveira", -0.75, 0.92 },
-			{ "toco", -0.35, 0.5 },
-			{ "flores", 0.3, 0.7 },
-		},
-	},
-	["terreno-8"] = {
 		entrada = -9,
 		placa = 9,
 		estilo = "forca",
 		cor = "verde",
-		divisa = "ripas",
-		fundos = "arame",
+		cerca = "tres",
 		terra = 0.35,
 		mato = 0.35,
 		extras = {
@@ -140,11 +122,12 @@ Terrenos.FICHAS = {
 			{ "flores", 0.1, 0.93 },
 		},
 	},
-	["terreno-9"] = {
+	["terreno-8"] = {
 		entrada = -25,
 		placa = -11,
 		estilo = "postes",
 		cor = "vermelha",
+		cerca = "ripas",
 		terra = 0.3,
 		mato = 0.4,
 		extras = {
@@ -156,12 +139,12 @@ Terrenos.FICHAS = {
 			{ "touceira", 0.7, 0.12 },
 		},
 	},
-	["terreno-10"] = {
+	["terreno-9"] = {
 		entrada = 25,
 		placa = 11,
 		estilo = "forca",
 		cor = "amarela",
-		divisa = "arame",
+		cerca = "xis",
 		terra = 0.45,
 		mato = 0.3,
 		extras = {
@@ -173,12 +156,12 @@ Terrenos.FICHAS = {
 			{ "flores", 0.2, 0.8 },
 		},
 	},
-	["terreno-11"] = {
+	["terreno-10"] = {
 		entrada = 9,
 		placa = -5,
 		estilo = "cavalete",
 		cor = "vermelha",
-		divisa = "ripas",
+		cerca = "ripas",
 		terra = 0.2,
 		mato = 0.6,
 		extras = {
@@ -188,13 +171,12 @@ Terrenos.FICHAS = {
 			{ "pedras", -0.75, 0.25 },
 		},
 	},
-	["terreno-12"] = {
-		entrada = 8,
-		placa = -8,
+	["terreno-11"] = {
+		entrada = 7,
+		placa = -6,
 		estilo = "postes",
 		cor = "verde",
-		divisa = "mato",
-		fundos = "ripas",
+		cerca = "tres",
 		terra = 0.5,
 		mato = 0.25,
 		extras = {
@@ -204,12 +186,27 @@ Terrenos.FICHAS = {
 			{ "touceira", 0, 0.94 },
 		},
 	},
+	["terreno-12"] = {
+		entrada = -7,
+		placa = 6,
+		estilo = "forca",
+		cor = "amarela",
+		cerca = "ripas",
+		terra = 0.25,
+		mato = 0.5,
+		extras = {
+			{ "arvore", "copada", 0.8, 0.9 },
+			{ "arvore", "oliveira", -0.75, 0.92 },
+			{ "toco", -0.35, 0.5 },
+			{ "flores", 0.3, 0.7 },
+		},
+	},
 	["terreno-13"] = {
 		entrada = 0,
 		placa = -11,
 		estilo = "forca",
 		cor = "vermelha",
-		divisa = "arame",
+		cerca = "xis",
 		terra = 0.3,
 		mato = 0.55,
 		extras = { { "arvore", "copada", 0.3, 0.86 }, { "arbustos", 0.88, 0.3 }, { "pedras", -0.85, 0.25 } },
@@ -219,8 +216,7 @@ Terrenos.FICHAS = {
 		placa = 4,
 		estilo = "cavalete",
 		cor = "amarela",
-		divisa = "ripas",
-		fundos = "arame",
+		cerca = "ripas",
 		terra = 0.4,
 		mato = 0.4,
 		extras = { { "tombada", 0.2, 0.6 }, { "arvore", "bordo", -0.8, 0.9 }, { "flores", 0.7, 0.92 } },
@@ -230,8 +226,7 @@ Terrenos.FICHAS = {
 		placa = -6,
 		estilo = "postes",
 		cor = "vermelha",
-		divisa = "arame",
-		fundos = "mato",
+		cerca = "tres",
 		terra = 0.55,
 		mato = 0.2,
 		extras = {
@@ -321,7 +316,7 @@ function Terrenos.chao(id: string, x: number, z: number): (number?, Enum.Materia
 	local f = Terrenos.FICHAS[id]
 	local a = Terrenos.area(id)
 	local n = semente(id) / 10
-	-- a entrada: terra batida da calçada até dentro da área marcada, com a beira irregular
+	-- a entrada: terra batida da calçada até dentro da área de construção, com a beira irregular
 	local torto = math.noise(z / 7, n) * 2.4
 	if math.abs(x - f.entrada - torto) < 4.6 and z < a.z0 + 7 then
 		return Terrenos.CHAO - 0.1, Enum.Material.Ground
@@ -382,129 +377,122 @@ local PLACAS = {
 } :: { [string]: (Kit.Obra, number, { Color3 }) -> () }
 
 ---------------------------------------------------------------------------------------------
--- Estacas e corda
+-- Cercas das divisas
 
-local CORDA = World.betula:Lerp(World.quartzo, 0.35)
+Terrenos.DA_CALCADA = 1.2 -- a cerca começa a esta distância da calçada da rua e do balão
 
-local function marcar(o: Kit.Obra, a: Area, entrada: number, s: Random)
-	local g = o:grupo("Marcacao")
-	local y = Terrenos.CHAO
-	local anterior: Vector3? = nil
-	local primeira: Vector3? = nil
-	local function estaca(x: number, z: number): Vector3
-		local alto = s:NextNumber(2.2, 2.7)
-		local b = g:em(
-			CFrame.new(x, y, z)
-				* CFrame.Angles(s:NextNumber(-0.07, 0.07), s:NextNumber(0, 1.5), s:NextNumber(-0.07, 0.07))
-		)
-		b:caixa("Estaca", -0.17, 0.17, -1.4, alto, -0.17, 0.17, MADEIRA:Lerp(World.betula, 0.35), LENHO)
-		b:enfeite("Ponta", -0.19, 0.19, alto - 0.5, alto + 0.03, -0.19, 0.19, World.laranja)
-		return Vector3.new(x, y + 1.75, z)
+-- Distância de um ponto do mundo até a beira de fora da calçada (negativo: em cima da rua).
+function Terrenos.ateCalcada(w: Vector3): number
+	local via = Terrenos.contexto().via
+	local fim = via.am[#via.am]
+	local d = math.sqrt((w.X - fim.x) ^ 2 + (w.Z - fim.z) ^ 2) - Parcela.raio(via)
+	for i = 1, #via.am - 1 do
+		local a, b = via.am[i], via.am[i + 1]
+		local dx, dz = b.x - a.x, b.z - a.z
+		local t = math.clamp(((w.X - a.x) * dx + (w.Z - a.z) * dz) / (dx * dx + dz * dz), 0, 1)
+		local q = math.sqrt((a.x + dx * t - w.X) ^ 2 + (a.z + dz * t - w.Z) ^ 2)
+		d = math.min(d, q - via.total / 2)
 	end
-	local function corda(de: Vector3, ate: Vector3)
-		-- a corda cede um pouco no meio
-		local meio = (de + ate) / 2 - Vector3.yAxis * s:NextNumber(0.15, 0.4)
-		g:barra("Corda", de, meio, 0.1, 0.1, CORDA)
-		g:barra("Corda", meio, ate, 0.1, 0.1, CORDA)
-		if s:NextNumber() < 0.4 then
-			local f = de:Lerp(meio, 0.8)
-			g:enfeite("Fita", f.X - 0.12, f.X + 0.12, f.Y - 0.75, f.Y, f.Z - 0.04, f.Z + 0.04, World.laranja)
-		end
+	return d
+end
+
+type Trecho = { de: Vector3, ate: Vector3 }
+
+-- Os dois lados e os fundos, no mundo.
+local function lados(id: string): { Trecho }
+	local p = Terrenos.contexto().parcelas[id]
+	local function no(q: { number }): Vector3
+		return p.cf * Vector3.new(q[1], Terrenos.CHAO, q[2])
 	end
-	local voltas = {
-		{ a.x0, a.z0, a.x0, a.z1 },
-		{ a.x0, a.z1, a.x1, a.z1 },
-		{ a.x1, a.z1, a.x1, a.z0 },
-		{ a.x1, a.z0, a.x0, a.z0 },
+	return {
+		{ de = no(p.esq[1]), ate = no(p.esq[2]) },
+		{ de = no(p.dir[1]), ate = no(p.dir[2]) },
+		{ de = no(p.esq[2]), ate = no(p.dir[2]) },
 	}
-	for lado, q in voltas do
-		local comprimento = math.abs(q[3] - q[1]) + math.abs(q[4] - q[2])
-		local n = math.max(2, math.floor(comprimento / 9 + 0.5))
-		local fracoes = {}
-		for i = 0, n - 1 do
-			table.insert(fracoes, i / n)
-		end
-		-- na frente, o vão da entrada: uma estaca de cada lado e nada de corda no meio
-		local vao = nil :: number?
-		if lado == 4 then
-			fracoes = { 0 }
-			local e0, e1 = (a.x1 - entrada - 4.5) / comprimento, (a.x1 - entrada + 4.5) / comprimento
-			if e0 * comprimento > 9 then
-				table.insert(fracoes, e0 / 2)
-			end
-			if e0 * comprimento > 1 then
-				table.insert(fracoes, e0)
-			end
-			vao = #fracoes
-			if e1 < 1 then
-				table.insert(fracoes, e1)
-				if (1 - e1) * comprimento > 9 then
-					table.insert(fracoes, (1 + e1) / 2)
+end
+
+local function numeroDe(id: string): number
+	return tonumber(string.match(id, "%d+$")) or 0
+end
+
+-- A cerca deste ponto já é a de um vizinho de número menor?
+local function doVizinho(id: string, w: Vector3): boolean
+	for outro in Terrenos.FICHAS do
+		if numeroDe(outro) < numeroDe(id) then
+			for _, l in lados(outro) do
+				local d = l.ate - l.de
+				local t = math.clamp((w - l.de):Dot(d) / d:Dot(d), 0, 1)
+				if (l.de + d * t - w).Magnitude < 1.3 then
+					return true
 				end
 			end
 		end
-		for i, t in fracoes do
-			local v = estaca(q[1] + (q[3] - q[1]) * t, q[2] + (q[4] - q[2]) * t)
-			if anterior and not (vao and i == vao + 1) then
-				corda(anterior, v)
-			end
-			primeira = primeira or v
-			anterior = v
-		end
 	end
-	if anterior and primeira then
-		corda(anterior, primeira)
-	end
+	return false
 end
 
----------------------------------------------------------------------------------------------
--- Divisas
+-- Os trechos de cerca que este terreno constrói, no mundo: os lados e os fundos, da calçada
+-- para dentro. A divisa entre dois vizinhos é de quem tem o número menor.
+function Terrenos.cercas(id: string): { Trecho }
+	local feitos: { Trecho } = {}
+	for _, l in lados(id) do
+		local comprimento = (l.ate - l.de).Magnitude
+		local n = math.max(1, math.floor(comprimento + 0.5))
+		local de: Vector3? = nil
+		local ate: Vector3? = nil
+		for i = 0, n do
+			local w = l.de:Lerp(l.ate, i / n)
+			local vale = Terrenos.ateCalcada(w) > Terrenos.DA_CALCADA and not doVizinho(id, w)
+			if vale then
+				de = de or w
+				ate = w
+			end
+			if de and ate and (not vale or i == n) then
+				if (ate - de).Magnitude > 2.5 then
+					table.insert(feitos, { de = de, ate = ate })
+				end
+				de, ate = nil, nil
+			end
+		end
+	end
+	return feitos
+end
 
--- Cerca velha de a até b, com falhas.
-local function divisa(o: Kit.Obra, a: Vector3, b: Vector3, estilo: string, s: Random)
+-- Três jeitos de cerca de madeira: duas ripas, três ripas ou ripas em X.
+local ALTURAS = { ripas = { 1.2, 2.4 }, tres = { 0.8, 1.7, 2.6 }, xis = { 0.7, 2.5 } } :: { [string]: { number } }
+
+local function cerca(o: Kit.Obra, a: Vector3, b: Vector3, estilo: string, tom: Color3, s: Random)
 	local d = b - a
 	local comprimento = d.Magnitude
-	if comprimento < 6 then
-		return
-	end
-	local base = CFrame.fromMatrix(a, d.Unit, Vector3.yAxis)
-	local g = o:grupo("Divisa"):em(base)
-	if estilo == "mato" then
-		local x = 2
-		while x < comprimento - 2 do
-			local em = g:em(CFrame.new(x, 0, s:NextNumber(-0.7, 0.7)))
-			if s:NextNumber() < 0.45 then
-				Mata.arbusto(em, s:NextNumber(1, 1.7), s)
-			else
-				Mata.capim(em, s:NextNumber(1.8, 3), s)
-			end
-			x += s:NextNumber(3, 5.5)
-		end
-		return
-	end
-	local n = math.max(1, math.floor(comprimento / 8 + 0.5))
+	local g = o:grupo("Divisa"):em(CFrame.fromMatrix(a, d.Unit, Vector3.yAxis))
+	local n = math.max(1, math.floor(comprimento / 7.5 + 0.5))
 	local passo = comprimento / n
 	for i = 0, n do
-		local m =
-			g:em(CFrame.new(i * passo, 0, 0) * CFrame.Angles(s:NextNumber(-0.08, 0.08), 0, s:NextNumber(-0.06, 0.06)))
-		local alto = if estilo == "arame" then 3.6 else 3
-		m:caixa("Mourao", -0.28, 0.28, -1.5, alto + s:NextNumber(-0.2, 0.3), -0.28, 0.28, Mata.CASCA, LENHO)
+		-- os mourões das pontas são mais grossos e retos, com o topo pintado de branco
+		local ponta = i == 0 or i == n
+		local r = if ponta then 0.36 else 0.27
+		local alto = if ponta then 3.6 else 3.1 + s:NextNumber(-0.15, 0.2)
+		local torto = if ponta then 0 else 0.05
+		local m = g:em(
+			CFrame.new(i * passo, 0, 0) * CFrame.Angles(s:NextNumber(-torto, torto), 0, s:NextNumber(-torto, torto))
+		)
+		m:caixa("Mourao", -r, r, -1.5, alto, -r, r, Mata.CASCA, LENHO)
+		if ponta then
+			m:enfeite("Mourao", -r - 0.03, r + 0.03, alto - 0.6, alto + 0.04, -r - 0.03, r + 0.03, World.quartzo)
+		end
 	end
 	for i = 0, n - 1 do
 		local x0, x1 = i * passo, (i + 1) * passo
-		if estilo == "arame" then
-			for _, y in { 1.2, 2.2, 3.2 } do
-				g:barra("Arame", Vector3.new(x0, y, 0), Vector3.new(x1, y, 0), 0.07, 0.07, World.cinza)
-			end
-		else
-			for _, y in { 1.2, 2.4 } do
-				-- de vez em quando a ripa caiu de um lado
-				local sorte = s:NextNumber()
-				local cai = if sorte < 0.12 then y + 0.2 else s:NextNumber(-0.1, 0.1)
-				if sorte < 0.92 then
-					g:barra("Ripa", Vector3.new(x0, y, -0.32), Vector3.new(x1, y - cai, -0.32), 0.14, 0.5, Mata.SECA)
-				end
-			end
+		for _, y in ALTURAS[estilo] do
+			local cai = s:NextNumber(-0.09, 0.09)
+			g:barra("Ripa", Vector3.new(x0, y, -0.32), Vector3.new(x1, y - cai, -0.32), 0.14, 0.5, tom)
+		end
+		if estilo == "xis" then
+			g:barra("Ripa", Vector3.new(x0, 0.8, 0.28), Vector3.new(x1, 2.4, 0.28), 0.12, 0.36, tom)
+			g:barra("Ripa", Vector3.new(x0, 2.4, 0.4), Vector3.new(x1, 0.8, 0.4), 0.12, 0.36, tom)
+		end
+		if s:NextNumber() < 0.3 then
+			Mata.capim(g:em(CFrame.new((x0 + x1) / 2, 0, s:NextNumber(-0.4, 0.4))), s:NextNumber(1.4, 2.4), s)
 		end
 	end
 end
@@ -563,27 +551,10 @@ function Terrenos.construir(id: string, modelo: Model, cf: CFrame)
 	local zp = Parcela.frente(p, f.placa) + 3
 	local placa = venda:grupo("Placa"):em(CFrame.new(f.placa, y, zp) * CFrame.Angles(0, s:NextNumber(-0.12, 0.12), 0))
 	PLACAS[f.estilo](placa, numero, CORES[f.cor])
-	marcar(venda, a, f.entrada, s)
 
-	-- marcos de concreto nas quatro pontas do terreno
-	local pontas = {
-		{ p.esq[1][1] + 0.6, Parcela.frente(p, p.esq[1][1]) + 0.7 },
-		{ p.dir[1][1] - 0.6, Parcela.frente(p, p.dir[1][1]) + 0.7 },
-		{ p.esq[2][1] + 0.6, p.esq[2][2] - 0.7 },
-		{ p.dir[2][1] - 0.6, p.dir[2][2] - 0.7 },
-	}
-	for _, q in pontas do
-		o:caixa("Marco", q[1] - 0.3, q[1] + 0.3, -2, 1, q[2] - 0.3, q[2] + 0.3, World.quartzo, Enum.Material.Concrete)
-	end
-
-	if f.divisa then
-		local z0 = Parcela.frente(p, p.esq[1][1]) + 2.4
-		local xa, xb = Parcela.divisas(p, z0), p.esq[2][1]
-		divisa(o, Vector3.new(xa, y, z0), Vector3.new(xb, y, p.esq[2][2] - 0.6), f.divisa, s)
-	end
-	if f.fundos then
-		local e, d = p.esq[2], p.dir[2]
-		divisa(o, Vector3.new(e[1] + 1.4, y, e[2] - 0.6), Vector3.new(d[1] - 1.4, y, d[2] - 0.6), f.fundos, s)
+	local tom = Mata.SECA:Lerp(if numero % 3 == 0 then World.cinza else MADEIRA, (numero % 4) * 0.14)
+	for _, c in Terrenos.cercas(id) do
+		cerca(o, p.cf:PointToObjectSpace(c.de), p.cf:PointToObjectSpace(c.ate), f.cerca, tom, s)
 	end
 
 	local dono = o:grupo("Mato")

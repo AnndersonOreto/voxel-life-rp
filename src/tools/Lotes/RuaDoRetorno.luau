@@ -17,6 +17,8 @@ local Rua = {}
 Rua.VIA = "Rua do Retorno"
 Rua.INICIO = { [1] = 108, [-1] = 96 } -- antes disso, de cada lado, é a entrada do loteamento
 Rua.FIM = 432.05 -- a ponta da rua, no meio do balão
+Rua.ESTACAO = { 314, 368 } -- do lado 1: a praça da Estação Leste, entre os terrenos 6 e 7
+Rua.TRAVESSIA = 333 -- a faixa de pedestres da estação, na divisa do 11 com o 12
 
 -- studs da frente e do fundo, vagas de garagem que a casa pode ter
 Rua.TAMANHOS = {
@@ -44,19 +46,19 @@ local function por(tamanho: string, onde: { [string]: any })
 	})
 end
 
--- 1 a 6: por fora da curva; 7: em frente à Estação Leste
+-- 1 a 6: por fora da curva; depois deles, a frente da Estação Leste (ESTACAO)
 for i, q in { { 108, 141 }, { 141, 183 }, { 183, 214 }, { 214, 252 }, { 252, 283 }, { 283, 314 } } do
 	por(if i == 4 then "medio" else "pequeno", { s0 = q[1], s1 = q[2], lado = 1, fundo = if i == 4 then 52 else 46 })
 end
-por("medio", { s0 = 314, s1 = 362, lado = 1, fundo = 52 })
-por("grande", { s0 = 362, s1 = Rua.FIM, lado = 1, fundo = 62, balao = true })
--- 8, 9 e 10: em volta do balão; entre o 9 e o 10 passa o caminho do mirante
+-- 7 a 10: em volta do balão; entre o 8 e o 9 passa o caminho do mirante
+por("medio", { s0 = Rua.ESTACAO[2], s1 = Rua.FIM, lado = 1, fundo = 56, balao = true })
 por("grande", { lado = 1, canto = { 9, 75 }, fundo = 98 })
 por("grande", { lado = -1, canto = { 9, 75 }, fundo = 98 })
 -- 11 a 15: voltando pelo lado de dentro da curva
 por("grande", { s0 = 368, s1 = Rua.FIM, lado = -1, fundo = 62, balao = true })
-por("medio", { s0 = 300, s1 = 368, lado = -1, fundo = 50 })
-por("pequeno", { s0 = 206, s1 = 300, lado = -1, fundo = 46, esquina = true })
+por("pequeno", { s0 = 333, s1 = 368, lado = -1, fundo = 50 })
+por("pequeno", { s0 = 291, s1 = 333, lado = -1, fundo = 50 })
+por("pequeno", { s0 = 206, s1 = 291, lado = -1, fundo = 46, esquina = true })
 por("medio", { s0 = 151, s1 = 206, lado = -1, fundo = 50 })
 por("medio", { s0 = 96, s1 = 151, lado = -1, fundo = 50 })
 

@@ -36,6 +36,7 @@ Lotes.DESNIVEL = 6 -- acima disso, o conferidor avisa (a construção vai precis
 Lotes.SEM_RUA = 60 -- lote solto a mais que isso da via mais perto: aviso
 Lotes.FOLGA_TRILHO = 9 -- do eixo do trilho (metade do lastro e um pouco)
 Lotes.FOLGA_ESTACAO = 40 -- do eixo do trilho, perto das estações (plataforma e bilheteria)
+Lotes.FOLGA_ESTACAO_PROPRIA = 18 -- estação feita em Predios: só a plataforma; o prédio tem lote
 Lotes.TRECHO_ESTACAO = 70 -- quanto do trilho, de cada lado do meio da estação, conta como estação
 Lotes.PASSO_FACHADA = 4 -- onde uma fachada não cabe, tenta de novo um pouco adiante
 Lotes.FRENTE_MINIMA = 24 -- fachada mais estreita (nas esquinas)
@@ -320,13 +321,18 @@ function Lotes.contexto(rede: Ruas.Rede): Contexto
 			local a = trem.am[math.max(e.i - 1, 1)]
 			local b = trem.am[math.min(e.i + 1, #trem.am)]
 			local nx, nz = Geometria.normal(b.x - a.x, b.z - a.z)
-			table.insert(estacoes, { s = trem.am[e.i].s, nx = nx * e.lado, nz = nz * e.lado })
+			table.insert(estacoes, {
+				s = trem.am[e.i].s,
+				nx = nx * e.lado,
+				nz = nz * e.lado,
+				folga = if e.propria then Lotes.FOLGA_ESTACAO_PROPRIA else Lotes.FOLGA_ESTACAO,
+			})
 		end
 		for _, a in trem.am do
 			local o: Obstaculo = { x = a.x, z = a.z, meia = Lotes.FOLGA_TRILHO, oque = "o trilho" }
 			for _, e in estacoes do
 				if math.abs(a.s - e.s) <= Lotes.TRECHO_ESTACAO then
-					o.meia, o.oque, o.nx, o.nz = Lotes.FOLGA_ESTACAO, "uma estação de trem", e.nx, e.nz
+					o.meia, o.oque, o.nx, o.nz = e.folga, "uma estação de trem", e.nx, e.nz
 					break
 				end
 			end

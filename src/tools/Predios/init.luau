@@ -22,6 +22,7 @@ local Chales = require(script.Chales)
 local Delegacia = require(script.Delegacia)
 local Empresa = require(script.Empresa)
 local EstacaoCentro = require(script.EstacaoCentro)
+local EstacaoLeste = require(script.EstacaoLeste)
 local Estacionamento = require(script.Estacionamento)
 local EstudioMaletas = require(script.EstudioMaletas)
 local EstudioMilhao = require(script.EstudioMilhao)
@@ -172,6 +173,7 @@ Predios.PLANTAS = {
 		terreno = EstacaoCentro.terreno,
 		lotes = { "estacao-extensao", "estacao-mata-oeste", "estacao-mata-leste" },
 	},
+	["estacao-leste"] = EstacaoLeste.planta(),
 	["posto-1"] = {
 		construir = Posto.construir,
 		semChao = true,

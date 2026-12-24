@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local C = require(script.Parent.PracaPecas)
 local ChaleQuintal = require(script.Parent.ChaleQuintal)
+local EstacaoLesteNatureza = require(script.Parent.EstacaoLesteNatureza)
 local Geometria = require(script.Parent.Parent.Ruas.Geometria)
 local HotelMoveis = require(script.Parent.HotelMoveis)
 local J = require(script.Parent.MansaoJardim)
@@ -216,6 +217,12 @@ function Loteamento.calcadas(): { Ponto }
 			for _, vai in { 0, 4, -4, 8, -8 } do
 				local q = sobre(via, s + (lado + 1) * 5 + vai, lado, via.total / 2 - 5.6)
 				local pode = q.s < via.comprimento - 34
+				-- a frente da Estação Leste e a faixa de pedestres ficam abertas
+				local praca = q.s > RuaDoRetorno.ESTACAO[1] + 2 and q.s < RuaDoRetorno.ESTACAO[2] - 2
+				local faixa = math.abs(q.s - RuaDoRetorno.TRAVESSIA) < 8
+				if (lado == 1 and praca) or (lado == -1 and faixa) then
+					pode = false
+				end
 				for id, p in ctx.parcelas do
 					local l = p.cf:PointToObjectSpace(q.p)
 					if l.Z > -20 and l.Z < 8 and math.abs(l.X) < 60 then
@@ -447,6 +454,9 @@ local function verde(o: Kit.Obra)
 		local r = if arvore then 5 else 2
 		if h < 5 or perto(postas, em, 7) or emTerreno(em, r) or Mansoes.perto(trilho, em.X, em.Z, 11 + r) then
 			return
+		end
+		if EstacaoLesteNatureza.naFaixa(em) then
+			return -- a mata da linha do trem é de lá
 		end
 		for _, v in Mansoes.contexto().vias do
 			if Mansoes.perto(v.am, em.X, em.Z, v.total / 2 + r) then

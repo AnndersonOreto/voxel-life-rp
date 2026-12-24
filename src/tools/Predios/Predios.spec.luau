@@ -14,6 +14,8 @@ local Delegacia = require(script.Parent.Delegacia)
 local Elevador = require(script.Parent.Elevador)
 local EstacaoCentro = require(script.Parent.EstacaoCentro)
 local EstacaoGare = require(script.Parent.EstacaoGare)
+local EstacaoLeste = require(script.Parent.EstacaoLeste)
+local EstacaoLesteNatureza = require(script.Parent.EstacaoLesteNatureza)
 local EstacaoNatureza = require(script.Parent.EstacaoNatureza)
 local EstudioMaletas = require(script.Parent.EstudioMaletas)
 local EstudioMilhao = require(script.Parent.EstudioMilhao)
@@ -2063,7 +2065,7 @@ return function(t)
 		modelo:Destroy()
 	end)
 
-	t.test("terrenos: 15 à venda, três tamanhos, colados e com a área marcada dentro deles", function()
+	t.test("terrenos: 15 à venda, três tamanhos, colados e com a área de construção dentro deles", function()
 		local parcelas = Terrenos.contexto().parcelas
 		local conta: { [string]: number } = {}
 		local menor: { [string]: number }, maior: { [string]: number } = {}, {}
@@ -2084,18 +2086,20 @@ return function(t)
 			expect.truthy(math.abs(f.placa - f.entrada) > 7)
 			expect.truthy(Parcela.dentro(p, f.placa, Parcela.frente(p, f.placa) + 3) > 2.5)
 		end
-		expect.deepEqual(conta, { pequeno = 6, medio = 5, grande = 4 })
+		expect.deepEqual(conta, { pequeno = 8, medio = 4, grande = 3 })
 		expect.truthy(maior.pequeno < menor.medio and maior.medio < menor.grande)
 		-- sem vão entre os vizinhos do mesmo lado da rua
 		for i = 1, 14 do
 			local a, b = RuaDoRetorno.TERRENOS[i], RuaDoRetorno.TERRENOS[i + 1]
 			if a.s1 and b.s0 and a.lado == b.lado then
-				expect.truthy(a.s1 == b.s0 or a.s0 == b.s1)
+				-- entre o 6 e o 7 fica a praça da Estação Leste
+				local estacao = a.s1 == RuaDoRetorno.ESTACAO[1] and b.s0 == RuaDoRetorno.ESTACAO[2]
+				expect.truthy(a.s1 == b.s0 or a.s0 == b.s1 or estacao)
 			end
 		end
 	end)
 
-	t.test("terrenos: placa com o número, estacas, pontos com id e nada na entrada", function()
+	t.test("terrenos: placa com o número, pontos com id, nada na entrada e nada marcando a casa", function()
 		for _, q in RuaDoRetorno.TERRENOS do
 			local p, f, a = Terrenos.contexto().parcelas[q.id], Terrenos.FICHAS[q.id], Terrenos.area(q.id)
 			local modelo = Instance.new("Model")
@@ -2109,15 +2113,14 @@ return function(t)
 			local area = pontos.area_de_construcao[1]
 			expect.equal(area:GetAttribute("largura"), a.x1 - a.x0)
 			expect.equal(area:GetAttribute("fundo"), a.z1 - a.z0)
-			local textos, estacas = {}, 0
+			local textos = {}
 			for _, d in modelo:GetDescendants() do
 				if d:IsA("TextLabel") then
 					textos[d.Text] = true
 				end
-				estacas += if d.Name == "Estaca" then 1 else 0
+				expect.truthy(d.Name ~= "Estaca" and d.Name ~= "Corda" and d.Name ~= "Marcacao")
 			end
 			expect.truthy(textos["VENDE-SE"] and textos[string.match(q.id, "%d+$") :: string])
-			expect.truthy(estacas >= 10)
 			-- um carro passa pela entrada e para na área
 			local z0 = Parcela.frente(p, f.entrada) + 1
 			for z = z0, a.z0 + 4, 2 do
@@ -2125,6 +2128,100 @@ return function(t)
 			end
 			modelo:Destroy()
 		end
+	end)
+
+	t.test("terrenos: cerca de madeira em todas as divisas, sem repetir e fora da rua", function()
+		local todas: { { de: Vector3, ate: Vector3 } } = {}
+		for _, q in RuaDoRetorno.TERRENOS do
+			for _, c in Terrenos.cercas(q.id) do
+				table.insert(todas, c)
+				for k = 0, 10 do
+					expect.truthy(Terrenos.ateCalcada(c.de:Lerp(c.ate, k / 10)) > 1)
+				end
+			end
+		end
+		-- quantas cercas passam por um ponto
+		local function conta(w: Vector3): number
+			local n = 0
+			for _, c in todas do
+				local d = c.ate - c.de
+				local k = math.clamp((w - c.de):Dot(d) / d:Dot(d), 0, 1)
+				n += if (c.de + d * k - w).Magnitude < 1.4 then 1 else 0
+			end
+			return n
+		end
+		for _, q in RuaDoRetorno.TERRENOS do
+			local p = Terrenos.contexto().parcelas[q.id]
+			for _, l in { { p.esq[1], p.esq[2] }, { p.dir[1], p.dir[2] }, { p.esq[2], p.dir[2] } } do
+				for k = 1, 9 do
+					local u = k / 10
+					local x, z = l[1][1] + (l[2][1] - l[1][1]) * u, l[1][2] + (l[2][2] - l[1][2]) * u
+					local w = p.cf * Vector3.new(x, Terrenos.CHAO, z)
+					if Terrenos.ateCalcada(w) > 2.5 then
+						expect.truthy(conta(w) >= 1)
+					end
+				end
+				-- no meio da divisa há uma cerca só
+				local meio = p.cf * Vector3.new((l[1][1] + l[2][1]) / 2, Terrenos.CHAO, (l[1][2] + l[2][2]) / 2)
+				if Terrenos.ateCalcada(meio) > 2.5 then
+					expect.equal(conta(meio), 1)
+				end
+			end
+		end
+	end)
+
+	t.test("Estação Leste: da rua ao trem, com a linha livre e a mata fora dos terrenos", function()
+		local L, N = EstacaoLeste, EstacaoLesteNatureza
+		local modelo = Instance.new("Model")
+		L.construir(modelo, CFrame.identity)
+		local cf = N.eixo()
+		local barreiras, embarques = 0, 0
+		for _, p in modelo:GetDescendants() do
+			if p:IsA("BasePart") and p:HasTag(EstacaoGare.TAG_BARREIRA) then
+				barreiras += 1
+				p.Parent = nil
+			elseif p.Name == "embarque" then
+				embarques += 1
+			end
+		end
+		expect.equal(barreiras, 2)
+		expect.equal(embarques, 5)
+		-- o trem passa: na reta da plataforma e nas curvas da mata
+		local fim = N.PLATAFORMA
+		for _, q in N.trilho() do
+			if q[1] > N.DE and q[1] < N.ATE then
+				local reta = q[1] > fim[1] - 6 and q[1] < fim[2] + 6
+				local tamanho = if reta then Vector3.new(6, 13.9, 10.4) else Vector3.new(9, 13.9, 9)
+				expect.equal(bloqueio(modelo, cf, Vector3.new(q[1], 6.9, q[2]), tamanho), nil)
+				-- no leito da linha o chão fica embaixo da brita
+				expect.near(N.altura(q[1], q[2], 20), -2, 0.05)
+			end
+		end
+		-- a plataforma fica na reta
+		for x = fim[1], fim[2], 4 do
+			expect.near(N.doTrilho(x, 10), 10, 0.3)
+		end
+		livreEm(modelo, cf, {
+			calcada = Vector3.new(4, 3, L.beira(4) - 3),
+			praca = Vector3.new(6, 3, 56),
+			alpendre = Vector3.new(L.MEIO, 4.8, 38),
+			porta_da_rua = Vector3.new(L.MEIO, 4.8, 33.5),
+			saguao = Vector3.new(L.MEIO, 4.8, 26),
+			porta_da_plataforma = Vector3.new(L.MEIO, 4.8, 17.5),
+			embarque = Vector3.new(L.MEIO, 4.8, 9),
+		})
+		-- nada sólido em cima dos terrenos à venda
+		for _, p in modelo:GetDescendants() do
+			if p:IsA("BasePart") and p.CanCollide and p.Name ~= "Copa" then
+				for id, q in Terrenos.contexto().parcelas do
+					local l = q.cf:PointToObjectSpace(p.Position)
+					if Parcela.dentro(q, l.X, l.Z) > 0.3 then
+						error(`{p.Name} da estação dentro do {id}`)
+					end
+				end
+			end
+		end
+		modelo:Destroy()
 	end)
 
 	t.test("loteamento: caminho livre do balão ao mirante, árvores fora das entradas e sem texto", function()

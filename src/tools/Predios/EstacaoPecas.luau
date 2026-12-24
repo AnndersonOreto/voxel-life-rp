@@ -192,22 +192,33 @@ local function tri(o: Kit.Obra, a: Vector3, b: Vector3, c: Vector3, esp: number,
 end
 
 -- Telhado de quatro águas (telha), com fiadas, cumeeira e beiral de pedra. Se for quadrado,
--- vira uma pirâmide.
-function E.telhado(o: Kit.Obra, x0: number, x1: number, z0: number, z1: number, y: number, alt: number)
+-- vira uma pirâmide. `telha` e `fiada`: cores (sem elas, a terracota da Estação Centro).
+function E.telhado(
+	o: Kit.Obra,
+	x0: number,
+	x1: number,
+	z0: number,
+	z1: number,
+	y: number,
+	alt: number,
+	telha: Color3?,
+	fiada: Color3?
+)
+	local TELHA, TELHA2 = telha or E.TELHA, fiada or E.TELHA2
 	local m = math.min(x1 - x0, z1 - z0) / 2
 	local zm = (z0 + z1) / 2
 	local a, b, c, d = Vector3.new(x0, y, z0), Vector3.new(x1, y, z0), Vector3.new(x1, y, z1), Vector3.new(x0, y, z1)
 	local e, f = Vector3.new(x0 + m, y + alt, zm), Vector3.new(x1 - m, y + alt, zm)
 	for _, t in { { a, b, f }, { c, d, e }, { b, c, f }, { d, a, e } } do
-		tri(o, t[1], t[2], t[3], 0.5, E.TELHA)
+		tri(o, t[1], t[2], t[3], 0.5, TELHA)
 	end
 	if (f - e).Magnitude > 0.1 then
-		tri(o, a, f, e, 0.5, E.TELHA)
-		tri(o, c, e, f, 0.5, E.TELHA)
-		o:barra("Cumeeira", e, f, 1, 0.7, E.TELHA2)
+		tri(o, a, f, e, 0.5, TELHA)
+		tri(o, c, e, f, 0.5, TELHA)
+		o:barra("Cumeeira", e, f, 1, 0.7, TELHA2)
 	end
 	for _, q in { { a, e }, { d, e }, { b, f }, { c, f } } do
-		o:barra("Cumeeira", q[1], q[2], 0.8, 0.6, E.TELHA2)
+		o:barra("Cumeeira", q[1], q[2], 0.8, 0.6, TELHA2)
 	end
 	-- fiadas de telha
 	local n = math.max(2, math.floor(m / 2.4))
@@ -217,7 +228,7 @@ function E.telhado(o: Kit.Obra, x0: number, x1: number, z0: number, z1: number, 
 		local p, q = Vector3.new(x0 + g, h, z0 + g), Vector3.new(x1 - g, h, z0 + g)
 		local s, t = Vector3.new(x1 - g, h, z1 - g), Vector3.new(x0 + g, h, z1 - g)
 		for _, l in { { p, q }, { q, s }, { s, t }, { t, p } } do
-			o:barra("Fiada", l[1], l[2], 0.3, 0.22, E.TELHA2)
+			o:barra("Fiada", l[1], l[2], 0.3, 0.22, TELHA2)
 		end
 	end
 	for _, r in { { x0 - 0.3, x1 + 0.3, z0 - 0.3, z0 + 0.5 }, { x0 - 0.3, x1 + 0.3, z1 - 0.5, z1 + 0.3 } } do
@@ -230,20 +241,21 @@ end
 
 -- Marquise da plataforma, ao longo de x: colunas de ferro no meio (z = 0), mãos-francesas,
 -- telhado de duas águas e lambrequim. `meia`: meia largura; y = piso da plataforma.
-function E.marquise(o: Kit.Obra, x0: number, x1: number, meia: number, piso: number)
+function E.marquise(o: Kit.Obra, x0: number, x1: number, meia: number, piso: number, telha: Color3?, fiada: Color3?)
+	local TELHA, TELHA2 = telha or E.TELHA, fiada or E.TELHA2
 	local beira, topo = piso + 10.8, piso + 13.4
 	local inclinado = math.sqrt(meia ^ 2 + (topo - beira) ^ 2)
 	for _, s in { -1, 1 } do
 		local de, ate = Vector3.new((x0 + x1) / 2, beira, s * meia), Vector3.new((x0 + x1) / 2, topo, 0)
 		local cf = CFrame.lookAt((de + ate) / 2, ate)
-		Pecas.nova(o.pai, "Cobertura", Vector3.new(x1 - x0, 0.35, inclinado), o.cf * cf, E.TELHA, Mat.built, true)
+		Pecas.nova(o.pai, "Cobertura", Vector3.new(x1 - x0, 0.35, inclinado), o.cf * cf, TELHA, Mat.built, true)
 		for i = 1, 3 do
 			local p = de:Lerp(ate, i / 4) + Vector3.new(0, 0.25, 0)
-			o:enfeite("Fiada", x0, x1, p.Y - 0.1, p.Y + 0.1, p.Z - 0.15, p.Z + 0.15, E.TELHA2)
+			o:enfeite("Fiada", x0, x1, p.Y - 0.1, p.Y + 0.1, p.Z - 0.15, p.Z + 0.15, TELHA2)
 		end
 		o:enfeite("Lambrequim", x0 - 0.1, x1 + 0.1, beira - 1, beira + 0.2, s * meia - 0.12, s * meia + 0.12, E.FERRO)
 	end
-	o:enfeite("Cumeeira", x0 - 0.1, x1 + 0.1, topo - 0.1, topo + 0.45, -0.5, 0.5, E.TELHA2)
+	o:enfeite("Cumeeira", x0 - 0.1, x1 + 0.1, topo - 0.1, topo + 0.45, -0.5, 0.5, TELHA2)
 	o:enfeite("Viga", x0, x1, topo - 1.3, topo - 0.6, -0.3, 0.3, E.FERRO)
 	-- frontões nas pontas
 	for _, x in { x0, x1 } do

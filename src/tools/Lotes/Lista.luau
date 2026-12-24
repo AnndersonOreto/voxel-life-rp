@@ -522,6 +522,20 @@ Lista.LOTES = {
 		nota = "entrada com muro baixo e jardim, árvores da calçada, caminho com bancos e mirante no mar",
 	},
 
+	{
+		id = "estacao-leste",
+		nome = "Estação Leste",
+		tipo = "servico",
+		distrito = "Residencial",
+		historia = "VOX-30",
+		area = true,
+		centro = { 1160.8, 558 },
+		frente = 54,
+		fundo = 84,
+		angulo = 0,
+		nota = "estação de bairro, com praça para a rua, plataforma coberta e mata em volta dos trilhos",
+	},
+
 	-- Costa (VOX-27)
 	{
 		id = "artigos-de-pesca",

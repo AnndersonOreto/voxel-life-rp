@@ -29,6 +29,7 @@ Pontos.EXIGIDOS = {
 		vaga_de_viatura = 1,
 		heliponto = 1,
 	},
+	["estacao-leste"] = { bilheteria = 2, embarque = 5 },
 	faculdade = { matricula = 1, mensalidade = 1, aula = 4, professor = 4, prova = 1, diploma = 1 },
 	hospital = { recepcao = 1, maca = 5, leito = 12, farmacia = 1, uniforme_medico = 1, ambulancia = 1 },
 	hotel = {

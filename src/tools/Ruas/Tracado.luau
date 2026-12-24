@@ -441,8 +441,8 @@ Tracado.TREM = {
 	estacoes = {
 		-- na praia, ao pé da montanha (a encosta fica do outro lado do trilho)
 		{ nome = "Montanha", trilho = { 582, 100 }, lado = { 582, 88 } },
-		{ nome = "Leste", trilho = { 1150, 546 }, lado = { 1150, 534 } },
-		-- propria: o prédio é a planta "estacao-centro" (Predios); aqui fica só a marca.
+		-- propria: o prédio é uma planta de Predios ("estacao-leste"); aqui fica só a marca.
+		{ nome = "Leste", trilho = { 1157, 545.8 }, lado = { 1157, 558 }, propria = true },
 		-- reta: as duas pontas do trecho reto
 		{
 			nome = "Centro",
