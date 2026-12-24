@@ -42,6 +42,7 @@ local MataDaEncosta = require(script.MataDaEncosta)
 local MataDaRuaNorte = require(script.MataDaRuaNorte)
 local Mercado = require(script.Mercado)
 local ParqueDasMansoes = require(script.ParqueDasMansoes)
+local PasseioDaAvenida = require(script.PasseioDaAvenida)
 local Pontos = require(script.Pontos)
 local Posto = require(script.Posto)
 local Praca = require(script.Praca)
@@ -168,6 +169,7 @@ Predios.PLANTAS = {
 		lotes = { "posto-1-quadra" },
 	},
 	["area-verde"] = AreaVerde.planta(),
+	["passeio-da-avenida"] = PasseioDaAvenida.planta(),
 	["mata-da-encosta"] = MataDaEncosta.planta(),
 	["parque-das-mansoes"] = { construir = ParqueDasMansoes.construir, semChao = true, natural = true },
 	praca = { construir = Praca.construir, semChao = true, alem = Praca.ALEM, terreno = Praca.terreno },

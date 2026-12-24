@@ -428,8 +428,7 @@ Lista.LOTES = {
 		fundo = 45,
 	},
 
-	-- Moradias (VOX-30): 49 casas (os terrenos delas entram no fim do arquivo), 2 prédios (40
-	-- apartamentos), Igreja e 15 terrenos
+	-- Moradias (VOX-30): 49 casas (os terrenos delas entram no fim do arquivo), Igreja e 15 terrenos
 	-- o verde dentro da curva da Rua das Mansões; a planta cuida também das palmeiras da rua
 	{
 		id = "parque-das-mansoes",
@@ -469,18 +468,30 @@ Lista.LOTES = {
 		fundo = 70,
 		nota = "gramado com árvores, bancos e caminhos; também as árvores das calçadas do bairro",
 	},
+	-- no lugar dos 2 prédios de apartamentos (pedido do dono em 23/12)
 	{
-		id = "predio-%d",
-		nome = "Prédio %d",
-		inicio = 1,
-		tipo = "predio",
+		id = "passeio-da-avenida",
+		nome = "Passeio da Avenida",
+		tipo = "jardim",
 		distrito = "Residencial",
 		historia = "VOX-30",
-		pino = 12,
-		fileira = { via = "Avenida do Residencial", de = { 945, 561 }, ate = { 1005, 613 }, lado = { 950, 610 }, n = 2 },
-		frente = 60,
-		fundo = 50,
-		nota = "20 apartamentos, garagem no subsolo ou estacionamento",
+		via = "Avenida do Residencial",
+		em = { 946.8, 598.1 },
+		frente = 242,
+		fundo = 64,
+		nota = "calçadão com arte urbana, jatos, xadrez e arquibancada; sem construção",
+	},
+	{
+		id = "passeio-da-avenida-esquina",
+		nome = "Passeio da Avenida (esquina)",
+		tipo = "jardim",
+		distrito = "Residencial",
+		historia = "VOX-30",
+		via = "Avenida do Residencial",
+		em = { 990.5, 636.4 },
+		frente = 44,
+		fundo = 24,
+		nota = "o caminho do Passeio até a Rua das Casas 3",
 	},
 	{
 		id = "igreja",

@@ -172,7 +172,7 @@ return function(t)
 		expect.equal(conta.casa, 49) -- 21 mansões, 5 na encosta e 23 no Residencial
 		expect.equal(conta.terreno, 15)
 		expect.equal(conta.empresa, 10) -- cada uma num canto da cidade
-		expect.equal(conta.predio, 2) -- 40 apartamentos
+		expect.equal(conta.predio, nil) -- os 2 prédios de apartamentos viraram o Passeio da Avenida
 		expect.equal(conta.posto, 3)
 		local rel = Lotes.verificar(lotes, rede, chao)
 		if #rel.erros > 0 then

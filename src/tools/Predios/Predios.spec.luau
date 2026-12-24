@@ -39,6 +39,7 @@ local MataTerreno = require(script.Parent.MataTerreno)
 local Mercado = require(script.Parent.Mercado)
 local Parcela = require(script.Parent.Parent.Lotes.Parcela)
 local ParqueDasMansoes = require(script.Parent.ParqueDasMansoes)
+local PasseioDaAvenida = require(script.Parent.PasseioDaAvenida)
 local Plenarios = require(script.Parent.PrefeituraPlenarios)
 local Pontos = require(script.Parent.Pontos)
 local Posto = require(script.Parent.Posto)
@@ -2055,6 +2056,47 @@ return function(t)
 		local modelo = Instance.new("Model")
 		AreaVerde.construir(modelo, CFrame.new(941, 12, 310))
 		expect.equal(modelo:FindFirstChildWhichIsA("SurfaceGui", true), nil)
+		modelo:Destroy()
+	end)
+
+	t.test("Passeio da Avenida: calçadão livre, só decoração urbana e sem texto", function()
+		local A = PasseioDaAvenida
+		local alvo = lote("passeio-da-avenida", "jardim", 0, A.LARGURA, A.FUNDO)
+		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
+		local cf = alvo.cf * CFrame.new(0, 0, A.RECUO)
+		-- dá para correr o calçadão de ponta a ponta, dos dois lados das floreiras
+		for x = -118, 118, 4 do
+			for _, z in { -36.4, -25.4 } do
+				if math.abs(x + 118) > 1 and math.abs(x - 74) > 3 or z > -30 then
+					expect.equal(bloqueio(modelo, cf, Vector3.new(x, 3.6, z), Vector3.new(2, 5, 2)), nil)
+				end
+			end
+		end
+		-- os caminhos de trás e da esquina também ficam livres
+		for _, trilha in A.TRILHAS do
+			for _, p in trilha do
+				expect.equal(bloqueio(modelo, cf, Vector3.new(p[1], 3.6, p[2]), Vector3.new(3, 5, 3)), nil)
+				expect.truthy(A.atePiso(p[1], p[2]) < 0)
+			end
+		end
+		for _, q in A.ARVORES do
+			expect.truthy(A.dentro(q[2], q[3]) and A.atePiso(q[2], q[3]) > 1)
+		end
+		local jatos, mesas, paineis = 0, 0, 0
+		for _, p in modelo:GetDescendants() do
+			expect.truthy(not p:IsA("SurfaceGui") and p.Name ~= "Porta" and p.Name ~= "Telhado")
+			jatos += if p.Name == "Bico" then 1 else 0
+			mesas += if p.Name == "Tabuleiro" then 1 else 0
+			paineis += if p.Name == "Painel" then 1 else 0
+			-- nada sólido passa da beira da área
+			if p:IsA("BasePart") and p.CanCollide and p.Name ~= "Calcadao" and p.Name ~= "Pavimento" then
+				local l = cf:PointToObjectSpace(p.Position)
+				expect.truthy(A.dentro(l.X, l.Z))
+			end
+		end
+		expect.equal(jatos, 20)
+		expect.equal(mesas, #A.MESAS)
+		expect.equal(paineis, #A.PAINEIS)
 		modelo:Destroy()
 	end)
 
