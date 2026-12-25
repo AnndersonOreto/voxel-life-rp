@@ -223,8 +223,8 @@ return function(t)
 			end
 		end
 		-- o número cai conforme as quadras ganham prédios com interior (VOX-29 a VOX-31)
-		-- e com a via expressa e a praia (VOX-27), que ocuparam o lugar de várias
-		expect.truthy(fachadas >= 50)
+		-- e com a via expressa, a praia (VOX-27) e a zona industrial (VOX-32)
+		expect.truthy(fachadas >= 40)
 		local rel = Lotes.verificar(lotes, rede, chao)
 		if #rel.erros > 0 then
 			error(table.concat(rel.erros, "\n", 1, math.min(#rel.erros, 10)))

@@ -71,6 +71,13 @@ Tracado.ENTRADAS = {
 	{ 556.4, 742.6, 10 }, -- saída dos carros comprados na Fusion
 	{ 1001.7, 591.5, 10 }, -- carros e caminhões da Loja de Móveis
 	{ 298.4, 779.6, 22 }, -- entrada da Oficina
+	{ 314.8, 740.6, 14 }, -- entrada do Centro de cargas
+	{ 244.2, 740.6, 14 }, -- saída do Centro de cargas
+	{ 257.0, 778.4, 14 }, -- eclusa da base do carro-forte
+	{ 151.6, 666.8, 16 }, -- entrada da Base de combustível
+	{ 136.8, 666.8, 12 }, -- saída da Base de combustível
+	{ 229.8, 736.0, 14 }, -- porteira das Fazendas
+	{ 275.2, 693.2, 10 }, -- escada do Centro de cargas
 	{ 306, 926, 14 }, -- carros do Estacionamento da Praia
 	{ 239, 978, 12 }, -- entrada do Restaurante
 	{ 306, 978, 12 }, -- entrada do Bar

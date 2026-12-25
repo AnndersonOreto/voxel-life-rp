@@ -18,9 +18,12 @@ local AreaVerde = require(script.AreaVerde)
 local Balada = require(script.Balada)
 local Banco = require(script.Banco)
 local BarDaPraia = require(script.BarDaPraia)
+local BaseDeCombustivel = require(script.BaseDeCombustivel)
 local BaseJump = require(script.BaseJump)
+local CarroForte = require(script.CarroForte)
 local CasaDoReality = require(script.CasaDoReality)
 local Casas = require(script.Casas)
+local CentroDeCargas = require(script.CentroDeCargas)
 local Chales = require(script.Chales)
 local Concessionaria = require(script.Concessionaria)
 local Delegacia = require(script.Delegacia)
@@ -37,6 +40,7 @@ local Fachada = require(script.Fachada)
 local Faculdade = require(script.Faculdade)
 local Favela = require(script.Favela)
 local FavelaBase = require(script.FavelaBase)
+local Fazendas = require(script.Fazendas)
 local Floresta = require(script.Floresta)
 local Forum = require(script.Forum)
 local Galeria = require(script.Galeria)
@@ -77,6 +81,7 @@ local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Sty
 local Teatro = require(script.Teatro)
 local Terrenos = require(script.Terrenos)
 local VerdeDoViaduto = require(script.VerdeDoViaduto)
+local VerdeIndustrial = require(script.VerdeIndustrial)
 
 local Predios = {}
 
@@ -226,6 +231,7 @@ Predios.PLANTAS = {
 	mineradora = Mineradora.planta(),
 	serra = Serra.planta(),
 	["verde-do-viaduto"] = VerdeDoViaduto.planta(),
+	["verde-industrial"] = VerdeIndustrial.planta(),
 	-- a praia do sudoeste
 	praia = Praia.planta(),
 	pier = Pier.planta(),
@@ -238,6 +244,10 @@ Predios.PLANTAS = {
 	["praia-estacionamento"] = { construir = EstacionamentoDaPraia.construir, semChao = true },
 	concessionaria = { construir = Concessionaria.construir, semChao = true, alem = Concessionaria.ALEM },
 	oficina = { construir = Oficina.construir, semChao = true },
+	deposito = { construir = CentroDeCargas.construir, semChao = true },
+	["carro-forte"] = { construir = CarroForte.construir, semChao = true },
+	["base-de-combustivel"] = { construir = BaseDeCombustivel.construir, semChao = true },
+	fazendas = Fazendas.planta(),
 	["loja-de-moveis"] = { construir = LojaDeMoveis.construir, semChao = true, alem = LojaDeMoveis.ALEM },
 	imobiliaria = { construir = Imobiliaria.construir, semChao = true, alem = Imobiliaria.ALEM },
 	["parque-das-mansoes"] = { construir = ParqueDasMansoes.construir, semChao = true, natural = true },

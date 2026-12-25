@@ -40,6 +40,25 @@ Pontos.EXIGIDOS = {
 	palco = { palco = 3, camarim = 2, mesa_de_som = 1, bilheteria_do_palco = 2 },
 	["praia-estacionamento"] = { vaga = 24 },
 	praia = { salva_vidas = 3, ducha = 3, fogueira = 1, quiosque = 2 },
+	deposito = {
+		balcao_do_transportador = 2,
+		retirada_de_mercadoria = 1,
+		coleta_a_pe = 3,
+		coleta_de_caminhao = 5,
+		vaga_de_caminhao = 4,
+	},
+	["carro-forte"] = {
+		balcao_do_carro_forte = 1,
+		coleta_do_carro_forte = 1,
+		cofre_do_carro_forte = 1,
+		vaga_de_carro_forte = 3,
+	},
+	["base-de-combustivel"] = {
+		balcao_da_base = 1,
+		carregamento_de_combustivel = 2,
+		vaga_de_caminhao_tanque = 2,
+	},
+	fazendas = { canteiro = 30, venda_de_sementes = 1, venda_de_colheita = 1 },
 	marina = { vaga_de_manutencao = 1, bancada = 1, balcao_da_marina = 1, venda_de_barco = 1, atracadouro = 2 },
 	banco = { caixa = 5, atm = 2, cofre = 1, gerencia = 1 },
 	concessionaria = {

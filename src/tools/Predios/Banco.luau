@@ -773,9 +773,8 @@ local function grade(o: Kit.Obra, z: number, x0: number, x1: number, y1: number,
 	o:portaNoVao("x", z, { porta[1], porta[2], SUB, topo }, World.cinza, ACO, true)
 end
 
-local function portaRedonda(o: Kit.Obra, x: number, z: number)
-	-- vista de quem chega pela sala da segurança (de +Z)
-	local v = em(o, x, SUB, z, 180)
+-- Porta redonda de cofre, aberta para quem chega (de -Z). O vão fica em x = -5 a 5, y = 0 a 9,6.
+function Banco.portaRedonda(v: Kit.Obra)
 	v:enfeite("MolduraDoCofre", -6.4, -5, 0, 11, -1.5, -1, World.cinza)
 	v:enfeite("MolduraDoCofre", 5, 6.4, 0, 11, -1.5, -1, World.cinza)
 	v:enfeite("MolduraDoCofre", -5, 5, 9.6, 11, -1.5, -1, World.cinza)
@@ -822,7 +821,7 @@ local function subsolo(o: Kit.Obra)
 	o:ponto("seguranca", 17.6, s + 3, 30, -90)
 	-- parede de aço com a porta redonda e a grade dos cofres particulares
 	o:parede("x", 21.5, -30, 28, s, t, 2, ACO, { { 2, 12, s, s + 9.6 }, { -27, -18, s, s + 10 } })
-	portaRedonda(o, 7, 21.5)
+	Banco.portaRedonda(em(o, 7, SUB, 21.5, 180))
 	grade(o, 21.5, -27, -18, s + 10, { -25, -20.5 })
 	placa(o, "Cofres particulares", -22.5, s + 11, 22.6, 180, 8)
 	-- cofre
