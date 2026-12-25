@@ -51,6 +51,7 @@ Ruas.ESTACAO_RETA = 130 -- trecho reto do trilho em cada estação (a plataforma
 -- de cada lado, o trilho volta para a curva aos poucos (curto: o traçado já fica reto
 -- perto das estações; uma transição longa sobre uma curva deixa a curva mais fechada)
 Ruas.ESTACAO_TRANSICAO = 30
+Ruas.ESTACAO_PLANA = 80 -- para cada lado, o trecho plano da estação com `nivel` (Tracado)
 Ruas.RAIO_MINIMO_TREM = 100 -- curva mais fechada do trilho (os testes conferem)
 
 export type Chao = {
@@ -596,6 +597,17 @@ local function montarTrem(def: any, vias: { Via }, chao: Chao, mundo: (number, n
 	local ys = Geometria.media(alvo, 12)
 	for _, p in pinos do
 		ys[indicePerto(am, p.s)] = p.y
+	end
+	for _, e in def.estacoes do
+		if e.nivel then
+			local ex, ez = mundo(e.trilho[1], e.trilho[2])
+			for i, a in am do
+				if Geometria.dist(a.x, a.z, ex, ez) < Ruas.ESTACAO_PLANA then
+					ys[i] = e.nivel
+					fixos[i] = true
+				end
+			end
+		end
 	end
 	-- anel fechado: começo e fim na mesma altura
 	local inicio = (ys[1] + ys[n]) / 2

@@ -137,7 +137,8 @@ Planta.COSTA = {
 	{ 248, 294 },
 }
 
--- Ilha do sul, o lugar do aeroporto (pedido de 24/12; a pista e o terminal vêm no VOX-33).
+-- Ilha do sul, a do aeroporto (pedido de 24/12). A metade sul é um aterro (VOX-33): costa reta de
+-- pedra, com lugar para a pista de 1.040 studs.
 -- Liga-se à ilha principal pela estrada (ponte a oeste, em y ≈ 1000) e pelo calçadão de
 -- madeira (a leste, vindo do Residencial): VOX-25.
 Planta.ILHOTAS = {
@@ -154,16 +155,14 @@ Planta.ILHOTAS = {
 		{ 920, 880 },
 		{ 960, 900 },
 		{ 1000, 940 },
-		{ 1040, 980 },
-		{ 1040, 1020 },
-		{ 1000, 1050 },
-		{ 950, 1095 },
-		{ 900, 1110 },
-		{ 800, 1115 },
-		{ 700, 1105 },
-		{ 600, 1095 },
-		{ 570, 1075 },
-		{ 548, 1040 },
+		{ 1040, 975 },
+		{ 1056, 1000 },
+		{ 1062, 1030 },
+		{ 1062, 1132 },
+		{ 1052, 1144 },
+		{ 558, 1144 },
+		{ 548, 1134 },
+		{ 546, 1040 },
 		{ 540, 1000 },
 	},
 }
@@ -174,13 +173,13 @@ Planta.PRAIAS = {
 	-- a água; só a borda de cima, com a grama, conta)
 	-- praia do sudoeste, do píer
 	{ { 100, 990 }, { 300, 995 }, { 480, 990 }, { 505, 990 }, { 505, 1190 }, { 100, 1190 } },
-	-- praia do sul, abaixo da estrada da ilhota
-	{ { 515, 1008 }, { 1050, 1008 }, { 1100, 1008 }, { 1100, 1190 }, { 515, 1190 } },
 }
 
--- Áreas que ficam planas na altura da planície, sem montanha (nenhuma por enquanto; a pista do
--- aeroporto, na ilha do sul, entra aqui no VOX-33).
-Planta.PLANOS = {}
+-- Aterros: planos na altura da planície, sem montanha, com a costa exatamente como no desenho. O
+-- do aeroporto começa ao sul da avenida.
+Planta.PLANOS = {
+	{ { 520, 1018 }, { 1100, 1018 }, { 1100, 1190 }, { 520, 1190 } },
+}
 
 -- Montanha em ferradura: a crista passa por estes pontos (px), com a altura do topo em
 -- studs. O chão desce da crista até "raio" px de distância. A altura é cortada em

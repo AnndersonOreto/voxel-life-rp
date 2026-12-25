@@ -397,7 +397,14 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 	-- Nas áreas planas e nas SEM_DEFORMAR, a costa quase não se mexe.
 	local calma = table.clone(plano)
 	pintar(calma, grade, semDeformar)
+	local desenho = terra
 	terra = Altura.deformar(terra, grade, planta.DEFORMACAO, calma)
+	-- numa área plana a costa é a do desenho, reta: é aterro
+	for idx = 1, total do
+		if plano[idx] then
+			terra[idx] = desenho[idx]
+		end
+	end
 	praia = Altura.deformar(praia, grade, planta.DEFORMACAO_PRAIA)
 
 	local ateAgua = Altura.distancia(nx, nz, tamanho, function(idx)
@@ -423,7 +430,10 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 			local h
 			if terra[idx] then
 				local d = ateAgua[idx]
-				if praia[idx] then
+				if plano[idx] then
+					-- aterro: plano até perto da água, onde acaba num enrocamento de pedra
+					h = alt.costa + (alt.planicie - alt.costa) * suave(d / (tamanho * 2))
+				elseif praia[idx] then
 					h = alt.praia + (alt.planicie - alt.praia) * suave(d / larg.praia)
 				else
 					h = alt.costa + (alt.planicie - alt.costa) * suave(d / larg.costa)
@@ -483,6 +493,8 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 			local idx = i + (k - 1) * nx
 			if not terra[idx] or noRio[idx] then
 				material[idx] = "fundo"
+			elseif plano[idx] then
+				material[idx] = if ateAgua[idx] < tamanho * 2 then "pedra" else "grama"
 			elseif morro[idx] < 1.5 and not pedral[idx] and (praia[idx] or ateAgua[idx] < larg.areia) then
 				material[idx] = "areia"
 			else

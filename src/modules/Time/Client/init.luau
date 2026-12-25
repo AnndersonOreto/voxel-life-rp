@@ -6,6 +6,7 @@
 -- janela ou qualquer modelo. À noite, toda luz dentro dele (PointLight, SpotLight,
 -- SurfaceLight) acende, e as peças com o atributo Lampada = true viram Neon (de dia
 -- voltam ao material original). Funciona com streaming: o que aparece já vem certo.
+-- O clarão que corre pelas luzes de aproximação da pista fica em Sequence.luau.
 
 local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
@@ -14,6 +15,7 @@ local RunService = game:GetService("RunService")
 
 local Clock = require(ReplicatedStorage.Modules.Time.Clock)
 local Look = require(ReplicatedStorage.Modules.Time.Look)
+local Sequence = require(script.Sequence)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
@@ -144,7 +146,11 @@ function Time.start(_ctx: Types.Context)
 			watching[lamp] = nil
 		end
 	end)
-	RunService.Heartbeat:Connect(render)
+	Sequence.start()
+	RunService.Heartbeat:Connect(function()
+		render()
+		Sequence.step(night == true, workspace:GetServerTimeNow())
+	end)
 	render()
 end
 

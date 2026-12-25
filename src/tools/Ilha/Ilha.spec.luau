@@ -133,8 +133,16 @@ return function(t)
 		expect.near(em(940, 700), Planta.ALTURA.planicie, 0.5)
 		-- Ilha do sul (aeroporto): terra.
 		expect.truthy(em(720, 960) > 0)
-		-- Praia do sul: areia.
-		local x, z = Altura.mundo(Planta, 780, 1080)
+		-- O aterro da pista: plano e com grama até a beira de pedra.
+		local fina = Altura.grade(Planta, 8)
+		for px = 566, 1044, 34 do
+			for _, py in { 1040, 1094, 1112, 1132 } do
+				local ax, az = Altura.mundo(Planta, px, py)
+				expect.near(Altura.em(fina, ax, az), Planta.ALTURA.planicie, 0.2)
+			end
+		end
+		-- Praia do sudoeste: areia.
+		local x, z = Altura.mundo(Planta, 300, 1080)
 		expect.equal(Altura.materialEm(g, x, z), "areia")
 		-- Tamanho documentado: ~3.160 x 2.700 studs de ilha.
 		local x0 = Altura.mundo(Planta, 66, 0)

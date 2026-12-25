@@ -30,6 +30,7 @@ export type ParadaDoTrem = {
 	lado: { number },
 	reta: { { number } }?,
 	propria: boolean?,
+	nivel: number?,
 }
 
 Tracado.TIPOS = {
@@ -66,7 +67,10 @@ Tracado.ENTRADAS = {
 	{ 790.4, 640.8, 20 }, -- portão dos Estúdios Voxel
 	{ 590, 665.6, 24 }, -- escadaria do Teatro
 	{ 790.4, 589.2, 22 }, -- escadaria do Fórum
-	{ 708, 1014.6, 10 }, -- vagas da Fábrica de Gelo (Empresa 9)
+	{ 958.8, 515, 10 }, -- vagas da Fábrica de Gelo (Empresa 9)
+	{ 671.2, 1014.6, 14 }, -- carros do estacionamento do Aeroporto
+	{ 728.8, 1014.6, 30 }, -- entrada do Terminal
+	{ 855.2, 1014.6, 10 }, -- portão do Heliponto
 	{ 481, 794.4, 13 }, -- portão da Distribuidora de Água (Empresa 2)
 	{ 556.4, 742.6, 10 }, -- saída dos carros comprados na Fusion
 	{ 1001.7, 591.5, 10 }, -- carros e caminhões da Loja de Móveis
@@ -660,9 +664,10 @@ Tracado.TREM = {
 	},
 	-- Estações: onde fica no trilho e de que lado fica a plataforma (um ponto daquele lado).
 	estacoes = {
-		-- na praia, ao pé da montanha (a encosta fica do outro lado do trilho)
-		{ nome = "Montanha", trilho = { 582, 100 }, lado = { 582, 88 } },
-		-- propria: o prédio é uma planta de Predios ("estacao-leste"); aqui fica só a marca.
+		-- na praia, ao pé da montanha (a encosta fica do outro lado do trilho). propria: o prédio é
+		-- uma planta de Predios ("estacao-montanha"); aqui fica só a marca. nivel: o trilho, que ali
+		-- sobe e desce com a praia, fica plano nessa altura ao longo da plataforma.
+		{ nome = "Montanha", trilho = { 582, 100 }, lado = { 582, 88 }, propria = true, nivel = 15.23 },
 		{ nome = "Leste", trilho = { 1157, 545.8 }, lado = { 1157, 558 }, propria = true },
 		-- reta: as duas pontas do trecho reto
 		{
@@ -680,7 +685,7 @@ Tracado.TREM = {
 			propria = true,
 		},
 		-- era a do aeroporto, que foi para a ilha do sul (24/12)
-		{ nome = "Oeste", trilho = { 212, 380 }, lado = { 200, 372 } },
+		{ nome = "Oeste", trilho = { 212, 380 }, lado = { 200, 372 }, propria = true },
 	} :: { ParadaDoTrem },
 	-- O túnel curto: um "dente" do primeiro terraço da montanha chega até o mar e o trilho
 	-- passa por dentro dele, logo a leste da estação da Montanha.

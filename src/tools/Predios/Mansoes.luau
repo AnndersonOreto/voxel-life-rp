@@ -135,7 +135,7 @@ function Mansoes.solo(x: number, z: number): number
 			end
 		end
 	end
-	return ctx.chao.altura(x, z) + Ruas.SUPERFICIE
+	return ctx.chao.altura(x, z) -- já é a altura que se vê (chaoDaIlha soma Ruas.SUPERFICIE)
 end
 
 function Mansoes.construir(id: string, modelo: Model, cf: CFrame)
