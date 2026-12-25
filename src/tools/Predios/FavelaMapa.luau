@@ -10,7 +10,8 @@ local Mansoes = require(script.Parent.Mansoes)
 local F = {}
 
 export type Tipo = "rua" | "escadaria" | "beco"
-export type Amostra = { x: number, y: number, z: number, s: number, hx: number, hz: number, muro: number }
+export type Amostra =
+	{ x: number, y: number, z: number, s: number, hx: number, hz: number, muro: number, dupla: boolean }
 export type Via = { nome: string, tipo: Tipo, largura: number, am: { Amostra }, comprimento: number, semCasas: boolean }
 export type Casa = {
 	x: number,
@@ -156,6 +157,7 @@ F.TRACADO = {
 			{ 876, -784, 84 },
 		},
 		muros = { { 1, 1, 7 } },
+		dupla = 17, -- no fim há barranco dos dois lados
 	},
 	{
 		nome = "alto",
@@ -186,7 +188,7 @@ F.TRACADO = {
 			{ 1198, -787, 86 },
 			{ 1168, -793, 87 },
 		},
-		muros = { { -1, 1, 6 } },
+		muros = { { -1, 1, 7 } },
 	},
 	-- becos a pé, entre as casas de trás
 	{
@@ -252,6 +254,12 @@ F.TRACADO = {
 		semCasas = true,
 	},
 } :: { any }
+
+-- Muros soltos, que fecham o vão entre o muro de uma via e uma construção: do fim do muro do
+-- laço até o pátio da base da facção. { de, até }, com a altura do chão.
+F.FECHOS = {
+	{ Vector3.new(1201, 86, -794.6), Vector3.new(1184.6, 87, -801.6) },
+}
 
 F.MIRANTE = { x = 815, z = -634, y = 50, r = 25 }
 F.FAROL = { x = 1070, z = -470, y = 13, meia = 9 }
@@ -370,6 +378,7 @@ function F.vias(): { Via }
 					hx = 1,
 					hz = 0,
 					muro = 0,
+					dupla = false,
 				}
 				local antes = am[#am]
 				if antes then
@@ -415,6 +424,9 @@ function F.vias(): { Via }
 			for i = marcas[m[2]], marcas[m[3]] do
 				am[i].muro = m[1]
 			end
+		end
+		for _, p in am do
+			p.dupla = p.muro ~= 0 and p.s > total - (v.dupla or 0)
 		end
 		table.insert(lista, {
 			nome = v.nome,
@@ -537,6 +549,19 @@ local function suave(t: number): number
 	return u * u * (3 - 2 * u)
 end
 
+-- (x, z) está dentro de uma casa, com esta folga em volta?
+function F.emCasa(x: number, z: number, folga: number): boolean
+	for _, c in F.casas() do
+		if math.abs(c.x - x) < 30 and math.abs(c.z - z) < 30 then
+			local lx, lz = F.naCasa(c, x, z)
+			if math.abs(lx) < c.largura / 2 + folga and math.abs(lz) < c.fundo / 2 + folga then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 -- O chão entre as vielas, sem as casas: cada ponto de via puxa para a altura dele, menos para o
 -- lado que tem muro. O segundo valor é a distância até a beira de uma via (negativo: em cima).
 function F.morro(x: number, z: number): (number, number)
@@ -557,7 +582,8 @@ function F.morro(x: number, z: number): (number, number)
 					menor, pista = d, p.y
 				end
 			end
-			if p.muro ~= 0 and (dx * p.hz - dz * p.hx) * p.muro > meia - 2.5 then
+			local lateral = (dx * p.hz - dz * p.hx) * p.muro
+			if p.muro ~= 0 and (if p.dupla then math.abs(lateral) else lateral) > meia - 2.5 then
 				continue
 			end
 			if i % 2 == 0 then
@@ -688,7 +714,7 @@ function F.casas(): { Casa }
 			local i = 3
 			while i <= #v.am - 1 do
 				local p = v.am[i]
-				if p.muro == lado then
+				if p.muro == lado or p.dupla then
 					i += 1
 					continue
 				end

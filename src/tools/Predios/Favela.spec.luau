@@ -136,6 +136,34 @@ return function(t)
 		end)
 	end)
 
+	t.test("favela: nada fica no ar: muros, calçadinhas e pisos descem até a terra", function()
+		local pasta = Workspace:FindFirstChild("Predios")
+		local favela = pasta and pasta:FindFirstChild("favela", true)
+		if not favela then
+			return -- sem a Favela no mapa, o terreno não é o dela
+		end
+		local raio = RaycastParams.new()
+		raio.FilterType = Enum.RaycastFilterType.Include
+		raio.FilterDescendantsInstances = { Workspace.Terrain }
+		local nomes = { Canto = true, Calcadinha = true, Embasamento = true, Muro = true, Pilar = true }
+		local ruins: { string } = {}
+		for _, p in favela:GetDescendants() do
+			if not (p:IsA("BasePart") and nomes[p.Name]) then
+				continue
+			end
+			local m = p.Size / 2
+			for _, q in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
+				local w = p.CFrame * Vector3.new(q[1] * m.X, -m.Y, q[2] * m.Z)
+				local bate = Workspace:Raycast(Vector3.new(w.X, 200, w.Z), Vector3.new(0, -260, 0), raio)
+				if not bate or w.Y > bate.Position.Y + 0.1 then
+					table.insert(ruins, `{p.Name} em {math.round(w.X)}, {math.round(w.Y)}, {math.round(w.Z)}`)
+					break
+				end
+			end
+		end
+		expect.equal(table.concat(ruins, "; "), "")
+	end)
+
 	t.test("favela: as ruas têm passagem para carro", function()
 		comFavela(function()
 			local filtro = OverlapParams.new()

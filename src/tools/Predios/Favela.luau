@@ -46,15 +46,140 @@ local function naRua(x: number, z: number): boolean
 	return false
 end
 
+local function suave(t: number): number
+	local u = math.clamp(t, 0, 1)
+	return u * u * (3 - 2 * u)
+end
+
+-- A boca da Favela: a rua da cidade (asfalto de 28 studs, com calçadas de 8) se estreita, o
+-- asfalto gasta e vira o piso das vielas. Vai do ponto 2 da via "pe" (o fim da Rua do Posto)
+-- até o ponto BOCA, onde a pista comum continua.
+V.BOCA = 21
+local ASFALTO, CALCADA = 28, 8
+
+local function meiaBoca(via: Mapa.Via, s: number): (number, number)
+	local meia = (ASFALTO + (via.largura - ASFALTO) * suave(s / via.am[V.BOCA].s)) / 2
+	return meia, CALCADA * (1 - suave((s - 2) / 30))
+end
+
+local function corDaPista(k: number): Color3
+	return V.TERRA:Lerp(World.arenito, (k % 3) * 0.08)
+end
+
+local function boca(o: Kit.Obra, via: Mapa.Via, k: number)
+	local g = o:grupo("Boca")
+	local fim = via.am[V.BOCA].s
+	local terra = corDaPista(k)
+	local gasto = World.cinza:Lerp(World.marrom, 0.35)
+	local function ponto(a: Mapa.Amostra, lado: number, longe: number, y: number): Vector3
+		return Vector3.new(a.x + a.hz * lado * longe, y, a.z - a.hx * lado * longe)
+	end
+	local function quadra(nome: string, a: Vector3, b: Vector3, c: Vector3, d: Vector3, grossa: number, cor, material)
+		Pecas.triangulo(g.pai, nome, a, b, c, grossa, cor, material)
+		Pecas.triangulo(g.pai, nome, b, d, c, grossa, cor, material)
+	end
+	for i = 2, V.BOCA - 1 do
+		local a, b = via.am[i], via.am[i + 1]
+		local ma, ca = meiaBoca(via, a.s)
+		local mb, cb = meiaBoca(via, b.s)
+		-- a emenda com o asfalto da rua fica por baixo dele; a com a viela, no nível dela
+		local ya, yb = if i == 2 then a.y - 0.06 else a.y, b.y
+		local asfalto = a.s < fim - 12
+		quadra(
+			"Piso",
+			ponto(a, 1, ma, ya),
+			ponto(b, 1, mb, yb),
+			ponto(a, -1, ma, ya),
+			ponto(b, -1, mb, yb),
+			2,
+			if asfalto then World.cinza else terra,
+			if asfalto then Enum.Material.Asphalt else CONCRETO
+		)
+		-- laje inteira por baixo: as cunhas do piso deixam uma fresta na diagonal
+		local de, ate = Vector3.new(a.x, ya, a.z), Vector3.new(b.x, yb, b.z)
+		local forro = if asfalto then World.cinza else terra
+		Pecas.tira(g.pai, "Contrapiso", de, ate, math.min(ma, mb) * 2, 2, -0.03, 0, 0.3, 0.3, forro, CONCRETO, true)
+		if ca > 0.3 then
+			-- a calçada acompanha a curva, afina e desce até o chão
+			local ha, hb = a.y + 0.58 * ca / CALCADA, b.y + 0.58 * cb / CALCADA
+			local tom = World.cinzaClaro:Lerp(terra, 0.5 * (1 - ca / CALCADA))
+			for _, lado in { 1, -1 } do
+				quadra(
+					"Calcada",
+					ponto(a, lado, ma, ha),
+					ponto(b, lado, mb, hb),
+					ponto(a, lado, ma + ca, ha),
+					ponto(b, lado, mb + cb, hb),
+					2.4,
+					tom,
+					CONCRETO
+				)
+			end
+		end
+	end
+	-- o asfalto gasta aos poucos: quadros de terra, cada vez mais, até tomar a pista toda
+	local s = Random.new(613)
+	for i = 5, V.BOCA - 1 do
+		local a, b = via.am[i], via.am[i + 1]
+		if a.s >= fim - 12 then
+			break
+		end
+		local meia = (meiaBoca(via, a.s) + meiaBoca(via, b.s)) / 2
+		local quanto = suave((a.s - 9) / (fim - 24))
+		local l = (b.s - a.s) / 2 + 0.05
+		local n = math.round(meia * 2 / 2.4)
+		local w = meia / n
+		local meio = Vector3.new((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
+		local f = g:em(CFrame.lookAt(meio, meio + Vector3.new(b.x - a.x, 0, b.z - a.z)))
+		for q = 1, n do
+			local x = -meia + (q * 2 - 1) * w
+			-- pelas beiras a terra entra antes
+			local sorte = s:NextNumber() - 0.3 * (math.abs(x) / meia) ^ 3 * quanto
+			if sorte < quanto then
+				local tom = terra:Lerp(World.marrom, (1 - quanto) * 0.35 + s:NextNumber(0, 0.08))
+				f:enfeite("Terra", x - w, x + w, -0.2, 0.04, -l, l, tom, CONCRETO)
+			elseif sorte < quanto + 0.22 then
+				f:enfeite("Gasto", x - w, x + w, -0.2, 0.03, -l, l, gasto, Enum.Material.Asphalt)
+			end
+		end
+	end
+	-- mato, pedras e lajotas quebradas nas beiras
+	for i = 8, V.BOCA + 12, 2 do
+		local a = via.am[i]
+		local m, c = 0, 0
+		if i < V.BOCA then
+			m, c = meiaBoca(via, a.s)
+		else
+			m = via.largura / 2
+		end
+		for _, lado in { 1, -1 } do
+			local p = ponto(a, lado, m + c + s:NextNumber(1.6, 3.2), a.y - 0.5)
+			local f = g:em(CFrame.new(p) * CFrame.Angles(0, s:NextNumber(0, 6), 0))
+			local sorte = s:NextNumber()
+			if sorte < 0.35 then
+				MataPecas.arbusto(f, s:NextNumber(1, 1.7), s)
+			elseif sorte < 0.6 then
+				local w = s:NextNumber(0.7, 1.4)
+				f:enfeite("Lajota", -w, w, 0.2, 0.8, -0.8, 0.8, World.cinzaClaro, CONCRETO)
+			elseif sorte < 0.85 then
+				J.PLANTAS.pedra(f, s)
+			end
+		end
+	end
+end
+
 local function pista(o: Kit.Obra, via: Mapa.Via, k: number)
 	local g = o:grupo("Viela")
 	g.pai:SetAttribute("via", via.nome)
 	local sobe = (k % 7) * 0.012 -- vielas que se cruzam não piscam uma na outra
 	local rua = via.tipo == "rua"
-	local cor = V.TERRA:Lerp(World.arenito, (k % 3) * 0.08)
+	local cor = corDaPista(k)
 	local passo = if rua then 2 else 1
 	local n = #via.am
-	for i = 1, n - 1, passo do
+	local comeca = if via.nome == "pe" then V.BOCA else 1
+	-- beco e escadaria passam por barrancos: a laje é mais funda, para não ficar no ar
+	local grossa = if rua then 6 else 9
+	for i = comeca, n - 1, passo do
 		local a, b = via.am[i], via.am[math.min(i + passo, n)]
 		if not rua and naRua(a.x, a.z) and naRua(b.x, b.z) then
 			continue -- o beco para na beira da rua: degrau nenhum entra na pista
@@ -63,7 +188,7 @@ local function pista(o: Kit.Obra, via: Mapa.Via, k: number)
 		local dy = b.y - a.y
 		local de, ate = Vector3.new(a.x, a.y, a.z), Vector3.new(b.x, b.y, b.z)
 		if rua or math.abs(dy) / l < V.RAMPA then
-			Pecas.tira(g.pai, "Piso", de, ate, via.largura, 4, sobe, 0, 0.8, 0.8, cor, CONCRETO, true)
+			Pecas.tira(g.pai, "Piso", de, ate, via.largura, grossa, sobe, 0, 0.8, 0.8, cor, CONCRETO, true)
 			if rua and via.nome ~= "pe" then
 				-- a valeta do meio
 				local escura = cor:Lerp(World.marrom, 0.35)
@@ -76,15 +201,16 @@ local function pista(o: Kit.Obra, via: Mapa.Via, k: number)
 			local p0, p1 = de:Lerp(ate, (q - 1) / partes), de:Lerp(ate, q / partes)
 			local topo = math.max(p0.Y, p1.Y) + sobe
 			local meio = (p0 + p1) / 2
-			local cf = CFrame.lookAt(Vector3.new(meio.X, topo - 2, meio.Z), Vector3.new(p1.X, topo - 2, p1.Z))
+			local cf = CFrame.lookAt(Vector3.new(meio.X, topo, meio.Z), Vector3.new(p1.X, topo, p1.Z))
+				* CFrame.new(0, -grossa / 2, 0)
 			local tom = if (i + q) % 2 == 0 then V.DEGRAU else cor
-			Pecas.nova(g.pai, "Degrau", Vector3.new(via.largura, 4, l / partes + 0.7), cf, tom, CONCRETO, true)
+			Pecas.nova(g.pai, "Degrau", Vector3.new(via.largura, grossa, l / partes + 0.7), cf, tom, CONCRETO, true)
 		end
 	end
 	-- remendos de cimento e tampas de bueiro
 	if rua then
 		local s = Random.new(k * 331)
-		for i = 8, n - 6, 13 do
+		for i = comeca + 7, n - 6, 13 do
 			local a = via.am[i]
 			local cf = CFrame.lookAt(Vector3.new(a.x, a.y, a.z), Vector3.new(a.x + a.hx, a.y, a.z + a.hz))
 			local b = via.am[i + 1]
@@ -142,28 +268,40 @@ function V.muros(): { { Trecho } }
 		end
 	end
 	for _, via in Mapa.vias() do
-		for i = 1, #via.am, 2 do
-			local a = via.am[i]
-			if a.muro == 0 then
-				fecha()
-				continue
+		for _, lado in { 1, -1 } do
+			for i = 1, #via.am, 2 do
+				local a = via.am[i]
+				if a.muro ~= lado and not a.dupla then
+					fecha()
+					continue
+				end
+				local nx, nz = a.hz * lado, -a.hx * lado
+				local longe = via.largura / 2 + 1.2
+				local x, z = a.x + nx * longe, a.z + nz * longe
+				local m = Mapa.MIRANTE
+				local noMirante = (x - m.x) ^ 2 + (z - m.z) ^ 2 < (m.r - 1) ^ 2
+				if outraVia(x, z, via.nome) < 0.8 or noMirante or (a.muro ~= lado and Mapa.emCasa(x, z, 2)) then
+					fecha()
+					continue
+				end
+				-- por fora da curva os pedaços se afastam: alarga
+				local b = via.am[math.min(i + 2, #via.am)]
+				local c = via.am[math.max(i - 2, 1)]
+				local px = Vector3.new(b.x + b.hz * lado * longe, 0, b.z - b.hx * lado * longe)
+				local qx = Vector3.new(c.x + c.hz * lado * longe, 0, c.z - c.hx * lado * longe)
+				local larg = math.max((px - qx).Magnitude / (if i == 1 or i + 2 > #via.am then 1 else 2), 2) + 0.5
+				table.insert(fila, trecho(x, z, nx, nz, a.y, larg))
 			end
-			local nx, nz = a.hz * a.muro, -a.hx * a.muro
-			local longe = via.largura / 2 + 1.2
-			local x, z = a.x + nx * longe, a.z + nz * longe
-			local m = Mapa.MIRANTE
-			local noMirante = (x - m.x) ^ 2 + (z - m.z) ^ 2 < (m.r - 1) ^ 2
-			if outraVia(x, z, via.nome) < 0.8 or noMirante then
-				fecha()
-				continue
-			end
-			-- por fora da curva os pedaços se afastam: alarga
-			local b = via.am[math.min(i + 2, #via.am)]
-			local c = via.am[math.max(i - 2, 1)]
-			local px = Vector3.new(b.x + b.hz * a.muro * longe, 0, b.z - b.hx * a.muro * longe)
-			local qx = Vector3.new(c.x + c.hz * a.muro * longe, 0, c.z - c.hx * a.muro * longe)
-			local larg = math.max((px - qx).Magnitude / (if i == 1 or i + 2 > #via.am then 1 else 2), 2) + 0.5
-			table.insert(fila, trecho(x, z, nx, nz, a.y, larg))
+			fecha()
+		end
+	end
+	for _, q in Mapa.FECHOS do
+		local d = (q[2] - q[1]) * Vector3.new(1, 0, 1)
+		local n = math.max(1, math.round(d.Magnitude / 5))
+		local fora = d.Unit:Cross(Vector3.yAxis)
+		for i = 1, n do
+			local p = q[1]:Lerp(q[2], (i - 0.5) / n)
+			table.insert(fila, trecho(p.X, p.Z, fora.X, fora.Z, p.Y, d.Magnitude / n + 0.7))
 		end
 		fecha()
 	end
@@ -319,7 +457,7 @@ local function postes(o: Kit.Obra): { Vector3 }
 		end
 		local antes: { Attachment }? = nil
 		local pAntes = Vector3.zero
-		local proximo = 9
+		local proximo = if via.nome == "pe" then via.am[V.BOCA].s + 3 else 9
 		for i, a in via.am do
 			if a.s < proximo then
 				continue
@@ -461,7 +599,7 @@ local function beiradas(o: Kit.Obra, postas: { Vector3 })
 		for i = 4, #via.am - 2, 2 do
 			local a = via.am[i]
 			for _, lado in { 1, -1 } do
-				if a.muro == lado then
+				if a.muro == lado or a.dupla then
 					continue
 				end
 				local nx, nz = a.hz * lado, -a.hx * lado
@@ -470,13 +608,23 @@ local function beiradas(o: Kit.Obra, postas: { Vector3 })
 				if not Mapa.livre(x, z, 3.4) or perto(postas, x, z, 8) or perto(V.portas(), x, z, 5) then
 					continue
 				end
-				n += 1
 				local f = g:em(CFrame.lookAt(Vector3.new(x, a.y, z), Vector3.new(a.x, a.y, a.z)))
+				-- o piso desce até a terra; na beira do barranco não fica nada
+				local pe = 0
+				for _, q in { { -5, -5 }, { 5, -5 }, { 5, 5 }, { -5, 5 }, { 0, 5 }, { 0, 0 } } do
+					local p = f.cf * Vector3.new(q[1], 0, q[2])
+					pe = math.min(pe, Mapa.solo(p.X, p.Z) - a.y)
+				end
+				if pe < -6 then
+					continue
+				end
+				n += 1
 				local cor = Casa.CORES[s:NextInteger(1, #Casa.CORES)]
 				if n % 5 == 1 then
 					Q.barraca(f, 6.4, n)
+					f:caixa("Canto", -3.9, 3.9, pe - 3.5, -0.05, -2.9, 3.5, Q.PEDRA, CONCRETO)
 				else
-					f:caixa("Canto", -3.6, 3.6, -3.4, 0, -3.8, 3, Q.PEDRA:Lerp(V.TERRA, 0.5), CONCRETO)
+					f:caixa("Canto", -3.6, 3.6, pe - 3.5, 0, -3.8, 3, Q.PEDRA:Lerp(V.TERRA, 0.5), CONCRETO)
 					if n % 5 == 2 then
 						Q.moto(f:em(CFrame.new(-1, 0, 0) * CFrame.Angles(0, 0.5, 0)), cor)
 						LixoPecas.saco(f:em(CFrame.new(2.4, 0, 1.4)), s)
@@ -642,17 +790,22 @@ local function trilha(o: Kit.Obra, postas: { Vector3 })
 	end
 end
 
--- Só troca a grama por terra batida; a altura do chão fica como está.
-local function pintarTrilha(terrain: Terrain)
+-- Só troca a grama por terra batida onde `pinta` diz; a altura do chão fica como está.
+local function pintar(
+	terrain: Terrain,
+	x0: number,
+	x1: number,
+	z0: number,
+	z1: number,
+	pinta: (number, number) -> boolean
+)
 	local terra = Ilha.MATERIAIS.trilha.material
-	local x0, z0 = 1056, -420
-	local regiao = Region3.new(Vector3.new(x0, -4, z0), Vector3.new(1104, 28, -264))
+	local regiao = Region3.new(Vector3.new(x0, -4, z0), Vector3.new(x1, 28, z1))
 	local mats, occ = terrain:ReadVoxels(regiao, VOXEL)
-	local lista = passos()
 	for i = 1, mats.Size.X do
 		for k = 1, mats.Size.Z do
 			local x, z = x0 + (i - 0.5) * VOXEL, z0 + (k - 0.5) * VOXEL
-			if not perto(lista, x, z, 3.6) then
+			if not pinta(x, z) then
 				continue
 			end
 			for n = mats.Size.Y, 1, -1 do
@@ -669,6 +822,26 @@ local function pintarTrilha(terrain: Terrain)
 	terrain:WriteVoxels(regiao, VOXEL, mats, occ)
 end
 
+local function pintarCaminhos(terrain: Terrain)
+	local lista = passos()
+	pintar(terrain, 1056, 1104, -420, -264, function(x, z)
+		return perto(lista, x, z, 3.6)
+	end)
+	-- a rua do pé do morro: terra embaixo do piso e nas beiras, para o capim não furar a pista
+	local via = Mapa.via("pe")
+	pintar(terrain, 740, 1000, -520, -400, function(x, z)
+		local d, a = Mapa.perto(via, x, z)
+		if a.s < 1 then
+			return false
+		end
+		local m, c = via.largura / 2, 0
+		if a.s < via.am[V.BOCA].s then
+			m, c = meiaBoca(via, a.s)
+		end
+		return d < m + c + 4 + math.noise(x / 9, z / 9, 3.1) * 2.4
+	end)
+end
+
 ---------------------------------------------------------------------------------------------
 
 function V.construir(modelo: Model, _cf: CFrame)
@@ -676,6 +849,9 @@ function V.construir(modelo: Model, _cf: CFrame)
 	local vielas = o:grupo("Vielas")
 	for k, via in Mapa.vias() do
 		pista(vielas, via, k)
+		if via.nome == "pe" then
+			boca(vielas, via, k)
+		end
 	end
 	muros(o)
 	mural(o)
@@ -691,6 +867,11 @@ function V.construir(modelo: Model, _cf: CFrame)
 	Pier.farol(o:em(CFrame.new(f.x, f.y, f.z) * CFrame.Angles(0, math.pi, 0)))
 	torre(o)
 	local postas = postes(o)
+	for _, q in Mapa.FECHOS do
+		for i = 0, 4 do
+			table.insert(postas, q[1]:Lerp(q[2], i / 4))
+		end
+	end
 	feira(o, postas)
 	beiradas(o, postas)
 	trilha(o, postas)
@@ -790,7 +971,7 @@ function V.esculpir(_cf: CFrame, terrain: Terrain)
 		terrain:WriteVoxels(regiao, VOXEL, mats, occ)
 		task.wait()
 	end
-	pintarTrilha(terrain)
+	pintarCaminhos(terrain)
 end
 
 -- Lugares a que se chega a pé desde o pé do morro, em coordenadas do mundo.

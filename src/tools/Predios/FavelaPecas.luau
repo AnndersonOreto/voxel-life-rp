@@ -18,7 +18,7 @@ Q.POSTE = World.abeto:Lerp(World.marrom, 0.45)
 Q.MADEIRA = World.carvalho:Lerp(World.laranja, 0.18)
 Q.ESCURA = World.abeto:Lerp(World.preto, 0.2)
 Q.PEDRA = World.pedra:Lerp(World.cinzaClaro, 0.5)
-Q.TELHA = { World.branco:Lerp(World.cinzaClaro, 0.25), World.cinzaClaro:Lerp(World.cinza, 0.15) }
+Q.TELHA = { World.branco:Lerp(World.cinzaClaro, 0.5), World.cinzaClaro:Lerp(World.cinza, 0.1) }
 Q.LONAS = {
 	{ World.ciano, World.branco },
 	{ World.vermelho, World.branco },
@@ -67,10 +67,26 @@ function Q.varanda(o: Kit.Obra, x0: number, x1: number, avanco: number, tom: num
 	o:caixa("Travessa", x0, x1, 1.3, 1.6, -avanco + 0.05, -avanco + 0.3, cor, LENHO)
 end
 
+-- Caixa d'água azul, mais larga em cima, com a tampa e o cano que desce.
 function Q.caixaDagua(o: Kit.Obra)
-	o:caixa("Base", -1.9, 1.9, 0, 0.5, -1.9, 1.9, Q.PEDRA)
-	o:coluna("CaixaDagua", 0, 0, 0.5, 3, 3.6, World.azulClaro)
-	o:coluna("Tampa", 0, 0, 3, 3.35, 4, World.azulClaro:Lerp(World.azul, 0.3), false)
+	local azul = World.azulClaro:Lerp(World.azul, 0.12)
+	o:caixa("Base", -2.1, 2.1, 0, 0.5, -2.1, 2.1, Q.PEDRA)
+	o:coluna("CaixaDagua", 0, 0, 0.5, 2, 3.7, azul)
+	o:coluna("CaixaDagua", 0, 0, 2, 3.5, 4.1, azul)
+	o:coluna("Aro", 0, 0, 3.3, 3.6, 4.5, azul:Lerp(World.azul, 0.3), false)
+	o:coluna("Tampa", 0, 0, 3.6, 4.1, 3.4, azul:Lerp(World.azul, 0.15), false)
+	o:enfeite("Cano", 1.9, 2.15, -0.4, 1.4, -0.12, 0.12, World.quartzo)
+end
+
+-- Caixa d'água no alto de quatro pés de tijolo, acima da telha.
+function Q.torreDagua(o: Kit.Obra, alto: number, tijolo: Color3)
+	for _, x in { -1.6, 1.6 } do
+		for _, z in { -1.6, 1.6 } do
+			o:caixa("PeDaCaixa", x - 0.4, x + 0.4, 0, alto, z - 0.4, z + 0.4, tijolo)
+		end
+	end
+	o:caixa("LajeDaCaixa", -2.4, 2.4, alto, alto + 0.4, -2.4, 2.4, Q.PEDRA)
+	Q.caixaDagua(o:em(CFrame.new(0, alto + 0.4, 0)))
 end
 
 function Q.antena(o: Kit.Obra)

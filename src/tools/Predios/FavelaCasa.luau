@@ -1,7 +1,7 @@
 --!strict
--- As casas da Favela (VOX-28): empilhadas, coloridas, de 1 a 4 andares, todas abertas por
--- dentro, com escada até o último andar. Cada casa sai do número dela: cor de cada andar,
--- varanda, telhado de telha ondulada ou laje com caixa d'água, móveis. y = 0 é o piso do térreo
+-- As casas da Favela (VOX-28): empilhadas, de tijolo à vista e de cimento, de 1 a 4 andares,
+-- todas abertas por dentro, com escada até o último andar. Cada casa sai do número dela: o
+-- acabamento de cada andar, varanda, telhado de telha ondulada ou laje, caixa d'água, móveis. y = 0 é o piso do térreo
 -- e a frente é -Z.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,6 +24,7 @@ local ALTO, LAJE = Casa.ALTO, Casa.LAJE
 local G = 0.7 -- parede
 local CORRE, LARGO = Casa.ESCADA.corre, Casa.ESCADA.largura
 
+-- Panos, motos e caixotes. As paredes são só tijolo, cimento e reboco velho (pedido do dono).
 Casa.CORES = {
 	World.ciano,
 	World.azulClaro:Lerp(World.ciano, 0.5),
@@ -36,8 +37,29 @@ Casa.CORES = {
 	World.amarelo:Lerp(World.arenito, 0.3),
 	World.azul:Lerp(World.ciano, 0.45),
 }
-local TIJOLO = World.tijolo:Lerp(World.laranja, 0.12)
 local REBOCO = Q.PEDRA
+Casa.TIJOLOS = {
+	World.terracota:Lerp(World.laranja, 0.2),
+	World.tijolo:Lerp(World.terracota, 0.5),
+	World.terracota:Lerp(World.marrom, 0.22),
+	World.tijolo:Lerp(World.laranja, 0.12),
+}
+Casa.CIMENTOS = {
+	World.pedra:Lerp(World.arenito, 0.14),
+	World.cinzaClaro:Lerp(World.branco, 0.12),
+	World.pedra:Lerp(World.branco, 0.32),
+	World.cinzaClaro:Lerp(World.arenito, 0.3),
+}
+Casa.VELHO = World.branco:Lerp(World.arenito, 0.45):Lerp(World.pedra, 0.22) -- reboco pintado há anos
+Casa.PORTAS = {
+	World.abeto,
+	World.marrom:Lerp(World.carvalho, 0.35),
+	World.cinzaClaro:Lerp(World.cinza, 0.3),
+	World.verde:Lerp(World.cinza, 0.35),
+	World.azul:Lerp(World.cinza, 0.65),
+	World.quartzo:Lerp(World.pedra, 0.35),
+}
+local TIJOLO = Casa.TIJOLOS[1]
 
 -- O piso da escada: x onde começa e onde termina.
 local function escada(w: number): (number, number)
@@ -172,6 +194,37 @@ function Casa.porta(c: Mapa.Casa): number
 	return if da < db then -longe else longe
 end
 
+-- Mancha na parede: reboco falhado no tijolo, ou tijolo à mostra no cimento. (a, y) é o meio;
+-- `f` é a parede vista de fora (-Z para fora, z = 0 na face).
+local function mancha(f: Kit.Obra, a: number, y: number, l: number, h: number, cor: Color3, s: Random)
+	f:enfeite("Mancha", a - l, a + l, y - h, y + h, -0.07, 0, cor)
+	-- um pedaço em degrau, mais para um canto: nunca em cruz
+	local vira = if s:NextNumber() < 0.5 then -1 else 1
+	local x0, x1 = a + vira * l * 0.1, a + vira * (l + 0.7)
+	f:enfeite("Mancha", math.min(x0, x1), math.max(x0, x1), y - h - 0.8, y + h * 0.2, -0.05, 0, cor)
+end
+
+-- Tijolos mais escuros, soltos na parede.
+local function tijolos(f: Kit.Obra, de: number, ate: number, y: number, cor: Color3, s: Random)
+	for _ = 1, 3 do
+		local a, b = s:NextNumber(de + 0.6, ate - 0.6), y + s:NextInteger(1, 16) * 0.5
+		f:enfeite("Tijolo", a - 0.55, a + 0.55, b, b + 0.45, -0.04, 0, cor)
+	end
+end
+
+-- O acabamento de cada andar: { cor, é tijolo? }
+local function acabamento(c: Mapa.Casa, i: number, s: Random): (Color3, boolean)
+	local sorte = s:NextNumber()
+	local base = c.n % 5
+	-- em cima quase sempre fica no tijolo: a obra nunca acaba
+	if i > 1 and sorte < 0.35 or base == 0 or base == 2 or base == 4 and i > 1 then
+		return Casa.TIJOLOS[(c.n + (if sorte < 0.2 then 1 else 0)) % #Casa.TIJOLOS + 1], true
+	elseif base == 3 and c.n % 2 == 0 then
+		return Casa.VELHO, false
+	end
+	return Casa.CIMENTOS[(c.n // 2 + (if sorte > 0.7 then 1 else 0)) % #Casa.CIMENTOS + 1], false
+end
+
 function Casa.construir(pai: Kit.Obra, c: Mapa.Casa)
 	local s = Random.new(c.n * 7919)
 	local o = Kit.nova(pai.pai, Mapa.cf(c)):grupo("Casa")
@@ -180,7 +233,8 @@ function Casa.construir(pai: Kit.Obra, c: Mapa.Casa)
 	local porta = Casa.porta(c)
 	local janela = -porta
 	local batente = if c.n % 3 == 0 then World.quartzo else Q.ESCURA
-	local cor = Casa.CORES[(c.n * 3 + s:NextInteger(0, 1)) % #Casa.CORES + 1]
+	local pinta = Random.new(c.n * 131)
+	local cor, algumTijolo = REBOCO, false
 	local ex0, ex1 = escada(w)
 
 	-- embasamento de pedra até o barranco
@@ -204,7 +258,16 @@ function Casa.construir(pai: Kit.Obra, c: Mapa.Casa)
 			fora = math.max(fora, (n + 1 - i) * 0.95)
 		end
 	end
-	o:caixa("Calcadinha", -w2, w2, rua - 3, math.min(rua - 0.05, -0.05), -d2 - 2.2, -d2, REBOCO:Lerp(World.cinza, 0.1))
+	o:caixa(
+		"Calcadinha",
+		-w2,
+		w2,
+		math.min(rua, fundo) - 3,
+		math.min(rua - 0.05, -0.05),
+		-d2 - 2.2,
+		-d2,
+		REBOCO:Lerp(World.cinza, 0.1)
+	)
 
 	-- na curva a viela se afasta: a calçadinha da porta vai até ela
 	local ate = 2.2
@@ -217,19 +280,24 @@ function Casa.construir(pai: Kit.Obra, c: Mapa.Casa)
 	end
 	if ate > 2.4 then
 		local topo = math.min(rua - 0.08, -0.08)
-		o:caixa("Calcadinha", porta - 2.4, porta + 2.4, rua - 3, topo, -d2 - ate, -d2, REBOCO:Lerp(World.cinza, 0.1))
+		o:caixa(
+			"Calcadinha",
+			porta - 2.4,
+			porta + 2.4,
+			math.min(rua, fundo) - 3,
+			topo,
+			-d2 - ate,
+			-d2,
+			REBOCO:Lerp(World.cinza, 0.1)
+		)
 	end
 
 	for i = 1, c.andares do
 		local y = (i - 1) * ALTO
 		local topo = y + ALTO - LAJE
-		local sorte = s:NextNumber()
-		local tinta = cor
-		if i > 1 and sorte < 0.3 then
-			tinta = Casa.CORES[s:NextInteger(1, #Casa.CORES)]
-		elseif i == c.andares and i > 1 and sorte > 0.78 then
-			tinta = TIJOLO
-		end
+		local tinta, deTijolo = acabamento(c, i, pinta)
+		cor = tinta
+		algumTijolo = algumTijolo or deTijolo
 		local varanda = i > 1 and (i == 2 or s:NextNumber() < 0.6)
 
 		-- frente
@@ -248,7 +316,7 @@ function Casa.construir(pai: Kit.Obra, c: Mapa.Casa)
 			end
 		end
 		if i == 1 then
-			o:portaNoVao("x", -d2 + G / 2, vaoPorta, Casa.CORES[(c.n * 7) % #Casa.CORES + 1], batente)
+			o:portaNoVao("x", -d2 + G / 2, vaoPorta, Casa.PORTAS[(c.n * 5) % #Casa.PORTAS + 1], batente)
 		end
 		if varanda then
 			Q.varanda(o:em(CFrame.new(0, y, -d2)), -w2 + 0.4, w2 - 0.4, 3.3, s:NextNumber(0, 0.4))
@@ -273,6 +341,27 @@ function Casa.construir(pai: Kit.Obra, c: Mapa.Casa)
 		o:parede("x", d2 - G / 2, -w2, w2, y, topo, G, tinta, v)
 		for _, q in v do
 			Q.janela(o, "x", d2 - G / 2, q, batente, 1)
+		end
+
+		-- manchas e tijolos soltos, onde não há porta nem janela
+		local outra = if deTijolo then REBOCO else Casa.TIJOLOS[c.n % #Casa.TIJOLOS + 1]
+		local escuro = tinta:Lerp(World.marrom, 0.35)
+		local frente = o:em(CFrame.new(0, 0, -d2))
+		if pinta:NextNumber() < 0.6 then
+			mancha(frente, pinta:NextNumber(-0.8, 0.8), y + pinta:NextNumber(1.8, 6), 1.3, 1.1, outra, pinta)
+		end
+		if deTijolo then
+			tijolos(frente, -2.8, 2.8, y, escuro, pinta)
+		end
+		for _, lado in { -1, 1 } do
+			local f = o:em(CFrame.new(lado * w2, 0, 0) * CFrame.Angles(0, -lado * math.pi / 2, 0))
+			-- no lado, a janela fica perto da frente: a mancha vai para o fundo
+			local a = lado * (d2 - 4.2)
+			if pinta:NextNumber() < 0.45 then
+				mancha(f, a, y + pinta:NextNumber(2, 6), 1.7, 1.2, outra, pinta)
+			elseif deTijolo then
+				tijolos(f, a - 3, a + 3, y, escuro, pinta)
+			end
 		end
 
 		-- laje de cima, com o vão da escada
@@ -301,12 +390,24 @@ function Casa.construir(pai: Kit.Obra, c: Mapa.Casa)
 
 	-- em cima: telhado de telha ondulada, ou laje com caixa d'água, varal e ferros à espera
 	local alto = c.andares * ALTO
-	if c.n % 5 == 2 then
+	-- pilares de concreto nos cantos de quem está no tijolo
+	if algumTijolo then
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				local a, b = x * (w2 - 0.45), z * (d2 - 0.45)
+				o:enfeite("PilarDeCanto", a - 0.6, a + 0.6, 0, alto - LAJE, b - 0.6, b + 0.6, REBOCO)
+			end
+		end
+	end
+	if c.n % 5 == 2 or c.n % 5 == 4 then
 		o:parede("x", -d2 + 0.2, -w2, w2, alto, alto + 2.6, 0.5, TIJOLO)
 		o:parede("x", d2 - 0.2, -w2, w2, alto, alto + 2.6, 0.5, TIJOLO)
 		o:parede("z", -w2 + 0.2, -d2, d2, alto, alto + 2.6, 0.5, TIJOLO)
 		o:parede("z", w2 - 0.2, -d2, d2, alto, alto + 2.6, 0.5, TIJOLO)
 		Q.caixaDagua(o:em(CFrame.new(w2 - 3.4, alto, d2 - 3.4)))
+		if c.n % 3 == 0 then
+			Q.caixaDagua(o:em(CFrame.new(w2 - 8.2, alto, d2 - 3.4)))
+		end
 		Q.varal(o, Vector3.new(-w2 + 0.5, alto + 4.9, -d2 + 2), Vector3.new(w2 - 0.5, alto + 4.9, -d2 + 2), s)
 		for _, x in { -w2 + 0.5, w2 - 0.5 } do
 			o:enfeite("Ferro", x - 0.1, x + 0.1, alto + 2.6, alto + 5.2, d2 - 0.4, d2 - 0.2, World.marrom)
@@ -319,6 +420,9 @@ function Casa.construir(pai: Kit.Obra, c: Mapa.Casa)
 		-- a parede do lado alto fecha até a telha
 		o:caixa("Oitao", -w2, w2, alto, alto + 1.1 + sobe, math.min(z, z * 0.95), math.max(z, z * 0.95), cor)
 		Q.telhado(o, w, d, alto, tomba)
+		if c.n % 3 == 0 then
+			Q.torreDagua(o:em(CFrame.new(-w2 + 3.4, alto, 0)), 3.6 + c.n % 2, TIJOLO)
+		end
 		if c.n % 4 == 1 then
 			Q.antena(o:em(CFrame.new(w2 - 2, alto + 1.9, 0) * CFrame.Angles(0, c.n, 0)))
 		end

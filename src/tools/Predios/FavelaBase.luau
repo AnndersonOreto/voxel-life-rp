@@ -1,5 +1,5 @@
 --!strict
--- Base da facção (VOX-28): o prédio azul de quatro andares no fim da viela mais alta da Favela.
+-- Base da facção (VOX-28): o prédio de tijolo e cimento, de quatro andares, no fim da viela mais alta da Favela.
 -- Térreo com garagem e a oficina onde se fabricam armas; depósito; alojamento; e, no último, a
 -- sala do Chefe, com o painel da facção e varanda para a cidade. Na laje, o posto do vigia.
 -- y = 0 é o piso do térreo; a frente é -Z.
@@ -24,8 +24,9 @@ Base.ANDARES = 4
 
 local ALTO, LAJE, G = Base.ALTO, 0.8, 0.9
 local W2, D2 = Mapa.BASE.largura / 2, Mapa.BASE.fundo / 2
-local AZUL = World.ciano:Lerp(World.azulClaro, 0.45)
-local ESCURO = World.azul:Lerp(World.ciano, 0.5)
+local TIJOLO = World.terracota:Lerp(World.laranja, 0.12)
+local CIMENTO = World.pedra:Lerp(World.arenito, 0.14)
+local DENTRO = World.arenito:Lerp(World.pedra, 0.35)
 local PEDRA = Q.PEDRA
 -- a escada fica no fundo, à esquerda
 local E0, E1 = -W2 + G + 3.2, -W2 + G + 3.2 + 11.5
@@ -41,7 +42,8 @@ local function casca(o: Kit.Obra)
 	o:caixa("Laje", -W2 - 0.3, W2 + 0.3, -LAJE, 0, -D2 - 0.3, D2 + 0.3, PEDRA:Lerp(World.cinza, 0.15))
 	for i = 0, Base.ANDARES - 1 do
 		local y, topo = i * ALTO, (i + 1) * ALTO - LAJE
-		local cor = if i == 0 then PEDRA:Lerp(World.cinza, 0.2) elseif i % 2 == 1 then AZUL else ESCURO
+		local cor = if i == 0 then PEDRA:Lerp(World.cinza, 0.2) elseif i % 2 == 1 then TIJOLO else CIMENTO
+		local dentro = if i == 0 then cor else DENTRO
 		local frente: { Kit.Vao }
 		if i == 0 then
 			frente = { { -14, -3, y, y + 9.4 }, { 6, 9, y + 4.5, y + 7 }, { 12, 15, y + 4.5, y + 7 } }
@@ -50,7 +52,7 @@ local function casca(o: Kit.Obra)
 		else
 			frente = { { -10.4, -6, y, y + 7.6 }, { -1.5, 3.5, y + 3, y + 7.2 }, { 9, 14, y + 3, y + 7.2 } }
 		end
-		o:parede("x", -D2 + G / 2, -W2, W2, y, topo, G, cor, frente)
+		o:parede("x", -D2 + G / 2, -W2, W2, y, topo, G, cor, frente, dentro)
 		for k, v in frente do
 			if v[3] > y + 0.1 then
 				Q.janela(o, "x", -D2 + G / 2, v, World.quartzo, -1)
@@ -60,12 +62,13 @@ local function casca(o: Kit.Obra)
 		end
 		for _, lado in { -1, 1 } do
 			local v: { Kit.Vao } = if i == 0 then {} else { { -8, -3.6, y + 3, y + 7.2 }, { 2, 6, y + 3, y + 7.2 } }
-			o:parede("z", lado * (W2 - G / 2), -D2 + G, D2 - G, y, topo, G, cor, v)
+			local fora, outra = if lado < 0 then cor else dentro, if lado < 0 then dentro else cor
+			o:parede("z", lado * (W2 - G / 2), -D2 + G, D2 - G, y, topo, G, fora, v, outra)
 			for _, q in v do
 				Q.janela(o, "z", lado * (W2 - G / 2), q, World.quartzo, lado)
 			end
 		end
-		o:parede("x", D2 - G / 2, -W2, W2, y, topo, G, cor)
+		o:parede("x", D2 - G / 2, -W2, W2, y, topo, G, dentro, nil, cor)
 		-- a escada vai até a laje
 		Casa.lance(o, E0, E1, EZ0, EZ1, y, ALTO)
 		o:laje(
@@ -88,6 +91,11 @@ local function casca(o: Kit.Obra)
 			o:luminaria(x, topo, -4, 2.4, 1, 22, 0.4)
 		end
 		o:luminaria(4, topo, 9, 2.4, 1, 18, 0.34)
+	end
+	for _, x in { -W2 + 0.5, W2 - 0.5 } do
+		for _, z in { -D2 + 0.5, D2 - 0.5 } do
+			o:enfeite("PilarDeCanto", x - 0.7, x + 0.7, 0, Base.ANDARES * ALTO - LAJE, z - 0.7, z + 0.7, PEDRA)
+		end
 	end
 	-- portão de correr, aberto
 	o:caixa("Portao", -2.6, 7.6, 0, 9.4, -D2 - 0.75, -D2 - 0.35, World.cinza:Lerp(World.vermelho, 0.25))
@@ -257,10 +265,10 @@ end
 local function laje(o: Kit.Obra)
 	local g = o:em(CFrame.new(0, Base.ANDARES * ALTO, 0))
 	for _, q in { { "x", -D2 }, { "x", D2 } } do
-		g:parede(q[1] :: string, q[2] :: number, -W2, W2, 0, 3.4, 0.8, AZUL)
+		g:parede(q[1] :: string, q[2] :: number, -W2, W2, 0, 3.4, 0.8, TIJOLO)
 	end
 	for _, x in { -W2, W2 } do
-		g:parede("z", x, -D2, D2, 0, 3.4, 0.8, AZUL)
+		g:parede("z", x, -D2, D2, 0, 3.4, 0.8, TIJOLO)
 	end
 	-- posto do vigia: cobertura de telha e sacos de areia
 	for _, x in { 4, 15 } do
@@ -273,7 +281,8 @@ local function laje(o: Kit.Obra)
 		local x = 4.6 + i * 1.9
 		g:caixa("SacoDeAreia", x - 0.9, x + 0.9, 3.4, 4.2, -D2 - 0.6, -D2 + 0.6, World.arenito)
 	end
-	Q.caixaDagua(g:em(CFrame.new(14.6, 0, 9)))
+	Q.caixaDagua(g:em(CFrame.new(15.4, 0, 9)))
+	Q.caixaDagua(g:em(CFrame.new(15.4, 0, 4)))
 	Q.antena(g:em(CFrame.new(9.6, 0, 11)))
 	g:ponto("vigia_da_faccao", 9.6, 3, -9.6, 0)
 end
