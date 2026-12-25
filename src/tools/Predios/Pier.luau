@@ -87,8 +87,10 @@ local function pesca(o: Kit.Obra, n: number)
 	o:ponto("ponto_de_pesca", 0, 3, 2.4, 0)
 end
 
-local function farol(o: Kit.Obra)
-	local g = em(o:grupo("Farol"), Pier.FAROL[1], 0, Pier.FAROL[2])
+-- O farol listrado, com escada por dentro (o meio dele é a origem; a porta olha para -Z). A
+-- Favela tem um igual.
+function Pier.farol(o: Kit.Obra)
+	local g = o:grupo("Farol")
 	local topo = Pier.GALERIA
 	local vermelho = World.vermelho
 	g:caixa("Base", -8, 8, -0.8, 0.06, -8, 8, World.pedra)
@@ -317,7 +319,7 @@ function Pier.construir(modelo: Model, cf: CFrame)
 
 	pergola(o, -22, t[3] + 32, -1)
 	pergola(o, 22, t[3] + 32, 1)
-	farol(o)
+	Pier.farol(em(o, Pier.FAROL[1], 0, Pier.FAROL[2]))
 	-- pórtico de madeira na entrada
 	local p = em(o:grupo("Portico"), 0, 0, -6)
 	for _, x in { -9, 9 } do

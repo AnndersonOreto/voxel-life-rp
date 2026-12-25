@@ -96,6 +96,16 @@ function N.naFaixa(w: Vector3): boolean
 	return d > -N.NORTE - 6 and d < N.SUL + 4
 end
 
+-- Passarela da plataforma para o outro lado dos trilhos, no caminho da Favela.
+N.PASSARELA = { x = -63, sobe = -42, z = 14.2, alto = 18, norte = -17, desce = -45, largura = 5 }
+
+function N.naPassarela(x: number, z: number, com: number): boolean
+	local p = N.PASSARELA
+	local m = p.largura / 2 + com
+	return (x > p.x - m and x < p.sobe + m and z > p.z - m and z < p.z + m)
+		or (math.abs(x - p.x) < m and z < p.z and z > p.desce - 9)
+end
+
 local vizinhos: { Lotes.Lote }? = nil
 
 -- Quanto sobra até a beira do terreno à venda, da rua ou do lote mais perto (negativo: dentro).
@@ -206,7 +216,7 @@ local function mata(o: Kit.Obra, s: Random)
 		for z0 = -150, 70, passo do
 			local x, z = x0 + s:NextNumber(-3.8, 3.8), z0 + s:NextNumber(-3.8, 3.8)
 			local d = N.doTrilho(x, z)
-			if d < -N.NORTE or d > N.SUL or math.abs(d) < 13 or naEstacao(x, z, 6) then
+			if d < -N.NORTE or d > N.SUL or math.abs(d) < 13 or naEstacao(x, z, 6) or N.naPassarela(x, z, 5) then
 				continue
 			end
 			local livre = folga(g.cf * Vector3.new(x, 0, z))
@@ -254,7 +264,7 @@ local function margens(o: Kit.Obra, s: Random)
 			local x, z = a[1] - dz / l * lado * r, a[2] + dx / l * lado * r
 			local estacao = x > N.PLATAFORMA[1] - 5 and x < N.PLATAFORMA[2] + 5
 			local livre = folga(g.cf * Vector3.new(x, 0, z))
-			if livre < 1.5 or (estacao and lado == 1) then
+			if livre < 1.5 or (estacao and lado == 1) or N.naPassarela(x, z, 2.5) then
 				continue
 			end
 			local em = pe(g, x, z, N.altura(x, z, livre), s)

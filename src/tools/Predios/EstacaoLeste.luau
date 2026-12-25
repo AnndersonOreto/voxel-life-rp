@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local C = require(script.Parent.PracaPecas)
 local E = require(script.Parent.EstacaoPecas)
+local G = require(script.Parent.MontanhaPecas)
 local Gare = require(script.Parent.EstacaoGare)
 local HospitalMoveis = require(script.Parent.HospitalMoveis)
 local J = require(script.Parent.MansaoJardim)
@@ -275,7 +276,7 @@ local function plataforma(o: Kit.Obra)
 	for _, x in { -30, -17, 21, 37 } do
 		E.bancoDuplo(em(g, x, F, 13.6), 7)
 	end
-	for _, x in { -43, 47 } do
+	for _, x in { -37.6, 47 } do
 		E.placa(em(g, x, F, 14.4), "LESTE")
 	end
 	E.relogio(em(g, -8, F + 8.2, 9), 2.6)
@@ -297,6 +298,33 @@ local function plataforma(o: Kit.Obra)
 		f.CanQuery = false
 		CollectionService:AddTag(f, Gare.TAG_BARREIRA)
 	end
+end
+
+-- Passarela de metal por cima dos trilhos: da ponta oeste da plataforma à trilha da Favela.
+local function passarela(o: Kit.Obra)
+	local g = o:grupo("Passarela")
+	local p = N.PASSARELA
+	local function solo(x: number, z: number): number
+		return N.altura(x, z, N.folga(g.cf * Vector3.new(x, 0, z)))
+	end
+	-- entre os trilhos a passarela não põe pé no chão
+	local function apoio(x: number, z: number): number
+		return if math.abs(N.doTrilho(x, z)) < 7 then p.alto else solo(x, z)
+	end
+	local pe = solo(p.x, p.desce) + 0.5
+	G.escadaria(g, {
+		Vector3.new(p.sobe, F + 0.05, p.z),
+		Vector3.new(p.x, p.alto, p.z),
+		Vector3.new(p.x, p.alto, p.norte),
+		Vector3.new(p.x, pe, p.desce),
+	}, { metal = true, largura = p.largura }, apoio)
+	-- um degrau largo no pé, para o barranco
+	g:caixa("Sapata", p.x - 3.4, p.x + 3.4, pe - 3, pe - 0.7, p.desce - 5.4, p.desce, E.PEDRA)
+	for _, z in { p.z + 2.9, -4, p.norte - 2.9 } do
+		local l = g:enfeite("Lampada", p.x - 2.9, p.x - 2.5, p.alto + 3.4, p.alto + 4.2, z - 0.5, z + 0.5, World.betula)
+		PatioPecas.luz(l, 26, 0.9)
+	end
+	PatioPecas.noite(g)
 end
 
 ---------------------------------------------------------------------------------------------
@@ -417,6 +445,7 @@ function L.construir(modelo: Model, _cf: CFrame)
 	alpendre(o)
 	interior(o)
 	plataforma(o)
+	passarela(o)
 	praca(o)
 	travessia(o)
 	N.construir(o)
@@ -433,12 +462,14 @@ function L.alvos(): { [string]: Vector3 }
 		ponta_oeste = Vector3.new(-45, F, 11),
 		ponta_leste = Vector3.new(53, F, 11),
 		rampa = Vector3.new(27, 0.5, 38.6),
+		passarela = Vector3.new(N.PASSARELA.x, N.PASSARELA.alto, 0),
+		lado_da_favela = Vector3.new(N.PASSARELA.x, -1.2, N.PASSARELA.desce - 7),
 		outro_lado_da_rua = Vector3.new(-1, 0, L.beira(0) + 40),
 	}
 end
 
 L.INICIO = Vector3.new(4, 0, 70)
-L.LIMITES = { -52, 60, 2, 125 }
+L.LIMITES = { -72, 60, -56, 125 }
 
 -- O terreno é pedido em coordenadas do lote (CENTRO, sem giro).
 function L.terreno(x: number, z: number): (number?, Enum.Material)

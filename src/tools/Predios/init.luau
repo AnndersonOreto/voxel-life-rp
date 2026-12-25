@@ -35,6 +35,8 @@ local EstudioMilhao = require(script.EstudioMilhao)
 local Estudios = require(script.Estudios)
 local Fachada = require(script.Fachada)
 local Faculdade = require(script.Faculdade)
+local Favela = require(script.Favela)
+local FavelaBase = require(script.FavelaBase)
 local Floresta = require(script.Floresta)
 local Forum = require(script.Forum)
 local Galeria = require(script.Galeria)
@@ -155,6 +157,14 @@ Predios.PLANTAS = {
 		alem = Faculdade.ALEM,
 		lotes = { "faculdade-campus" },
 	},
+	favela = {
+		construir = Favela.construir,
+		semChao = true,
+		natural = true,
+		altura = 13,
+		esculpir = Favela.esculpir,
+	},
+	["base-da-faccao"] = { construir = FavelaBase.construir, semChao = true, natural = true, altura = 88 },
 	galeria = { construir = Galeria.construir, semChao = true },
 	hospital = { construir = Hospital.construir, semChao = true },
 	hotel = {
