@@ -1,10 +1,10 @@
 --!strict
--- Base de combustível (VOX-32), no fim da Avenida Industrial, na beira do mar: tanques grandes
+-- Base de combustível (VOX-32), no fim da Rua dos Tanques, na beira do mar: tanques grandes
 -- numa bacia de contenção, tubulação, casa de bombas e a cobertura onde o caminhão-tanque
 -- enche. Os caminhões entram por um portão, passam por baixo dos braços de carga, dão a volta
 -- pelos fundos e saem pelo outro. As cores são as do posto.
 --
--- Coordenadas: z = 0 na beira do lote (a avenida em -Z), +z para os fundos; +x é o lado do mar.
+-- Coordenadas: z = 0 na beira do lote (a rua em -Z), +z para os fundos; +x é o lado do mar.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -27,7 +27,8 @@ local em = P.em
 local B = {}
 
 B.LARGURA, B.FUNDO = 150, 92
-B.CALCADA = 12
+B.CALCADA = 7.2
+B.RECUO = 18 -- do lote até a calçada: gramado com árvores, cortado pelas duas entradas
 B.PISTAS = { -31, -13 } -- x do meio de cada pista de carga
 B.PORTOES = { { -38, -10 }, { 5, 21 } } -- entrada e saída (x)
 B.TANQUES = { { 37, 41, 22, 24 }, { 62, 41, 22, 24 }, { 43, 71, 28, 28 } } -- x, z, diâmetro, altura
@@ -378,7 +379,9 @@ local function patio(o: Kit.Obra)
 	g:caixa("Calcada", -44, m, -1, 0.02, BACIA[4], B.FUNDO, World.pedra, Mat.sidewalk)
 	g:caixa("Calcada", BACIA[2], m, -1, 0.02, BACIA[3], BACIA[4], World.pedra, Mat.sidewalk)
 	for _, p in B.PORTOES do
-		PatioPecas.entrada(em(g, (p[1] + p[2]) / 2, 0, 0), (p[2] - p[1]) / 2, B.CALCADA)
+		local meia = (p[2] - p[1]) / 2
+		g:caixa("Entrada", p[1], p[2], -1.6, 0.03, -B.RECUO, 0, World.cinza, Mat.street)
+		PatioPecas.entrada(em(g, (p[1] + p[2]) / 2, 0, -B.RECUO), meia, B.CALCADA)
 	end
 	-- cerca com os dois portões e a guarita no meio
 	local function trecho(x0: number, z0: number, x1: number, z1: number)
@@ -425,6 +428,12 @@ local function patio(o: Kit.Obra)
 	for i, x in { -38, -30, 0 } do
 		Q.carga(em(g, x, 0.03, 87, i * 8), "tambor", 2.6, i)
 	end
+end
+
+-- As duas entradas cruzam o gramado: sem grama debaixo delas (em coordenadas do lote).
+B.ALEM = {}
+for _, p in B.PORTOES do
+	table.insert(B.ALEM, { p[1] - 1, p[2] + 1, -B.FUNDO / 2 - B.RECUO, -B.FUNDO / 2 })
 end
 
 function B.construir(modelo: Model, cf: CFrame)

@@ -74,8 +74,10 @@ Tracado.ENTRADAS = {
 	{ 314.8, 740.6, 14 }, -- entrada do Centro de cargas
 	{ 244.2, 740.6, 14 }, -- saída do Centro de cargas
 	{ 257.0, 778.4, 14 }, -- eclusa da base do carro-forte
-	{ 151.6, 666.8, 16 }, -- entrada da Base de combustível
-	{ 136.8, 666.8, 12 }, -- saída da Base de combustível
+	{ 261.4, 666.8, 12 }, -- caminhões da Estação Industrial
+	{ 283, 666.8, 18 }, -- entrada da Estação Industrial
+	{ 151.6, 670.6, 16 }, -- entrada da Base de combustível
+	{ 136.8, 670.6, 12 }, -- saída da Base de combustível
 	{ 229.8, 736.0, 14 }, -- porteira das Fazendas
 	{ 275.2, 693.2, 10 }, -- escada do Centro de cargas
 	{ 306, 926, 14 }, -- carros do Estacionamento da Praia
@@ -212,10 +214,10 @@ Tracado.NOS = {
 	-- Industrial e rural (19, 20)
 	i_x1 = { 237, 680 },
 	i_x2 = { 322, 680 },
-	i_b1 = { 237, 765 },
-	i_b2 = { 322, 765 },
+	i_b1 = { 237, 771.4 },
+	i_b2 = { 322, 771.4 },
 	-- Costa sul, a praia e a ilha do aeroporto
-	x_o = { 350, 765 }, -- Rua do Sul x Alça Industrial–Praia
+	x_o = { 350, 768 }, -- Rua do Sul x Alça Industrial–Praia
 	x_l = { 447, 815 }, -- Rua do Sul x Alça Praia–Centro
 	p_fim = { 945, 1000 },
 	b_av = { 401.5, 968 }, -- Avenida da Praia x Rua do Píer
@@ -225,6 +227,12 @@ Tracado.NOS = {
 	e_fim = { 725, 299 }, -- o balão da Estrada da Montanha: dali segue a Estrada das Minas
 	e_pico = { 1033, 262 }, -- Estrada das Minas x Estrada do Pico, na garganta
 }
+
+-- Nós em que as vias se encontram numa rotatória (studs): raio do asfalto e da ilha do meio. Em
+-- volta da ilha há uma faixa de pedra em que só a roda de trás dos caminhões sobe.
+Tracado.ROTATORIAS = {
+	i_x1 = { raio = 39, ilha = 16 },
+} :: { [string]: { raio: number, ilha: number } }
 
 -- Trecho elevado de uma avenida (via expressa de concreto). de/ate: onde começam e acabam as
 -- alças (a calçada para ali); sobe: onde a subida começa; base: onde a descida acaba.
@@ -267,7 +275,14 @@ Tracado.VIAS = {
 		nome = "Avenida Industrial",
 		tipo = "avenida",
 		curva = true,
-		pontos = { { 390, 680 }, "i_x2", "i_x1", { 115, 680 } },
+		pontos = { { 390, 680 }, "i_x2", "i_x1" },
+	},
+	{
+		-- da rotatória até a base de combustível; termina num balão, com um mirante para o mar
+		nome = "Rua dos Tanques",
+		tipo = "rua",
+		retorno = true,
+		pontos = { "i_x1", { 108, 680 } },
 	},
 	{
 		nome = "Avenida do Residencial",
@@ -317,7 +332,8 @@ Tracado.VIAS = {
 			"p_fim",
 		},
 	},
-	{ nome = "Avenida Industrial Sul", tipo = "avenida", pontos = { "i_b1", "i_b2" } },
+	-- a rua da Oficina e do carro-forte: a beira do lado deles é a da avenida que havia aqui
+	{ nome = "Rua Industrial Sul", tipo = "rua", pontos = { "i_b1", "i_b2" } },
 	-- alças da via expressa, na mão de quem passa
 	{
 		nome = "Alça Centro–Industrial",
@@ -606,19 +622,20 @@ Tracado.TREM = {
 		{ 452, 540 },
 		{ 430, 573 },
 		{ 408, 602 },
-		{ 383, 625 },
-		{ 361, 645 },
-		{ 348, 652 },
-		-- estação Industrial: reta de verdade (quatro pontos alinhados) e curvas abertas
-		{ 332, 655 },
-		{ 320, 655 },
-		{ 240, 655 },
-		{ 228, 655 },
-		{ 207, 651 },
-		{ 189, 639 },
-		{ 177, 621 },
-		{ 173, 600 },
-		{ 174, 570 },
+		{ 397, 616 },
+		{ 384, 629 },
+		{ 367.5, 637.2 },
+		{ 349.4, 640 },
+		-- estação Industrial: reta comprida, com espaço para o prédio até a avenida
+		{ 336, 640 },
+		{ 322, 640 },
+		{ 236, 640 },
+		{ 224, 640 },
+		{ 205, 636.2 },
+		{ 188.6, 625.4 },
+		{ 177.8, 609 },
+		{ 174, 590 },
+		{ 174, 568 },
 		{ 177, 540 },
 		{ 180, 480 },
 		{ 190, 430 },
@@ -655,7 +672,13 @@ Tracado.TREM = {
 			reta = { { 841, 375 }, { 663, 375 } },
 			propria = true,
 		},
-		{ nome = "Industrial", trilho = { 280, 655 }, lado = { 280, 667 } },
+		{
+			nome = "Industrial",
+			trilho = { 283, 640 },
+			lado = { 283, 652 },
+			reta = { { 338, 640 }, { 228, 640 } },
+			propria = true,
+		},
 		-- era a do aeroporto, que foi para a ilha do sul (24/12)
 		{ nome = "Oeste", trilho = { 212, 380 }, lado = { 200, 372 } },
 	} :: { ParadaDoTrem },

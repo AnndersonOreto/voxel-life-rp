@@ -30,6 +30,7 @@ local Delegacia = require(script.Delegacia)
 local Empresa = require(script.Empresa)
 local Empresas = require(script.Empresas)
 local EstacaoCentro = require(script.EstacaoCentro)
+local EstacaoIndustrial = require(script.EstacaoIndustrial)
 local EstacaoLeste = require(script.EstacaoLeste)
 local Estacionamento = require(script.Estacionamento)
 local EstacionamentoDaPraia = require(script.EstacionamentoDaPraia)
@@ -214,6 +215,7 @@ Predios.PLANTAS = {
 		lotes = { "estacao-extensao", "estacao-mata-oeste", "estacao-mata-leste" },
 	},
 	["estacao-leste"] = EstacaoLeste.planta(),
+	["estacao-industrial"] = EstacaoIndustrial.planta(),
 	["posto-1"] = {
 		construir = Posto.construir,
 		semChao = true,
@@ -246,7 +248,12 @@ Predios.PLANTAS = {
 	oficina = { construir = Oficina.construir, semChao = true },
 	deposito = { construir = CentroDeCargas.construir, semChao = true },
 	["carro-forte"] = { construir = CarroForte.construir, semChao = true },
-	["base-de-combustivel"] = { construir = BaseDeCombustivel.construir, semChao = true },
+	["base-de-combustivel"] = {
+		construir = BaseDeCombustivel.construir,
+		semChao = true,
+		alem = BaseDeCombustivel.ALEM,
+		calcada = BaseDeCombustivel.RECUO + 4,
+	},
 	fazendas = Fazendas.planta(),
 	["loja-de-moveis"] = { construir = LojaDeMoveis.construir, semChao = true, alem = LojaDeMoveis.ALEM },
 	imobiliaria = { construir = Imobiliaria.construir, semChao = true, alem = Imobiliaria.ALEM },

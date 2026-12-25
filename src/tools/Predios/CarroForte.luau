@@ -4,7 +4,7 @@
 -- dois portões, com a torre de vigia ao lado; as pessoas, por uma sala de duas portas. O
 -- dinheiro sai do cofre, passa pela contagem e vai direto para a garagem coberta.
 --
--- Coordenadas: z = 0 na beira do lote (a Avenida Industrial Sul em -Z), +z para os fundos.
+-- Coordenadas: z = 0 na beira do lote (a Rua Industrial Sul em -Z), +z para os fundos.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -26,7 +26,7 @@ local em = P.em
 local C = {}
 
 C.LARGURA, C.FUNDO = 92, 90
-C.CALCADA = 12.7
+C.CALCADA = 10.7
 C.MURO = 12
 C.VAGAS = { 18, 29, 39.6 } -- x do meio de cada vaga da garagem
 C.ECLUSA = { 14, 31, 4, 29 } -- x0, x1, z do portão de fora, z do portão de dentro

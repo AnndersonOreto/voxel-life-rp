@@ -11,6 +11,7 @@ local Cruzamentos = {}
 
 Cruzamentos.RAIO = 9 -- raio do meio-fio nas esquinas
 Cruzamentos.RAIO_DA_CURVA = 22 -- raio do meio-fio de dentro onde duas vias só se emendam numa curva
+Cruzamentos.RAIO_DA_ROTATORIA = 12 -- raio do meio-fio onde cada via entra na rotatória
 Cruzamentos.MINIMO = 4 -- recuo mínimo de um braço
 Cruzamentos.MAXIMO = 110 -- vias quase paralelas: o recuo para aqui (e avisa)
 Cruzamentos.FAIXA_DE_PEDESTRE = 5 -- largura da faixa de pedestre, logo depois do recuo
@@ -49,7 +50,10 @@ export type Resultado = {
 	-- só nas emendas em curva: o eixo do arco, para a sinalização seguir a curva
 	arco: ((w: number, lateral: number) -> Vector3)?,
 	comprimentoDoArco: number?,
+	rotatoria: Rotatoria?,
 }
+
+export type Rotatoria = { raio: number, ilha: number }
 
 local function angulo(b: Braco): number
 	return math.atan2(b.dz, b.dx)
@@ -184,7 +188,74 @@ local function emenda(centro: Vector3, a: Braco, b: Braco, res: Resultado): bool
 	return true
 end
 
-function Cruzamentos.calcular(centro: Vector3, lista: { Braco }): Resultado
+-- Rotatória: um círculo de asfalto em volta da ilha. Entre dois braços o meio-fio sai de um,
+-- abre numa curva, segue o círculo e fecha no outro; a calçada acompanha por fora.
+local function rotatoria(centro: Vector3, res: Resultado, rot: Rotatoria)
+	local bracos, n = res.bracos, #res.bracos
+	local R, f = rot.raio, Cruzamentos.RAIO_DA_ROTATORIA
+	local abre: { [any]: number } = {} -- ângulo, a partir do braço, em que o círculo começa
+	for _, b in bracos do
+		local l = b.meia + f
+		res.recuo[b.id] = math.sqrt((R + f) ^ 2 - l * l)
+		abre[b.id] = math.asin(l / (R + f))
+		local t = res.recuo[b.id]
+		table.insert(res.pedestres, { id = b.id, de = t + 0.5, ate = t + 0.5 + Cruzamentos.FAIXA_DE_PEDESTRE })
+	end
+	local function direcao(ang: number): Vector3
+		return Vector3.new(math.cos(ang), 0, math.sin(ang))
+	end
+	local contorno: { Vector3 } = {}
+	for k = 1, n do
+		local a, b = bracos[k], bracos[k % n + 1]
+		local ga, gb = angulo(a), angulo(b)
+		if gb <= ga then
+			gb += 2 * math.pi
+		end
+		local de, ate = ga + abre[a.id], gb - abre[b.id]
+		if ate < de then
+			table.insert(res.avisos, "rotatória pequena demais para os braços")
+		end
+		-- pontos do meio-fio (no plano, a partir do centro) e a direção da calçada em cada um
+		local pontos: { { Vector3 } } = {}
+		local function curva(ang: number, de0: Vector3, volta: boolean)
+			local c = direcao(ang) * (R + f)
+			for i = 0, 6 do
+				local w = if volta then 1 - i / 6 else i / 6
+				local v = de0:Lerp(-direcao(ang), w).Unit
+				table.insert(pontos, { c + v * f, -v })
+			end
+		end
+		curva(de, Vector3.new(a.dz, 0, -a.dx), false)
+		local partes = math.max(1, math.ceil((ate - de) * R / 6))
+		for i = 1, partes - 1 do
+			local v = direcao(de + (ate - de) * i / partes)
+			table.insert(pontos, { v * R, v })
+		end
+		curva(ate, Vector3.new(-b.dz, 0, b.dx), true)
+		local ya, yb = a.ponto(res.recuo[a.id], 0).Y, b.ponto(res.recuo[b.id], 0).Y
+		local guia: { Vector3 }, fora: { Vector3 } = {}, {}
+		for i, q in pontos do
+			local w = (i - 1) / (#pontos - 1)
+			local p = Vector3.new(centro.X + q[1].X, ya + (yb - ya) * w, centro.Z + q[1].Z)
+			table.insert(guia, p)
+			table.insert(contorno, p)
+			table.insert(fora, p + q[2] * (a.calcada + (b.calcada - a.calcada) * w))
+		end
+		table.insert(res.guias, guia)
+		if a.calcada > 0 or b.calcada > 0 then
+			for i = 1, #guia - 1 do
+				table.insert(res.calcadas, { guia[i], fora[i], fora[i + 1] })
+				table.insert(res.calcadas, { guia[i], fora[i + 1], guia[i + 1] })
+			end
+		end
+	end
+	for j = 1, #contorno do
+		table.insert(res.asfalto, { centro, contorno[j], contorno[j % #contorno + 1] })
+	end
+	res.rotatoria = rot
+end
+
+function Cruzamentos.calcular(centro: Vector3, lista: { Braco }, rot: Rotatoria?): Resultado
 	local bracos = table.clone(lista)
 	table.sort(bracos, function(x, y)
 		return angulo(x) < angulo(y)
@@ -193,6 +264,10 @@ function Cruzamentos.calcular(centro: Vector3, lista: { Braco }): Resultado
 	local res: Resultado =
 		{ bracos = bracos, recuo = {}, asfalto = {}, calcadas = {}, guias = {}, pedestres = {}, avisos = {} }
 	if n < 2 then
+		return res
+	end
+	if rot then
+		rotatoria(centro, res, rot)
 		return res
 	end
 	if n == 2 and emenda(centro, bracos[1], bracos[2], res) then

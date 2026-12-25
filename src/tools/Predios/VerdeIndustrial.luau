@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Alcas = require(script.Parent.Parent.Ruas.Alcas)
+local Arremate = require(script.Parent.ArremateIndustrial)
 local C = require(script.Parent.PracaPecas)
 local Geometria = require(script.Parent.Parent.Ruas.Geometria)
 local I = require(script.Parent.IndustriaPecas)
@@ -26,10 +27,13 @@ Verde.ID = "verde-industrial"
 
 -- x0, x1, z0, z1, passo da grade e quanto lixo (0 = só natureza)
 Verde.REGIOES = {
-	{ -1318, -765, -8, 62, 9, 0.2 }, -- entre a Avenida Industrial e o trilho
+	{ -1318, -765, -8, 62, 9, 0.2 }, -- entre a Avenida Industrial, a Rua dos Tanques e o trilho
 	{ -923, -790, 224, 300, 9, 0.24 }, -- atrás da Empresa e do posto
-	{ -1520, -1462, -20, 136, 10, 0.12 }, -- o fim da avenida, na beira do mar
+	{ -1520, -1462, -20, 136, 10, 0.12 }, -- o fim da rua, na beira do mar
 	{ -1240, -1178, 342, 440, 9, 0.12 }, -- entre as fazendas e o carro-forte
+	{ -1455, -1206, 60, 78, 6, 0 }, -- os dois lados da Rua dos Tanques
+	{ -1450, -1206, 122, 140, 6, 0 },
+	{ -1132, -968, 270, 307, 8, 0.05 }, -- atrás do Centro de cargas, na Rua Industrial Sul
 	{ -1290, -930, -230, -22, 19, 0 }, -- o campo dentro da volta do trem
 }
 
@@ -45,7 +49,15 @@ local CONTEINERES = {
 } :: { { any } }
 
 function Verde.planta(): any
-	return { construir = Verde.construir, semChao = true, natural = true, altura = 12 }
+	return {
+		construir = Verde.construir,
+		semChao = true,
+		natural = true,
+		altura = 12,
+		esculpir = function(_cf: CFrame, terreno: Terrain)
+			Arremate.tirarGrama(terreno)
+		end,
+	}
 end
 
 function Verde.construir(modelo: Model, _cf: CFrame)
@@ -63,11 +75,18 @@ function Verde.construir(modelo: Model, _cf: CFrame)
 			return false -- areia e mar
 		end
 		for _, v in rede.vias do
+			local fim = v.am[#v.am]
+			if v.retorno and Geometria.dist(fim.x, fim.z, x, z) < v.total / 2 + 13.5 + r then
+				return false -- o balão, com a calçada em volta
+			end
 			local s, d = Alcas.projetar(v.am, x, z)
 			local alto = v.viaduto and s > v.viaduto.de and s < v.viaduto.ate
 			if d < (if alto then v.asfalto / 2 + 4 else v.total / 2 + 1.5) + r then
 				return false
 			end
+		end
+		if Arremate.ocupa(x, z, r) then
+			return false
 		end
 		local trem = rede.trem
 		if trem then
@@ -105,6 +124,7 @@ function Verde.construir(modelo: Model, _cf: CFrame)
 		return g:em(CFrame.new(x, chao.altura(x, z) - 0.15, z) * CFrame.Angles(0, math.rad(graus), 0))
 	end
 
+	Arremate.construir(o, chao)
 	local sucata = o:grupo("Sucata")
 	for i, c in CONTEINERES do
 		if livre(c[1], c[2], 10) then

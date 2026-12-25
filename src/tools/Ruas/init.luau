@@ -391,7 +391,7 @@ end
 -- Monta os cruzamentos: em cada nó por onde passam duas vias ou mais, um braço por via que
 -- sai do nó (uma via que atravessa o nó tem dois braços). O recuo de cada braço vira um
 -- corte "no" na via.
-local function montarCruzamentos(vias: { Via }): { Cruzamento }
+local function montarCruzamentos(vias: { Via }, rotatorias: { [string]: Cruzamentos.Rotatoria }): { Cruzamento }
 	local porNo: { [string]: { { via: Via, s: number } } } = {}
 	local ordem: { string } = {}
 	for _, via in vias do
@@ -445,7 +445,7 @@ local function montarCruzamentos(vias: { Via }): { Cruzamento }
 					})
 				end
 			end
-			local geo = Cruzamentos.calcular(centro, bracos)
+			local geo = Cruzamentos.calcular(centro, bracos, rotatorias[nome])
 			for _, aviso in geo.avisos do
 				warn("[Ruas] cruzamento " .. nome .. ": " .. aviso)
 			end
@@ -825,7 +825,7 @@ function Ruas.montar(chao: Chao, tracado: any?, mundo: ((number, number) -> (num
 			encaixar(via)
 		end
 	end
-	local cruzamentos = montarCruzamentos(vias)
+	local cruzamentos = montarCruzamentos(vias, tr.ROTATORIAS or {})
 	local trem = if tr.TREM then montarTrem(tr.TREM, vias, chao, paraMundo) else nil
 	for _, via in vias do
 		local xs, zs = {}, {}
@@ -1304,6 +1304,48 @@ local function construirVia(via: Via, pai: Instance, rede: Rede)
 	pasta.Parent = pai
 end
 
+-- O meio de uma rotatória: ilha de grama com meio-fio, a faixa de pedra em volta (os caminhões
+-- compridos passam por cima dela), as setas do sentido e a iluminação da calçada. As plantas da
+-- ilha são de quem cuida do lugar (Predios.ArremateIndustrial).
+local function construirIlha(pasta: Instance, cz: Cruzamento, rot: Cruzamentos.Rotatoria)
+	local up = Vector3.yAxis
+	local function disco(nome: string, raio: number, topo: number, cor: Color3, mat: Enum.Material)
+		local cf = CFrame.new(cz.centro + up * (topo - 1)) * CFrame.Angles(0, 0, math.pi / 2)
+		Pecas.cilindro(pasta, nome, raio * 2, 2, cf, cor, mat, true)
+	end
+	local topo = Ruas.TOPO_CALCADA
+	disco("FaixaDePedra", rot.ilha + 4, Ruas.TOPO_MIOLO + 0.2, World.pedra, Enum.Material.Cobblestone)
+	disco("Ilha", rot.ilha, topo + 0.2, World.cinzaClaro, Mat.sidewalk)
+	disco("Gramado", rot.ilha - 0.8, topo + 0.35, World.verde, Enum.Material.Grass)
+	-- setas: a mão é a da direita, então a volta é no sentido anti-horário visto de cima
+	local meio = (rot.raio + rot.ilha + 4) / 2
+	for _, b in cz.geo.bracos do
+		local ang = math.atan2(b.dz, b.dx) + math.rad(34)
+		local r = Vector3.new(math.cos(ang), 0, math.sin(ang))
+		local frente = r:Cross(-up) -- anti-horário
+		local p = cz.centro + r * meio + up * (Ruas.TOPO_TINTA - 0.05)
+		local cf = CFrame.lookAlong(p, frente)
+		nova(pasta, "Faixa", Vector3.new(0.6, 0.1, 7), cf, World.branco, Mat.built, false)
+		for _, s in { -1, 1 } do
+			local ponta = cf * CFrame.new(s * 0.9, 0, -2.6) * CFrame.Angles(0, math.rad(s * 42), 0)
+			nova(pasta, "Faixa", Vector3.new(0.6, 0.1, 3), ponta, World.branco, Mat.built, false)
+		end
+	end
+	-- um poste no meio de cada trecho de calçada (dois, se ele for comprido)
+	for _, g in cz.geo.guias do
+		local comprimento = 0
+		for i = 2, #g do
+			comprimento += (g[i] - g[i - 1]).Magnitude
+		end
+		local n = math.max(1, math.floor(comprimento / 55))
+		for i = 1, n do
+			local p = g[math.clamp(math.round(#g * (i - 0.5) / n), 1, #g)]
+			local fora = Vector3.new(p.X - cz.centro.X, 0, p.Z - cz.centro.Z).Unit
+			criarPoste(pasta, p + fora * 6.5 + up * topo, -fora, 16)
+		end
+	end
+end
+
 -- Monta o miolo de um cruzamento: asfalto, cantos de calçada e faixas de pedestre.
 local function construirCruzamento(cz: Cruzamento, pai: Instance)
 	local pasta = Instance.new("Folder")
@@ -1384,6 +1426,9 @@ local function construirCruzamento(cz: Cruzamento, pai: Instance)
 			continua(W / 2 - 0.8, World.branco)
 			continua(-(W / 2 - 0.8), World.branco)
 		end
+	end
+	if cz.geo.rotatoria then
+		construirIlha(pasta, cz, cz.geo.rotatoria)
 	end
 	for _, f in cz.geo.pedestres do
 		local id = f.id :: Braco
@@ -1934,6 +1979,12 @@ local function terrenoDaRede(rede: Rede, chao: Chao, terrain: Terrain, so: ((num
 			table.insert(faixas, faixa(fim, fim, (via.asfalto + 24) / 2 + (via.total - via.asfalto) / 2 + 2))
 		end
 	end
+	for _, cz in rede.cruzamentos do
+		local rot = cz.geo.rotatoria
+		if rot and (so == nil or so(cz.centro.X, cz.centro.Z)) then
+			table.insert(faixas, faixa(cz.centro, cz.centro, rot.raio + 12))
+		end
+	end
 	carimbar(terrain, chao, faixas)
 end
 
@@ -1949,7 +2000,7 @@ export type Opcoes = {
 
 -- Gera tudo. terreno = false: só refaz as peças (não mexe no terreno). so: refaz as peças, mas
 -- aplaina só o terreno em que a função diz sim (ex.: Ilha.noBairro). vias: refaz só as peças
--- destas vias e dos cruzamentos delas (e tira as vias e os cruzamentos que saíram do traçado).
+-- destas vias e dos cruzamentos delas ("Linha de Trem" também vale; e tira as vias e os cruzamentos que saíram do traçado).
 function Ruas.gerar(opcoes: Opcoes?): Rede
 	local opts = opcoes or {}
 	local terrain = opts.terrain or workspace.Terrain
@@ -2006,7 +2057,7 @@ function Ruas.gerar(opcoes: Opcoes?): Rede
 		pasta = Instance.new("Folder")
 		pasta.Name = "Ruas"
 	end
-	if rede.trem and not quais then
+	if rede.trem and (not quais or quais["Linha de Trem"]) then
 		construirTrem(rede.trem, Tracado.TREM, pasta)
 	end
 	for _, via in rede.vias do

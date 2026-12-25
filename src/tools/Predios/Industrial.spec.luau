@@ -6,16 +6,20 @@ local Workspace = game:GetService("Workspace")
 
 local Alcas = require(script.Parent.Parent.Ruas.Alcas)
 local Andar = require(script.Parent.Andar)
+local ArremateIndustrial = require(script.Parent.ArremateIndustrial)
 local BaseDeCombustivel = require(script.Parent.BaseDeCombustivel)
 local CaminhoesPecas = require(script.Parent.CaminhoesPecas)
 local CarroForte = require(script.Parent.CarroForte)
 local CentroDeCargas = require(script.Parent.CentroDeCargas)
+local EstacaoGare = require(script.Parent.EstacaoGare)
+local EstacaoIndustrial = require(script.Parent.EstacaoIndustrial)
 local FazendaPecas = require(script.Parent.FazendaPecas)
 local Fazendas = require(script.Parent.Fazendas)
 local Lista = require(script.Parent.Parent.Lotes.Lista)
 local Lotes = require(script.Parent.Parent.Lotes)
 local Predios = require(script.Parent)
 local Ruas = require(script.Parent.Parent.Ruas)
+local Tracado = require(script.Parent.Parent.Ruas.Tracado)
 local VerdeIndustrial = require(script.Parent.VerdeIndustrial)
 
 local NO_ALTO = 3000 -- longe do mapa, para o teste não esbarrar em nada
@@ -202,6 +206,111 @@ return function(t)
 		expect.falsy(ids["patio-de-caminhoes"])
 	end)
 
+	t.test("Estação Industrial: da avenida ao trem, com a linha livre e a plataforma a céu aberto", function()
+		local S = EstacaoIndustrial
+		local base = CFrame.new(0, NO_ALTO, 0)
+		local modelo = Instance.new("Model")
+		S.construir(modelo, base)
+		local barreiras = {}
+		for _, p in modelo:GetDescendants() do
+			if p:IsA("BasePart") and p:HasTag(EstacaoGare.TAG_BARREIRA) then
+				table.insert(barreiras, p)
+			end
+		end
+		for _, b in barreiras do
+			b.Parent = nil
+		end
+		modelo.Parent = Workspace
+		local chao = Instance.new("Part")
+		chao.Anchored = true
+		chao.Size = Vector3.new(S.LARGURA + 20, 1, S.FUNDO + 20)
+		chao.CFrame = base * CFrame.new(0, -1.7, 0)
+		chao.Parent = Workspace
+		-- o trem passa pela estação inteira
+		local barra: string? = nil
+		for x = -116, 116, 6 do
+			barra = barra or bloqueio(modelo, base * CFrame.new(x, 6.9, 0), Vector3.new(6, 13.6, 10.4))
+		end
+		-- o caminhão entra no pátio de carga
+		local portao: string? = nil
+		for z = 36, 60, 4 do
+			portao = portao or bloqueio(modelo, base * CFrame.new(S.PORTAO, 6.6, z), Vector3.new(11, 12, 4))
+		end
+		-- nada por cima de quem espera, fora a passarela e os braços dos postes
+		local p = S.PLATAFORMA
+		local cobertos = 0
+		for x = p[1] + 4, p[2] - 4, 4 do
+			local r = Workspace:Raycast((base * CFrame.new(x, 60, 9)).Position, Vector3.new(0, -70, 0))
+			local noAlto = r ~= nil and r.Position.Y - NO_ALTO > 8 -- a carga no chão não conta
+			if noAlto and math.abs(x - S.PASSARELA.x) > 4 then
+				cobertos += 1
+			end
+		end
+		local bilheterias, embarques = #pontos(modelo, "bilheteria"), #pontos(modelo, "embarque")
+		local perdidos = Andar.perdidos(base, S.INICIO, S.alvos(), S.LIMITES)
+		modelo:Destroy()
+		chao:Destroy()
+		expect.equal(#barreiras, 2)
+		expect.equal(barra, nil)
+		expect.equal(portao, nil)
+		expect.equal(cobertos, 0)
+		expect.equal(bilheterias, 2)
+		expect.equal(embarques, 8)
+		if #perdidos > 0 then
+			error("não dá para chegar em " .. table.concat(perdidos, ", "))
+		end
+	end)
+
+	t.test("Estação Industrial: fica no meio da reta do trilho, na altura certa e longe da avenida", function()
+		local S = EstacaoIndustrial
+		local rede = Ruas.montar(Ruas.chaoDaIlha())
+		local trem = rede.trem :: any
+		for x = S.PLATAFORMA[1], S.PLATAFORMA[2], 8 do
+			local _, d = Alcas.projetar(trem.am, S.CENTRO.X + x, S.CENTRO.Z)
+			expect.near(d, 0, 0.1)
+		end
+		for i, a in trem.am do
+			if math.abs(a.x - S.CENTRO.X) < 100 and math.abs(a.z) < 3 then
+				expect.near(trem.ys[i] + 1.05, S.CENTRO.Y + S.TRILHO, 0.05)
+			end
+		end
+		for _, via in rede.vias do
+			if via.nome == "Avenida Industrial" then
+				local _, d = Alcas.projetar(via.am, S.CENTRO.X, S.CENTRO.Z)
+				expect.near(d - via.total / 2, S.FUNDO / 2, 0.3)
+			end
+		end
+	end)
+
+	t.test("ruas industriais: ruas normais, rotatória no cruzamento e um fim de verdade", function()
+		local rede = Ruas.montar(Ruas.chaoDaIlha())
+		local tipos = {}
+		for _, def in Tracado.VIAS do
+			tipos[(def :: any).nome] = def
+		end
+		expect.equal(tipos["Rua Industrial Sul"].tipo, "rua")
+		expect.equal(tipos["Rua dos Tanques"].tipo, "rua")
+		expect.equal(tipos["Rua dos Tanques"].retorno, true)
+		expect.equal(tipos["Avenida Industrial Sul"], nil)
+		local achou = false
+		for _, cz in rede.cruzamentos do
+			if cz.nome == "i_x1" then
+				local rot = cz.geo.rotatoria
+				achou = rot ~= nil
+				expect.equal(#cz.geo.avisos, 0)
+				-- sobra pista em volta da ilha para um caminhão
+				expect.truthy(rot.raio - rot.ilha - 4 >= 16)
+				for _, g in cz.geo.guias do
+					for _, p in g do
+						local d = Vector3.new(p.X - cz.centro.X, 0, p.Z - cz.centro.Z).Magnitude
+						expect.truthy(d >= rot.raio - 0.1)
+					end
+				end
+			end
+		end
+		expect.truthy(achou)
+	end)
+
 	t.test("verde industrial: nada em cima das ruas nem do trilho, e sem texto", function()
 		local modelo = Instance.new("Model")
 		VerdeIndustrial.construir(modelo, CFrame.identity)
@@ -210,6 +319,11 @@ return function(t)
 		for _, p in modelo:GetDescendants() do
 			if p:IsA("BasePart") and p.Name == "Tronco" then
 				troncos += 1
+				-- a árvore da rotatória fica no meio da rua de propósito, dentro da ilha
+				local meio = p.Position - ArremateIndustrial.ROTATORIA
+				if Vector3.new(meio.X, 0, meio.Z).Magnitude < Tracado.ROTATORIAS.i_x1.ilha - 4 then
+					continue
+				end
 				for _, via in rede.vias do
 					local s, d = Alcas.projetar(via.am, p.Position.X, p.Position.Z)
 					local v = via.viaduto

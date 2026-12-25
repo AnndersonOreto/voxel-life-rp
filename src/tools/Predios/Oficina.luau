@@ -38,7 +38,7 @@ O.BOX_X = -28
 O.CORREDOR = { -12, 14 }
 O.CABINE = { 64, 90 } -- cabine de pintura (z)
 O.DEPOSITO = { 53, 79, 34, 104 } -- pneus ao ar livre: x0, x1, z0, z1
-O.CALCADA = 13
+O.CALCADA = 11
 
 local PISO = E.PISO
 local X0, X1, Z0, Z1, ALTO = O.X0, O.X1, O.Z0, O.Z1, O.ALTO
