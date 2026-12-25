@@ -40,6 +40,7 @@ Pontos.EXIGIDOS = {
 	palco = { palco = 3, camarim = 2, mesa_de_som = 1, bilheteria_do_palco = 2 },
 	["praia-estacionamento"] = { vaga = 24 },
 	praia = { salva_vidas = 3, ducha = 3, fogueira = 1, quiosque = 2 },
+	marina = { vaga_de_manutencao = 1, bancada = 1, balcao_da_marina = 1, venda_de_barco = 1, atracadouro = 2 },
 	banco = { caixa = 5, atm = 2, cofre = 1, gerencia = 1 },
 	concessionaria = {
 		exposicao_de_carro = 6,

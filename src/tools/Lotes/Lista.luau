@@ -677,18 +677,18 @@ Lista.LOTES = {
 	},
 	{
 		id = "marina",
-		nome = "Marina e loja de barcos",
+		nome = "Marina",
 		tipo = "marina",
 		distrito = "Costa",
 		historia = "VOX-27",
 		pino = 23,
 		area = true,
 		agua = true,
-		centro = { 765, 48 },
-		frente = 150,
-		fundo = 70,
+		centro = { 604, 60.4 }, -- na prainha em frente à estação Montanha
+		frente = 100,
+		fundo = 130,
 		angulo = 180,
-		nota = "sem rua: acesso pela estação Montanha ou pelo mar",
+		nota = "galpão com uma vaga de manutenção; acesso pela estação Montanha ou pelo mar",
 	},
 
 	-- Montanha (VOX-26): na Estrada das Minas (lado norte) e no fim da Estrada do Pico

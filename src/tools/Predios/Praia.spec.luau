@@ -10,6 +10,7 @@ local Balada = require(script.Parent.Balada)
 local BarDaPraia = require(script.Parent.BarDaPraia)
 local LojaDePesca = require(script.Parent.LojaDePesca)
 local Lotes = require(script.Parent.Parent.Lotes)
+local Marina = require(script.Parent.Marina)
 local Orla = require(script.Parent.Parent.Ruas.Orla)
 local PalcoDaPraia = require(script.Parent.PalcoDaPraia)
 local Pier = require(script.Parent.Pier)
@@ -42,6 +43,7 @@ local LUGARES: { { any } } = {
 	{ "club", Balada, Vector3.new(-12, 0.1, -3), -1.2 },
 	{ "palco", PalcoDaPraia, Vector3.new(0, 0.1, -3), -1.2 },
 	{ "pier", Pier, Vector3.new(0, 0.1, -10), nil },
+	{ "marina", Marina, Vector3.new(0, 10.2, -5), nil },
 }
 
 return function(t)

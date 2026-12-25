@@ -54,6 +54,7 @@ local Loteamento = require(script.Loteamento)
 local Lotes = require(script.Parent.Lotes)
 local Madeireira = require(script.Madeireira)
 local Mansoes = require(script.Mansoes)
+local Marina = require(script.Marina)
 local MataDaEncosta = require(script.MataDaEncosta)
 local MataDaRuaNorte = require(script.MataDaRuaNorte)
 local Mercado = require(script.Mercado)
@@ -232,6 +233,7 @@ Predios.PLANTAS = {
 	restaurante = { construir = RestauranteDaPraia.construir, semChao = true, chao = Enum.Material.Sand },
 	bar = { construir = BarDaPraia.construir, semChao = true, chao = Enum.Material.Sand },
 	club = Balada.planta(),
+	marina = Marina.planta(),
 	palco = PalcoDaPraia.planta(),
 	["praia-estacionamento"] = { construir = EstacionamentoDaPraia.construir, semChao = true },
 	concessionaria = { construir = Concessionaria.construir, semChao = true, alem = Concessionaria.ALEM },
