@@ -14,7 +14,10 @@ local Visuals = {}
 local World = Style.World
 local NAME_DISTANCE = 60
 local HEAD_LIMIT = math.rad(65)
-local WALL_HEIGHT = 1.65 -- altura da luz do círculo
+-- A luz do círculo: some de baixo para cima. São tubos um dentro do outro, todos saindo do
+-- chão e cada um um pouco mais alto, somados: assim não há emenda entre as faixas.
+local GLOW_LAYERS = 24
+local GLOW_STRENGTH = 0.6 -- opacidade no chão
 
 export type Texts = { title: string, text: string, price: string }
 
@@ -261,32 +264,49 @@ function Visuals.circulo(model: Model, point: Interaction.Point, frame: CFrame, 
 	local base = CFrame.new(ground(frame.Position))
 	local color = Style.Point[point.color]
 	local radius = point.reach
-	-- A parede de luz é um cilindro oco só, sem emenda, como o marcador do GTA. Com peças em
-	-- volta do círculo, as junções apareciam.
+	local height = math.clamp(radius * 1.6, 3, 8)
 	local center = anchorAt(model, base)
 	center.Name = "Centro"
-	local wall = Instance.new("CylinderHandleAdornment")
-	wall.Name = "Parede"
-	wall.Adornee = center
-	wall.Radius = radius
-	wall.InnerRadius = radius - 0.05
-	wall.Height = WALL_HEIGHT
-	wall.CFrame = CFrame.new(0, WALL_HEIGHT / 2 + 0.04, 0) * CFrame.Angles(math.pi / 2, 0, 0)
-	wall.Color3 = color
-	wall.Transparency = 0.5
-	wall.Parent = center
-	local anchor = anchorAt(model, base * CFrame.new(0, 3.6, 0))
+	local function tube(top: number, thickness: number, tint: Color3, opacity: number): CylinderHandleAdornment
+		local wall = Instance.new("CylinderHandleAdornment")
+		wall.Adornee = center
+		wall.Radius = radius
+		wall.InnerRadius = radius - thickness
+		wall.Height = top - 0.04
+		wall.CFrame = CFrame.new(0, (top + 0.04) / 2, 0) * CFrame.Angles(math.pi / 2, 0, 0)
+		wall.Color3 = tint
+		wall.Transparency = 1 - opacity
+		wall.Parent = center
+		return wall
+	end
+	local below = 0
+	for layer = GLOW_LAYERS, 1, -1 do
+		-- Quanto a luz tem de cobrir nesta altura, descontado o que os tubos mais altos já cobrem.
+		local wanted = GLOW_STRENGTH * (1 - (layer - 1) / GLOW_LAYERS) ^ 1.5
+		tube(height * layer / GLOW_LAYERS, 0.002, color, 1 - (1 - wanted) / (1 - below))
+		below = wanted
+	end
+	-- O destaque na base: uma linha clara no chão e um brilho curto logo acima dela.
+	local bright = color:Lerp(Color3.new(1, 1, 1), 0.4)
+	local halo = { tube(0.7, 0.002, bright, 0.1), tube(0.45, 0.002, bright, 0.15), tube(0.28, 0.002, bright, 0.2) }
+	local line = tube(0.16, 0.12, bright, 0.95)
+	line.Name = "Destaque"
+	-- O nome e o botão ficam logo acima da luz, para ela não tingir o texto.
+	local anchor = anchorAt(model, base * CFrame.new(0, height + 0.3, 0))
 	local light = Instance.new("PointLight")
 	light.Color = color
 	light.Range = radius * 2.5
 	light.Brightness = 0.8
 	light.Shadows = false
-	light.Parent = anchor
+	light.Parent = center
 	nameTag(anchor, texts.title, color:Lerp(Color3.new(1, 1, 1), 0.35))
 
 	local function step(clock: number)
 		local pulse = 0.5 + 0.5 * math.sin(clock * 2.4)
-		wall.Transparency = 0.45 + 0.12 * pulse
+		line.Transparency = 0.05 + 0.2 * pulse
+		for index, wall in halo do
+			wall.Transparency = 1 - (0.05 + 0.05 * index) * (1 - 0.6 * pulse)
+		end
 	end
 	return { model = model, anchor = anchor, step = step }
 end
