@@ -301,7 +301,7 @@ Devolva `nil` quando não houver nada a mostrar. Se a função der erro, a ficha
 
 ## Pontos no mapa (`ctx.markers`)
 
-Toda posição e todo valor que a staff pode querer mudar (onde fica a entrega, o preço do ponto de venda, se está ligado) ficam num **ponto** do mapa, nunca no código. O Hello tem o exemplo completo (`placa`).
+Toda posição e todo valor que a staff pode querer mudar (onde fica a entrega, o preço do ponto de venda, se está ligado) ficam num **ponto** do mapa, nunca no código. O Hello tem o exemplo completo.
 
 **1. Declare os tipos de ponto no manifesto** (`Markers`), com os campos de cada tipo:
 
@@ -314,7 +314,6 @@ Markers = {
 			produto = { type = "string", default = "Água", max = 40 },
 			preco = { type = "number", default = 10, min = 1, max = 1000000, integer = true },
 			ativo = { type = "boolean", default = true },
-			estilo = { type = "choice", options = { "npc", "circulo", "placa" }, default = "placa" },
 		},
 	},
 	entrega = { description = "loja.marker.entrega" }, -- tipo sem campos: só a posição
@@ -364,7 +363,7 @@ end
 
 Também: `ctx.markers.all()` (todos do módulo), `ctx.markers.find(id)` (de qualquer módulo) e `ctx.markers.of("OutroModulo", "tipo")`. Leia `ponto.fields` **na hora de usar** (o preço pode ter mudado). Texto de campo `string` já chega filtrado pelo Roblox quando vem do jogo.
 
-**4. Ajustes no jogo:** a staff vê e muda os campos com `/pontos` (veja o README principal). Quem pode ajustar os pontos de um módulo: `markers.edit.<módulo>` (ex.: `markers.edit.hello`; administrador para cima por padrão; `markers.edit.*` para todos). O jeito de interagir com o ponto (NPC, círculo no chão, placa) vem da história "Pontos de interação" (VOX-113); aqui o módulo só guarda o `estilo`, se quiser.
+**4. Ajustes no jogo:** a staff vê e muda os campos com `/pontos` (veja o README principal). Quem pode ajustar os pontos de um módulo: `markers.edit.<módulo>` (ex.: `markers.edit.hello`; administrador para cima por padrão; `markers.edit.*` para todos). Ponto em que o jogador interage (atendente, círculo no chão, placa ou botão): veja [Pontos de interação](#pontos-de-interação-ctxinteract).
 
 **5. Validador:** no Studio, sem dar Play, na barra de comandos:
 
@@ -373,6 +372,76 @@ require(game.ServerScriptService.Server.Markers).validateStudio()
 ```
 
 Lista pontos sem id, com id repetido, de módulo ou tipo desconhecido, com campo fora da regra ou com atributo que o tipo não tem, e tipos com menos pontos que o `min`. No jogo, `/pontos check` faz o mesmo e mostra também os ajustes de pontos que saíram do mapa.
+
+## Pontos de interação (`ctx.interact`)
+
+Comprar, vender, pegar um trabalho, entregar: o jogador interage sempre do mesmo jeito, no PC, no controle e no celular. O módulo só diz **o que acontece**; o núcleo desenha o ponto, mostra o botão, abre o menu padrão e confere no servidor a distância, se o jogador está vivo e se está dirigindo.
+
+| Estilo | O que aparece | Como usa |
+|--------|---------------|----------|
+| `npc` | atendente parado, com o nome em cima | E (controle: X), clique ou toque |
+| `placa` | placa com título, texto e preço | E (controle: X), clique ou toque |
+| `circulo` | círculo de luz no chão | entrar nele; sair fecha o menu |
+| `botao` | só o botão, perto do ponto | E ou toque; com `hold`, segurar |
+
+A cor diz o tipo: `trabalho` (amarelo), `comercio` (verde), `crime` (vermelho) e `governo` (azul).
+
+**1. No manifesto**, use `Interaction.fields`. Ele cria os campos `estilo`, `cor`, `titulo`, `texto` e `ativo`, iguais em todo módulo; o segundo argumento são os campos do seu ponto:
+
+```lua
+Markers = {
+	venda = {
+		description = "loja.marker.venda",
+		fields = Interaction.fields({ estilo = "npc", cor = "comercio" }, {
+			preco = { type = "number", default = 10, min = 1, max = 1000000, integer = true },
+		}),
+	},
+},
+```
+
+**2. No runtime**, um `on` por tipo de ponto, no `start`:
+
+```lua
+ctx.interact.on("venda", {
+	style = "npc", -- vale se o ponto não disser outro no campo estilo
+	title = "loja.point.venda", -- chave de texto: o nome do atendente
+	icon = "🥤",
+	look = { camisa = "branco", colete = "verde", chapeu = "bone" }, -- roupa (cores de Style.World)
+	use = function(player, point)
+		return {
+			title = ctx.text("loja.menu.title", nil, player),
+			options = {
+				{ id = "agua", icon = "💧", name = ctx.text("loja.agua", nil, player), price = point.fields.preco },
+			},
+		}
+	end,
+	choose = function(player, point, optionId)
+		-- cobrar e entregar aqui, com as conferências do módulo
+		return ctx.text("loja.comprou", nil, player)
+	end,
+})
+```
+
+O que `use` e `choose` devolvem:
+
+- **um menu** (tabela): abre, ou troca o que está aberto;
+- **um texto**: aviso no alto da tela; o menu, se houver, continua aberto;
+- **`nil`**: fecha o menu.
+
+Opção do menu: `id`, `name`, e se quiser `icon`, `detail`, `price`, `button` (o texto do botão; sem ele é "Comprar" com preço e "Escolher" sem) e `enabled = false` (apagada, não dá para escolher). Até 60 opções; dali em diante, divida em menus.
+
+Outros campos do `on`: `text`, `color`, `action` (chave de texto do botão, ex.: "Abastecer"), `hold` (segundos segurando), `reach` (alcance em studs), `vehicle = true` (vale dirigindo, ex.: bomba do posto) e `offset` (`CFrame` a partir do ponto, para afastar o atendente do balcão). `ctx.interact.close(player)` fecha o menu aberto por um ponto do módulo.
+
+**Regras:**
+
+- O servidor só aceita opção que ele mesmo ofereceu, com o jogador ainda perto. Mesmo assim, **saldo, vaga e estoque são conferidos no `choose`**: podem ter mudado com o menu aberto.
+- Leia o preço de `point.fields` na hora. Quando a staff muda um campo com `/pontos set`, o ponto muda na tela de todos e o menu dele fecha, para ninguém pagar o preço antigo.
+- `titulo` e `texto` escritos no ponto vencem os do módulo e não são traduzidos; vazios, valem as chaves de texto.
+- `ativo = false` desliga o ponto: ele some (a placa fica cinza) e o servidor recusa.
+- `hold` é uma demora na tela, não uma prova: o servidor só garante o intervalo entre duas ações de segurar. Ação que dá dinheiro precisa do próprio limite.
+- Com um `ProximityPrompt` do Roblox na tela (botão do elevador), o nosso botão espera, porque a tecla é a mesma.
+
+**Nos testes**, `ctx.interact` é falso (`Helpers.fakeInteract`): `ctx.interact.use(player, "venda", { preco = 10 })` e `ctx.interact.choose(player, "venda", { preco = 10 }, "agua")` devolvem o que o módulo respondeu. O Hello tem um ponto de cada estilo, ao lado do spawn da praça na DEV.
 
 ## Ligar e desligar
 

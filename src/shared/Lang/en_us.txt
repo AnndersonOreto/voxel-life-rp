@@ -238,6 +238,23 @@ core.markers.err.choice = {field} must be one of: {options}.
 core.markers.err.type = {field} has a type the game doesn't know.
 core.markers.err.filter = Couldn't check the text right now. Try again.
 
+# Interaction points
+core.interact.action.npc = Talk
+core.interact.action.placa = Open
+core.interact.action.botao = Use
+core.interact.action.circulo = Enter
+core.interact.hold = Hold to {action}
+core.interact.buy = Buy
+core.interact.choose = Choose
+core.interact.unavailable = Unavailable
+core.interact.empty = Nothing here right now.
+core.interact.far = You are too far away.
+core.interact.dead = You can't do that right now.
+core.interact.driving = Get out of the vehicle first.
+core.interact.off = This point is closed right now.
+core.interact.changed = This point has just changed. Open it again.
+core.interact.error = Something went wrong. Try again.
+
 # ---------------------------------------------------------------- Hello
 hello.greeting = Hello, {name}!
 hello.seen.one = You have received {count} greeting
@@ -248,6 +265,33 @@ hello.perm.admin = Manage the Hello module
 hello.cmd.hello = Says hello to someone
 hello.arg.name = name
 hello.marker.placa = Hello's example sign
+hello.marker.atendente = Hello's example clerk
+hello.marker.trabalho = Hello's example circle
+hello.marker.coleta = Hello's example button
+hello.point.atendente = Ana
+hello.point.trabalho = Deliveries
+hello.point.placa = City Hall
+hello.point.placa.text = Documents and fees
+hello.point.coleta.action = Pick
+hello.shop.title = Ana's stand
+hello.shop.text = What would you like?
+hello.shop.agua = Water
+hello.shop.lanche = Fresh sandwich
+hello.shop.lanche.detail = Made to order
+hello.shop.bolo = Slice of cake
+hello.shop.done = You chose: {item}
+hello.job.title = Deliveries
+hello.job.text = Want to work now?
+hello.job.accept = Start delivering
+hello.job.accept.detail = 3 boxes around downtown
+hello.job.later = Not now
+hello.job.done = Job accepted!
+hello.job.ok = Got it
+hello.board.title = Documents
+hello.board.pay = Replacement ID card
+hello.board.button = Pay
+hello.board.done = Example payment done.
+hello.collect.done = You picked an orange.
 
 # ---------------------------------------------------------------- Time
 time.perm.view = See the city time (/time)

@@ -141,6 +141,15 @@ function Text.load(folder: Instance?): (Catalog, { string })
 	return catalog, problems
 end
 
+-- Dinheiro do jogo: $1.500 em português, $1,500 em inglês.
+function Text.money(language: string, amount: number): string
+	local whole = string.format("%d", math.floor(math.abs(amount) + 0.5))
+	local separator = if language == "pt-br" then "." else ","
+	local grouped = string.reverse((string.gsub(string.reverse(whole), "(%d%d%d)", "%1" .. separator)))
+	grouped = (string.gsub(grouped, "^[%.,]", ""))
+	return (if amount < 0 then "-$" else "$") .. grouped
+end
+
 -- Todas as chaves do catálogo, em ordem.
 function Text.keys(catalog: Catalog): { string }
 	local seen: { [string]: boolean } = {}

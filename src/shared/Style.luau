@@ -86,6 +86,15 @@ Style.World = {
 	vidroEscuro = rgb(52, 74, 92), -- janela vista de fora, em prédio sem interior
 }
 
+-- Pontos de interação: a cor do círculo e do destaque diz o tipo do ponto.
+Style.Point = {
+	trabalho = rgb(255, 196, 40),
+	comercio = rgb(70, 205, 90),
+	crime = rgb(230, 50, 50),
+	governo = rgb(60, 130, 255),
+	desligado = rgb(110, 116, 128),
+}
+
 -- Materiais. Construído: liso (SmoothPlastic), Glass nas janelas e Neon só no que é luz.
 -- Chão (ruas, calçadas, praças, estacionamentos, calçadão): materiais com textura.
 Style.Material = {

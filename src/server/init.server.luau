@@ -19,6 +19,7 @@ local CommandService = require(script.Commands)
 local CoreCommands = require(script.Commands.Core)
 local Data = require(script.Data)
 local GroupStore = require(script.Permissions.GroupStore)
+local Interaction = require(script.Interaction)
 local LiveConfig = require(script.LiveConfig)
 local Localization = require(ReplicatedStorage.Shared.Core.Localization)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
@@ -87,6 +88,15 @@ local panel = Panel.new({
 -- Pontos das mecânicas no mapa (Workspace/Marcadores), com os ajustes da staff (/pontos).
 local markers = Markers.new({ log = Logger.new("Pontos") })
 
+-- Pontos de interação: NPC, círculo, placa e botão nesses pontos, e o menu padrão.
+local interact = Interaction.new({
+	guard = anticheat.forModule("Interaction"),
+	log = Logger.new("Interacao"),
+	text = function(player: any, key: string): string
+		return commands.text(player, key)
+	end,
+})
+
 -- Módulos ligados/desligados por /module enable|disable (valem a partir deste início).
 local overrides = ModuleOverrides.new()
 overrides.loadAsync()
@@ -108,6 +118,7 @@ registry = Loader.run({
 	chat = chat,
 	commands = commands,
 	markers = markers,
+	interact = interact,
 	-- Os pontos são lidos depois que todos declararam os seus tipos, antes do start.
 	beforeStart = markers.start,
 })

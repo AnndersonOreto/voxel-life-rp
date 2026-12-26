@@ -113,6 +113,34 @@ return function(t)
 		end)
 	end)
 
+	t.describe("pontos de interação", function()
+		-- O menu usa o preço que está no ponto agora, não um número do código.
+		t.test("o preço do menu vem do ponto", function()
+			local Hello, ctx = setup()
+			Hello.points(ctx)
+			local menu = ctx.interact.use(Helpers.fakePlayer(), "atendente", { preco = 7 })
+			expect.equal(menu.options[1].price, 7)
+			expect.equal(menu.options[2].price, 21)
+		end)
+
+		-- Escolher devolve o aviso no idioma de quem escolheu.
+		t.test("avisa o que foi escolhido, no idioma do jogador", function()
+			local Hello, ctx = setup()
+			Hello.points(ctx)
+			local bob = Helpers.fakePlayer({ Language = "en" })
+			expect.equal(ctx.interact.choose(bob, "atendente", { preco = 7 }, "agua"), "You chose: Water")
+		end)
+
+		-- Aceitar troca o menu; "agora não" fecha (nil).
+		t.test("o círculo troca de menu ou fecha", function()
+			local Hello, ctx = setup()
+			Hello.points(ctx)
+			local ana = Helpers.fakePlayer()
+			expect.equal(ctx.interact.choose(ana, "trabalho", nil, "aceitar").title, "Trabalho aceito!")
+			expect.equal(ctx.interact.choose(ana, "trabalho", nil, "agora_nao"), nil)
+		end)
+	end)
+
 	t.describe("configuração", function()
 		-- O greet lê ctx.config na hora: um ajuste ao vivo vale no próximo cumprimento.
 		t.test("usa o valor ajustado ao vivo", function()

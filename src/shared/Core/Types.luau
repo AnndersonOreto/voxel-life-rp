@@ -171,6 +171,10 @@ export type Context = {
 	-- of(módulo, tipo), onAdded(fn), onRemoved(fn), onChanged(fn(ponto, campo)). Prontos no
 	-- start. Veja src/server/Markers. nil no cliente.
 	markers: any?,
+	-- Servidor: o que acontece quando o jogador usa um ponto do módulo. on(tipo, { style, use,
+	-- choose... }) e close(player). O núcleo mostra o NPC, o círculo, a placa ou o botão, abre o
+	-- menu e confere a distância. Veja src/server/Interaction. nil no cliente.
+	interact: any?,
 	-- Servidor: dados salvos do módulo (só a seção dele, conforme o DataSchema).
 	-- player(p), global(p), city(), onPlayerReady(fn), onCityReady(fn), saveNow(p),
 	-- sendAsync/transactAsync (operações) e peekAsync (ler o perfil de outro jogador)...

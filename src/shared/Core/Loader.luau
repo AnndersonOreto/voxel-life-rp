@@ -76,6 +76,9 @@ export type Options = {
 	commands: Types.CommandProvider?,
 	-- Servidor: os pontos do mapa (src/server/Markers). Sem ele, ctx.markers fica nil.
 	markers: any?,
+	-- Servidor: os pontos de interação (src/server/Interaction). Precisa de markers. Sem ele,
+	-- ctx.interact fica nil.
+	interact: any?,
 	-- Chamado depois do init de todos e antes do start (ex.: ler os pontos do mapa).
 	beforeStart: (() -> ())?,
 }
@@ -382,6 +385,10 @@ function Loader.run(options: Options): Registry
 			liveConfigs[name] = live
 			applyConfig(name, if side == "Server" then "start" else "mirror")
 
+			local markersApi = if side == "Server" and options.markers
+				then options.markers.forModule(name, manifest.Markers)
+				else nil
+
 			local ctx: Context = {
 				name = name,
 				side = side,
@@ -417,8 +424,9 @@ function Loader.run(options: Options): Registry
 				data = if side == "Server" and options.data
 					then options.data.forModule(name, manifest.DataSchema)
 					else nil,
-				markers = if side == "Server" and options.markers
-					then options.markers.forModule(name, manifest.Markers)
+				markers = markersApi,
+				interact = if markersApi and options.interact
+					then options.interact.forModule(name, markersApi)
 					else nil,
 			}
 			contexts[name] = ctx

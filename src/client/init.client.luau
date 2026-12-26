@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CommandsClient = require(ReplicatedStorage.Shared.Core.Commands.Client)
 local GameInfo = require(ReplicatedStorage.Shared.GameInfo)
+local Interaction = require(script.Interaction)
 local Loader = require(ReplicatedStorage.Shared.Core.Loader)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local ModuleSwitches = require(ReplicatedStorage.Shared.ModuleSwitches)
@@ -26,9 +27,12 @@ task.spawn(CommandsClient.start, Logger.new("Commands"))
 -- Painel de admin (F2 ou o botão Painel), só para quem tem panel.open.
 task.spawn(Panel.start, Logger.new("Panel"))
 
-Loader.run({
+local registry = Loader.run({
 	side = "Client",
 	manifests = ReplicatedStorage:WaitForChild("Modules"),
 	runtimes = script.Parent:WaitForChild("Modules"),
 	switches = ModuleSwitches,
 })
+
+-- Pontos de interação (atendentes, círculos, placas, botões) e o menu padrão.
+task.spawn(Interaction.start, Logger.new("Interacao"), registry.localizer)

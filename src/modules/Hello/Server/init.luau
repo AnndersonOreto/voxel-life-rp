@@ -9,17 +9,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
-local Style = require(ReplicatedStorage.Shared.Style)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Hello = {}
-
--- Cores da placa de exemplo (campo cor dos pontos "placa").
-Hello.COLORS = {
-	branco = Color3.fromRGB(255, 255, 255),
-	amarelo = Color3.fromRGB(255, 220, 80),
-	verde = Color3.fromRGB(120, 230, 120),
-}
 
 -- Evento público: (player, texto)
 Hello.Greeted = Signal.new()
@@ -84,48 +76,128 @@ function Hello.init(ctx: Types.Context)
 	end
 end
 
--- Mostra (ou atualiza) o texto de uma placa acima do ponto. Os valores vêm sempre de
--- marker.fields, nunca do código: assim a staff muda no jogo e a placa acompanha.
-function Hello.showSign(marker: any)
-	local sign = marker.part:FindFirstChild("HelloPlaca")
-	if sign == nil then
-		sign = Instance.new("BillboardGui")
-		sign.Name = "HelloPlaca"
-		sign.Size = UDim2.fromOffset(240, 50)
-		sign.StudsOffset = Vector3.new(0, 3, 0)
-		sign.MaxDistance = 120
-		local label = Instance.new("TextLabel")
-		label.Name = "Texto"
-		label.Size = UDim2.fromScale(1, 1)
-		label.BackgroundTransparency = 1
-		label.TextScaled = true
-		label.FontFace = Style.Font
-		label.TextStrokeTransparency = 0.3
-		label.Parent = sign
-		sign.Parent = marker.part
-	end
-	local label = sign:FindFirstChild("Texto") :: TextLabel
-	label.Text = marker.fields.texto
-	label.TextColor3 = Hello.COLORS[marker.fields.cor] or Hello.COLORS.branco
-	sign.Enabled = marker.fields.ativo
+-- Os pontos de interação de exemplo, um de cada estilo. O módulo só diz o que acontece; o
+-- núcleo desenha, abre o menu e confere a distância. `use` e `choose` devolvem um menu
+-- (abre ou troca), um texto (aviso) ou nil (fecha). Os valores vêm de point.fields na hora.
+function Hello.points(ctx: Types.Context)
+	local interact = ctx.interact
+
+	-- Atendente com menu de compra.
+	interact.on("atendente", {
+		style = "npc",
+		title = "hello.point.atendente",
+		icon = "🥤",
+		look = { camisa = "branco", calca = "preto", colete = "verde", chapeu = "bone", corDoChapeu = "verde" },
+		use = function(player: any, point: any): any
+			local function text(key: string): string
+				return ctx.text(key, nil, player)
+			end
+			return {
+				title = text("hello.shop.title"),
+				text = text("hello.shop.text"),
+				icon = "🥤",
+				options = {
+					{ id = "agua", icon = "💧", name = text("hello.shop.agua"), price = point.fields.preco },
+					{
+						id = "lanche",
+						icon = "🥪",
+						name = text("hello.shop.lanche"),
+						detail = text("hello.shop.lanche.detail"),
+						price = point.fields.preco * 3,
+					},
+					{
+						id = "bolo",
+						icon = "🍰",
+						name = text("hello.shop.bolo"),
+						price = point.fields.preco * 4,
+						enabled = false,
+					},
+				},
+			}
+		end,
+		choose = function(player: any, _point: any, optionId: string): any
+			local item = ctx.text(`hello.shop.{optionId}`, nil, player)
+			return ctx.text("hello.shop.done", { item = item }, player)
+		end,
+	})
+
+	-- Círculo no chão: entrar abre o menu.
+	interact.on("trabalho", {
+		style = "circulo",
+		title = "hello.point.trabalho",
+		use = function(player: any): any
+			local function text(key: string): string
+				return ctx.text(key, nil, player)
+			end
+			return {
+				title = text("hello.job.title"),
+				text = text("hello.job.text"),
+				icon = "📦",
+				options = {
+					{
+						id = "aceitar",
+						icon = "✅",
+						name = text("hello.job.accept"),
+						detail = text("hello.job.accept.detail"),
+					},
+					{ id = "agora_nao", icon = "👋", name = text("hello.job.later") },
+				},
+			}
+		end,
+		choose = function(player: any, _point: any, optionId: string): any
+			if optionId == "aceitar" then
+				-- Um menu novo no lugar do primeiro.
+				return {
+					title = ctx.text("hello.job.done", nil, player),
+					icon = "📦",
+					options = { { id = "fechar", icon = "👍", name = ctx.text("hello.job.ok", nil, player) } },
+				}
+			end
+			return nil
+		end,
+	})
+
+	-- Placa: título, texto e preço vêm dos campos do ponto.
+	interact.on("placa", {
+		style = "placa",
+		title = "hello.point.placa",
+		text = "hello.point.placa.text",
+		icon = "📋",
+		use = function(player: any, point: any): any
+			return {
+				title = ctx.text("hello.board.title", nil, player),
+				icon = "📋",
+				options = {
+					{
+						id = "pagar",
+						icon = "🧾",
+						name = ctx.text("hello.board.pay", nil, player),
+						button = ctx.text("hello.board.button", nil, player),
+						price = point.fields.preco,
+					},
+				},
+			}
+		end,
+		choose = function(player: any): any
+			return ctx.text("hello.board.done", nil, player)
+		end,
+	})
+
+	-- Só o botão: segurar por 2 segundos. Sem menu, só um aviso.
+	interact.on("coleta", {
+		style = "botao",
+		action = "hello.point.coleta.action",
+		hold = 2,
+		use = function(player: any): any
+			return ctx.text("hello.collect.done", nil, player)
+		end,
+	})
 end
 
 function Hello.start(ctx: Types.Context)
-	-- Pontos de exemplo: as placas do Hello no mapa (se houver).
-	if ctx.markers then
-		for _, marker in ctx.markers.get("placa") do
-			Hello.showSign(marker)
-		end
-		ctx.markers.onAdded(function(marker: any)
-			if marker.kind == "placa" then
-				Hello.showSign(marker)
-			end
-		end)
-		ctx.markers.onChanged(function(marker: any)
-			if marker.kind == "placa" then
-				Hello.showSign(marker)
-			end
-		end)
+	-- Pontos de exemplo no mapa (se houver).
+	if ctx.interact then
+		Hello.points(ctx)
 	end
 
 	ctx.languageChanged:Connect(function(player: Player, language: string)

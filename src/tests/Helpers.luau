@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Interaction = require(ReplicatedStorage.Shared.Core.Interaction)
 local Localization = require(ReplicatedStorage.Shared.Core.Localization)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
@@ -96,6 +97,7 @@ function Helpers.makeContext(manifest: Types.Manifest, overrides: { [string]: an
 		guard = Helpers.fakeGuard(),
 		commands = Helpers.fakeCommands(),
 		chat = Helpers.fakeChat(),
+		interact = Helpers.fakeInteract(),
 	}
 	local writable: any = ctx
 	for key, value in overrides or {} do
@@ -437,6 +439,31 @@ function Helpers.fakeChat(): any
 		return true
 	end
 	return chat
+end
+
+-- Pontos de interação falsos para ctx.interact: o teste usa o ponto no lugar do jogador.
+--   interact.use(player, "venda", { preco = 10 })            -- o que o use do módulo devolve
+--   interact.choose(player, "venda", { preco = 10 }, "agua") -- e o choose
+function Helpers.fakeInteract(): any
+	local interact = { specs = {} :: { [string]: any }, closed = {} :: { any } }
+	local function point(kind: string, fields: { [string]: any }?): any
+		return { id = `teste-{kind}-1`, kind = kind, fields = fields or {} }
+	end
+	function interact.on(kind: string, spec: any)
+		local problem = Interaction.checkSpec(spec)
+		assert(problem == nil, problem)
+		interact.specs[kind] = spec
+	end
+	function interact.close(player: any)
+		table.insert(interact.closed, player)
+	end
+	function interact.use(player: any, kind: string, fields: { [string]: any }?): any
+		return interact.specs[kind].use(player, point(kind, fields))
+	end
+	function interact.choose(player: any, kind: string, fields: { [string]: any }?, optionId: string): any
+		return interact.specs[kind].choose(player, point(kind, fields), optionId)
+	end
+	return interact
 end
 
 -- Um jogador falso, para testar handlers sem um jogador de verdade.

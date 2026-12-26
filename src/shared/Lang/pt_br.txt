@@ -242,6 +242,23 @@ core.markers.err.choice = {field} precisa ser uma destas opções: {options}.
 core.markers.err.type = {field} tem um tipo que o jogo não conhece.
 core.markers.err.filter = Não deu para conferir o texto agora. Tente de novo.
 
+# Pontos de interação
+core.interact.action.npc = Falar
+core.interact.action.placa = Abrir
+core.interact.action.botao = Usar
+core.interact.action.circulo = Entrar
+core.interact.hold = Segure para {action}
+core.interact.buy = Comprar
+core.interact.choose = Escolher
+core.interact.unavailable = Indisponível
+core.interact.empty = Nada por aqui agora.
+core.interact.far = Você está longe demais.
+core.interact.dead = Você não pode fazer isso agora.
+core.interact.driving = Saia do veículo primeiro.
+core.interact.off = Este ponto está fechado agora.
+core.interact.changed = Este ponto acabou de mudar. Abra de novo.
+core.interact.error = Algo deu errado. Tente de novo.
+
 # ---------------------------------------------------------------- Hello
 hello.greeting = Olá, {name}!
 hello.seen.one = Você já recebeu {count} cumprimento
@@ -252,6 +269,33 @@ hello.perm.admin = Administrar o módulo Hello
 hello.cmd.hello = Diz olá para alguém
 hello.arg.name = nome
 hello.marker.placa = Placa de exemplo do Hello
+hello.marker.atendente = Atendente de exemplo do Hello
+hello.marker.trabalho = Círculo de exemplo do Hello
+hello.marker.coleta = Botão de exemplo do Hello
+hello.point.atendente = Ana
+hello.point.trabalho = Entregas
+hello.point.placa = Prefeitura
+hello.point.placa.text = Documentos e taxas
+hello.point.coleta.action = Colher
+hello.shop.title = Banca da Ana
+hello.shop.text = O que vai querer?
+hello.shop.agua = Água
+hello.shop.lanche = Sanduíche natural
+hello.shop.lanche.detail = Feito na hora
+hello.shop.bolo = Fatia de bolo
+hello.shop.done = Você escolheu: {item}
+hello.job.title = Entregas
+hello.job.text = Quer trabalhar agora?
+hello.job.accept = Começar as entregas
+hello.job.accept.detail = 3 caixas pelo centro
+hello.job.later = Agora não
+hello.job.done = Trabalho aceito!
+hello.job.ok = Entendi
+hello.board.title = Documentos
+hello.board.pay = Segunda via da identidade
+hello.board.button = Pagar
+hello.board.done = Pagamento de exemplo feito.
+hello.collect.done = Você colheu uma laranja.
 
 # ---------------------------------------------------------------- Time
 time.perm.view = Ver a hora da cidade (/time)

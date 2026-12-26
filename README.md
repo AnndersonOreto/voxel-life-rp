@@ -244,6 +244,7 @@ Lugares do mapa que as mecânicas usam (entregas, pontos de venda, spawns...): p
 - **Permissões:** `markers.view` e `markers.tp` (moderador+); `markers.edit.<módulo>` (administrador+, um nó por módulo, para dar a alguém só os pontos de uma profissão); `markers.clean` (administrador+, limpa ajuste de ponto que saiu do mapa).
 - **Onde fica:** DataStore `Pontos`, chave `ajustes` (`id → campo → valor`). Os outros servidores recebem o aviso na hora (MessagingService `VoxelPontos`) e releem a cada 60 s. Todo `set` e `reset` vai para o histórico (`/logs staff`). Textos digitados passam pelo filtro do Roblox.
 - **Painel de admin:** aba **Pontos**, com os mesmos comandos.
+- **Pontos de interação** (atendente, círculo no chão, placa e botão, com o menu padrão): um jeito só para todas as mecânicas, no PC, no controle e no celular. `/pontos set <id> estilo|cor|titulo|texto|ativo <valor>` muda o ponto na hora, na tela de todos. Como um módulo usa: [src/modules/README.md](src/modules/README.md#pontos-de-interação-ctxinteract).
 - **Validador no Studio:** `require(game.ServerScriptService.Server.Markers).validateStudio()` na barra de comandos.
 
 ## Mapa

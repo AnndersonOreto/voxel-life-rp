@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Interaction = require(ReplicatedStorage.Shared.Core.Interaction)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local manifest: Types.Manifest = {
@@ -63,15 +64,32 @@ local manifest: Types.Manifest = {
 	-- (valor inicial). A staff ajusta os campos no jogo: /pontos set hello-placa-1 texto Oi!
 	-- Campos: type (string, number, boolean, choice), default, min, max, integer, options.
 	-- min do tipo: quantos pontos precisam existir no mapa (o validador avisa).
+	--
+	-- Pontos em que o jogador interage usam Interaction.fields: os campos estilo, cor,
+	-- titulo, texto e ativo, iguais em todo módulo. Aqui, um tipo para cada estilo; o que
+	-- acontece em cada um está no runtime (ctx.interact.on).
 	Markers = {
+		atendente = {
+			description = "hello.marker.atendente",
+			fields = Interaction.fields({ estilo = "npc", cor = "comercio" }, {
+				preco = { type = "number", default = 5, min = 1, max = 1000, integer = true },
+			}),
+		},
+		trabalho = {
+			description = "hello.marker.trabalho",
+			fields = Interaction.fields({ estilo = "circulo", cor = "trabalho" }, {
+				raio = { type = "number", default = 4, min = 2, max = 20 },
+			}),
+		},
 		placa = {
 			description = "hello.marker.placa",
-			min = 0,
-			fields = {
-				texto = { type = "string", default = "Olá, cidade!", max = 60 },
-				cor = { type = "choice", options = { "branco", "amarelo", "verde" }, default = "branco" },
-				ativo = { type = "boolean", default = true },
-			},
+			fields = Interaction.fields({ estilo = "placa", cor = "governo" }, {
+				preco = { type = "number", default = 50, min = 1, max = 1000, integer = true },
+			}),
+		},
+		coleta = {
+			description = "hello.marker.coleta",
+			fields = Interaction.fields({ estilo = "botao", cor = "trabalho" }),
 		},
 	},
 
