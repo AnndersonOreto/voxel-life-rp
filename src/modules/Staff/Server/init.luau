@@ -617,7 +617,12 @@ local function profileLines(target: any, viewer: any): { any }?
 	if playerHere(target.userId) then
 		local section = context.data.global(playerHere(target.userId))
 		if section and section.vanished then
-			return { { label = context.text("staff.profile.vanished", nil, viewer), value = "✔" } }
+			return {
+				{
+					label = context.text("staff.profile.vanished", nil, viewer),
+					value = context.text("core.panel.yes", nil, viewer),
+				},
+			}
 		end
 		return nil
 	end

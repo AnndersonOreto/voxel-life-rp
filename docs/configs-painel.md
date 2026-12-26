@@ -173,6 +173,28 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `maxQueryDays` | Maior período que o /logs aceita (dias) (inteiro; de 1 a 31) | `7` |
 | `retentionDays` | Por quantos dias o histórico fica guardado (inteiro; de 7 a 3650) | `90` |
 
+## Level
+
+- **Chave:** `Level`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Level. afkMinutes: Minutos sem fazer nada até o jogador ficar ausente (o tempo para de contar) (de 0.05 a 120). Padrão: 10 | minutesPerXp: Minutos ativos para ganhar 1 XP (de 0.05 a 600). Padrão: 10 | moveStuds: Quantos studs o jogador precisa andar ou dirigir para contar como ativo (pular no lugar não conta) (de 1 a 50; não vai para o jogador). Padrão: 6 | xpPerLevel: Quantos XP viram 1 nível (inteiro; de 1 a 100). Padrão: 6
+
+```json
+{
+  "afkMinutes": 10,
+  "minutesPerXp": 10,
+  "moveStuds": 6,
+  "xpPerLevel": 6
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `afkMinutes` | Minutos sem fazer nada até o jogador ficar ausente (o tempo para de contar) (de 0.05 a 120) | `10` |
+| `minutesPerXp` | Minutos ativos para ganhar 1 XP (de 0.05 a 600) | `10` |
+| `moveStuds` | Quantos studs o jogador precisa andar ou dirigir para contar como ativo (pular no lugar não conta) (de 1 a 50; não vai para o jogador) | `6` |
+| `xpPerLevel` | Quantos XP viram 1 nível (inteiro; de 1 a 100) | `6` |
+
 ## Outfit
 
 - **Chave:** `Outfit`

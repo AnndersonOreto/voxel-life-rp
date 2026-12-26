@@ -46,6 +46,7 @@ Hud.SLOTS = {
 	"procurado",
 	"cash",
 	"dinheiro",
+	"nivel",
 	"profissao",
 	"staff",
 	"itens",

@@ -263,6 +263,22 @@ return function(t)
 		expect.equal(w.saved[ana].playSeconds, 220)
 	end)
 
+	t.test("ausente não soma horas globais", function()
+		local w = world()
+		local ana = player("Ana", 1)
+		w.saved[ana] = { playSeconds = 0 }
+		w.city.count(ana)
+		w.clock.advance(60)
+		w.city.pause(ana, true)
+		w.clock.advance(500)
+		w.city.count(ana)
+		expect.equal(w.saved[ana].playSeconds, 60)
+		w.city.pause(ana, false)
+		w.clock.advance(5)
+		w.city.removed(ana)
+		expect.equal(w.saved[ana].playSeconds, 65)
+	end)
+
 	t.test("/queue skip põe o jogador na frente", function()
 		local w = world()
 		w.cityPlayers = { player("A", 11), player("B", 12), player("C", 13) }

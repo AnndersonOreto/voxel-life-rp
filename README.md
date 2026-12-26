@@ -285,12 +285,24 @@ Os elevadores dos prédios (módulo [Elevator](src/modules/Elevator), modelo fei
 
 ## HUD
 
-A tela do jogo ([src/client/Hud](src/client/Hud), regras em [src/shared/Core/Hud.luau](src/shared/Core/Hud.luau)): mini-mapa e barras, dinheiro, estrelas de procurado, itens, arma, veículo, telefone e três avisos. Cada módulo encaixa a parte dele; sem o módulo, a parte não aparece. Há um desenho para PC e outro para o toque (deitado e em pé), e os dois crescem com a tela.
+A tela do jogo ([src/client/Hud](src/client/Hud), regras em [src/shared/Core/Hud.luau](src/shared/Core/Hud.luau)): mini-mapa e barras, dinheiro, XP e nível, estrelas de procurado, itens, arma, veículo, telefone e três avisos. Cada módulo encaixa a parte dele; sem o módulo, a parte não aparece. Há um desenho para PC e outro para o toque (deitado e em pé), e os dois crescem com a tela.
 
 - **H** esconde e mostra a HUD; **X** abre e fecha o telefone (no toque, o botão perto do pulo). Um menu de atendimento guarda o telefone.
 - Substitui a vida, a mochila e a lista de jogadores do Roblox.
 - `/hudexemplo pe|correndo|procurado|dirigindo|fome|off` mostra a HUD com valores de mentira, só na tela de quem digitou.
 - Como um módulo usa: [src/modules/README.md](src/modules/README.md#hud-ctxhud).
+
+## Nível, XP e ausência
+
+O módulo [Level](src/modules/Level) conta o tempo ativo de cada jogador na cidade: **10 minutos = 1 XP, 6 XP = 1 nível**. Todo mundo começa no nível 1. O XP só guarda e mostra o progresso. Nível e XP são por cidade e por temporada.
+
+- **Subir de nível:** aviso grande no centro, som curto e um brilho no personagem que os outros também veem (staff invisível: só ela vê).
+- **Ausente:** depois de 10 minutos parado, o tempo para de contar, sem expulsar. O jogador recebe um aviso à esquerda e os outros veem "Ausente" em cima da cabeça dele. O próprio Roblox desconecta quem passa 20 minutos sem tocar em nada.
+- **Conta como ativo:** andar, dirigir, usar um ponto de interação, falar no chat e, quando existir, usar o inventário. Pular no lugar, ser empurrado ou ser levado de carona não conta.
+- **Horas globais** (todas as cidades, do módulo Cities, liberam as Experientes): também param enquanto a pessoa está ausente.
+- **Jogador:** `/level` (ou `/nivel`) e `/playtime` (ou `/horas`). **Staff:** `/level set|add <jogador> <valor>` (administrador), `/playtime global set <jogador> <horas>` (dono) e `/afk check <jogador>` (ajudante). As mudanças valem também para quem está offline, quando entrar.
+- **Tempos** no `Config` do módulo, ajustáveis ao vivo pela chave `Level`.
+- **Para outros módulos:** [src/modules/README.md](src/modules/README.md#nível-e-ausência-level).
 
 ## Personagem e uniformes
 

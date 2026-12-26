@@ -48,6 +48,7 @@ function CityServer.new(deps: Deps)
 		pending = {} :: { [number]: number },
 		-- Última contagem de horas de cada jogador.
 		counted = {} :: { [any]: number },
+		paused = {} :: { [any]: boolean }, -- ausentes: as horas não contam
 		lastEntry = nil :: any,
 		openedAt = deps.now(),
 		restartAt = nil :: number?,
@@ -169,10 +170,16 @@ function CityServer.new(deps: Deps)
 		if saved == nil then
 			return
 		end
-		if last then
+		if last and not self.paused[player] then
 			saved.playSeconds += math.max(now - last, 0)
 		end
 		self.counted[player] = now
+	end
+
+	-- Ausente (AFK): as horas param, e voltam quando ele voltar.
+	function self.pause(player: any, on: boolean)
+		self.count(player)
+		self.paused[player] = if on then true else nil
 	end
 
 	function self.countAll()
@@ -184,6 +191,7 @@ function CityServer.new(deps: Deps)
 	function self.removed(player: any)
 		self.count(player)
 		self.counted[player] = nil
+		self.paused[player] = nil
 		self.sent[player] = nil
 	end
 

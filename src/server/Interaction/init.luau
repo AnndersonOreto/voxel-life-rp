@@ -10,6 +10,7 @@
 --       choose = function(player, point, optionId) return "Comprado!" end,
 --   })
 --   ctx.interact.close(player) -- fecha o menu aberto por um ponto deste módulo
+--   ctx.interact.used:Connect(fn(player)) -- alguém usou um ponto (de qualquer módulo)
 --
 -- Um campo mudou no ponto (/pontos set)? O cliente redesenha na hora, e quem estava com o
 -- menu dele aberto fecha: ninguém compra pelo preço antigo.
@@ -21,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.Core.Net)
 local Rules = require(ReplicatedStorage.Shared.Core.Interaction)
+local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 
 local Interaction = {}
 
@@ -49,6 +51,7 @@ function Interaction.new(options: Options)
 	local entries: { [string]: Entry } = {} -- id do ponto -> entrada
 	local sessions: { [any]: Session } = {} -- jogador -> menu aberto
 	local busy: { [any]: boolean } = {} -- jogador esperando a resposta de um módulo
+	local used = Signal.new() -- (player)
 	local self = {}
 
 	local function closeSession(player: any, notice: string?)
@@ -171,6 +174,7 @@ function Interaction.new(options: Options)
 			return nil
 		end
 		sessions[player] = nil
+		used:Fire(player)
 		return run(player, entry, entry.spec.use)
 	end
 
@@ -190,6 +194,7 @@ function Interaction.new(options: Options)
 			sessions[player] = nil
 			return { notice = text(player, reason), close = true }
 		end
+		used:Fire(player)
 		return run(player, session.entry, session.entry.spec.choose, optionId)
 	end
 
@@ -206,7 +211,7 @@ function Interaction.new(options: Options)
 	-- A parte de um módulo: o que vai em ctx.interact. markers = ctx.markers do módulo.
 	function self.forModule(module: string, markers: any)
 		local specs: { [string]: Rules.Spec } = {}
-		local api = {}
+		local api = { used = used }
 
 		markers.onAdded(function(marker: any)
 			local spec = specs[marker.kind]

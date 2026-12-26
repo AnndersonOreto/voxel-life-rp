@@ -125,6 +125,20 @@ local DRAWINGS: { [string]: { Shape } } = {
 		{ kind = "line", width = 5.2, points = { { 7.4, 11 }, { 5.2, 19.4 } } },
 		{ kind = "line", width = 1.6, round = 1.6, points = { { 9.4, 15.4 }, { 13.4, 15.4 }, { 14, 11 } } },
 	},
+	-- As letras X e P.
+	xp = {
+		{ kind = "line", width = 3.2, points = { { 1.6, 6 }, { 10.4, 18 } } },
+		{ kind = "line", width = 3.2, points = { { 10.4, 6 }, { 1.6, 18 } } },
+		{ kind = "line", width = 3.2, points = { { 15, 18.6 }, { 15, 5.4 } } },
+		{ kind = "line", width = 3.2, points = arc(17.6, 9.6, 3.6, -90, 90) },
+		{ kind = "line", width = 3.2, points = { { 14.4, 6 }, { 17.8, 6 } } },
+		{ kind = "line", width = 3.2, points = { { 14.4, 13.2 }, { 17.8, 13.2 } } },
+	},
+	-- Duas setas para cima, como uma patente.
+	nivel = {
+		{ kind = "line", width = 4, round = 0.8, points = { { 3.4, 12.4 }, { 12, 4.4 }, { 20.6, 12.4 } } },
+		{ kind = "line", width = 4, round = 0.8, points = { { 3.4, 20.2 }, { 12, 12.2 }, { 20.6, 20.2 } } },
+	},
 	-- O arco colorido em volta da bolinha do dinheiro.
 	arco = { { kind = "line", width = 1.9, points = arc(12, 12, 11, -90, 0) } },
 	seta = {

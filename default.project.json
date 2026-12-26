@@ -43,6 +43,9 @@
         "Hello": {
           "$path": "src/modules/Hello/Shared"
         },
+        "Level": {
+          "$path": "src/modules/Level/Shared"
+        },
         "Outfit": {
           "$path": "src/modules/Outfit/Shared"
         },
@@ -85,6 +88,9 @@
         },
         "Hello": {
           "$path": "src/modules/Hello/Server"
+        },
+        "Level": {
+          "$path": "src/modules/Level/Server"
         },
         "Outfit": {
           "$path": "src/modules/Outfit/Server"
@@ -134,6 +140,9 @@
           },
           "Hello": {
             "$path": "src/modules/Hello/Client"
+          },
+          "Level": {
+            "$path": "src/modules/Level/Client"
           },
           "Punish": {
             "$path": "src/modules/Punish/Client"

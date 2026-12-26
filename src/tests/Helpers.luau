@@ -98,6 +98,7 @@ function Helpers.makeContext(manifest: Types.Manifest, overrides: { [string]: an
 		commands = Helpers.fakeCommands(),
 		chat = Helpers.fakeChat(),
 		interact = Helpers.fakeInteract(),
+		hud = Helpers.fakeHud(),
 	}
 	local writable: any = ctx
 	for key, value in overrides or {} do
@@ -445,7 +446,7 @@ end
 --   interact.use(player, "venda", { preco = 10 })            -- o que o use do módulo devolve
 --   interact.choose(player, "venda", { preco = 10 }, "agua") -- e o choose
 function Helpers.fakeInteract(): any
-	local interact = { specs = {} :: { [string]: any }, closed = {} :: { any } }
+	local interact = { specs = {} :: { [string]: any }, closed = {} :: { any }, used = Signal.new() }
 	local function point(kind: string, fields: { [string]: any }?): any
 		return { id = `teste-{kind}-1`, kind = kind, fields = fields or {} }
 	end
@@ -464,6 +465,19 @@ function Helpers.fakeInteract(): any
 		return interact.specs[kind].choose(player, point(kind, fields), optionId)
 	end
 	return interact
+end
+
+-- Avisos falsos da HUD (servidor): hud.labels lista { player, lugar, chave, args, extra } e
+-- hud.cleared, { player, lugar }.
+function Helpers.fakeHud(): any
+	local hud = { labels = {} :: { any }, cleared = {} :: { any } }
+	function hud.label(player: any, place: string, key: string, args: any, extra: any)
+		table.insert(hud.labels, { player, place, key, args, extra })
+	end
+	function hud.clear(player: any, place: string)
+		table.insert(hud.cleared, { player, place })
+	end
+	return hud
 end
 
 -- Um jogador falso, para testar handlers sem um jogador de verdade.

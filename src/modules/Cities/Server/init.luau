@@ -46,6 +46,18 @@ function Cities.globalHours(player: any): number?
 	return if saved then saved.playSeconds / 3600 else nil
 end
 
+-- O jogador ficou ausente (ou voltou): as horas globais dele param (ou voltam) de contar.
+function Cities.pauseHours(player: any, on: boolean)
+	if city then
+		city.pause(player, on)
+	end
+end
+
+-- Define as horas globais, também de quem está offline (valem quando ele entrar).
+function Cities.setGlobalHoursAsync(userId: number, hours: number): (boolean, string?)
+	return context.data.sendAsync("global", userId, { playSeconds = hours * 3600 })
+end
+
 -- Restart: quantos segundos faltam (nil no Lobby ou sem restart marcado).
 function Cities.restartIn(): number?
 	return city and city.restartIn()
@@ -767,6 +779,12 @@ end
 
 function Cities.init(ctx: Types.Context)
 	context = ctx
+	if ctx.data then
+		ctx.data.onMessage(function(_: any, section: any, body: any): any
+			section.playSeconds = body.playSeconds
+			return true
+		end)
+	end
 	local _, problems = Rules.cityList(ctx.config.cities)
 	for _, problem in problems do
 		ctx.log:warn("configuração: %s", problem)

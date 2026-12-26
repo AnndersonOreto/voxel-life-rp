@@ -232,6 +232,7 @@ function HudExample.new(ctx: Types.Context): (scene: string) -> ()
 		put("sede", { value = if hungry then 11 else 55, alert = hungry })
 		put("cash", { text = "350" })
 		put("dinheiro", { text = if ctx.language() == "en" then "$12,450" else "$12.450" })
+		put("nivel", { xp = "3/6", level = "12" })
 		local job = if driving or wanted then "taxista" else "desempregado"
 		put("profissao", { text = ctx.text(`hello.hud.job.{job}`) })
 		put("procurado", if wanted then { stars = 3 } else nil)

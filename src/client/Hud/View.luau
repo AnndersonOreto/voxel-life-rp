@@ -290,14 +290,19 @@ function View.new(options: Options)
 		end
 	end
 
-	-- Uma linha de dinheiro: número e bolinha com o arco colorido.
-	local function money(parent: Instance, layout: Rules.Layout, name: string, color: Color3, order: number)
+	-- Número e bolinha com o arco colorido (dinheiro, XP e nível).
+	local function counter(
+		parent: Instance,
+		layout: Rules.Layout,
+		name: string,
+		color: Color3,
+		order: number
+	): (Frame, TextLabel)
 		local row = box({
 			Name = name,
 			LayoutOrder = order,
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.fromOffset(0, layout.ring),
-			Visible = false,
 		}, parent)
 		list(row, 8, {
 			FillDirection = Enum.FillDirection.Horizontal,
@@ -307,6 +312,12 @@ function View.new(options: Options)
 		local ring = disc(layout.ring, { LayoutOrder = 2 }, row)
 		iconIn(ring, name, color, 0.62)
 		iconIn(ring, "arco", color, 1)
+		return row, amount
+	end
+
+	local function money(parent: Instance, layout: Rules.Layout, name: string, color: Color3, order: number)
+		local row, amount = counter(parent, layout, name, color, order)
+		row.Visible = false
 		updates[name] = function(view: any)
 			row.Visible = view ~= nil
 			if view then
@@ -355,32 +366,52 @@ function View.new(options: Options)
 		end
 		money(column, layout, "cash", Style.Colors.cash, 2)
 		money(column, layout, "dinheiro", Style.Colors.money, 3)
-		local function pill(name: string, order: number, color: Color3, format: (view: any) -> string)
-			local label = text({
-				Name = name,
-				LayoutOrder = order,
-				FontFace = Style.Font,
-				TextSize = layout.job,
-				TextColor3 = color,
-				BackgroundColor3 = DARK,
-				BackgroundTransparency = PANEL,
-				Visible = false,
-			}, column)
-			pad(label, if touch then 9 else 11, if touch then 3 else 5)
-			Style.corner(label, ROUND)
+
+		-- XP e nível lado a lado, embaixo do dinheiro.
+		local progress = box({
+			Name = "nivel",
+			LayoutOrder = 4,
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromOffset(0, layout.ring),
+			Visible = false,
+		}, column)
+		list(progress, if touch then 10 else 14, { FillDirection = Enum.FillDirection.Horizontal })
+		local _, xp = counter(progress, layout, "xp", Style.Colors.xp, 1)
+		local _, level = counter(progress, layout, "nivel", Style.Colors.level, 2)
+		updates.nivel = function(view: any)
+			extra(progress, view ~= nil)
+			if view then
+				xp.Text = view.xp
+				level.Text = view.level
+			end
+		end
+
+		local job = text({
+			Name = "profissao",
+			LayoutOrder = 5,
+			TextSize = layout.job,
+			Visible = false,
+		}, column, 2)
+		local staff = text({
+			Name = "staff",
+			LayoutOrder = 6,
+			FontFace = Style.Font,
+			TextSize = layout.job,
+			TextColor3 = Style.Colors.warn,
+			BackgroundColor3 = DARK,
+			BackgroundTransparency = PANEL,
+			Visible = false,
+		}, column)
+		pad(staff, if touch then 9 else 11, if touch then 3 else 5)
+		Style.corner(staff, ROUND)
+		for name, label in { profissao = job, staff = staff } do
 			updates[name] = function(view: any)
 				extra(label, view ~= nil)
 				if view then
-					label.Text = format(view)
+					label.Text = view.text
 				end
 			end
 		end
-		pill("profissao", 4, Color3.fromRGB(220, 226, 238), function(view)
-			return view.text
-		end)
-		pill("staff", 5, Style.Colors.warn, function(view)
-			return view.text
-		end)
 	end
 
 	local function items(parent: Instance, layout: Rules.Layout, touch: boolean, shift: number, bottom: number): Frame

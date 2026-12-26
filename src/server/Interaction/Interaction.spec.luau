@@ -229,6 +229,22 @@ return function(t)
 			expect.deepEqual(chosen, {})
 		end)
 
+		t.test("avisa que o jogador usou um ponto, só quando a ação vale", function()
+			local w = shop()
+			local count = 0
+			w.api.used:Connect(function()
+				count += 1
+			end)
+			w.guard.far[w.player] = true
+			w.service.use(w.player, "loja-venda-1")
+			w.guard.far[w.player] = nil
+			w.service.use(w.player, "loja-venda-1")
+			w.service.choose(w.player, "loja-venda-1", "agua")
+			w.service.choose(w.player, "loja-venda-1", "ouro")
+			task.wait()
+			expect.equal(count, 2)
+		end)
+
 		-- O cliente não inventa: sem menu aberto, opção que não existe ou apagada.
 		t.test("só vale opção que o servidor ofereceu", function()
 			local w, _, chosen = shop()

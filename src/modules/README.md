@@ -441,6 +441,8 @@ Outros campos do `on`: `text`, `color`, `action` (chave de texto do botão, ex.:
 - `hold` é uma demora na tela, não uma prova: o servidor só garante o intervalo entre duas ações de segurar. Ação que dá dinheiro precisa do próprio limite.
 - Com um `ProximityPrompt` do Roblox na tela (botão do elevador), o nosso botão espera, porque a tecla é a mesma.
 
+**Quem usou:** o sinal `ctx.interact.used` (servidor) dispara com o jogador a cada ação aceita, de qualquer módulo. O Level usa para saber quem está ativo.
+
 **No cliente**, `ctx.interact` serve para o que não é ponto do mapa: `ctx.interact.source(function(position, humanoid) return { key, position, distance, text, use } end)` oferece algo ao mesmo botão (ganha o mais perto; `nil` = nada por perto) e `ctx.interact.notice(texto)` mostra o aviso no topo da tela. O módulo Doors usa os dois; o servidor confere tudo de novo.
 
 **Nos testes**, `ctx.interact` é falso (`Helpers.fakeInteract`): `ctx.interact.use(player, "venda", { preco = 10 })` e `ctx.interact.choose(player, "venda", { preco = 10 }, "agua")` devolvem o que o módulo respondeu. O Hello tem um ponto de cada estilo, ao lado do spawn da praça na DEV.
@@ -464,7 +466,8 @@ fome.release() -- devolve
 | `mapa` | `{ heading, distance? }`: graus do norte e o texto da distância. O desenho vai em `slot.content` |
 | `procurado` | `{ stars }`, de 0 a 5 |
 | `cash`, `dinheiro` | `{ text }`, já formatado |
-| `profissao`, `staff` | `{ text }`, já traduzido |
+| `nivel` | `{ xp, level }`, em texto (`"3/6"`, `"12"`). É do módulo Level |
+| `profissao`, `staff` | `{ text }`, já traduzido. `profissao` é só o nome da profissão |
 | `itens` | `{ items = { [1..9] = { icon, amount? } }, selected?, onSelect? }`: `icon` é um emoji ou o nome de um ícone de [Icons.luau](../client/Hud/Icons.luau) |
 | `arma` | `{ name, icon?, ammo?, reserve? }` |
 | `veiculo` | `{ speed, fuel?, condition? }`, os dois últimos de 0 a 100 |
@@ -492,6 +495,21 @@ ctx.hud.clear(player, "baixo")
 Teclas da HUD: **H** esconde e mostra, **X** (seta para cima no controle) abre o telefone. **G** é do inventário. Não use essas em módulos.
 
 O Hello tem um exemplo com todos os encaixes: `/hudexemplo pe|correndo|procurado|dirigindo|fome|off` ([HudExample.luau](Hello/Client/HudExample.luau)).
+
+## Nível e ausência (`Level`)
+
+Ponha `"Level"` em `dependencies` e use, no servidor:
+
+```lua
+local level = ctx.getModule("Level")
+level.get(player) -- o nível, ou nil se os dados ainda não carregaram
+level.isAfk(player) -- salário e outros contadores de tempo pausam quando for true
+level.active(player) -- o jogador fez algo que o Level não vê sozinho (ex.: mexeu no inventário)
+level.LevelUp:Connect(function(player, novo, ganhos, motivo) end) -- motivo: "time" ou "staff"
+level.AfkChanged:Connect(function(player, ausente) end)
+```
+
+No cliente, os atributos do jogador `Level`, `Xp` e `Afk` dizem o mesmo, de qualquer jogador da cidade.
 
 ## Uniforme de uma profissão (`Outfit`)
 
