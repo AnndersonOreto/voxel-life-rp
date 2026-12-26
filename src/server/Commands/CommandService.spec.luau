@@ -202,6 +202,9 @@ return function(t)
 		expect.deepEqual(w.service.suggest(staff, "/eco ").options, { "balance", "give" })
 		expect.contains(w.service.suggest(staff, "/eco give ").usage :: string, "/eco give")
 		expect.deepEqual(w.service.suggest(comum, "/eco ").options, {})
+		-- O que cada opção faz, na mesma ordem.
+		expect.equal(#w.service.suggest(staff, "/eco ").notes, 2)
+		expect.equal(type(w.service.suggest(staff, "/eco give ").note), "string")
 	end)
 
 	t.describe("comandos do núcleo", function()

@@ -33,6 +33,7 @@ local registry = Loader.run({
 	manifests = ReplicatedStorage:WaitForChild("Modules"),
 	runtimes = script.Parent:WaitForChild("Modules"),
 	switches = ModuleSwitches,
+	commands = CommandsClient.api,
 	interact = Interaction.api,
 	hud = Hud.api,
 })

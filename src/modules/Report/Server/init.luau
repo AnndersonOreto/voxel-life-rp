@@ -437,7 +437,10 @@ function Report.init(ctx: Types.Context)
 	sending = {}
 	store = Report.services.store or Store.new()
 	if ctx.chat then
-		ctx.chat.onMessage(function(player: any, text: string)
+		ctx.chat.onMessage(function(player: any, text: string, channel: string)
+			if channel == "VoxelStaff" then
+				return -- a conversa da staff não é prova de denúncia
+			end
 			if player == nil or type(text) ~= "string" or text == "" or string.sub(text, 1, 1) == "/" then
 				return
 			end

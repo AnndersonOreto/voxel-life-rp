@@ -280,7 +280,10 @@ O Roblox aceita um só `ShouldDeliverCallback` por canal, então quem olha o cha
 - **Bloquear a entrega:** `ctx.chat.canDeliver(function(senderId, recipientId, message) return false end)` não entrega a mensagem (é o mute do Punish). Roda uma vez por quem recebe: precisa ser rápido e não pode esperar.
 - **Ver cada mensagem:** `ctx.chat.onMessage(function(player, text, channel) end)` roda uma vez por mensagem (são as provas das denúncias). O texto vem **sem filtro**: nunca mostre a outro jogador sem passar pelo `TextService`.
 - **Avisar a staff:** `ctx.commands.notify("modulo.permissao", "modulo.texto", args)` manda uma linha no chat de todos deste servidor com a permissão. Para as outras cidades, publique pelo MessagingService e chame o `notify` ao receber.
-- **Testes:** `Helpers.makeContext` traz um `ctx.chat` falso: `ctx.chat.say(player, "oi")` e `ctx.chat.delivers(senderId, recipientId)`.
+- **Etiquetas e facção:** com `Chat` em `dependencies`, `ctx.getModule("Chat").setJob(player, "chave.do.texto", cor)` põe a profissão antes do nome e `setFaction(player, id)` diz quem se ouve no `/f` (`nil` tira). O cargo e o VIP vêm sozinhos dos grupos.
+- **Conversa entre jogadores** só pelos canais do Chat, nunca por remote ou MessagingService: é regra do Roblox. Aviso de mão única da staff ou do sistema pode.
+- **Linha do sistema no cliente:** `ctx.commands.line(texto, "info" | "ok" | "error" | "warn")`.
+- **Testes:** `Helpers.makeContext` traz um `ctx.chat` falso: `ctx.chat.say(player, "oi")` e `ctx.chat.delivers(senderId, recipientId, mensagem?)`.
 
 ## Painel de admin (`ctx.panel`)
 

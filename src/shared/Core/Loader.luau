@@ -73,7 +73,8 @@ export type Options = {
 	-- Servidor: o chat (src/server/Chat). Sem ele, ctx.chat fica nil.
 	chat: Types.ChatProvider?,
 	-- Servidor: o motor de comandos (src/server/Commands). Sem ele, ctx.commands fica nil.
-	commands: Types.CommandProvider?,
+	-- Cliente: a dica de sintaxe (src/shared/Core/Commands/Client).
+	commands: any?,
 	-- Servidor: os pontos do mapa (src/server/Markers). Sem ele, ctx.markers fica nil.
 	markers: any?,
 	-- Servidor: os pontos de interação (src/server/Interaction). Precisa de markers. Sem ele,
@@ -423,6 +424,7 @@ function Loader.run(options: Options): Registry
 					else nil,
 				commands = if side == "Server" and options.commands
 					then options.commands.forModule(name, manifest.Commands, manifest.Permissions or {})
+					elseif side == "Client" then options.commands
 					else nil,
 				data = if side == "Server" and options.data
 					then options.data.forModule(name, manifest.DataSchema)

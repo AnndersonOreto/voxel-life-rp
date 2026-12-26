@@ -230,12 +230,6 @@ local function receive(message: any)
 				player,
 				context.text("staff.broadcast.line", { text = message.text, by = message.by }, player)
 			)
-		elseif message.kind == "sc" and context.perms.has(player, "staff.sc") then
-			context.net:fire(
-				"Chat",
-				player,
-				context.text("staff.sc.line", { text = message.text, by = message.by, place = message.from }, player)
-			)
 		end
 	end
 end
@@ -600,16 +594,6 @@ local function registerCommands(commands: any)
 			call.fail("staff.err.send")
 		end
 	end)
-
-	commands.on("sc", function(call)
-		local clean = filtered(call, call.args.message)
-		if clean == nil then
-			return
-		end
-		if not deliver({ kind = "sc", to = "*", text = clean, by = call.player.Name }) then
-			call.fail("staff.err.send")
-		end
-	end)
 end
 
 -- Ficha do painel e do /whois: onde foi visto por último e o vanish.
@@ -711,7 +695,7 @@ function Staff.start(ctx: Types.Context)
 			end
 		end)
 	then
-		ctx.log:warn("sem MessagingService: /announce -g, /broadcast e /sc ficam só neste servidor")
+		ctx.log:warn("sem MessagingService: /announce -g e /broadcast ficam só neste servidor")
 	end
 
 	local function watch(player: Player)

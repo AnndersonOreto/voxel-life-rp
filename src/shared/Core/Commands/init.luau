@@ -46,6 +46,8 @@ export type Node = {
 	log: boolean?,
 	-- Só no servidor: quem pode ver/usar sem permissão (ex.: /help). Padrão false.
 	public: boolean?,
+	-- Só faz sentido digitado no chat (ex.: /s, /sc): não aparece no painel de admin.
+	chatOnly: boolean?,
 }
 
 export type Problem = { key: string, args: { [string]: any }? }
@@ -258,6 +260,13 @@ function Commands.walk(name: string, root: Node, fn: (names: { string }, chain: 
 		end
 	end
 	visit({ name }, { root })
+end
+
+-- O Roblox entrega o texto digitado no chat com os símbolos do rich text trocados ("&lt;").
+-- Devolve o que a pessoa escreveu.
+local ENTITIES = { lt = "<", gt = ">", quot = '"', apos = "'", amp = "&" }
+function Commands.unescape(text: string): string
+	return (string.gsub(text, "&(%a+);", ENTITIES))
 end
 
 -- O emoji do comando: o do próprio nó ou o do mais próximo acima dele.

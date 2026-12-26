@@ -28,6 +28,28 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `gateSeconds` | Segundos para as cancelas fecharem (ou abrirem) (de 2 a 30) | `6` |
 | `liftSeconds` | Segundos para o vão subir (ou descer) inteiro (de 4 a 120) | `15` |
 
+## Chat
+
+- **Chave:** `Chat`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Chat. bubbleSeconds: Segundos que o balão fica em cima da cabeça (de 2 a 60). Padrão: 10 | sayDistance: Alcance da fala normal e do /me, em studs (de 5 a 1000). Padrão: 70 | shoutDistance: Alcance do grito (/g), em studs (de 5 a 2000). Padrão: 140 | whisperDistance: Alcance do sussurro (/s), em studs (de 3 a 1000). Padrão: 15
+
+```json
+{
+  "bubbleSeconds": 10,
+  "sayDistance": 70,
+  "shoutDistance": 140,
+  "whisperDistance": 15
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `bubbleSeconds` | Segundos que o balão fica em cima da cabeça (de 2 a 60) | `10` |
+| `sayDistance` | Alcance da fala normal e do /me, em studs (de 5 a 1000) | `70` |
+| `shoutDistance` | Alcance do grito (/g), em studs (de 5 a 2000) | `140` |
+| `whisperDistance` | Alcance do sussurro (/s), em studs (de 3 a 1000) | `15` |
+
 ## Cities
 
 - **Chave:** `Cities`

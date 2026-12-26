@@ -166,6 +166,8 @@ export type Context = {
 	chat: any?,
 	-- Servidor: comandos "/" do módulo. on("caminho", fn(call)) e notify(permissão, chave, args)
 	-- (aviso no chat de todos neste servidor com a permissão). Veja src/server/Commands.
+	-- Cliente: suggestAsync(texto), a dica do que falta escrever num comando, e line(texto,
+	-- tipo), uma linha do sistema no chat.
 	commands: any?,
 	-- Servidor: os pontos do mapa do módulo (Markers do manifesto). get(tipo), all(), find(id),
 	-- of(módulo, tipo), onAdded(fn), onRemoved(fn), onChanged(fn(ponto, campo)). Prontos no

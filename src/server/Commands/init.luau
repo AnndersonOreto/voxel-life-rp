@@ -390,7 +390,7 @@ function CommandService.new(options: Options)
 			Commands.walk(name, root.node, function(names, chain)
 				local node = chain[#chain]
 				local path = table.concat(names, " ")
-				if self.handlers[path] == nil or node.public or not canUse(player, chain) then
+				if self.handlers[path] == nil or node.public or node.chatOnly or not canUse(player, chain) then
 					return
 				end
 				local permission = Commands.permissionOf(chain)
@@ -444,12 +444,23 @@ function CommandService.new(options: Options)
 		return list
 	end
 
-	-- Dica de sintaxe para um texto incompleto: { usage, options } (opções que cabem agora).
-	function self.suggest(player: any, text: string): { usage: string?, options: { string } }
+	-- Dica de sintaxe para um texto incompleto: as opções que cabem agora, o que cada uma faz
+	-- (notes, na mesma ordem) e, com o comando já escolhido, a sintaxe e a descrição dele.
+	function self.suggest(
+		player: any,
+		text: string
+	): { usage: string?, note: string?, options: { string }, notes: { string } }
 		local body = string.gsub(text, "^%s*/", "")
 		local tokens = Commands.tokenize(body)
 		local endsWithSpace = string.match(text, "%s$") ~= nil
 		local choices = {}
+		local function notes(describe: (choice: string) -> string): { string }
+			local list = {}
+			for _, choice in choices do
+				table.insert(list, textFor(player, describe(choice)))
+			end
+			return list
+		end
 		if #tokens == 0 or (#tokens == 1 and not endsWithSpace) then
 			local typed = string.lower(tokens[1] or "")
 			for _, name in self.usable(player) do
@@ -457,13 +468,28 @@ function CommandService.new(options: Options)
 					table.insert(choices, "/" .. name)
 				end
 			end
-			return { usage = nil, options = choices }
+			return {
+				usage = nil,
+				options = choices,
+				notes = notes(function(choice: string): string
+					return self.roots[string.sub(choice, 2)].node.description
+				end),
+			}
 		end
-		local root = self.roots[string.lower(tokens[1])]
+		local typedRoot = string.lower(tokens[1])
+		local rootName = typedRoot
+		if self.roots[typedRoot] == nil then
+			for name, candidate in self.roots do
+				if table.find(candidate.node.aliases or {}, typedRoot) then
+					rootName = name
+				end
+			end
+		end
+		local root = self.roots[rootName]
 		if root == nil or not canUseSomething(player, { root.node }) then
-			return { usage = nil, options = choices }
+			return { usage = nil, options = choices, notes = {} }
 		end
-		local names = { string.lower(tokens[1]) }
+		local names = { typedRoot }
 		local chain = { root.node }
 		local node = root.node
 		local position = 2
@@ -493,7 +519,14 @@ function CommandService.new(options: Options)
 			end
 			table.sort(choices)
 		end
-		return { usage = usageOf(player, names, node), options = choices }
+		return {
+			usage = usageOf(player, names, node),
+			note = textFor(player, node.description),
+			options = choices,
+			notes = notes(function(choice: string): string
+				return (node.subcommands :: any)[choice].description
+			end),
+		}
 	end
 
 	local function pushUsable(player: any)
@@ -540,7 +573,7 @@ function CommandService.new(options: Options)
 				command.Triggered:Connect(function(source: TextSource, text: string)
 					local player = playerService:GetPlayerByUserId(source.UserId)
 					if player then
-						self.runAsync(player, text)
+						self.runAsync(player, Commands.unescape(text))
 					end
 				end)
 				command.Parent = folder

@@ -250,6 +250,11 @@ function Permissions.new(options: Options)
 			return Resolver.meta(catalog, cacheOf(player).chain, key)
 		end
 
+		-- Grupos diretos de quem está online aqui, do maior para o menor.
+		function api.groupsOf(player: any): { string }
+			return table.clone(cacheOf(player).direct)
+		end
+
 		-- Cargo de um jogador (online aqui, ou o UserId de qualquer um, mesmo offline): o peso
 		-- do maior grupo dele e se ele é dono. Para regras como "só pune cargo abaixo".
 		-- Devolve nil se não deu para ler os dados de quem está offline.

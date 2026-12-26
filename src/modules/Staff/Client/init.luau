@@ -1,10 +1,9 @@
 --!strict
--- Runtime do Staff no cliente: o aviso grande do /announce, as linhas de chat (broadcast e
--- chat da staff), a câmera do /spectate e uma etiqueta para a staff em vanish ou voando.
+-- Runtime do Staff no cliente: o aviso grande do /announce, as linhas de chat (broadcast), a
+-- câmera do /spectate e uma etiqueta para a staff em vanish ou voando.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TextChatService = game:GetService("TextChatService")
 
 local Style = require(ReplicatedStorage.Shared.Style)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
@@ -12,14 +11,6 @@ local Types = require(ReplicatedStorage.Shared.Core.Types)
 local Staff = {}
 
 local VANISH_ATTRIBUTE = "VoxelVanish"
-
-local function systemMessage(text: string)
-	local channels = TextChatService:FindFirstChild("TextChannels")
-	local channel = channels and (channels:FindFirstChild("RBXSystem") or channels:FindFirstChild("RBXGeneral"))
-	if channel and channel:IsA("TextChannel") then
-		channel:DisplaySystemMessage(text)
-	end
-end
 
 local function label(parent: Instance, name: string, color: Color3): TextLabel
 	local item = Instance.new("TextLabel")
@@ -95,10 +86,10 @@ end
 function Staff.init(ctx: Types.Context)
 	ctx.net:on("Announce", function(text: string, by: string)
 		showBanner(ctx, text, by)
-		systemMessage(ctx.text("staff.announce.line", { text = text, by = by }))
+		ctx.commands.line(ctx.text("staff.announce.line", { text = text, by = by }), "warn")
 	end)
 	ctx.net:on("Chat", function(text: string)
-		systemMessage(text)
+		ctx.commands.line(text, "warn")
 	end)
 	ctx.net:on("Spectate", function(userId: number)
 		spectate(userId)

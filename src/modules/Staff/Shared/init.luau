@@ -4,8 +4,8 @@
 --   Movimento e observação  /tp, /bring, /goto e /locais (locais salvos), /spectate, /vanish,
 --                           /freeze, /unfreeze, /fly, /speed
 --   Jogador                 /heal, /kill, /revive, /whois, /seen
---   Comunicação             /announce (aviso na tela), /broadcast (no chat) e /sc (chat da
---                           staff), entre cidades
+--   Comunicação             /announce (aviso na tela), /broadcast (no chat), entre
+--                           cidades. O chat da staff (/sc) é do módulo Chat.
 --
 -- O /fly, o /speed e o /freeze rodam na simulação do Server Authority (Simulation.luau):
 -- o servidor marca atributos no HumanoidRootPart e a simulação aplica, nos dois lados.
@@ -69,7 +69,6 @@ local manifest: Types.Manifest = {
 		["staff.announce"] = { description = "staff.perm.announce", default = "moderador" },
 		["staff.announce.global"] = { description = "staff.perm.announceGlobal", default = "coordenador" },
 		["staff.broadcast"] = { description = "staff.perm.broadcast", default = "coordenador" },
-		["staff.sc"] = { description = "staff.perm.sc", default = "ajudante" },
 	},
 
 	Commands = {
@@ -221,13 +220,6 @@ local manifest: Types.Manifest = {
 			args = { MESSAGE },
 			log = true,
 		},
-		sc = {
-			description = "staff.cmd.sc",
-			icon = "💬",
-			permission = "staff.sc",
-			aliases = { "staffchat" },
-			args = { MESSAGE },
-		},
 	},
 
 	-- Perfil global (vale em todas as cidades e no Lobby).
@@ -246,7 +238,7 @@ local manifest: Types.Manifest = {
 	Remotes = {
 		-- Aviso grande na tela: (texto já filtrado, quem mandou).
 		Announce = { kind = "event", from = "server", args = { "string", "string" } },
-		-- Uma linha no chat (broadcast, chat da staff), já no idioma do jogador.
+		-- Uma linha no chat (broadcast, avisos do /freeze), já no idioma do jogador.
 		Chat = { kind = "event", from = "server", args = { "string" } },
 		-- Câmera do /spectate: UserId de quem assistir (0 = voltar para si).
 		Spectate = { kind = "event", from = "server", args = { "number" } },

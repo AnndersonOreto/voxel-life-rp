@@ -36,21 +36,37 @@ function Client.escape(text: string): string
 	return escaped
 end
 
-function Client.start(log: Types.Logger)
-	local endpoint = Net.client(Client.NET, Client.REMOTES, log)
+local endpoint: any = nil
 
-	endpoint:on("Reply", function(text: string, kind: string)
-		local channels = TextChatService:FindFirstChild("TextChannels")
-		local channel = channels and (channels:FindFirstChild("RBXSystem") or channels:FindFirstChild("RBXGeneral"))
-		if channel and channel:IsA("TextChannel") then
-			for _, line in string.split(text, "\n") do
-				local color = COLORS[kind] or COLORS.info
-				channel:DisplaySystemMessage(`<font color="{color}">{Client.escape(line)}</font>`)
-			end
-		else
-			log:info("%s", text)
+-- Uma linha do sistema no chat, na cor do tipo ("info", "ok", "error" ou "warn").
+local function line(text: string, kind: string)
+	local channels = TextChatService:FindFirstChild("TextChannels")
+	local channel = channels and (channels:FindFirstChild("RBXSystem") or channels:FindFirstChild("RBXGeneral"))
+	if channel and channel:IsA("TextChannel") then
+		for _, part in string.split(text, "\n") do
+			local color = COLORS[kind] or COLORS.info
+			channel:DisplaySystemMessage(`<font color="{color}">{Client.escape(part)}</font>`)
 		end
-	end)
+	end
+end
+
+-- O que vai em ctx.commands dos módulos no cliente.
+Client.api = {
+	line = line,
+	-- Dica para o texto digitado: { usage, note, options, notes }, ou nil se não deu agora.
+	suggestAsync = function(text: string): any?
+		if endpoint == nil then
+			return nil
+		end
+		local ok, result = pcall(endpoint.invoke, endpoint, "Suggest", text)
+		return if ok and type(result) == "table" then result else nil
+	end,
+}
+
+function Client.start(log: Types.Logger)
+	endpoint = Net.client(Client.NET, Client.REMOTES, log)
+
+	endpoint:on("Reply", line)
 
 	local function refresh()
 		local ok, usable = pcall(function()
@@ -83,10 +99,6 @@ function Client.start(log: Types.Logger)
 		-- O painel de admin roda comandos pelo mesmo caminho do chat.
 		run = function(text: string): boolean
 			return endpoint:invoke("Run", text)
-		end,
-		-- Dica de sintaxe para o texto digitado: { usage, options }.
-		suggest = function(text: string): any
-			return endpoint:invoke("Suggest", text)
 		end,
 	}
 end

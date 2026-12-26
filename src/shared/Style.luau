@@ -55,6 +55,12 @@ Style.Colors = {
 	hud = rgb(16, 18, 28), -- fundo das peças da HUD, meio transparente
 	vip = rgb(255, 205, 50),
 	staff = rgb(255, 95, 95),
+	-- chat: a cor de cada canal
+	chatWhisper = rgb(200, 212, 235),
+	chatShout = rgb(255, 190, 90),
+	chatMe = rgb(214, 170, 255),
+	chatFaction = rgb(110, 235, 190),
+	chatStaff = rgb(255, 150, 150),
 	-- avisos de tela cheia
 	alert = rgb(150, 45, 35), -- punição, manutenção
 	announce = rgb(35, 75, 150), -- anúncio da staff

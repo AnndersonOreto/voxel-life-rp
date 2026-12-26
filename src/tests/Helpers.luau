@@ -306,6 +306,11 @@ function Helpers.fakePerms(): any
 	end
 	-- Cargo para rankAsync: perms.ranks[player ou userId] = { peso, dono? } (padrão { 0, false }).
 	perms.ranks = {} :: { [any]: { any } }
+	-- Grupos para groupsOf: perms.groups[player] = { "dono", "vip" } (padrão: só "default").
+	perms.groups = {} :: { [any]: { string } }
+	function perms.groupsOf(player: any): { string }
+		return perms.groups[player] or { "default" }
+	end
 	function perms.rankAsync(target: any): (number?, boolean)
 		local rank = perms.ranks[target]
 		if rank == nil and type(target) ~= "number" then
@@ -417,7 +422,7 @@ end
 
 -- Chat falso para ctx.chat: o teste "fala" e pergunta se entregaria.
 --   chat.say(player, "oi")              -- roda os onMessage do módulo (canal RBXGeneral)
---   chat.delivers(senderId, recipientId) -- o que os canDeliver do módulo decidiriam
+--   chat.delivers(senderId, recipientId, mensagem?) -- o que os canDeliver do módulo decidiriam
 function Helpers.fakeChat(): any
 	local chat = { deliver = {} :: { any }, listeners = {} :: { any } }
 	function chat.canDeliver(fn: any)
@@ -431,9 +436,9 @@ function Helpers.fakeChat(): any
 			fn(player, text, channel or "RBXGeneral")
 		end
 	end
-	function chat.delivers(senderId: number, recipientId: number): boolean
+	function chat.delivers(senderId: number, recipientId: number, message: any?): boolean
 		for _, fn in chat.deliver do
-			if fn(senderId, recipientId, {}) == false then
+			if fn(senderId, recipientId, message or {}) == false then
 				return false
 			end
 		end

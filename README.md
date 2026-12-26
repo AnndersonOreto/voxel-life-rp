@@ -180,7 +180,7 @@ Tudo o que a staff faz no jogo passa por comandos `/` no chat ([src/server/Comma
 - **`/module enable|disable`:** fica salvo no banco (DataStore `Nucleo`) e vale para os servidores que iniciarem depois.
 - **Alertas do anti-trapaça:** quem tem `ac.notify` (moderador para cima) recebe no chat, em laranja, a 1ª sinalização de cada tipo e a cada 10 repetições.
 - **Histórico (`/logs`):** veja a seção abaixo.
-- **Painel de admin (VOX-15) e chat próprio (VOX-36):** os remotes `Run` e `Suggest` rodam um comando e dão a dica de sintaxe pelo mesmo caminho do chat. A dica enquanto se digita os argumentos depende da caixa de chat própria do jogo, que vem no VOX-36 (o chat padrão do Roblox não deixa ler o que está sendo digitado).
+- **Dica enquanto se digita:** a caixa do chat mostra os comandos que servem, o que cada um faz e o que falta escrever, já filtrado pelas permissões. O chat e o painel usam o mesmo caminho (remotes `Run` e `Suggest`).
 
 ## Relógio, luz e guia de estilo (VOX-23)
 
@@ -292,6 +292,32 @@ A tela do jogo ([src/client/Hud](src/client/Hud), regras em [src/shared/Core/Hud
 - `/hudexemplo pe|correndo|procurado|dirigindo|fome|off` mostra a HUD com valores de mentira, só na tela de quem digitou.
 - Como um módulo usa: [src/modules/README.md](src/modules/README.md#hud-ctxhud).
 
+## Chat
+
+O módulo [Chat](src/modules/Chat) faz a conversa por proximidade, em cima à esquerda, no estilo Minecraft: `[Staff] [Profissão] [VIP] Nome: mensagem`, com uma cor para cada canal. A janela some sozinha sem conversa e volta ao apertar `/`.
+
+| Como falar | Quem recebe |
+| --- | --- |
+| texto normal | quem está a até 70 studs |
+| `/s` (`/sussurrar`) | a até 15 studs |
+| `/g` (`/gritar`) | a até 140 studs |
+| `/me` (`/eu`) `<ação>` | a até 70 studs, em itálico |
+| `/f` (`/faccao`) | a facção, em qualquer lugar da cidade |
+| `/sc` (`/staffchat`) | a staff **desta cidade** |
+
+- **Com a cidade toda** só falam o sistema e a staff (`/announce` e `/broadcast`). Não há mensagem particular: longe, só pelo telefone.
+- **Balão** em cima da cabeça para quem recebe, maior no grito e discreto no sussurro. A facção e a staff não fazem balão.
+- **Comando errado** (`/cs segredo`) não vira conversa: ninguém recebe, e a pessoa é avisada.
+- **`/ignore <jogador>`** (ou `/ignorar`) esconde as mensagens dele e, de novo, volta a mostrar; sem nome, lista. Fica salvo. O chat da staff não se ignora.
+- **Staff:** `/chat clear` e `/chat slow <segundos>` (moderador; a staff não espera) e `/nick <jogador> [apelido]` (administrador; sem apelido, tira). O apelido passa pelo filtro, fica salvo, e a staff vê também o nome de verdade.
+- **Mute** (Punish) vale em todos os canais.
+- **Distâncias e tempo do balão** no `Config` do módulo, ajustáveis ao vivo pela chave `Chat`.
+- **Para outros módulos:** `setJob` e `setFaction`. Veja [src/modules/README.md](src/modules/README.md#chat-ctxchat).
+
+**Regras do Roblox.** Toda conversa entre jogadores tem de passar pelo `TextChatService`, inclusive a da staff. Por isso o `/sc` não atravessa cidades: o Roblox não oferece canal entre servidores. **Em maio de 2027** o chat integrado do Roblox passa a ser obrigatório: ele mostra os nomes do jeito dele e esconde o texto das mensagens do código. As etiquetas antes do nome deixam de aparecer; os canais e as distâncias continuam.
+
+**Teste com duas pessoas.** Os jogadores simulados do Studio não recebem mensagens um do outro (o Roblox trata como contas sem idade verificada). Use duas contas de verdade.
+
 ## Nível, XP e ausência
 
 O módulo [Level](src/modules/Level) conta o tempo ativo de cada jogador na cidade: **10 minutos = 1 XP, 6 XP = 1 nível**. Todo mundo começa no nível 0. O XP só guarda e mostra o progresso. Nível e XP são por cidade e por temporada.
@@ -348,7 +374,7 @@ Módulo [Staff](src/modules/Staff). Cada comando segue o cargo (padrões em par�
 - **Vanish:** personagem invisível, sem nome acima da cabeça, e fica ligado ao trocar de cidade. A lista padrão de jogadores do Roblox ainda mostra quem está em vanish; isso some quando tivermos a nossa lista (VOX-49).
 - **Fly, speed e freeze** rodam na simulação do Server Authority, e o anti-trapaça não confere quem está voando ou com velocidade mudada.
 - **Jogador:** `/heal`, `/kill` (só em cargo menor) e `/revive` no mesmo lugar (coordenador); `/whois` mostra a mesma ficha do painel e `/seen` diz onde e quando o jogador foi visto (ajudante).
-- **Comunicação:** `/announce <mensagem>` mostra um aviso na tela desta cidade, `-c <cidade>` em outra (moderador) e `-g` no começo da mensagem em todas (coordenador). `/broadcast` manda uma linha no chat de todas as cidades (coordenador). `/sc` é o chat da staff entre cidades (ajudante). Todo texto passa pelo filtro do Roblox.
+- **Comunicação:** `/announce <mensagem>` mostra um aviso na tela desta cidade, `-c <cidade>` em outra (moderador) e `-g` no começo da mensagem em todas (coordenador). `/broadcast` manda uma linha no chat de todas as cidades (coordenador). O chat da staff (`/sc`) é do módulo [Chat](#chat). Todo texto passa pelo filtro do Roblox.
 - **Configs:** chave `Staff` no painel (`announceSeconds`, `maxSpeed`, `seenTickSeconds`).
 
 ## Estrutura

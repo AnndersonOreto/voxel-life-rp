@@ -31,6 +31,9 @@
         "Bridge": {
           "$path": "src/modules/Bridge/Shared"
         },
+        "Chat": {
+          "$path": "src/modules/Chat/Shared"
+        },
         "Cities": {
           "$path": "src/modules/Cities/Shared"
         },
@@ -76,6 +79,9 @@
         "$className": "Folder",
         "Bridge": {
           "$path": "src/modules/Bridge/Server"
+        },
+        "Chat": {
+          "$path": "src/modules/Chat/Server"
         },
         "Cities": {
           "$path": "src/modules/Cities/Server"
@@ -129,6 +135,9 @@
         },
         "Modules": {
           "$className": "Folder",
+          "Chat": {
+            "$path": "src/modules/Chat/Client"
+          },
           "Cities": {
             "$path": "src/modules/Cities/Client"
           },
