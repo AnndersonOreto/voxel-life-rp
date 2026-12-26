@@ -14,6 +14,7 @@ local Visuals = {}
 local World = Style.World
 local NAME_DISTANCE = 60
 local HEAD_LIMIT = math.rad(65)
+local WALL_HEIGHT = 1.65 -- altura da luz do círculo
 
 export type Texts = { title: string, text: string, price: string }
 
@@ -260,35 +261,20 @@ function Visuals.circulo(model: Model, point: Interaction.Point, frame: CFrame, 
 	local base = CFrame.new(ground(frame.Position))
 	local color = Style.Point[point.color]
 	local radius = point.reach
-	local disc = block(
-		model,
-		Vector3.new(0.06, radius * 2, radius * 2),
-		base * CFrame.new(0, 0.08, 0) * CFrame.Angles(0, 0, math.pi / 2),
-		color,
-		Style.Material.light
-	)
-	disc.Shape = Enum.PartType.Cylinder
-	disc.Transparency = 0.8
-
-	-- A parede de luz: três faixas, cada uma mais fraca que a de baixo.
-	local sides = math.clamp(math.floor(radius * 5), 16, 40)
-	local width = 2 * radius * math.tan(math.pi / sides)
-	local walls: { { part: Part, base: number } } = {}
-	for index = 1, sides do
-		local turn = base * CFrame.Angles(0, index / sides * math.pi * 2, 0)
-		for _, band in { { 0.05, 0.3, 0.15 }, { 0.3, 0.9, 0.6 }, { 0.9, 1.7, 0.84 } } do
-			local wall = block(
-				model,
-				Vector3.new(width, band[2] - band[1], 0.08),
-				turn * CFrame.new(0, (band[1] + band[2]) / 2, -radius),
-				color,
-				Style.Material.light
-			)
-			wall.Transparency = band[3]
-			wall.CastShadow = false
-			table.insert(walls, { part = wall, base = band[3] })
-		end
-	end
+	-- A parede de luz é um cilindro oco só, sem emenda, como o marcador do GTA. Com peças em
+	-- volta do círculo, as junções apareciam.
+	local center = anchorAt(model, base)
+	center.Name = "Centro"
+	local wall = Instance.new("CylinderHandleAdornment")
+	wall.Name = "Parede"
+	wall.Adornee = center
+	wall.Radius = radius
+	wall.InnerRadius = radius - 0.05
+	wall.Height = WALL_HEIGHT
+	wall.CFrame = CFrame.new(0, WALL_HEIGHT / 2 + 0.04, 0) * CFrame.Angles(math.pi / 2, 0, 0)
+	wall.Color3 = color
+	wall.Transparency = 0.5
+	wall.Parent = center
 	local anchor = anchorAt(model, base * CFrame.new(0, 3.6, 0))
 	local light = Instance.new("PointLight")
 	light.Color = color
@@ -300,10 +286,7 @@ function Visuals.circulo(model: Model, point: Interaction.Point, frame: CFrame, 
 
 	local function step(clock: number)
 		local pulse = 0.5 + 0.5 * math.sin(clock * 2.4)
-		disc.Transparency = 0.74 + 0.14 * pulse
-		for _, wall in walls do
-			wall.part.Transparency = math.min(0.95, wall.base + 0.12 * pulse)
-		end
+		wall.Transparency = 0.45 + 0.12 * pulse
 	end
 	return { model = model, anchor = anchor, step = step }
 end
