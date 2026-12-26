@@ -8,7 +8,13 @@
     "$className": "DataModel",
     "Workspace": {
       "$properties": {
-        "AuthorityMode": "Server"
+        "AuthorityMode": "Server",
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 64,
+        "StreamingTargetRadius": 512,
+        "StreamingIntegrityMode": "PauseOutsideLoadedArea",
+        "StreamOutBehavior": "Opportunistic",
+        "PredictiveStreamingMode": "Enabled"
       }
     },
     "Players": {

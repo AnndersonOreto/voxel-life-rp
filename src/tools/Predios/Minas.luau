@@ -197,9 +197,12 @@ local function galerias(o: Kit.Obra)
 	local n = 0
 	for _, q in T.GALERIAS do
 		local passo = q.escoras
+		if passo == nil then
+			continue -- galeria sem escoras
+		end
 		local d = Vector3.new(q.b.X - q.a.X, 0, q.b.Z - q.a.Z)
 		local l = d.Magnitude
-		local k = if passo then math.max(1, math.floor((l - 2 * q.meia) / passo)) else 0
+		local k = math.max(1, math.floor((l - 2 * q.meia) / passo))
 		for i = 0, k do
 			local t = (q.meia + (l - 2 * q.meia) * i / k) / l
 			local p = q.a:Lerp(q.b, t)

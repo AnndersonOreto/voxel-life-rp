@@ -234,6 +234,26 @@ O terreno é natureza: tem textura, tufos de grama e as cores do Minecraft (gram
 require(game.ServerStorage.Ferramentas.Ilha).aplicarCores()
 ```
 
+## Desempenho do mapa (VOX-24)
+
+Metas: **30 quadros por segundo no celular de entrada, 60 no celular bom e no PC**, e até **1,3 GB** de memória no celular.
+
+O jogador recebe as peças até 512 studs dele (streaming, definido em `scripts/gerar-projeto.ps1`). Dali para a frente aparece o **SLIM**, a versão leve que o Roblox gera sozinho: só a forma e a cor, sem interior. Perto, nada muda.
+
+`Predios.gerar` e `Ruas.gerar` já deixam tudo pronto. Para o que for feito ou mudado à mão:
+
+```lua
+local Desempenho = require(game.ServerStorage.Ferramentas.Desempenho)
+Desempenho.aplicarNoMapa()                          -- só o que ainda não tem
+Desempenho.desfazer(workspace.Predios.Centro.banco) -- volta aos grupos do gerador
+Desempenho.aplicar(workspace.Predios.Centro.banco)
+```
+
+- **Vivo**: o que muda durante o jogo (portas, luzes da noite, elevador, pontos) fica neste modelo, fora do SLIM. Etiqueta nova que um script mexe entra em `Desempenho.ETIQUETAS`.
+- **Bloco 1, 2, 3…**: vizinhos juntos, com SLIM ligado. Poucos blocos grandes são melhores que muitos pequenos.
+- **Letreiros** somem na distância em que já não dá para ler (70 vezes a altura, entre 100 e 900 studs).
+- Depois de mudar um bloco, o Roblox refaz a versão leve na nuvem: salve, dê Play, espere 1 ou 2 minutos e dê Play de novo.
+
 ## Mapa feito à mão (VOX-115)
 
 O gerador é só o primeiro rascunho. Depois dos retoques à mão (rio, cachoeira, forma da ilha, construções, vegetação), **o mapa de verdade é o que está salvo no lugar Cidade da DEV**. O Rojo cuida só do código e nunca mexe no `Workspace` nem no terreno. Tudo abaixo roda no Studio do lugar Cidade, **sem Play**, pela barra de comandos:

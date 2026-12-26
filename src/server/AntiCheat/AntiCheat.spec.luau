@@ -117,8 +117,16 @@ return function(t)
 		local player = newPlayer()
 		w.ac.flag(player, "money", "saldo negativo")
 		w.join(player)
+		-- espera os dados chegarem (com o servidor ocupado, demora mais)
+		local limite = os.clock() + 5
+		local profile
+		repeat
+			task.wait(0.1)
+			local session = w.data.sessions[player]
+			profile = session and session.profiles.global
+		until profile or os.clock() > limite
 		task.wait(0.1)
-		local section = w.data.sessions[player].profiles.global.Data.modules.AntiCheat
+		local section = profile.Data.modules.AntiCheat
 		expect.equal(#section.flags, 1)
 		expect.equal(section.flags[1].kind, "money")
 		w.close()

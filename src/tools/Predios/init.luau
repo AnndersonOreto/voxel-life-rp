@@ -30,6 +30,7 @@ local CentroDeCargas = require(script.CentroDeCargas)
 local Chales = require(script.Chales)
 local Concessionaria = require(script.Concessionaria)
 local Delegacia = require(script.Delegacia)
+local Desempenho = require(script.Parent.Desempenho)
 local Empresa = require(script.Empresa)
 local Empresas = require(script.Empresas)
 local EstacaoCentro = require(script.EstacaoCentro)
@@ -626,6 +627,7 @@ function Predios.gerar(opcoes: Opcoes?): number
 		if velho then
 			velho:Destroy()
 		end
+		Desempenho.aplicar(modelo)
 		modelo.Parent = pasta
 		local mx, mz = lote.largura / 2 + 4, lote.fundo / 2 + 4
 		local planta = Predios.PLANTAS[lote.id]

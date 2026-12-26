@@ -51,6 +51,7 @@ function ConvertTo-PrettyJson($value, [int]$indent = 0) {
 		return "[`n" + ($items -join ",`n") + "`n$pad]"
 	}
 	if ($value -is [bool]) { return $value.ToString().ToLowerInvariant() }
+	if ($value -is [int]) { return [string]$value }
 	if ($null -eq $value) { return 'null' }
 	return ConvertTo-JsonString ([string]$value)
 }
@@ -93,7 +94,16 @@ $project = [ordered]@{
 		'$className' = 'DataModel'
 		# Server Authority (VOX-10): vai junto com o código para todo lugar em que o Rojo conectar.
 		Workspace = [ordered]@{
-			'$properties' = [ordered]@{ AuthorityMode = 'Server' }
+			'$properties' = [ordered]@{
+				AuthorityMode = 'Server'
+				# Streaming (VOX-24): o celular recebe só o que está perto do jogador.
+				StreamingEnabled = $true
+				StreamingMinRadius = 64
+				StreamingTargetRadius = 512
+				StreamingIntegrityMode = 'PauseOutsideLoadedArea'
+				StreamOutBehavior = 'Opportunistic'
+				PredictiveStreamingMode = 'Enabled'
+			}
 		}
 		# Ban API do Roblox (VOX-16): /ban e /tempban usam Players:BanAsync.
 		Players = [ordered]@{

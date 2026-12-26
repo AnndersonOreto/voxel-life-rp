@@ -16,6 +16,7 @@ local Alcas = require(script.Alcas)
 local Altura = require(script.Parent.Ilha.Altura)
 local Boca = require(script.Boca)
 local Cruzamentos = require(script.Cruzamentos)
+local Desempenho = require(script.Parent.Desempenho)
 local Estacao = require(script.Estacao)
 local Geometria = require(script.Geometria)
 local Ilha = require(script.Parent.Ilha)
@@ -2107,6 +2108,9 @@ function Ruas.gerar(opcoes: Opcoes?): Rede
 		if not quais or quais["Cruzamento " .. cz.nome] then
 			construirCruzamento(cz, pasta)
 		end
+	end
+	for _, filho in pasta:GetChildren() do
+		Desempenho.aplicar(filho)
 	end
 	pasta.Parent = raiz
 	local pecas = 0
