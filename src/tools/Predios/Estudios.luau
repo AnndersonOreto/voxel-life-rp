@@ -82,7 +82,7 @@ local function portao(o: Kit.Obra)
 	local c = em(o, 257, 0.3, 11.8)
 	D.guarita(c)
 	c:ponto("portaria_dos_estudios", 0, 3, -5, 180)
-	D.cancela(em(o, 252.8, 0.3, 9.8, 90), 12)
+	D.cancela(em(o:comPortas({ Acesso = "estudio" }), 252.8, 0.3, 9.8, 90), 12)
 	local l = o:grupo("LuzDoPortao")
 	for _, z in { -9, 2, 13 } do
 		PatioPecas.luz(em(l, 233, 0, z, 90):enfeite("Lampada", -0.8, 0.8, 19, 19.5, -1, -0.4, World.betula), 24, 0.7)

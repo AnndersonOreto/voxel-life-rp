@@ -148,7 +148,7 @@ local function terreoDeFora(o: Kit.Obra)
 		{ 30, 38, PISO + 3, PISO + 10 },
 		{ 42, 50, PISO + 3, PISO + 10 },
 	}, { fundos })
-	o:portaNoVao("x", 44, fundos, MADEIRA, OURO, false, true)
+	o:comPortas({ Acesso = "funcionarios" }):portaNoVao("x", 44, fundos, MADEIRA, OURO, false, true)
 	-- escada dos fundos, até o estacionamento
 	o:lance(-6, 6, 52.5, 44.6, 0, PISO, -1, BRANCO)
 end

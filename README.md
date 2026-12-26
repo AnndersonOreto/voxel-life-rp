@@ -260,6 +260,19 @@ A ponte da Avenida da Praia até a ilha do sul (lugar do aeroporto) tem um vão 
 - **Tempos** (cancelas, subida, espera, pisca-pisca) no `Config` do módulo, ajustáveis ao vivo pela chave `Bridge`.
 - **Para outros módulos** (os barcos, quando existirem): `Bridge.raise()`, `Bridge.lower()`, `Bridge.state()` e o evento `StateChanged(estado)`.
 
+## Portas, portões e cancelas
+
+Todas as portas da cidade (módulo [Doors](src/modules/Doors), peças feitas pelo gerador de prédios). Começam fechadas, abrem com o botão de interação (E, X no controle ou toque) e fecham sozinhas em 5 s. Nunca prendem ninguém: a folha aberta não tem colisão e só fecha com o vão livre.
+
+- **Vidro:** nas lojas e nos prédios, abre sozinha para quem chega. Nas casas, abre com o botão.
+- **Trancadas:** o atributo `Acesso` da porta diz a regra (`policia`, `funcionarios`, `cofre`, `estudio`, `reality`). Quem não pode vê um aviso. Enquanto as profissões não existem, só a staff abre.
+- **Prisão:** os portões 1 a 5 abrem pela mesa da sala de controle, um de cada vez, e fecham em 15 s.
+- **Cancelas:** sobem quando um veículo chega. A da Polícia, a da Prefeitura e a dos Estúdios só para quem tem acesso.
+- **Staff** (a partir de moderador): abre qualquer porta com regra (`doors.open`). `/door` (ou `/porta`) mostra o estado da mais perto; `/door open|close|lock|unlock` mexe nela (`doors.manage`). `lock` vale para todos, inclusive a staff. `/door pass` desliga a sua passagem de staff, para testar como jogador comum.
+- **Para outros módulos:** `Doors.rule("policia", function(player, door) return ... end)` diz quem abre; `Doors.setAccess(porta, regra)`, `Doors.find(peça)`, `Doors.open`, `Doors.close`, `Doors.lock` e o evento `Changed(porta, aberta)`.
+- **No mapa:** as portas ficam salvas abertas, com o pivô na dobradiça. Pode mover o prédio à mão: a porta vai junto.
+- **Tempos e distâncias** no `Config` do módulo, ajustáveis ao vivo pela chave `Doors`.
+
 ## Elevadores
 
 Os elevadores dos prédios (módulo [Elevator](src/modules/Elevator), modelo feito pelo gerador de prédios em [Elevador.luau](src/tools/Predios/Elevador.luau)). Os primeiros são os dois da Prefeitura, um em cada torre, do subsolo (Câmara e Senado) ao gabinete presidencial. O jogador chama pelo botão ao lado da porta e escolhe o andar clicando no painel da cabine.

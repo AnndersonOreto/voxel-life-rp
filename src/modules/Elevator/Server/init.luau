@@ -353,7 +353,8 @@ local function connect(lift: Lift)
 			local prompt = Instance.new("ProximityPrompt")
 			prompt.ActionText = context.text("elevator.prompt.call")
 			prompt.ObjectText = context.text("elevator.prompt.name")
-			prompt.MaxActivationDistance = 8
+			-- curto, para não esconder o botão de uma porta vizinha (a tecla é a mesma)
+			prompt.MaxActivationDistance = 5
 			prompt.RequiresLineOfSight = false
 			prompt.Parent = call
 			CollectionService:AddTag(prompt, Layout.PROMPT)

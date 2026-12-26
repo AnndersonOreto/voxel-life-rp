@@ -32,6 +32,7 @@ local registry = Loader.run({
 	manifests = ReplicatedStorage:WaitForChild("Modules"),
 	runtimes = script.Parent:WaitForChild("Modules"),
 	switches = ModuleSwitches,
+	interact = Interaction.api,
 })
 
 -- Pontos de interação (atendentes, círculos, placas, botões) e o menu padrão.

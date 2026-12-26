@@ -87,6 +87,32 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `stateRefreshSeconds` | De quanto em quanto tempo cada servidor relê a lista de cidades, a manutenção e a whitelist (segundos) (de 10 a 300; não vai para o jogador) | `30` |
 | `ticketSeconds` | Quanto tempo o jogador chamado da fila tem para chegar (segundos) (de 15 a 300; não vai para o jogador) | `60` |
 
+## Doors
+
+- **Chave:** `Doors`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Doors. autoCloseSeconds: Segundos até a porta automática e a cancela fecharem depois que o último sai de perto (de 0.5 a 30). Padrão: 1.5 | autoDistance: Distância (studs) em que a porta de vidro abre sozinha (de 3 a 20). Padrão: 8 | closeSeconds: Segundos até uma porta comum fechar sozinha (de 1 a 120). Padrão: 5 | gateSeconds: Segundos até um portão da prisão fechar sozinho (de 3 a 300). Padrão: 15 | reach: Distância (studs) para abrir uma porta com o botão (de 3 a 15). Padrão: 7 | vehicleDistance: Distância (studs) em que a cancela sobe para um veículo (de 8 a 30). Padrão: 24
+
+```json
+{
+  "autoCloseSeconds": 1.5,
+  "autoDistance": 8,
+  "closeSeconds": 5,
+  "gateSeconds": 15,
+  "reach": 7,
+  "vehicleDistance": 24
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `autoCloseSeconds` | Segundos até a porta automática e a cancela fecharem depois que o último sai de perto (de 0.5 a 30) | `1.5` |
+| `autoDistance` | Distância (studs) em que a porta de vidro abre sozinha (de 3 a 20) | `8` |
+| `closeSeconds` | Segundos até uma porta comum fechar sozinha (de 1 a 120) | `5` |
+| `gateSeconds` | Segundos até um portão da prisão fechar sozinho (de 3 a 300) | `15` |
+| `reach` | Distância (studs) para abrir uma porta com o botão (de 3 a 15) | `7` |
+| `vehicleDistance` | Distância (studs) em que a cancela sobe para um veículo (de 8 a 30) | `24` |
+
 ## Elevator
 
 - **Chave:** `Elevator`

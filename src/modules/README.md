@@ -441,6 +441,8 @@ Outros campos do `on`: `text`, `color`, `action` (chave de texto do botão, ex.:
 - `hold` é uma demora na tela, não uma prova: o servidor só garante o intervalo entre duas ações de segurar. Ação que dá dinheiro precisa do próprio limite.
 - Com um `ProximityPrompt` do Roblox na tela (botão do elevador), o nosso botão espera, porque a tecla é a mesma.
 
+**No cliente**, `ctx.interact` serve para o que não é ponto do mapa: `ctx.interact.source(function(position, humanoid) return { key, position, distance, text, use } end)` oferece algo ao mesmo botão (ganha o mais perto; `nil` = nada por perto) e `ctx.interact.notice(texto)` mostra o aviso no topo da tela. O módulo Doors usa os dois; o servidor confere tudo de novo.
+
 **Nos testes**, `ctx.interact` é falso (`Helpers.fakeInteract`): `ctx.interact.use(player, "venda", { preco = 10 })` e `ctx.interact.choose(player, "venda", { preco = 10 }, "agua")` devolvem o que o módulo respondeu. O Hello tem um ponto de cada estilo, ao lado do spawn da praça na DEV.
 
 ## Ligar e desligar

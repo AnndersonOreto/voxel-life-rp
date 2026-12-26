@@ -36,6 +36,8 @@ local MADEIRA = World.abeto
 local OURO = World.latao
 local ACO = World.pedra
 local MARCA = World.azul
+local EQUIPE: Kit.Portas = { Acesso = "funcionarios" }
+local COFRE: Kit.Portas = { Acesso = "cofre" }
 
 local PISO = 4.2 -- térreo, acima da calçada
 local TETO = PISO + 14
@@ -387,7 +389,7 @@ local function caixas(o: Kit.Obra)
 	local portaE, portaD = { -28, -24, y, y + 8.5 }, { 24, 28, y, y + 8.5 }
 	o:parede("x", 22.5, -30, 30, y, TETO, 1, INTERNA, { { -21.5, 21.5, y, y + 10.5 }, portaE, portaD })
 	for _, v in { portaE, portaD } do
-		o:portaNoVao("x", 22.5, v, MADEIRA, OURO)
+		o:comPortas(EQUIPE):portaNoVao("x", 22.5, v, MADEIRA, OURO)
 		placa(o, "Funcionários", (v[1] + v[2]) / 2, y + 10, 22, 0, 5.6)
 	end
 	o:caixa("Balcao", -21.5, 21.5, y, y + 3.4, 21.6, 23.4, MADEIRA)
@@ -520,8 +522,8 @@ local function fundosDoTerreo(o: Kit.Obra)
 	local ladoE, ladoD = { 27, 31, y, y + 8.5 }, { 27, 31, y, y + 8.5 }
 	o:parede("z", -30.5, 23, 47, y, TETO, 1, INTERNA, { ladoE })
 	o:parede("z", 30.5, 23, 47, y, TETO, 1, INTERNA, { ladoD })
-	o:portaNoVao("z", -30.5, ladoE, MADEIRA, OURO)
-	o:portaNoVao("z", 30.5, ladoD, MADEIRA, OURO, false, false)
+	o:comPortas(EQUIPE):portaNoVao("z", -30.5, ladoE, MADEIRA, OURO)
+	o:comPortas(EQUIPE):portaNoVao("z", 30.5, ladoD, MADEIRA, OURO, false, false)
 	placa(o, "Funcionários", -31.1, y + 10, 29, 90, 5.6)
 
 	-- hall dos fundos
@@ -550,8 +552,8 @@ local function fundosDoTerreo(o: Kit.Obra)
 	local tesouraria = { -19, -15, y, y + 8.5 }
 	local cofre = { 24.6, 28.6, y, y + 8.5 }
 	o:parede("x", 38.4, -30, 30, y, TETO, 1, INTERNA, { tesouraria, cofre })
-	o:portaNoVao("x", 38.4, tesouraria, MADEIRA, OURO)
-	o:portaNoVao("x", 38.4, cofre, ACO, World.cinza, false, true)
+	o:comPortas(EQUIPE):portaNoVao("x", 38.4, tesouraria, MADEIRA, OURO)
+	o:comPortas(COFRE):portaNoVao("x", 38.4, cofre, ACO, World.cinza, false, true)
 	placa(o, "Tesouraria", -17, y + 10, 37.8, 0, 5)
 	placa(o, "Cofre: acesso restrito", 24.4, y + 10, 37.8, 0, 9)
 	o:parede("z", -6.5, 38.9, 47, y, TETO, 1, INTERNA)
@@ -770,7 +772,7 @@ local function grade(o: Kit.Obra, z: number, x0: number, x1: number, y1: number,
 		x += 1
 	end
 	o:enfeite("Travessa", x0, x1, topo + 0.2, topo + 0.7, z - 0.3, z + 0.3, World.cinza)
-	o:portaNoVao("x", z, { porta[1], porta[2], SUB, topo }, World.cinza, ACO, true)
+	o:comPortas(COFRE):portaNoVao("x", z, { porta[1], porta[2], SUB, topo }, World.cinza, ACO, true)
 end
 
 -- Porta redonda de cofre, aberta para quem chega (de -Z). O vão fica em x = -5 a 5, y = 0 a 9,6.
@@ -779,7 +781,11 @@ function Banco.portaRedonda(v: Kit.Obra)
 	v:enfeite("MolduraDoCofre", 5, 6.4, 0, 11, -1.5, -1, World.cinza)
 	v:enfeite("MolduraDoCofre", -5, 5, 9.6, 11, -1.5, -1, World.cinza)
 	local g = v:grupo("PortaDoCofre")
-	local p = g:em(CFrame.new(-5.4, 4.9, -2.2) * CFrame.Angles(0, math.rad(100), 0) * CFrame.new(5, 0, 0))
+	local fechada = v.cf * CFrame.new(-5.4, 4.9, -2.2)
+	v:marcarPorta(g.pai :: Model, fechada, 1, -100, "cofre")
+	local p = Kit.nova(g.pai, fechada * CFrame.Angles(0, math.rad(100), 0) * CFrame.new(5, 0, 0))
+	-- a chapa cobre os cantos do vão quadrado
+	p:caixa("Chapa", -4.9, 6, -4.85, 5.1, 0.3, 0.65, World.cinza)
 	p:disco("Porta", 0, 0, 0, 9.4, 1.4, ACO, true)
 	p:disco("Porta", 0, 0, -0.8, 7.6, 0.4, World.cinzaClaro)
 	p:disco("Porta", 0, 0, 0.9, 8, 0.5, World.cinza)
@@ -821,7 +827,7 @@ local function subsolo(o: Kit.Obra)
 	o:ponto("seguranca", 17.6, s + 3, 30, -90)
 	-- parede de aço com a porta redonda e a grade dos cofres particulares
 	o:parede("x", 21.5, -30, 28, s, t, 2, ACO, { { 2, 12, s, s + 9.6 }, { -27, -18, s, s + 10 } })
-	Banco.portaRedonda(em(o, 7, SUB, 21.5, 180))
+	Banco.portaRedonda(em(o:comPortas(COFRE), 7, SUB, 21.5, 180))
 	grade(o, 21.5, -27, -18, s + 10, { -25, -20.5 })
 	placa(o, "Cofres particulares", -22.5, s + 11, 22.6, 180, 8)
 	-- cofre

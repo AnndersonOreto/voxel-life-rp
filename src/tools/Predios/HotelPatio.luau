@@ -6,6 +6,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local DelegaciaMoveis = require(script.Parent.DelegaciaMoveis)
 local Kit = require(script.Parent.Kit)
 local M = require(script.Parent.HotelMoveis)
 local Moveis = require(script.Parent.Moveis)
@@ -362,8 +363,7 @@ local function rampa(o: Kit.Obra)
 	end
 	g:caixa("Portico", -10.3, 10.3, 11, 13.4, -0.6, 0.6, GRAFITE)
 	g:letreiro("GARAGEM DO HOTEL", 0, 12.2, -0.6, 17, 1.9, DESTAQUE, World.quartzo)
-	g:caixa("Cancela", 8, 9.2, 0, 3.6, 1, 2.2, World.amarelo)
-	g:barra("Haste", Vector3.new(8.6, 3.2, 1.6), Vector3.new(8, 11, 1.6), 0.4, 0.4, World.branco)
+	DelegaciaMoveis.cancela(em(g, 8.6, 0, 1.6, 180), 17)
 	g:ponto("entrada_da_garagem", 0, 3, 3.6, 0)
 	-- luz da boca
 	local l = o:grupo("LuzDaRampa")

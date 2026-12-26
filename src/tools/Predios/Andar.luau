@@ -1,10 +1,12 @@
 --!strict
 -- Confere se dá para ir a pé de um ponto a outros num prédio já gerado: um corpo do tamanho do
--- jogador explora o chão passo a passo, subindo degraus, sem pular e sem abrir portas. Usa o
--- que está no Workspace, então rode depois de gerar (Edit ou Play).
+-- jogador explora o chão passo a passo, subindo degraus, sem pular. As portas (etiqueta
+-- "Porta") contam como abertas, porque o módulo Doors tira a colisão da folha aberta.
+-- Usa o que está no Workspace, então rode depois de gerar (Edit ou Play).
 --
 --   local perdidos = Andar.perdidos(base, inicio, { cozinha = Vector3.new(...) }, limites)
 
+local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")
 
 local Andar = {}
@@ -26,9 +28,12 @@ function Andar.perdidos(base: CFrame, inicio: Vector3, alvos: { [string]: Vector
 	corpo.Parent = Workspace
 	local toque = OverlapParams.new()
 	toque.RespectCanCollide = true
+	local portas = CollectionService:GetTagged("Porta")
+	toque.FilterDescendantsInstances = portas
 	local raio = RaycastParams.new()
 	raio.RespectCanCollide = true
 	raio.IgnoreWater = true
+	raio.FilterDescendantsInstances = portas
 
 	local fila: { Vector3 } = {}
 	local grade: { [number]: { number } } = {}

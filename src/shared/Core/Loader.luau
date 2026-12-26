@@ -77,7 +77,7 @@ export type Options = {
 	-- Servidor: os pontos do mapa (src/server/Markers). Sem ele, ctx.markers fica nil.
 	markers: any?,
 	-- Servidor: os pontos de interação (src/server/Interaction). Precisa de markers. Sem ele,
-	-- ctx.interact fica nil.
+	-- ctx.interact fica nil. Cliente: o botão de interação (src/client/Interaction).
 	interact: any?,
 	-- Chamado depois do init de todos e antes do start (ex.: ler os pontos do mapa).
 	beforeStart: (() -> ())?,
@@ -427,6 +427,7 @@ function Loader.run(options: Options): Registry
 				markers = markersApi,
 				interact = if markersApi and options.interact
 					then options.interact.forModule(name, markersApi)
+					elseif side == "Client" then options.interact
 					else nil,
 			}
 			contexts[name] = ctx

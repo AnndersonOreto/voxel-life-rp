@@ -93,7 +93,7 @@ local function casca(o: Kit.Obra)
 	o:parede("z", -X, ZF + 0.5, ZT - 0.5, PISO, A2, 1, GRAFITE, {}, PAREDE)
 	local servico = vao(15.4, 19, PISO)
 	o:parede("x", ZT, -X - 0.5, X + 0.5, PISO, A2, 1, PAREDE, { servico }, GRAFITE)
-	porta(o, "x", ZT, servico, true)
+	porta(o:comPortas({ Acesso = "funcionarios" }), "x", ZT, servico, true)
 	-- 2º andar, revestido de madeira, com janelas em fita
 	local y1 = COB - LAJE
 	local f2 = { vao(-19, -8, A2 + 3, 6.4), vao(-4.4, 18.6, A2 + 3, 6.4) }
@@ -420,7 +420,7 @@ local function segundo(o: Kit.Obra)
 	o:parede("x", CORREDOR, -X + 0.5, X - 0.5, y, teto, 0.6, PAREDE, { dep, ofi, ger })
 	porta(o, "x", CORREDOR, ofi)
 	porta(o, "x", CORREDOR, ger)
-	o:portaNoVao("x", CORREDOR, dep, World.pedra, GRAFITE, false)
+	o:comPortas({ Acesso = "funcionarios" }):portaNoVao("x", CORREDOR, dep, World.pedra, GRAFITE, false)
 	placa(o, "Depósito", -10.2, y + 9.8, CORREDOR - 0.35, 0, 5)
 	placa(o, "Oficina", 1.6, y + 9.8, CORREDOR - 0.35, 0, 5)
 	placa(o, "Gerência", 13.8, y + 9.8, CORREDOR - 0.35, 0, 5)

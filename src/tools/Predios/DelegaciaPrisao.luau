@@ -58,8 +58,9 @@ local function luz(o: Kit.Obra, x: number, y: number, z: number, brilho: number,
 end
 
 -- Portão de barras no corredor (paredes em `a0` e `a1`), com a parede em cima.
-local function portao(o: Kit.Obra, x: number, y: number, numero: string, fundo: Color3)
-	D.grade(o, "z", x, NORTE + 0.3, 14.5, y, y + 10, { 7, 11 })
+local function portao(o: Kit.Obra, x: number, y: number, numero: string, fundo: Color3, ordem: number?)
+	local g = if ordem then o:comPortas({ Grupo = "prisao", Numero = ordem, Acesso = "policia" }) else o
+	D.grade(g, "z", x, NORTE + 0.3, 14.5, y, y + 10, { 7, 11 })
 	o:caixa("Verga", x - 0.3, x + 0.3, y + 10, y + 13, NORTE + 0.3, 14.5, PAREDE)
 	em(o, x + 0.4, y + 11.5, 9.4, -90):letreiro(numero, 0, 0, 0, 7, 1.6, fundo, World.branco)
 	o:enfeite("Limite", x + 0.5, x + 0.9, y + 0.06, y + 0.1, NORTE + 0.3, 14.5, World.amarelo)
@@ -72,7 +73,7 @@ function Prisao.entrada(o: Kit.Obra)
 	local y, t = PISO, 14
 	piso(o, -45.4, PORTOES[1], NORTE + 0.3, SUL, y, CONCRETO)
 	for i, x in PORTOES do
-		portao(o, x, y, `PORTÃO {i}`, AZUL)
+		portao(o, x, y, `PORTÃO {i}`, AZUL, i)
 	end
 	for _, x in { -13, -27, -40 } do
 		luz(o, x, y + 13, 9.4, 0.2)
@@ -162,7 +163,7 @@ local function cascaDoPavilhao(o: Kit.Obra)
 	for _, v in vista do
 		janelaDeCela(o, "x", Z1, v)
 	end
-	porta(o, "x", Z1, paraPatio)
+	porta(o:comPortas({}), "x", Z1, paraPatio)
 	local oeste: { Kit.Vao } = { { 41, 53, 12.4, 17 } }
 	o:parede("z", X0, ZT + 0.5, Z1 - 0.5, PISO, TETO, 1, PEDRA, oeste, PAREDE)
 	janelaDeCela(o, "z", X0, oeste[1])
@@ -206,7 +207,8 @@ local function frenteDoPavilhao(o: Kit.Obra)
 	o:parede("z", b, ZT + 0.9, FRENTE, y, t, 0.6, PAREDE, { copa })
 	porta(o, "z", b, copa)
 	-- portões de barras da última eclusa e da entrada do choque
-	D.grade(o, "x", FRENTE, X0 + 0.5, a - 0.3, y, t, { -43.4, -39 })
+	local ultima = o:comPortas({ Grupo = "prisao", Numero = 5, Acesso = "policia" })
+	D.grade(ultima, "x", FRENTE, X0 + 0.5, a - 0.3, y, t, { -43.4, -39 })
 	em(o, -41.2, t - 0.6, FRENTE - 0.4):letreiro("PORTÃO 5", 0, 0, 0, 6, 1, AZUL, World.branco)
 	D.grade(o, "x", FRENTE, d + 0.3, X1 - 0.5, y, t, { 10.6, 15 })
 	em(o, 12.8, t - 0.6, FRENTE + 0.4, 180):letreiro("SÓ POLÍCIA", 0, 0, 0, 6, 1, World.vermelho, World.branco)
@@ -316,7 +318,7 @@ local function celasDoPavilhao(o: Kit.Obra)
 		o:parede("z", x, CELA - 0.2, Z1 - 0.5, P2, TETO, 0.5, PAREDE)
 	end
 	-- passagem para o pátio: portão de barras e porta de aço
-	D.grade(o, "x", CELA, SAIDA[1] + 0.25, SAIDA[2] - 0.25, PISO, P2 - 0.8, { -16.2, -11.8 })
+	D.grade(o:comPortas({}), "x", CELA, SAIDA[1] + 0.25, SAIDA[2] - 0.25, PISO, P2 - 0.8, { -16.2, -11.8 })
 	em(o, -14, P2 - 1.4, CELA - 0.4):letreiro("PÁTIO", 0, 0, 0, 4, 1, AZUL, World.branco)
 	luz(o, -14, P2 - 0.8, 64.6, 0.12, 12)
 	-- em cima dela, um canto com banco e janela
@@ -335,8 +337,8 @@ local function salasDeCima(o: Kit.Obra)
 	})
 	o:vidro(-26, -16, y + 3.2, y + 7.6, FRENTE - 0.1, FRENTE + 0.1)
 	o:vidro(4, 14, y + 3.2, y + 7.6, FRENTE - 0.1, FRENTE + 0.1)
-	porta(o, "x", FRENTE, oficina, true)
-	porta(o, "x", FRENTE, livros, true)
+	porta(o:comPortas({}), "x", FRENTE, oficina, true)
+	porta(o:comPortas({}), "x", FRENTE, livros, true)
 	placa(o, "Oficina", -30.8, y + 8.9, FRENTE + 0.4, 180, 5)
 	placa(o, "Biblioteca", -1.8, y + 8.9, FRENTE + 0.4, 180, 5)
 	o:parede("z", -13, ZT + 1.6, FRENTE - 0.3, y, TETO, 0.6, PAREDE)

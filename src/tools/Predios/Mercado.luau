@@ -99,7 +99,7 @@ local function casca(o: Kit.Obra)
 	for _, j in fundos do
 		vidraca(o, "x", ZT, j, 4.8)
 	end
-	porta(o, "x", ZT, servico, true)
+	porta(o:comPortas({ Acesso = "funcionarios" }), "x", ZT, servico, true)
 	o:enfeite("Enrolar", 19.6, 30.4, PISO + 8.2, PISO + 10, ZT + 0.5, ZT + 1.6, World.pedra)
 	for _, x in { 19.7, 30.3 } do
 		o:enfeite("Trilho", x - 0.2, x + 0.2, PISO, PISO + 8.4, ZT + 0.5, ZT + 0.9, ESCURO)
@@ -360,7 +360,7 @@ local function fundo(o: Kit.Obra)
 	end
 	table.insert(vaos, estoque)
 	o:parede("x", zp, -33.5, 33.5, y, teto, 0.6, PAREDE, vaos)
-	porta(o, "x", zp, estoque)
+	porta(o:comPortas({ Acesso = "funcionarios" }), "x", zp, estoque)
 	C.placa(o, "Só funcionários", 17.2, y + 9, zp - 0.3, 0, 6)
 	for i, b in balcoes do
 		local x0, x1 = b[1] :: number, b[2] :: number

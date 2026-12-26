@@ -144,10 +144,10 @@ local function paredes(o: Kit.Obra)
 	-- frente, com as portas da equipe nas pontas
 	local equipe = { vao(-54, -50, PISO), vao(50, 54, PISO) }
 	g:parede("x", FRENTE + 0.5, -MX, MX, 0, 13, 1, BRANCO, { entrada, equipe[1], equipe[2] }, E.ESCURO)
-	M.portaDeVidro(g, "x", FRENTE + 0.5, entrada)
+	M.portaDeVidro(g:comPortas({ Acesso = "reality" }), "x", FRENTE + 0.5, entrada)
 	for i, v in equipe do
 		-- a do norte abre para fora: para dentro ela fecharia o corredor
-		D.porta(g, "x", FRENTE + 0.5, v, i == 2)
+		D.porta(g:comPortas({ Acesso = "estudio" }), "x", FRENTE + 0.5, v, i == 2)
 	end
 	M.placa(g, "Só equipe", -52, 10.2, FRENTE, 0, 6)
 	M.placa(g, "Só equipe", 52, 10.2, FRENTE, 0, 6)

@@ -26,6 +26,31 @@ local Visuals = require(script.Visuals)
 
 local Interaction = {}
 
+-- O que um módulo oferece ao botão sem ser um ponto do mapa (ex.: a porta mais perto).
+export type Offer = {
+	key: any, -- quem é (a mesma key: o mesmo botão)
+	position: Vector3, -- onde o botão aparece
+	distance: number, -- até o jogador: ganha o mais perto
+	text: string, -- o que está escrito no botão, já traduzido
+	use: () -> (), -- apertou
+}
+type Source = (position: Vector3, humanoid: Humanoid) -> Offer?
+
+local sources: { Source } = {}
+local showNotice: ((text: string) -> ())? = nil
+
+-- ctx.interact dos módulos no cliente.
+Interaction.api = {
+	source = function(find: Source)
+		table.insert(sources, find)
+	end,
+	notice = function(message: string)
+		if showNotice then
+			showNotice(message)
+		end
+	end,
+}
+
 local SHOW_DISTANCE = 160 -- monta o estilo do ponto
 local HIDE_DISTANCE = 190 -- e tira
 local STEP_DISTANCE = 60 -- anima
@@ -71,6 +96,8 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 
 	local items: { [StringValue]: Item } = {}
 	local current: Item? = nil -- o ponto do botão na tela
+	local offered: Offer? = nil -- ou a oferta de um módulo (nunca os dois)
+	local offering = false -- esperando a resposta de uma oferta
 	local opened: Item? = nil -- o ponto do menu aberto
 	local asking = false -- esperando o servidor
 	local holdStart: number? = nil
@@ -177,6 +204,8 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		end,
 	})
 
+	showNotice = menu.notice
+
 	-- O botão do ponto mais perto -----------------------------------------------------------
 	local prompt: BillboardGui = make("BillboardGui", {
 		Name = "VoxelInteragir",
@@ -270,9 +299,21 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		closeMenu(true)
 	end)
 
+	-- Onde o botão de uma oferta se prende.
+	local offerAnchor: Part = make("Part", {
+		Name = "AncoraDaOferta",
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		Transparency = 1,
+		Size = Vector3.one * 0.2,
+	}, world)
+
 	local function drawPrompt()
 		local item = current
-		if item == nil then
+		local offer = offered
+		if item == nil and offer == nil then
 			prompt.Enabled = false
 			return
 		end
@@ -288,6 +329,19 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		keyImage.Image = image
 		pill.Size = UDim2.fromOffset(0, if isTouch then 56 else 46)
 		caption.TextSize = if isTouch then 20 else 18
+		if offer then
+			caption.Text = offer.text
+			fill.Size = UDim2.fromScale(0, 1)
+			offerAnchor.Position = offer.position
+			prompt.SizeOffset = Vector2.new(0, 0.5)
+			prompt.Adornee = offerAnchor
+			prompt.Enabled = true
+			return
+		end
+		if item == nil then
+			return
+		end
+		prompt.SizeOffset = Vector2.new(0, 0.78)
 		local action = text(item.point.actionKey)
 		if item.point.hold > 0 then
 			action =
@@ -300,8 +354,13 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		prompt.Enabled = true
 	end
 
-	local function setCurrent(item: Item?)
-		if item ~= current then
+	local function setCurrent(item: Item?, offer: Offer?)
+		local shown = offered
+		local same = if shown and offer
+			then shown.key == offer.key and shown.text == offer.text and shown.position == offer.position
+			else shown == offer
+		offered = offer
+		if item ~= current or not same then
 			current = item
 			holdStart = nil
 			drawPrompt()
@@ -314,6 +373,20 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		end
 		if opened then
 			closeMenu(true) -- a mesma tecla que abre fecha
+			return
+		end
+		local offer = offered
+		if offer then
+			if not offering then
+				offering = true
+				task.spawn(function()
+					local ok, problem = pcall(offer.use)
+					offering = false
+					if not ok then
+						log:warn("oferta: %s", tostring(problem))
+					end
+				end)
+			end
 			return
 		end
 		local item = current
@@ -506,7 +579,18 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 			end
 		end
 		menuContext.Enabled = opened ~= nil
-		setCurrent(if opened or next(foreign) then nil else best)
+		if opened or next(foreign) then
+			setCurrent(nil)
+			return
+		end
+		local offer: Offer? = nil
+		for _, find in sources do
+			local ok, found = pcall(find, position, humanoid)
+			if ok and found and found.distance < bestDistance then
+				offer, bestDistance = found, found.distance
+			end
+		end
+		setCurrent(if offer then nil else best, offer)
 	end
 
 	local sinceVisual, sinceSelect = math.huge, math.huge

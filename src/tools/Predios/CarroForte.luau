@@ -44,6 +44,7 @@ local DENTRO = World.quartzo:Lerp(World.cinzaClaro, 0.25)
 local CARRO = World.cinzaClaro:Lerp(World.branco, 0.2)
 
 local H = PISO + 8.4 -- altura das portas
+local EQUIPE: Kit.Portas = { Acesso = "funcionarios" }
 
 -- Câmera de segurança numa parede (costas em z = 0).
 local function camera(o: Kit.Obra)
@@ -250,7 +251,7 @@ local function predio(o: Kit.Obra)
 	)
 		g:parede(eixo, pos, a, b, PISO, topo, 0.8, DENTRO, vaos, DENTRO)
 		for _, v in portas do
-			g:portaNoVao(eixo, pos, v, ESCURO, OURO, false, inverte)
+			g:comPortas(EQUIPE):portaNoVao(eixo, pos, v, ESCURO, OURO, false, inverte)
 		end
 	end
 	local guiche: Kit.Vao = { -15, 1, PISO + 3.6, PISO + 8 }
@@ -362,10 +363,10 @@ local function dinheiro(o: Kit.Obra)
 		c:caixa("Malote", q[1] - 0.6, q[1] + 0.6, 1.4, 2.7, q[2] - 0.7, q[2] + 0.7, World.arenito)
 		c:enfeite("Lacre", q[1] - 0.2, q[1] + 0.2, 2.7, 3, q[2] - 0.2, q[2] + 0.2, World.vermelho)
 	end
-	g:portaNoVao("z", X1, { PORTAS.carga[1], PORTAS.carga[2], 0, 9 }, ESCURO, OURO, false, true)
+	g:comPortas(EQUIPE):portaNoVao("z", X1, { PORTAS.carga[1], PORTAS.carga[2], 0, 9 }, ESCURO, OURO, false, true)
 	luz(o, -12, 58, 22)
 	-- cofre
-	Banco.portaRedonda(em(g, 0, 0, 65.8))
+	Banco.portaRedonda(em(g:comPortas({ Acesso = "cofre" }), 0, 0, 65.8))
 	local v = em(o, 0, PISO, 0):grupo("Cofre")
 	for _, r in { { XE + 0.4, XE + 0.8, 66.5, Z1 - 0.7 }, { X1 - 1.1, X1 - 0.7, 66.5, Z1 - 0.7 } } do
 		v:caixa("Forro", r[1], r[2], 0, ALTO - PISO, r[3], r[4], World.cinza)

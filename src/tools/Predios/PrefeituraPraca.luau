@@ -7,6 +7,7 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local DelegaciaMoveis = require(script.Parent.DelegaciaMoveis)
 local Estacionamento = require(script.Parent.Estacionamento)
 local Kit = require(script.Parent.Kit)
 local Moveis = require(script.Parent.Moveis)
@@ -447,8 +448,10 @@ local function estacionamento(o: Kit.Obra)
 			true
 		)
 		-- cancela aberta
-		q:caixa("Cancela", s * 96 - 0.6, s * 96 + 0.6, 0, 3.6, -85.6, -84.4, World.amarelo)
-		q:barra("Cancela", Vector3.new(s * 96, 3.2, -85), Vector3.new(s * 93.6, 15, -85), 0.4, 0.4, World.vermelho)
+		DelegaciaMoveis.cancela(
+			em(q:comPortas({ Acesso = "funcionarios" }), s * 96, 0, -85, if s > 0 then 180 else 0),
+			18
+		)
 		q:ponto("cancela", s * 86, 1, -85)
 		-- fileira encostada no prédio
 		for i = 0, 8 do

@@ -180,7 +180,7 @@ local function casca(o: Kit.Obra)
 		o:enfeite("Montante", x - 0.2, x + 0.2, PISO, h, ZF - 0.45, ZF + 0.45, AZUL)
 	end
 	o:enfeite("Montante", -16, 16, entrada[4], entrada[4] + 0.5, ZF - 0.4, ZF + 0.4, AZUL)
-	o:portaNoVao("x", ZF, entrada, World.cinza, AZUL, true)
+	o:comPortas({}):portaNoVao("x", ZF, entrada, World.cinza, AZUL, true)
 
 	local grades = { { -20, -11, frestas[1], frestas[2] }, { 6, 13, frestas[1] + 1, frestas[2] } }
 	paredeDeFora(o, "z", -X, ZF + 0.5, ZT - 0.5, PISO, A2, PEDRA, grades)
@@ -206,7 +206,7 @@ local function casca(o: Kit.Obra)
 	end
 	local servico = { 23, 27.4, PISO, PISO + 8.4 }
 	paredeDeFora(o, "x", ZT, -X - 0.5, X + 0.5, PISO, A2, PEDRA, {}, { Prisao.PASSAGEM, Prisao.AQUARIO, servico })
-	porta(o, "x", ZT, Prisao.PASSAGEM)
+	porta(o:comPortas({ Grupo = "prisao", Numero = 4, Acesso = "policia" }), "x", ZT, Prisao.PASSAGEM)
 	porta(o, "x", ZT, servico)
 
 	-- 2º andar: faixas de vidro
@@ -372,7 +372,7 @@ local function paredesDoTerreo(o: Kit.Obra)
 	local fianca = vao(-14.4, -10, y)
 	local ficha = vao(-10.4, -6, y)
 	o:parede("z", -18, ZF + 0.5, NORTE - 0.3, y, t, 0.6, PAREDE, { fianca })
-	porta(o, "z", -18, fianca, true)
+	porta(o:comPortas({}), "z", -18, fianca, true)
 	barrado(o, "z", -17.7, 1, ZF + 0.5, NORTE - 0.3, y, { fianca })
 	placa(o, "Fiança e advogados", -17.6, y + 9.9, -12.2, -90, 9)
 	local garagem = vao(7, 11.8, y)
@@ -393,7 +393,7 @@ local function fianca(o: Kit.Obra)
 	piso(o, -31.7, -18.3, -25.4, NORTE - 0.3, y, World.abeto, TABUA)
 	local passa = vao(-22, -17.6, y)
 	o:parede("z", -32, ZF + 0.5, NORTE - 0.3, y, A2 - LAJE, 0.6, PAREDE, { passa })
-	porta(o, "z", -32, passa, true)
+	porta(o:comPortas({}), "z", -32, passa, true)
 	placa(o, "Parlatório", -31.6, y + 9.9, -19.8, -90, 6)
 	local b = em(o, -25, y, -4.4)
 	D.balcao(b, 12, 2, World.verde)
@@ -921,7 +921,9 @@ local function cobertura(o: Kit.Obra)
 end
 
 function Delegacia.construir(modelo: Model, cf: CFrame)
-	local o = Kit.nova(modelo, cf)
+	-- toda porta é da polícia, menos as da recepção, da fiança e do parlatório e as que o
+	-- preso usa dentro do pavilhão
+	local o = Kit.nova(modelo, cf, { Acesso = "policia" })
 	casca(o:grupo("Fachada"))
 	nucleo(o)
 	local t = o:grupo("Terreo")

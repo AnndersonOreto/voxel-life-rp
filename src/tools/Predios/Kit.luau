@@ -22,15 +22,25 @@ Kit.TAG_LUZ = "LuzNoturna"
 Kit.TAG_PORTA = "Porta"
 Kit.TAG_PONTO = "PontoDoPredio"
 
-export type Obra = typeof(setmetatable({} :: { pai: Instance, cf: CFrame }, Kit))
+-- O que o módulo de portas precisa saber das portas de uma obra:
+--   Acesso: a regra de quem abre ("policia", "funcionarios"...); sem ela, a porta é pública;
+--   Grupo e Numero: portões que abrem um de cada vez, pela sala de controle.
+export type Portas = { Acesso: string?, Grupo: string?, Numero: number? }
 
-function Kit.nova(pai: Instance, cf: CFrame): Obra
-	return setmetatable({ pai = pai, cf = cf }, Kit)
+export type Obra = typeof(setmetatable({} :: { pai: Instance, cf: CFrame, portas: Portas? }, Kit))
+
+function Kit.nova(pai: Instance, cf: CFrame, portas: Portas?): Obra
+	return setmetatable({ pai = pai, cf = cf, portas = portas }, Kit)
+end
+
+-- A mesma obra, em que toda porta nova nasce com esta regra ({} volta a ser pública).
+function Kit.comPortas(self: Obra, portas: Portas): Obra
+	return Kit.nova(self.pai, self.cf, portas)
 end
 
 -- A mesma obra, com outra origem (ex.: a parede dos fundos, girada).
 function Kit.em(self: Obra, rel: CFrame): Obra
-	return Kit.nova(self.pai, self.cf * rel)
+	return Kit.nova(self.pai, self.cf * rel, self.portas)
 end
 
 -- As próximas peças vão para um Model com este nome.
@@ -38,7 +48,7 @@ function Kit.grupo(self: Obra, nome: string): Obra
 	local m = Instance.new("Model")
 	m.Name = nome
 	m.Parent = self.pai
-	return Kit.nova(m, self.cf)
+	return Kit.nova(m, self.cf, self.portas)
 end
 
 -- Caixa pelos intervalos em cada eixo. Sem `colide`, colide.
@@ -484,6 +494,30 @@ function Kit.letreiroGrande(
 	return p
 end
 
+-- Registra uma folha que se mexe. `fechada` é a dobradiça com a folha fechada; aberta, ela
+-- gira `graus` em volta de Y (ou de Z, `eixo` "z", na cancela).
+function Kit.marcarPorta(
+	self: Obra,
+	m: Model,
+	fechada: CFrame,
+	lado: number,
+	graus: number,
+	tipo: string?,
+	eixo: string?
+)
+	-- o pivô é a dobradiça: se alguém mover o prédio à mão no Studio, ele vai junto
+	m.WorldPivot = fechada
+	m:SetAttribute("Dobradica", fechada)
+	m:SetAttribute("Lado", lado)
+	m:SetAttribute("Aberta", graus)
+	m:SetAttribute("Tipo", tipo)
+	m:SetAttribute("Eixo", eixo)
+	for nome, valor in (self.portas or {}) :: { [string]: any } do
+		m:SetAttribute(nome, valor)
+	end
+	CollectionService:AddTag(m, Kit.TAG_PORTA)
+end
+
 -- Folha de porta com dobradiça em (x, z), aberta `graus` para dentro. `lado` 1: a folha vai
 -- da dobradiça para +x; -1: para -x. Os atributos guardam a dobradiça para o módulo de portas.
 function Kit.porta(
@@ -519,10 +553,7 @@ function Kit.porta(
 	end
 	local c, d = x2(largura - 1, largura - 0.7)
 	folha:enfeite("Macaneta", c, d, altura * 0.38, altura * 0.62, -0.5, 0.5, World.latao)
-	m:SetAttribute("Dobradica", fechada)
-	m:SetAttribute("Lado", lado)
-	m:SetAttribute("Aberta", graus)
-	CollectionService:AddTag(m, Kit.TAG_PORTA)
+	Kit.marcarPorta(self, m, fechada, lado, graus)
 	m.Parent = self.pai
 	return m
 end

@@ -3,7 +3,6 @@
 -- Moveis.luau: a obra já vem no lugar da peça, com a origem no piso e a frente em -Z. A
 -- cela é o contrário: a grade fica em z = 0 e a cela se abre para +Z.
 
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local H = require(script.Parent.HospitalMoveis)
@@ -117,10 +116,7 @@ function D.grade(
 	barras(folha, 0, largura, 0, 7.8)
 	bloqueio(folha, 0, largura, 0, 7.8)
 	folha:enfeite("Fechadura", largura - 0.7, largura, 3.3, 4.3, -0.3, 0.3, World.latao)
-	modelo:SetAttribute("Dobradica", fechada)
-	modelo:SetAttribute("Lado", 1)
-	modelo:SetAttribute("Aberta", 88)
-	CollectionService:AddTag(modelo, Kit.TAG_PORTA)
+	o:marcarPorta(modelo, fechada, 1, 88, "grade")
 	modelo.Parent = o.pai
 end
 
@@ -537,16 +533,21 @@ function D.guarita(o: Kit.Obra)
 	o:caixa("Telhado", -3.2, 3.2, 7.4, 8, -3.4, 3.4, AZUL)
 end
 
--- Cancela levantada; o braço sai da base para +x.
+-- Cancela levantada; o braço sai da base para +x e o módulo de portas o abaixa.
 function D.cancela(o: Kit.Obra, comprimento: number)
 	o:caixa("Cancela", -0.7, 0.7, 0, 3.6, -0.7, 0.7, World.amarelo)
-	local b = o:em(CFrame.new(0, 3.2, 0) * CFrame.Angles(0, 0, math.rad(78)))
+	local modelo = Instance.new("Model")
+	modelo.Name = "Cancela"
+	local fechada = o.cf * CFrame.new(0, 3.2, 0)
+	local b = Kit.nova(modelo, fechada * CFrame.Angles(0, 0, math.rad(78)))
 	local n = math.floor(comprimento / 2)
 	for i = 0, n - 1 do
 		local x = i * comprimento / n
 		local cor = if i % 2 == 0 then World.branco else World.vermelho
-		b:enfeite("Braco", x, x + comprimento / n, -0.25, 0.25, -0.15, 0.15, cor)
+		b:caixa("Braco", x, x + comprimento / n, -0.25, 0.25, -0.15, 0.15, cor)
 	end
+	o:marcarPorta(modelo, fechada, 1, 78, "cancela", "z")
+	modelo.Parent = o.pai
 end
 
 -- Lavatório e vasos: banheiro pequeno, encostado em +Z, com `n` cabines.
