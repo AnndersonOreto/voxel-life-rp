@@ -204,11 +204,11 @@ Tudo o que a staff faz no jogo passa por comandos `/` no chat ([src/server/Comma
 
 | O quê | Valor |
 | --- | --- |
-| Fonte | Fredoka One em tudo, inclusive no chat |
+| Fonte | Montserrat em tudo, inclusive no chat e nas placas da cidade: `Font` (média) no texto comum, `FontBold` em títulos, números, botões e placas, `FontBlack` só no aviso grande do centro |
 | Fundos das telas | `window` (26, 30, 44), `header` (36, 42, 60), `card` (42, 50, 72), `input` (18, 21, 32) |
 | Textos | `text` (245, 247, 252), `muted` (165, 173, 192) |
 | Ações | `primary` azul (64, 150, 255), `ok` verde (80, 200, 95), `warn` laranja (255, 170, 40), `error` vermelho (240, 85, 85), `off` cinza (88, 96, 114) |
-| Moedas e cargos | `money` (95, 215, 105), `cash` roxo (175, 105, 255), `vip` dourado (255, 205, 50), `staff` (255, 95, 95) |
+| Moedas e cargos | `money` (97, 212, 108), `cash` amarelo (255, 198, 25), `vip` dourado (255, 205, 50), `staff` (255, 95, 95) |
 | Mundo construído (`Style.World`) | `branco`, `cinzaClaro`, `cinza`, `preto`, `marrom`, `vermelho`, `laranja`, `amarelo`, `lima`, `verde`, `ciano`, `azulClaro`, `azul`, `roxo`, `magenta`, `rosa`; blocos `quartzo`, `pedra`, `tijolo`, `terracota`, `arenito`, `carvalho`, `abeto`, `betula`; `vidro` |
 | Cantos | 12 px (`Style.corner`), 8 px nos pequenos; contorno escuro de 2 px (`Style.stroke`) |
 | Texto | título 26, subtítulo 20, corpo 17, pequeno 14 |
@@ -282,6 +282,15 @@ Os elevadores dos prédios (módulo [Elevator](src/modules/Elevator), modelo fei
 - **Staff** (a partir de moderador, permissão `elevator.operate`): `/elevator` (ou `/elevador`) mostra onde cada um está; `/elevator off` termina a viagem em curso e para com a porta aberta; `/elevator on` religa.
 - **Tempos** (porta, parada, viagem por andar) no `Config` do módulo, ajustáveis ao vivo pela chave `Elevator`.
 - **Outro prédio:** `Elevador.construir(obra, nome, andares, cor)` na planta do prédio; o módulo acha o elevador sozinho pela etiqueta `Elevador`.
+
+## HUD
+
+A tela do jogo ([src/client/Hud](src/client/Hud), regras em [src/shared/Core/Hud.luau](src/shared/Core/Hud.luau)): mini-mapa e barras, dinheiro, estrelas de procurado, itens, arma, veículo, telefone e três avisos. Cada módulo encaixa a parte dele; sem o módulo, a parte não aparece. Há um desenho para PC e outro para o toque (deitado e em pé), e os dois crescem com a tela.
+
+- **H** esconde e mostra a HUD; **X** abre e fecha o telefone (no toque, o botão perto do pulo). Um menu de atendimento guarda o telefone.
+- Substitui a vida, a mochila e a lista de jogadores do Roblox.
+- `/hudexemplo pe|correndo|procurado|dirigindo|fome|off` mostra a HUD com valores de mentira, só na tela de quem digitou.
+- Como um módulo usa: [src/modules/README.md](src/modules/README.md#hud-ctxhud).
 
 ## Personagem e uniformes
 

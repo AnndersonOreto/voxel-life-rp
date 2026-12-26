@@ -168,7 +168,7 @@ Mecânica que mexe no personagem, em veículos ou em física (correr, dirigir, a
 ```lua
 local group = {}
 group.Actions = { -- input: criado pelo servidor num InputContext único debaixo de cada jogador
-	{ Name = "HornAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.H, Enum.KeyCode.ButtonY } },
+	{ Name = "HornAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.K, Enum.KeyCode.ButtonY } },
 }
 function group.Start() end -- preparação, fora da simulação
 function group.SimulatePlayer(player, humanoid, root, context, deltaTime) end -- a cada passo, por jogador
@@ -444,6 +444,54 @@ Outros campos do `on`: `text`, `color`, `action` (chave de texto do botão, ex.:
 **No cliente**, `ctx.interact` serve para o que não é ponto do mapa: `ctx.interact.source(function(position, humanoid) return { key, position, distance, text, use } end)` oferece algo ao mesmo botão (ganha o mais perto; `nil` = nada por perto) e `ctx.interact.notice(texto)` mostra o aviso no topo da tela. O módulo Doors usa os dois; o servidor confere tudo de novo.
 
 **Nos testes**, `ctx.interact` é falso (`Helpers.fakeInteract`): `ctx.interact.use(player, "venda", { preco = 10 })` e `ctx.interact.choose(player, "venda", { preco = 10 }, "agua")` devolvem o que o módulo respondeu. O Hello tem um ponto de cada estilo, ao lado do spawn da praça na DEV.
+
+## HUD (`ctx.hud`)
+
+A tela do jogo é uma só, desenhada pelo núcleo (`src/client/Hud`). Cada parte dela é um **encaixe**: o módulo pega o encaixe dele e diz o valor; lugar, tamanho, PC, celular e recorte da tela são problema do núcleo. Encaixe sem valor não aparece, então módulo desligado não deixa buraco.
+
+```lua
+-- cliente
+local fome = ctx.hud.slot("fome") -- pega o encaixe (um módulo por encaixe; pegar um ocupado dá erro)
+fome.set({ value = 72 })
+fome.set({ value = 14, alert = true }) -- o ícone pisca
+fome.clear() -- some, e continua sendo seu
+fome.release() -- devolve
+```
+
+| Encaixe | O que `set` recebe |
+|---------|--------------------|
+| `vida`, `fome`, `sede`, `sprint` | `{ value, max?, mark?, alert? }`: `max` é 100 se faltar, e a barra termina sempre no mesmo lugar; `mark` põe um risco num valor (100 com bônus da Academia, 50 com fome). Sem módulo, `vida` mostra a do personagem |
+| `mapa` | `{ heading, distance? }`: graus do norte e o texto da distância. O desenho vai em `slot.content` |
+| `procurado` | `{ stars }`, de 0 a 5 |
+| `cash`, `dinheiro` | `{ text }`, já formatado |
+| `profissao`, `staff` | `{ text }`, já traduzido |
+| `itens` | `{ items = { [1..9] = { icon, amount? } }, selected?, onSelect? }`: `icon` é um emoji ou o nome de um ícone de [Icons.luau](../client/Hud/Icons.luau) |
+| `arma` | `{ name, icon?, ammo?, reserve? }` |
+| `veiculo` | `{ speed, fuel?, condition? }`, os dois últimos de 0 a 100 |
+| `celular` | `{}` mostra a tecla X (ou o botão no toque). A tela vai em `slot.content` (216×400); `open`, `close`, `isOpen` e o sinal `toggled` |
+| `correr`, `inventario` | `{}` mostra o botão perto do pulo, só no toque. O botão está em `slot.button`, para o `UIButton` de um `InputBinding` |
+
+**Avisos**, no cliente ou no servidor, em três lugares: `baixo` (o que fazer agora), `esquerda` (explicação) e `centro` (grande, para o que importa muito; some em 4 s se não disser outro tempo):
+
+```lua
+-- cliente: texto já traduzido
+ctx.hud.label("baixo", ctx.text("taxi.goal")) -- fica até o clear
+ctx.hud.label("centro", ctx.text("taxi.done"), { sub = ctx.text("taxi.done.sub"), seconds = 5 })
+ctx.hud.clear("baixo")
+-- servidor: chave de texto; cada um recebe no idioma dele (nil = todos deste servidor)
+ctx.hud.label(player, "baixo", "taxi.goal", { place = "píer" })
+ctx.hud.clear(player, "baixo")
+```
+
+- `*Entre asteriscos*` o texto fica na cor de destaque.
+- Dois módulos no mesmo lugar: aparece o mais novo e, quando ele sai, volta o anterior. `clear` só tira o do próprio módulo.
+- Avisos curtos de resultado ("Você comprou...") continuam no `ctx.interact.notice`.
+- Valor que muda o tempo todo (velocidade, sprint): chame `set` no máximo uma vez por quadro.
+- A HUD só mostra. Dinheiro, vida e munição de verdade ficam no servidor.
+
+Teclas da HUD: **H** esconde e mostra, **X** (seta para cima no controle) abre o telefone. **G** é do inventário. Não use essas em módulos.
+
+O Hello tem um exemplo com todos os encaixes: `/hudexemplo pe|correndo|procurado|dirigindo|fome|off` ([HudExample.luau](Hello/Client/HudExample.luau)).
 
 ## Uniforme de uma profissão (`Outfit`)
 

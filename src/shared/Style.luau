@@ -7,7 +7,7 @@
 --   * O que é construído (prédios, carros, móveis, postes, placas): cores lisas.
 --
 --   local Style = require(ReplicatedStorage.Shared.Style)
---   label.FontFace = Style.Font
+--   label.FontFace = Style.Font          -- texto comum; FontBold em título, número e botão
 --   label.TextColor3 = Style.Colors.text
 --   Style.corner(frame)            -- cantos arredondados padrão
 --   Style.stroke(button)           -- contorno escuro, no estilo blocos
@@ -18,9 +18,12 @@ local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
 end
 
--- Fonte do jogo (decisão do Brief): Fredoka One em tudo.
-Style.Font = Font.new("rbxasset://fonts/families/FredokaOne.json")
-Style.FontBold = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold)
+-- Fonte do jogo (decisão do dono em 26/12, antes era a Fredoka One): Montserrat em tudo.
+-- Os três pesos vêm no próprio aplicativo do Roblox, sem baixar nada.
+local MONTSERRAT = "rbxasset://fonts/families/Montserrat.json"
+Style.Font = Font.new(MONTSERRAT, Enum.FontWeight.Medium) -- texto comum
+Style.FontBold = Font.new(MONTSERRAT, Enum.FontWeight.Bold) -- títulos, números, botões, placas
+Style.FontBlack = Font.new(MONTSERRAT, Enum.FontWeight.Heavy) -- só o aviso grande do centro
 
 -- Paleta das telas: painéis azul-escuros e destaques em cores vivas, no estilo Minecraft.
 Style.Colors = {
@@ -41,8 +44,13 @@ Style.Colors = {
 	error = rgb(240, 85, 85), -- erro, sair, perigo
 	off = rgb(88, 96, 114), -- desligado, indisponível
 	-- moedas e cargos
-	money = rgb(95, 215, 105), -- dinheiro do jogo
-	cash = rgb(175, 105, 255), -- Cash (comprado com Robux)
+	money = rgb(97, 212, 108), -- dinheiro do jogo (61D46C)
+	cash = rgb(255, 198, 25), -- Cash (comprado com Robux, FFC619)
+	vida = rgb(255, 156, 180), -- barra de vida e destaque dos avisos (FF9CB4)
+	fome = rgb(255, 176, 102), -- barra de fome (FFB066)
+	sede = rgb(124, 255, 220), -- barra de sede (7CFFDC)
+	sprint = rgb(143, 211, 255), -- barra de sprint (8FD3FF)
+	hud = rgb(16, 18, 28), -- fundo das peças da HUD, meio transparente
 	vip = rgb(255, 205, 50),
 	staff = rgb(255, 95, 95),
 	-- avisos de tela cheia
@@ -142,11 +150,19 @@ end
 
 -- Fonte do chat do Roblox (janela, caixa de texto e balões). Chamado pelo cliente.
 function Style.applyChat(textChatService: any)
-	for _, name in { "ChatWindowConfiguration", "ChatInputBarConfiguration", "BubbleChatConfiguration" } do
+	local fonts = {
+		ChatWindowConfiguration = Style.FontBold, -- letra clara em cima do jogo
+		ChatInputBarConfiguration = Style.Font,
+		BubbleChatConfiguration = Style.Font,
+	}
+	for name, font in fonts do
 		local config = textChatService:FindFirstChild(name)
 		if config then
 			pcall(function()
-				config.FontFace = Style.Font
+				config.FontFace = font
+				if name == "ChatWindowConfiguration" then
+					config.TextSize = 14
+				end
 			end)
 		end
 	end

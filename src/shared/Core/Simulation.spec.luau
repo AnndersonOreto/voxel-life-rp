@@ -16,7 +16,7 @@ return function(t)
 				{
 					name = "Veiculos",
 					group = group({
-						{ Name = "HornAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.H } },
+						{ Name = "HornAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.K } },
 					}),
 				},
 				{

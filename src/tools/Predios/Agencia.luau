@@ -108,7 +108,7 @@ local function texto(
 	r.TextColor3 = cor
 	r.TextScaled = true
 	r.TextWrapped = true
-	r.FontFace = Style.Font
+	r.FontFace = Style.FontBold
 	r.AutoLocalize = false
 	r.TextXAlignment = if esquerda then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 	r.Parent = pai

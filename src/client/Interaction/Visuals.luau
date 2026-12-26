@@ -105,7 +105,7 @@ end
 local function label(parent: Instance, props: { [string]: any }): TextLabel
 	local text = Instance.new("TextLabel")
 	text.BackgroundTransparency = 1
-	text.FontFace = Style.Font
+	text.FontFace = Style.FontBold
 	text.TextColor3 = Style.Colors.text
 	for key, value in props do
 		(text :: any)[key] = value

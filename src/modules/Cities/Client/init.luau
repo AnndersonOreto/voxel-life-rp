@@ -67,7 +67,7 @@ local function setupRestart(ctx: Types.Context)
 		BackgroundTransparency = 0.1,
 		BackgroundColor3 = Style.Colors.alert,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		FontFace = Style.Font,
+		FontFace = Style.FontBold,
 		Visible = false,
 	})
 	make("UICorner", { CornerRadius = UDim.new(0, 8), Parent = banner })
@@ -124,7 +124,7 @@ function Cities.init(ctx: Types.Context)
 	local scale = make("UIScale", { Parent = panel })
 	local title = label({
 		Parent = panel,
-		FontFace = Style.Font,
+		FontFace = Style.FontBold,
 		TextSize = 26,
 		Size = UDim2.new(1, 0, 0, 34),
 		TextXAlignment = Enum.TextXAlignment.Center,
@@ -150,7 +150,7 @@ function Cities.init(ctx: Types.Context)
 		Position = UDim2.fromOffset(0, 48 + CARD_SIZE.Y + 6),
 		Size = UDim2.new(1, 0, 0, 50),
 		TextColor3 = COLORS.leave,
-		FontFace = Style.Font,
+		FontFace = Style.FontBold,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Text = "",
 		Visible = false,
@@ -212,7 +212,7 @@ function Cities.init(ctx: Types.Context)
 			name = label({
 				Parent = frame,
 				LayoutOrder = 1,
-				FontFace = Style.Font,
+				FontFace = Style.FontBold,
 				TextSize = 22,
 				Size = UDim2.new(1, 0, 0, 28),
 			}),
@@ -235,7 +235,7 @@ function Cities.init(ctx: Types.Context)
 				Parent = frame,
 				LayoutOrder = 5,
 				Size = UDim2.new(1, 0, 0, 44),
-				FontFace = Style.Font,
+				FontFace = Style.FontBold,
 				TextSize = 18,
 				TextColor3 = COLORS.text,
 				AutoButtonColor = true,

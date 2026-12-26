@@ -296,6 +296,27 @@ hello.board.pay = Segunda via da identidade
 hello.board.button = Pagar
 hello.board.done = Pagamento de exemplo feito.
 hello.collect.done = Você colheu uma laranja.
+hello.cmd.hudexemplo = Mostra a HUD com valores de exemplo, só na sua tela
+hello.arg.scene = cena
+hello.hud.on = HUD de exemplo ligada. H esconde, X abre o celular, /hudexemplo off desliga.
+hello.hud.off = HUD de exemplo desligada.
+hello.hud.goal = Vá até a *Agência de Empregos.*
+hello.hud.tip = A Agência de Empregos fica do outro lado da rua.
+hello.hud.ride = Leve o passageiro até o *píer.*
+hello.hud.wanted = PROCURADO
+hello.hud.wanted.sub = A polícia está atrás de você
+hello.hud.job.desempregado = Desempregado · Nível 3
+hello.hud.job.taxista = Taxista · Nível 14
+hello.hud.gun = Pistola
+hello.hud.app.mensagens = Mensagens
+hello.hud.app.contatos = Contatos
+hello.hud.app.banco = Banco
+hello.hud.app.mapa = Mapa
+hello.hud.app.veiculos = Veículos
+hello.hud.app.servicos = Serviços
+hello.hud.app.perfil = Perfil
+hello.hud.app.fitness = Fitness
+hello.hud.app.fotos = Fotos
 
 # ---------------------------------------------------------------- Time
 time.perm.view = Ver a hora da cidade (/time)

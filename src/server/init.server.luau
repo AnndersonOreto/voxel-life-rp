@@ -19,6 +19,7 @@ local CommandService = require(script.Commands)
 local CoreCommands = require(script.Commands.Core)
 local Data = require(script.Data)
 local GroupStore = require(script.Permissions.GroupStore)
+local Hud = require(script.Hud)
 local Interaction = require(script.Interaction)
 local LiveConfig = require(script.LiveConfig)
 local Localization = require(ReplicatedStorage.Shared.Core.Localization)
@@ -97,6 +98,14 @@ local interact = Interaction.new({
 	end,
 })
 
+-- Os avisos da HUD mandados pelo servidor.
+local hud = Hud.new({
+	log = Logger.new("Hud"),
+	text = function(player: any, key: string, args: any): string
+		return commands.text(player, key, args)
+	end,
+})
+
 -- Módulos ligados/desligados por /module enable|disable (valem a partir deste início).
 local overrides = ModuleOverrides.new()
 overrides.loadAsync()
@@ -119,6 +128,7 @@ registry = Loader.run({
 	commands = commands,
 	markers = markers,
 	interact = interact,
+	hud = hud,
 	-- Os pontos são lidos depois que todos declararam os seus tipos, antes do start.
 	beforeStart = markers.start,
 })

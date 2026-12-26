@@ -27,7 +27,7 @@ local function label(parent: Instance, name: string, color: Color3): TextLabel
 	item.BackgroundColor3 = color
 	item.BackgroundTransparency = 0.15
 	item.TextColor3 = Color3.new(1, 1, 1)
-	item.FontFace = Style.Font
+	item.FontFace = Style.FontBold
 	item.TextWrapped = true
 	item.Visible = false
 	local corner = Instance.new("UICorner")
@@ -43,7 +43,6 @@ end
 
 local gui: ScreenGui
 local banner: TextLabel
-local status: TextLabel
 local bannerToken = 0
 -- Quem está sendo assistido (UserId) e a conexão que segue o personagem novo dele.
 local spectated = 0
@@ -123,11 +122,8 @@ function Staff.start(ctx: Types.Context)
 	limit.MaxSize = Vector2.new(640, 120)
 	limit.Parent = banner
 
-	status = label(gui, "Status", Style.Colors.header)
-	status.AnchorPoint = Vector2.new(1, 0)
-	status.Position = UDim2.new(1, -8, 0, 4)
-	status.Size = UDim2.fromOffset(260, 28)
-	status.TextSize = 14
+	-- Vanish, voo e congelado: numa linha da HUD, embaixo do dinheiro.
+	local status = ctx.hud.slot("staff")
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	local rootConnection: RBXScriptConnection? = nil
@@ -144,8 +140,11 @@ function Staff.start(ctx: Types.Context)
 		if root and root:GetAttribute("StaffFrozen") == true then
 			table.insert(parts, ctx.text("staff.hud.frozen"))
 		end
-		status.Text = table.concat(parts, " · ")
-		status.Visible = #parts > 0
+		if #parts > 0 then
+			status.set({ text = table.concat(parts, " · ") })
+		else
+			status.clear()
+		end
 	end
 	local function watchCharacter(character: Model)
 		if rootConnection then

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CommandsClient = require(ReplicatedStorage.Shared.Core.Commands.Client)
 local GameInfo = require(ReplicatedStorage.Shared.GameInfo)
+local Hud = require(script.Hud)
 local Interaction = require(script.Interaction)
 local Loader = require(ReplicatedStorage.Shared.Core.Loader)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
@@ -33,7 +34,11 @@ local registry = Loader.run({
 	runtimes = script.Parent:WaitForChild("Modules"),
 	switches = ModuleSwitches,
 	interact = Interaction.api,
+	hud = Hud.api,
 })
+
+-- A HUD: barras, dinheiro, avisos, itens e o telefone. H esconde e mostra.
+task.spawn(Hud.start, Logger.new("Hud"), Interaction.menuChanged)
 
 -- Pontos de interação (atendentes, círculos, placas, botões) e o menu padrão.
 task.spawn(Interaction.start, Logger.new("Interacao"), registry.localizer)

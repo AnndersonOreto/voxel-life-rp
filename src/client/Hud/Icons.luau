@@ -1,0 +1,286 @@
+--!strict
+-- Ícones flat da HUD, desenhados em linhas (Path2D) e formas simples: ficam nítidos em
+-- qualquer tamanho e não precisam de imagem enviada ao Roblox. O desenho é numa grade de
+-- 24 x 24. A arte final (VOX-105) pode trocar tudo por imagens só aqui.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Style = require(ReplicatedStorage.Shared.Style)
+
+local Icons = {}
+
+local GRID = 24
+
+-- Ponto: x, y e, nas curvas, os braços de entrada e de saída (dx, dy, dx, dy).
+type Point = { number }
+type Shape = {
+	-- "rect": x, y, largura, altura, canto (e giro). "line": traço aberto. "fill": forma cheia.
+	kind: "rect" | "line" | "fill",
+	points: { Point }?,
+	rect: { number }?,
+	width: number?, -- grossura do traço
+	round: number?, -- arredonda os cantos dos pontos sem curva
+	ink: boolean?, -- na cor escura do fundo (recorte)
+}
+
+local function star(): { Point }
+	local points = {}
+	for index = 0, 9 do
+		local angle = math.rad(-90 + index * 36)
+		local radius = if index % 2 == 0 then 10.4 else 4.9
+		table.insert(points, { 12 + math.cos(angle) * radius, 12.8 + math.sin(angle) * radius })
+	end
+	return points
+end
+
+-- Volta (ou parte dela) em curvas: centro, raio, do ângulo a ao ângulo b (graus).
+local function arc(x: number, y: number, radius: number, from: number, to: number): { Point }
+	local steps = math.max(2, math.ceil(math.abs(to - from) / 45))
+	local arm = 4 / 3 * math.tan(math.rad((to - from) / steps) / 4) * radius
+	local points = {}
+	for index = 0, steps do
+		local angle = math.rad(from + (to - from) * index / steps)
+		local c, s = math.cos(angle), math.sin(angle)
+		table.insert(points, { x + c * radius, y + s * radius, s * arm, -c * arm, -s * arm, c * arm })
+	end
+	return points
+end
+
+local DRAWINGS: { [string]: { Shape } } = {
+	vida = {
+		{ kind = "line", width = 5, points = { { 12, 9 }, { 12, 17.5 } } },
+		{
+			kind = "fill",
+			round = 1.4,
+			points = {
+				{ 12, 20.6 },
+				{ 3.7, 12.4, 1.4, 1.4, -2.1, -2.2 },
+				{ 7.3, 3.5, -2.9, 0, 1.6, 0 },
+				{ 12, 5.9 },
+				{ 16.7, 3.5, -1.6, 0, 2.9, 0 },
+				{ 20.3, 12.4, 2.1, -2.2, -1.4, 1.4 },
+			},
+		},
+	},
+	fome = {
+		{ kind = "line", width = 3, points = { { 12, 12 }, { 5.6, 18.4 } } },
+		{ kind = "rect", rect = { 2.4, 16, 4.6, 4.6, 2.3 } },
+		{ kind = "rect", rect = { 4.4, 18, 4.6, 4.6, 2.3 } },
+		{ kind = "rect", rect = { 9, 2.4, 12.6, 12.6, 6.3 } },
+		{ kind = "line", width = 6, points = { { 14, 10 }, { 11, 13 } } },
+	},
+	sede = {
+		{ kind = "rect", rect = { 5.4, 8.2, 13.2, 13.2, 6.6 } },
+		{ kind = "fill", round = 0.8, points = { { 12, 2.6 }, { 18, 12.6 }, { 6, 12.6 } } },
+	},
+	sprint = {
+		{
+			kind = "fill",
+			round = 0.6,
+			points = { { 13.6, 2 }, { 4.6, 13.6 }, { 10.6, 13.6 }, { 9.6, 22 }, { 19, 10 }, { 12.8, 10 } },
+		},
+		{ kind = "line", width = 4, points = { { 7.5, 12 }, { 16, 11.6 } } },
+	},
+	estrela = { { kind = "fill", round = 0.9, points = star() } },
+	cash = {
+		{ kind = "rect", rect = { 2.6, 2.6, 18.8, 18.8, 9.4 } },
+		{ kind = "line", width = 2.6, ink = true, points = arc(12, 12, 4.6, -45, -315) },
+	},
+	dinheiro = {
+		{ kind = "rect", rect = { 2, 5.4, 18.4, 13.4, 2.4 } },
+		{ kind = "rect", ink = true, rect = { 12.6, 9.2, 10, 5.8, 2.9 } },
+		{ kind = "rect", rect = { 14, 10.5, 8.2, 3.2, 1.6 } },
+	},
+	celular = {
+		{ kind = "rect", rect = { 5.6, 1.6, 12.8, 20.8, 2.6 } },
+		{ kind = "rect", ink = true, rect = { 7.6, 4.6, 8.8, 12.6, 0.6 } },
+		{ kind = "rect", ink = true, rect = { 11, 18.7, 2, 2, 1 } },
+	},
+	gasolina = {
+		{ kind = "rect", rect = { 3.4, 2.6, 10.4, 18.8, 1.6 } },
+		{ kind = "rect", ink = true, rect = { 5.6, 4.8, 6, 5, 0.6 } },
+		{
+			kind = "line",
+			width = 2,
+			round = 1.6,
+			points = { { 13.6, 12.4 }, { 16.2, 12.4 }, { 16.2, 18.6 }, { 19.8, 18.6 }, { 19.8, 8.4 }, { 16.6, 5.2 } },
+		},
+	},
+	chave = {
+		{ kind = "line", width = 4.6, points = { { 13, 11 }, { 5.4, 18.6 } } },
+		{ kind = "rect", rect = { 3, 16.4, 4.6, 4.6, 2.3 } },
+		{ kind = "line", width = 3.8, points = arc(16, 8, 4, -20, 250) },
+	},
+	pular = {
+		{ kind = "fill", round = 0.8, points = { { 12, 3 }, { 20, 12.4 }, { 4, 12.4 } } },
+		{ kind = "rect", rect = { 8.8, 11, 6.4, 9.6, 1 } },
+	},
+	bolsa = {
+		{ kind = "line", width = 2, points = arc(12, 7.4, 3.2, 180, 360) },
+		{ kind = "rect", rect = { 4, 7, 16, 14, 2.4 } },
+		{ kind = "rect", ink = true, rect = { 8, 13, 8, 2, 1 } },
+	},
+	pistola = {
+		{ kind = "rect", rect = { 1.6, 5.6, 20.8, 6, 1.2 } },
+		{ kind = "line", width = 5.2, points = { { 7.4, 11 }, { 5.2, 19.4 } } },
+		{ kind = "line", width = 1.6, round = 1.6, points = { { 9.4, 15.4 }, { 13.4, 15.4 }, { 14, 11 } } },
+	},
+	-- O arco colorido em volta da bolinha do dinheiro.
+	arco = { { kind = "line", width = 1.9, points = arc(12, 12, 11, -90, 0) } },
+	seta = {
+		{ kind = "fill", round = 0.5, points = { { 12, 4 }, { 18, 19 }, { 12, 15.6 }, { 6, 19 } } },
+		{ kind = "line", width = 4, points = { { 12, 9 }, { 12, 15 } } },
+	},
+}
+
+function Icons.has(name: any): boolean
+	return type(name) == "string" and DRAWINGS[name] ~= nil
+end
+
+-- Troca cada canto por uma curva curtinha (o Path2D não emenda cantos vivos).
+local function rounded(points: { Point }, radius: number, closed: boolean): { Point }
+	local result = {}
+	for index, point in points do
+		local isEnd = not closed and (index == 1 or index == #points)
+		if #point > 2 or isEnd or radius <= 0 then
+			table.insert(result, point)
+			continue
+		end
+		local before = points[(index - 2) % #points + 1]
+		local after = points[index % #points + 1]
+		local here = Vector2.new(point[1], point[2])
+		-- Vizinho com curva: o canto chega pela direção do braço dele.
+		local from = Vector2.new(before[1] + (before[5] or 0), before[2] + (before[6] or 0)) - here
+		local to = Vector2.new(after[1] + (after[3] or 0), after[2] + (after[4] or 0)) - here
+		local a = here + from.Unit * math.min(radius, from.Magnitude / 2)
+		local b = here + to.Unit * math.min(radius, to.Magnitude / 2)
+		local pullA, pullB = (here - a) * 0.6, (here - b) * 0.6
+		table.insert(result, { a.X, a.Y, 0, 0, pullA.X, pullA.Y })
+		table.insert(result, { b.X, b.Y, pullB.X, pullB.Y, 0, 0 })
+	end
+	return result
+end
+
+local function controls(points: { Point }, scale: number, center: Vector2): { Path2DControlPoint }
+	local list = {}
+	for _, point in points do
+		local x = center.X + (point[1] - center.X) * scale
+		local y = center.Y + (point[2] - center.Y) * scale
+		local function arm(dx: number?, dy: number?): UDim2
+			return UDim2.fromScale((dx or 0) * scale / GRID, (dy or 0) * scale / GRID)
+		end
+		table.insert(
+			list,
+			Path2DControlPoint.new(
+				UDim2.fromScale(x / GRID, y / GRID),
+				arm(point[3], point[4]),
+				arm(point[5], point[6])
+			)
+		)
+	end
+	return list
+end
+
+export type Icon = { frame: Frame, color: (Color3) -> () }
+
+-- Desenha um ícone que ocupa a peça toda. color troca a cor depois.
+function Icons.draw(parent: Instance, name: string, color: Color3): Icon
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.BackgroundTransparency = 1
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Position = UDim2.fromScale(0.5, 0.5)
+	frame.Size = UDim2.fromScale(1, 1)
+	local painted: { { item: any, property: string } } = {}
+	local strokes: { { path: Path2D, width: number } } = {}
+
+	local function line(points: { Point }, width: number, closed: boolean, scale: number, ink: boolean, order: number)
+		local center = Vector2.zero
+		for _, point in points do
+			center += Vector2.new(point[1], point[2]) / #points
+		end
+		local path = Instance.new("Path2D")
+		path.Closed = closed
+		path.ZIndex = order
+		path.Color3 = if ink then Style.Colors.hud else color
+		path:SetControlPoints(controls(points, scale, center))
+		path.Parent = frame
+		table.insert(strokes, { path = path, width = width })
+		if not ink then
+			table.insert(painted, { item = path, property = "Color3" })
+		end
+	end
+
+	for order, shape in DRAWINGS[name] do
+		local ink = shape.ink == true
+		if shape.kind == "rect" and shape.rect then
+			local x, y, w, h, corner = table.unpack(shape.rect)
+			local piece = Instance.new("Frame")
+			piece.BorderSizePixel = 0
+			piece.ZIndex = order
+			piece.BackgroundColor3 = if ink then Style.Colors.hud else color
+			piece.Position = UDim2.fromScale(x / GRID, y / GRID)
+			piece.Size = UDim2.fromScale(w / GRID, h / GRID)
+			piece.Parent = frame
+			Style.corner(piece, UDim.new(corner / math.min(w, h), 0))
+			if not ink then
+				table.insert(painted, { item = piece, property = "BackgroundColor3" })
+			end
+		elseif shape.kind == "line" and shape.points then
+			line(rounded(shape.points, shape.round or 0, false), shape.width or 2, false, 1, ink, order)
+		elseif shape.points then
+			-- Forma cheia: o contorno e cópias menores dele, até o meio.
+			local points = rounded(shape.points, shape.round or 0, true)
+			for _, scale in { 0.92, 0.72, 0.5, 0.28, 0.1 } do
+				line(points, 3, true, scale, ink, order)
+			end
+		end
+	end
+
+	-- A grossura do traço é em pixels: acompanha o tamanho do ícone na tela.
+	local function fit()
+		local size = frame.AbsoluteSize.Y
+		for _, stroke in strokes do
+			stroke.path.Thickness = math.max(1, stroke.width * size / GRID)
+		end
+	end
+	frame:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	frame.Parent = parent
+	fit()
+
+	return {
+		frame = frame,
+		color = function(value: Color3)
+			for _, piece in painted do
+				piece.item[piece.property] = value
+			end
+		end,
+	}
+end
+
+-- Um ícone de módulo: nome de um desenho daqui, imagem do Roblox ou emoji.
+function Icons.show(parent: Instance, icon: string, color: Color3): GuiObject
+	if Icons.has(icon) then
+		return Icons.draw(parent, icon, color).frame
+	end
+	local image = string.match(icon, "^rbx")
+	local item: any = Instance.new(if image then "ImageLabel" else "TextLabel")
+	item.Name = "Icone"
+	item.BackgroundTransparency = 1
+	item.AnchorPoint = Vector2.new(0.5, 0.5)
+	item.Position = UDim2.fromScale(0.5, 0.5)
+	item.Size = UDim2.fromScale(1, 1)
+	if image then
+		item.Image = icon
+		item.ScaleType = Enum.ScaleType.Fit
+	else
+		item.Text = icon
+		item.TextScaled = true
+		item.FontFace = Style.Font
+		item.TextColor3 = color
+	end
+	item.Parent = parent
+	return item
+end
+
+return Icons

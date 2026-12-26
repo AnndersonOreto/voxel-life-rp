@@ -16,6 +16,7 @@ local MenuView = {}
 
 local NOTICE_SECONDS = 3.5
 local MAX_WIDTH = 440
+local MONEY_SPACE = 190 -- em cima e embaixo do menu: o dinheiro da HUD continua à vista
 local SHORT_SCREEN = 420 -- altura (em pixels) abaixo da qual o menu fica compacto
 
 export type Options = {
@@ -141,13 +142,20 @@ function MenuView.new(options: Options)
 		end
 		local info = column(row, x, buttonWidth + 10)
 		local muted = if enabled then Style.Colors.text else Style.Colors.muted
-		textLabel(info, { LayoutOrder = 1, Text = option.name, TextSize = if big then 18 else 17, TextColor3 = muted })
+		textLabel(info, {
+			LayoutOrder = 1,
+			FontFace = Style.FontBold,
+			Text = option.name,
+			TextSize = if big then 18 else 17,
+			TextColor3 = muted,
+		})
 		if option.detail and option.detail ~= "" then
 			textLabel(info, { LayoutOrder = 2, Text = option.detail, TextSize = 14, TextColor3 = Style.Colors.muted })
 		end
 		if option.price then
 			textLabel(info, {
 				LayoutOrder = 3,
+				FontFace = Style.FontBold,
 				Text = money(option.price),
 				TextSize = if big then 18 else 16,
 				TextColor3 = if enabled then Style.Colors.money else Style.Colors.muted,
@@ -170,7 +178,7 @@ function MenuView.new(options: Options)
 			AutoButtonColor = enabled,
 			Active = enabled,
 			Selectable = enabled,
-			FontFace = Style.Font,
+			FontFace = Style.FontBold,
 			Text = caption,
 			TextSize = 16,
 			TextColor3 = if enabled then Style.Colors.outline else Style.Colors.muted,
@@ -203,7 +211,9 @@ function MenuView.new(options: Options)
 		local portrait = screen.Y > screen.X
 		local width = if portrait then screen.X - 16 else math.min(MAX_WIDTH, screen.X * 0.6)
 		local compact = short()
-		local maxHeight = if portrait then screen.Y * 0.6 else math.min(620, screen.Y - (if compact then 10 else 24))
+		local maxHeight = if portrait
+			then screen.Y * 0.6
+			else math.min(620, screen.Y - (if compact then 10 else MONEY_SPACE))
 		local big = touch()
 
 		local frame: Frame = make("Frame", {
@@ -237,7 +247,10 @@ function MenuView.new(options: Options)
 			x = 56
 		end
 		local heading = column(header, x, closeSize + 8)
-		textLabel(heading, { LayoutOrder = 1, Text = menu.title, TextSize = Style.TextSize.heading })
+		textLabel(
+			heading,
+			{ LayoutOrder = 1, FontFace = Style.FontBold, Text = menu.title, TextSize = Style.TextSize.heading }
+		)
 		if menu.text and menu.text ~= "" then
 			textLabel(heading, { LayoutOrder = 2, Text = menu.text, TextSize = 15, TextColor3 = Style.Colors.muted })
 		end
@@ -247,7 +260,7 @@ function MenuView.new(options: Options)
 			Position = UDim2.fromScale(1, 0.5),
 			Size = UDim2.fromOffset(closeSize, closeSize),
 			BackgroundColor3 = Style.Colors.card,
-			FontFace = Style.Font,
+			FontFace = Style.FontBold,
 			Text = "X",
 			TextSize = 18,
 			TextColor3 = Style.Colors.text,

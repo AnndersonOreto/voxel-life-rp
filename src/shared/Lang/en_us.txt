@@ -292,6 +292,27 @@ hello.board.pay = Replacement ID card
 hello.board.button = Pay
 hello.board.done = Example payment done.
 hello.collect.done = You picked an orange.
+hello.cmd.hudexemplo = Shows the HUD with sample values, only on your screen
+hello.arg.scene = scene
+hello.hud.on = Sample HUD on. H hides it, X opens the phone, /hudexemplo off turns it off.
+hello.hud.off = Sample HUD off.
+hello.hud.goal = Go to the *Job Agency.*
+hello.hud.tip = The Job Agency is across the street.
+hello.hud.ride = Take the passenger to the *pier.*
+hello.hud.wanted = WANTED
+hello.hud.wanted.sub = The police are after you
+hello.hud.job.desempregado = Unemployed · Level 3
+hello.hud.job.taxista = Taxi driver · Level 14
+hello.hud.gun = Pistol
+hello.hud.app.mensagens = Messages
+hello.hud.app.contatos = Contacts
+hello.hud.app.banco = Bank
+hello.hud.app.mapa = Map
+hello.hud.app.veiculos = Vehicles
+hello.hud.app.servicos = Services
+hello.hud.app.perfil = Profile
+hello.hud.app.fitness = Fitness
+hello.hud.app.fotos = Photos
 
 # ---------------------------------------------------------------- Time
 time.perm.view = See the city time (/time)

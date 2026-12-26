@@ -73,6 +73,30 @@ function Hello.init(ctx: Types.Context)
 			local who = call.args.name or call.player.DisplayName
 			call.ok(ctx.config.greeting, { name = string.sub(who, 1, ctx.config.maxNameLength) })
 		end)
+		ctx.commands.on("hudexemplo", function(call)
+			local scene = call.args.scene or "pe"
+			ctx.net:fire("HudExample", call.player, scene)
+			Hello.hudLabels(ctx, call.player, scene)
+			call.ok(if scene == "off" then "hello.hud.off" else "hello.hud.on")
+		end)
+	end
+end
+
+-- Os três avisos da HUD, mandados pelo servidor: embaixo, à esquerda e o grande no centro.
+function Hello.hudLabels(ctx: Types.Context, player: any, scene: string)
+	local hud = ctx.hud
+	if hud == nil then
+		return
+	end
+	hud.clear(player, "baixo")
+	hud.clear(player, "esquerda")
+	if scene == "pe" then
+		hud.label(player, "baixo", "hello.hud.goal")
+		hud.label(player, "esquerda", "hello.hud.tip")
+	elseif scene == "dirigindo" then
+		hud.label(player, "baixo", "hello.hud.ride")
+	elseif scene == "procurado" then
+		hud.label(player, "centro", "hello.hud.wanted", nil, { sub = "hello.hud.wanted.sub", seconds = 6 })
 	end
 end
 

@@ -56,6 +56,22 @@ local manifest: Types.Manifest = {
 				{ name = "name", type = "string", label = "hello.arg.name", optional = true },
 			},
 		},
+		-- A HUD com valores de mentira, só na tela de quem digitou (Client/HudExample.luau).
+		hudexemplo = {
+			description = "hello.cmd.hudexemplo",
+			icon = "🖥️",
+			permission = "hello.admin",
+			aliases = { "hudexample" },
+			args = {
+				{
+					name = "scene",
+					type = "choice",
+					options = { "pe", "correndo", "procurado", "dirigindo", "fome", "off" },
+					label = "hello.arg.scene",
+					optional = true,
+				},
+			},
+		},
 	},
 
 	-- Tipos de ponto no mapa (veja src/server/Markers). O ponto é uma peça em
@@ -120,6 +136,8 @@ local manifest: Types.Manifest = {
 			from = "server",
 			args = { "string", "number" },
 		},
+		-- Liga (ou troca) o exemplo da HUD na tela de quem pediu.
+		HudExample = { kind = "event", from = "server", args = { "string" } },
 	},
 }
 

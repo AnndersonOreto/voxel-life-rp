@@ -17,6 +17,7 @@ local UserInputService = game:GetService("UserInputService")
 local Localization = require(ReplicatedStorage.Shared.Core.Localization)
 local Net = require(ReplicatedStorage.Shared.Core.Net)
 local Rules = require(ReplicatedStorage.Shared.Core.Interaction)
+local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 local Style = require(ReplicatedStorage.Shared.Style)
 local Text = require(ReplicatedStorage.Shared.Core.Text)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
@@ -25,6 +26,9 @@ local MenuView = require(script.MenuView)
 local Visuals = require(script.Visuals)
 
 local Interaction = {}
+
+-- Dispara (aberto) quando o menu abre ou fecha: a HUD abre espaço para ele.
+Interaction.menuChanged = Signal.new()
 
 -- O que um módulo oferece ao botão sem ser um ponto do mapa (ex.: a porta mais perto).
 export type Offer = {
@@ -115,6 +119,9 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		local item = opened
 		opened = nil
 		menu.hide()
+		if item then
+			Interaction.menuChanged:Fire(false)
+		end
 		if tell and item then
 			net:fire("Close", item.point.id)
 		end
@@ -144,6 +151,9 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 			menu.notice(reply.notice)
 		end
 		if reply.menu then
+			if opened == nil then
+				Interaction.menuChanged:Fire(true)
+			end
 			opened = item
 			menu.show(reply.menu, Style.Point[item.point.color])
 		elseif reply.close then
@@ -256,7 +266,7 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		Name = "Tecla",
 		LayoutOrder = 1,
 		BackgroundColor3 = Style.Colors.text,
-		FontFace = Style.Font,
+		FontFace = Style.FontBold,
 		TextColor3 = Style.Colors.window,
 		TextSize = 18,
 		Size = UDim2.fromOffset(30, 30),
@@ -275,7 +285,7 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		Name = "Texto",
 		LayoutOrder = 2,
 		BackgroundTransparency = 1,
-		FontFace = Style.Font,
+		FontFace = Style.FontBold,
 		TextColor3 = Style.Colors.text,
 		TextSize = 18,
 		AutomaticSize = Enum.AutomaticSize.X,

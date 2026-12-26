@@ -44,7 +44,7 @@ function Punish.start(ctx: Types.Context)
 	label.BackgroundColor3 = Style.Colors.alert
 	label.BackgroundTransparency = 0.15
 	label.TextColor3 = Color3.new(1, 1, 1)
-	label.FontFace = Style.Font
+	label.FontFace = Style.FontBold
 	label.TextSize = 16
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 8)

@@ -206,7 +206,7 @@ function Pecas.escrever(placa: BasePart, texto: string, cor: Color3, faces: { En
 		rotulo.BackgroundTransparency = 1
 		rotulo.Text = texto
 		rotulo.TextScaled = true
-		rotulo.FontFace = Style.Font
+		rotulo.FontFace = Style.FontBold
 		rotulo.TextColor3 = cor
 		rotulo.AutoLocalize = false
 		local margem = Instance.new("UIPadding")

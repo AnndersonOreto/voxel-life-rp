@@ -177,6 +177,10 @@ export type Context = {
 	-- Cliente: o botão de interação para o que não é ponto do mapa (ex.: portas).
 	-- source(fn(posição, humanoid) -> oferta ou nil) e notice(texto). Veja src/client/Interaction.
 	interact: any?,
+	-- A HUD. Cliente: slot(encaixe) -> { set, clear, release... }, label(lugar, texto, { sub,
+	-- seconds }) e clear(lugar). Servidor: label(player ou nil, lugar, chave, args, { sub,
+	-- seconds }) e clear(player ou nil, lugar). Veja src/client/Hud e src/server/Hud.
+	hud: any?,
 	-- Servidor: dados salvos do módulo (só a seção dele, conforme o DataSchema).
 	-- player(p), global(p), city(), onPlayerReady(fn), onCityReady(fn), saveNow(p),
 	-- sendAsync/transactAsync (operações) e peekAsync (ler o perfil de outro jogador)...
