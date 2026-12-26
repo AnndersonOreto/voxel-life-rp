@@ -15,6 +15,7 @@ local EstacaoGare = require(script.Parent.EstacaoGare)
 local EstacaoIndustrial = require(script.Parent.EstacaoIndustrial)
 local FazendaPecas = require(script.Parent.FazendaPecas)
 local Fazendas = require(script.Parent.Fazendas)
+local Kit = require(script.Parent.Kit)
 local Lista = require(script.Parent.Parent.Lotes.Lista)
 local Lotes = require(script.Parent.Parent.Lotes)
 local Predios = require(script.Parent)
@@ -69,8 +70,12 @@ local function bloqueio(modelo: Model, cf: CFrame, tamanho: Vector3): string?
 	filtro.FilterType = Enum.RaycastFilterType.Include
 	filtro.FilterDescendantsInstances = { modelo }
 	filtro.RespectCanCollide = true
-	local toque = Workspace:GetPartBoundsInBox(cf, tamanho, filtro)[1]
-	return if toque then toque.Name else nil
+	for _, toque in Workspace:GetPartBoundsInBox(cf, tamanho, filtro) do
+		if not Kit.ehDePorta(toque) then
+			return toque.Name
+		end
+	end
+	return nil
 end
 
 return function(t)

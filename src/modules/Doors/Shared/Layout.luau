@@ -1,9 +1,10 @@
 --!strict
 -- O que o mapa, o servidor e o cliente têm em comum nas portas (VOX-116). Contas puras.
 --
--- No mapa, cada folha é um Model com a etiqueta "Porta", salvo ABERTO, com o pivô na
--- dobradiça da folha FECHADA (quem monta é o Kit dos prédios, Kit.marcarPorta) e os
--- atributos:
+-- No mapa, cada folha é um Model com a etiqueta "Porta", salvo FECHADO, com o pivô na
+-- dobradiça (quem monta é o Kit dos prédios, Kit.marcarPorta) e os atributos:
+--   Fechada true: já está salva fechada. Tem que ser assim: se o servidor girasse a folha
+--           ao ligar, quem entra naquele instante mediria a posição errada (VOX-116)
 --   Lado    1: a folha vai da dobradiça para +X; -1: para -X
 --   Aberta  quantos graus ela gira para abrir
 --   Eixo    "z" na cancela (o braço sobe); sem ele, gira em volta de Y
@@ -18,6 +19,7 @@ local Layout = {}
 
 Layout.TAG = "Porta"
 
+Layout.CLOSED = "Fechada"
 Layout.SIDE = "Lado"
 Layout.DEGREES = "Aberta"
 Layout.AXIS = "Eixo"

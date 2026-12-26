@@ -111,7 +111,7 @@ function D.grade(
 	local modelo = Instance.new("Model")
 	modelo.Name = "Porta"
 	local fechada = f.cf * CFrame.new(p0 + 0.1, y0 + 0.05, 0)
-	local folha = Kit.nova(modelo, fechada * CFrame.Angles(0, -math.rad(88), 0))
+	local folha = Kit.nova(modelo, fechada)
 	local largura = p1 - p0 - 0.2
 	barras(folha, 0, largura, 0, 7.8)
 	bloqueio(folha, 0, largura, 0, 7.8)
@@ -533,13 +533,13 @@ function D.guarita(o: Kit.Obra)
 	o:caixa("Telhado", -3.2, 3.2, 7.4, 8, -3.4, 3.4, AZUL)
 end
 
--- Cancela levantada; o braço sai da base para +x e o módulo de portas o abaixa.
+-- Cancela abaixada; o braço sai da base para +x e o módulo de portas o levanta.
 function D.cancela(o: Kit.Obra, comprimento: number)
 	o:caixa("Cancela", -0.7, 0.7, 0, 3.6, -0.7, 0.7, World.amarelo)
 	local modelo = Instance.new("Model")
 	modelo.Name = "Cancela"
 	local fechada = o.cf * CFrame.new(0, 3.2, 0)
-	local b = Kit.nova(modelo, fechada * CFrame.Angles(0, 0, math.rad(78)))
+	local b = Kit.nova(modelo, fechada)
 	local n = math.floor(comprimento / 2)
 	for i = 0, n - 1 do
 		local x = i * comprimento / n

@@ -775,7 +775,7 @@ local function grade(o: Kit.Obra, z: number, x0: number, x1: number, y1: number,
 	o:comPortas(COFRE):portaNoVao("x", z, { porta[1], porta[2], SUB, topo }, World.cinza, ACO, true)
 end
 
--- Porta redonda de cofre, aberta para quem chega (de -Z). O vão fica em x = -5 a 5, y = 0 a 9,6.
+-- Porta redonda de cofre, que abre para quem chega (de -Z). O vão fica em x = -5 a 5, y = 0 a 9,6.
 function Banco.portaRedonda(v: Kit.Obra)
 	v:enfeite("MolduraDoCofre", -6.4, -5, 0, 11, -1.5, -1, World.cinza)
 	v:enfeite("MolduraDoCofre", 5, 6.4, 0, 11, -1.5, -1, World.cinza)
@@ -783,7 +783,7 @@ function Banco.portaRedonda(v: Kit.Obra)
 	local g = v:grupo("PortaDoCofre")
 	local fechada = v.cf * CFrame.new(-5.4, 4.9, -2.2)
 	v:marcarPorta(g.pai :: Model, fechada, 1, -100, "cofre")
-	local p = Kit.nova(g.pai, fechada * CFrame.Angles(0, math.rad(100), 0) * CFrame.new(5, 0, 0))
+	local p = Kit.nova(g.pai, fechada * CFrame.new(5, 0, 0))
 	-- a chapa cobre os cantos do vão quadrado
 	p:caixa("Chapa", -4.9, 6, -4.85, 5.1, 0.3, 0.65, World.cinza)
 	p:disco("Porta", 0, 0, 0, 9.4, 1.4, ACO, true)

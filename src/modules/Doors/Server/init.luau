@@ -1,7 +1,7 @@
 --!strict
 -- Runtime do Doors no servidor: a verdade sobre cada porta (aberta, fechada, trancada).
 --
--- No começo, põe todas as folhas fechadas. Depois não mexe mais nelas: abrir é desligar a
+-- As folhas já vêm fechadas do mapa e o servidor não mexe nelas: abrir é desligar a
 -- colisão e trocar o atributo EstaAberta; quem gira a folha é cada cliente, liso e sem
 -- gastar rede. A folha só volta a ser sólida quando terminou de fechar e o vão está livre,
 -- então ela não prende nem empurra ninguém.
@@ -177,11 +177,9 @@ local function readLeaf(model: Model): Leaf?
 	end
 	local axis = model:GetAttribute(Layout.AXIS) :: string?
 	local hinge = model:GetPivot()
-	-- o mapa guarda as portas abertas; a que já passou por aqui (tem PortaId) está fechada
-	local before = model:GetAttribute(Layout.HINGE)
-	local opened = if model:GetAttribute(Layout.ID) ~= nil and typeof(before) == "CFrame"
-		then before
-		else Layout.pose(hinge, side, degrees, axis, 1)
+	-- a folha salva aberta (mapa antigo) é fechada aqui, uma vez só (depois disso tem PortaId)
+	local closed = model:GetAttribute(Layout.CLOSED) == true or model:GetAttribute(Layout.ID) ~= nil
+	local current = if closed then hinge else Layout.pose(hinge, side, degrees, axis, 1)
 	local leaf: Leaf = {
 		model = model,
 		hinge = hinge,
@@ -195,7 +193,7 @@ local function readLeaf(model: Model): Leaf?
 	local parts, frames = {}, {}
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then
-			local offset = opened:ToObjectSpace(part.CFrame)
+			local offset = current:ToObjectSpace(part.CFrame)
 			local half = (offset - offset.Position):VectorToWorldSpace(part.Size) / 2
 			leaf.width = math.max(leaf.width, side * offset.X + math.abs(half.X))
 			leaf.height = math.max(leaf.height, offset.Y + math.abs(half.Y))
@@ -210,8 +208,10 @@ local function readLeaf(model: Model): Leaf?
 	if #parts == 0 then
 		return nil
 	end
-	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
-	model.WorldPivot = hinge -- o pivô continua na dobradiça
+	if not closed then
+		workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+		model.WorldPivot = hinge -- o pivô continua na dobradiça
+	end
 	model:SetAttribute(Layout.HINGE, hinge)
 	return leaf
 end
@@ -731,12 +731,19 @@ function Doors.init(ctx: Types.Context)
 end
 
 function Doors.start(ctx: Types.Context)
+	local savedOpen = 0
 	for _, model in CollectionService:GetTagged(Layout.TAG) do
 		if model:IsA("Model") and model:IsDescendantOf(workspace) then
+			if model:GetAttribute(Layout.CLOSED) ~= true then
+				savedOpen += 1
+			end
 			Doors.attach(model)
 		end
 	end
 	ctx.log:info("%d portas, portões e cancelas", Doors.count())
+	if savedOpen > 0 then
+		ctx.log:warn("%d folhas salvas abertas no mapa: gere os prédios delas de novo", savedOpen)
+	end
 	CollectionService:GetInstanceAddedSignal(Layout.TAG):Connect(function(model)
 		-- espera as peças entrarem junto com o Model
 		task.defer(function()

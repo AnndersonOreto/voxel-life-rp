@@ -270,7 +270,7 @@ Todas as portas da cidade (módulo [Doors](src/modules/Doors), peças feitas pel
 - **Cancelas:** sobem quando um veículo chega. A da Polícia, a da Prefeitura e a dos Estúdios só para quem tem acesso.
 - **Staff** (a partir de moderador): abre qualquer porta com regra (`doors.open`). `/door` (ou `/porta`) mostra o estado da mais perto; `/door open|close|lock|unlock` mexe nela (`doors.manage`). `lock` vale para todos, inclusive a staff. `/door pass` desliga a sua passagem de staff, para testar como jogador comum.
 - **Para outros módulos:** `Doors.rule("policia", function(player, door) return ... end)` diz quem abre; `Doors.setAccess(porta, regra)`, `Doors.find(peça)`, `Doors.open`, `Doors.close`, `Doors.lock` e o evento `Changed(porta, aberta)`.
-- **No mapa:** as portas ficam salvas abertas, com o pivô na dobradiça. Pode mover o prédio à mão: a porta vai junto.
+- **No mapa:** as portas ficam salvas fechadas, com o pivô na dobradiça. Pode mover o prédio à mão: a porta vai junto.
 - **Tempos e distâncias** no `Config` do módulo, ajustáveis ao vivo pela chave `Doors`.
 
 ## Elevadores

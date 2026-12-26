@@ -1,5 +1,5 @@
 --!strict
--- Testes do Doors: folhas do mapa (salvas abertas) que fecham no começo, porta dupla,
+-- Testes do Doors: folhas do mapa (salvas fechadas) que não se mexem ao ligar, porta dupla,
 -- fechar sozinha, vão ocupado, regras de acesso, tranca da staff, portões em camadas,
 -- portas automáticas, cancelas e o comando /door.
 
@@ -14,7 +14,7 @@ return function(t)
 
 	local ORIGIN = Vector3.new(0, 5000, 0) -- longe da cidade
 
-	-- Uma folha como o Kit faz: salva aberta, com o pivô na dobradiça fechada.
+	-- Uma folha de mapa antigo: salva aberta, com o pivô na dobradiça fechada.
 	local function fakeDoor(parent: Instance, x: number, side: number, attributes: { [string]: any }?, glass: boolean?)
 		local model = Instance.new("Model")
 		local hinge = CFrame.new(ORIGIN + Vector3.new(x, 0, 0))
@@ -76,6 +76,31 @@ return function(t)
 			expect.near(door.leaves[1].width, 4, 1e-3)
 			expect.equal(model:GetAttribute(Layout.OPEN), false)
 			folder:Destroy()
+		end)
+
+		t.test("a folha salva fechada não se mexe ao ligar", function()
+			local Doors, _, folder = setup()
+			local model, leaf, hinge = fakeDoor(folder, 0, 1, { Fechada = true })
+			leaf.CFrame = hinge * CFrame.new(2, 4, 0)
+			local before = leaf.CFrame
+			local door = Doors.attach(model)
+			expect.equal(leaf.CFrame, before)
+			expect.near(door.leaves[1].width, 4, 1e-3)
+			folder:Destroy()
+		end)
+
+		t.test("toda porta da cidade está salva fechada", function()
+			-- folha que gira ao ligar chega errada a quem entra naquele instante
+			local wrong = {}
+			local CollectionService = game:GetService("CollectionService")
+			for _, model in CollectionService:GetTagged(Layout.TAG) do
+				local hinge = model:GetAttribute(Layout.HINGE)
+				local city = model:IsDescendantOf(workspace) and typeof(hinge) == "CFrame"
+				if city and model:GetAttribute(Layout.CLOSED) ~= true then
+					table.insert(wrong, model:GetFullName())
+				end
+			end
+			expect.equal(table.concat(wrong, ", ", 1, math.min(#wrong, 5)), "")
 		end)
 
 		t.test("a porta que já foi fechada não gira de novo ao voltar", function()

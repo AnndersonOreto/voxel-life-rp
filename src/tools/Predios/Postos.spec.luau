@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 
 local Andar = require(script.Parent.Andar)
 local Cabine = require(script.Parent.CabineDeCaixa)
+local Kit = require(script.Parent.Kit)
 local Lista = require(script.Parent.Parent.Lotes.Lista)
 local Lotes = require(script.Parent.Parent.Lotes)
 local Pontos = require(script.Parent.Pontos)
@@ -41,8 +42,12 @@ local function bloqueio(modelo: Model, cf: CFrame, tamanho: Vector3): string?
 	filtro.FilterType = Enum.RaycastFilterType.Include
 	filtro.FilterDescendantsInstances = { modelo }
 	filtro.RespectCanCollide = true
-	local toque = Workspace:GetPartBoundsInBox(cf, tamanho, filtro)[1]
-	return if toque then toque.Name else nil
+	for _, toque in Workspace:GetPartBoundsInBox(cf, tamanho, filtro) do
+		if not Kit.ehDePorta(toque) then
+			return toque.Name
+		end
+	end
+	return nil
 end
 
 -- Pontos do modelo (menos as vagas) e lugares extras, aonde se chega a pé.

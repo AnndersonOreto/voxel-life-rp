@@ -494,8 +494,8 @@ function Kit.letreiroGrande(
 	return p
 end
 
--- Registra uma folha que se mexe. `fechada` é a dobradiça com a folha fechada; aberta, ela
--- gira `graus` em volta de Y (ou de Z, `eixo` "z", na cancela).
+-- Registra uma folha que se mexe, montada FECHADA. `fechada` é a dobradiça dela; para abrir,
+-- o módulo de portas gira `graus` em volta de Y (ou de Z, `eixo` "z", na cancela).
 function Kit.marcarPorta(
 	self: Obra,
 	m: Model,
@@ -508,6 +508,7 @@ function Kit.marcarPorta(
 	-- o pivô é a dobradiça: se alguém mover o prédio à mão no Studio, ele vai junto
 	m.WorldPivot = fechada
 	m:SetAttribute("Dobradica", fechada)
+	m:SetAttribute("Fechada", true)
 	m:SetAttribute("Lado", lado)
 	m:SetAttribute("Aberta", graus)
 	m:SetAttribute("Tipo", tipo)
@@ -518,7 +519,13 @@ function Kit.marcarPorta(
 	CollectionService:AddTag(m, Kit.TAG_PORTA)
 end
 
--- Folha de porta com dobradiça em (x, z), aberta `graus` para dentro. `lado` 1: a folha vai
+-- A peça é de uma folha de porta? Nos testes de caminho, porta conta como passagem.
+function Kit.ehDePorta(peca: Instance): boolean
+	local m = peca:FindFirstAncestorOfClass("Model")
+	return m ~= nil and CollectionService:HasTag(m, Kit.TAG_PORTA)
+end
+
+-- Folha de porta com dobradiça em (x, z), montada fechada; abre `graus` para dentro. `lado` 1: a folha vai
 -- da dobradiça para +x; -1: para -x. Os atributos guardam a dobradiça para o módulo de portas.
 function Kit.porta(
 	self: Obra,
@@ -535,7 +542,7 @@ function Kit.porta(
 	local m = Instance.new("Model")
 	m.Name = "Porta"
 	local fechada = self.cf * CFrame.new(x, y0, z)
-	local folha = Kit.nova(m, fechada * CFrame.Angles(0, -lado * math.rad(graus), 0))
+	local folha = Kit.nova(m, fechada)
 	local function x2(a: number, b: number): (number, number)
 		return math.min(a * lado, b * lado), math.max(a * lado, b * lado)
 	end

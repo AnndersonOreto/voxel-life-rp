@@ -110,7 +110,7 @@ end
 -- Alguma peça que colide encosta na caixa (centro e tamanho em coordenadas da obra)?
 local function bloqueio(modelo: Model, cf: CFrame, centro: Vector3, tamanho: Vector3): string?
 	for _, p in modelo:GetDescendants() do
-		if p:IsA("BasePart") and p.CanCollide then
+		if p:IsA("BasePart") and p.CanCollide and not Kit.ehDePorta(p) then
 			if (p.Position - cf * centro).Magnitude > (p.Size.Magnitude + tamanho.Magnitude) / 2 then
 				continue
 			end
