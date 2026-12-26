@@ -27,6 +27,9 @@ S.REGIOES = {
 	{ -560, 860, -835, -540, 16, 0.55 }, -- entre a Favela, a Estação Centro e as Casas da Encosta
 	{ -1330, -560, -872, -60, 18, 0.7 }, -- a encosta do oeste, das mansões até o mar
 	{ -720, 420, -1440, -1312, 16, 0.35 }, -- a costa do norte, entre o trilho e o mar
+	{ 420, 700, -1440, -1300, 16, 0.35 }, -- a mesma costa, até o mirante do trilho
+	{ 700, 960, -1330, -835, 16, 0.35 }, -- a encosta que desce da estrada até o trilho
+	{ 960, 1200, -1130, -870, 15, 0.45 }, -- atrás da Favela, até o mar
 }
 S.POUSO = 44 -- raio livre em volta do alvo do base jump
 

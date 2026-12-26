@@ -212,19 +212,13 @@ return function(t)
 		expect.truthy(frente >= 2 * 400 - 60 - 2 * 40)
 	end)
 
-	t.test("lista real com fachadas: quadras cheias e nenhum erro", function()
+	t.test("lista completa: nenhuma fachada sobrou e nenhum erro", function()
 		local chao = Ruas.chaoDaIlha()
 		local rede = Ruas.montar(chao)
 		local lotes = Lotes.completo(rede, chao)
-		local fachadas = 0
 		for _, l in lotes do
-			if l.tipo == "fachada" then
-				fachadas += 1
-			end
+			expect.truthy(l.tipo ~= "fachada")
 		end
-		-- o número cai conforme as quadras ganham prédios com interior (VOX-29 a VOX-31)
-		-- e com a via expressa, a praia (VOX-27) e a zona industrial (VOX-32)
-		expect.truthy(fachadas >= 40)
 		local rel = Lotes.verificar(lotes, rede, chao)
 		if #rel.erros > 0 then
 			error(table.concat(rel.erros, "\n", 1, math.min(#rel.erros, 10)))

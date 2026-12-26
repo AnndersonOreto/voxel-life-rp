@@ -25,6 +25,7 @@ local CabineDeCaixa = require(script.CabineDeCaixa)
 local CarroForte = require(script.CarroForte)
 local CasaDoReality = require(script.CasaDoReality)
 local Casas = require(script.Casas)
+local Cenarios = require(script.Cenarios)
 local CentroDeCargas = require(script.CentroDeCargas)
 local Chales = require(script.Chales)
 local Concessionaria = require(script.Concessionaria)
@@ -92,6 +93,7 @@ local Serra = require(script.Serra)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
 local Teatro = require(script.Teatro)
 local Terminal = require(script.Terminal)
+local TerrenoDaFavela = require(script.TerrenoDaFavela)
 local Terrenos = require(script.Terrenos)
 local TorreDeControle = require(script.TorreDeControle)
 local VerdeDoAeroporto = require(script.VerdeDoAeroporto)
@@ -260,6 +262,7 @@ Predios.PLANTAS = {
 	mineradora = Mineradora.planta(),
 	serra = Serra.planta(),
 	["natureza-da-serra"] = NaturezaDaSerra.planta(),
+	["terreno-da-favela"] = TerrenoDaFavela.planta(),
 	["verde-do-viaduto"] = VerdeDoViaduto.planta(),
 	["verde-industrial"] = VerdeIndustrial.planta(),
 	-- a praia do sudoeste
@@ -318,6 +321,11 @@ Predios.PLANTAS = {
 		rua = { -284, 166 }, -- a calçada em frente ao largo, que faz uma curva
 	},
 } :: { [string]: Planta }
+
+-- os cenários no lugar das últimas fachadas (VOX-119)
+for id, planta in Cenarios.plantas() do
+	Predios.PLANTAS[id] = planta :: any
+end
 
 for id in Empresas.FICHAS do
 	Predios.PLANTAS[id] = {

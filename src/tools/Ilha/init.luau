@@ -39,6 +39,8 @@ Ilha.MATERIAIS = {
 	barranco = { material = Enum.Material.Limestone, cor = Color3.fromRGB(156, 96, 68) },
 	-- terra batida das trilhas dos parques; na planta da ilha, a beira dos lagos
 	trilha = { material = Enum.Material.Mud, cor = Color3.fromRGB(134, 96, 67) },
+	-- chão queimado ao lado da Favela (a planta da ilha não usa)
+	queimado = { material = Enum.Material.Basalt, cor = Color3.fromRGB(92, 78, 68) },
 	-- falhas na grama da montanha, na cor que o Roblox já dá para a terra
 	terra = { material = Enum.Material.Ground, cor = nil :: Color3? },
 }
