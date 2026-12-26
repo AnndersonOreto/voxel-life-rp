@@ -71,12 +71,12 @@ end
 Rules.NICK_MIN = 3
 Rules.NICK_MAX = 20
 
--- Apelido pronto para guardar, ou nil se não serve. Só letras (com acento), números, espaço,
+-- Nome curto pronto para guardar (apelido, tag), ou nil se não serve. Só letras (com acento), números, espaço,
 -- ponto, traço e _.
-function Rules.nick(text: string): string?
+function Rules.cleanName(text: string, min: number, max: number): string?
 	local clean = string.gsub(string.match(text, "^%s*(.-)%s*$") or "", "%s+", " ")
 	local length = utf8.len(clean)
-	if length == nil or length < Rules.NICK_MIN or length > Rules.NICK_MAX then
+	if length == nil or length < min or length > max then
 		return nil
 	end
 	for _, code in utf8.codes(clean) do
@@ -86,6 +86,10 @@ function Rules.nick(text: string): string?
 		end
 	end
 	return clean
+end
+
+function Rules.nick(text: string): string?
+	return Rules.cleanName(text, Rules.NICK_MIN, Rules.NICK_MAX)
 end
 
 -- Uma parte da dica: "done" (já escrita), "now" (o que escrever agora) ou "next".

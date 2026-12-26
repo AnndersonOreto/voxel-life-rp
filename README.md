@@ -294,7 +294,7 @@ A tela do jogo ([src/client/Hud](src/client/Hud), regras em [src/shared/Core/Hud
 
 ## Chat
 
-O módulo [Chat](src/modules/Chat) faz a conversa por proximidade, em cima à esquerda, no estilo Minecraft: `[Staff] [Profissão] [VIP] Nome: mensagem`, com uma cor para cada canal. A janela some sozinha sem conversa e volta ao apertar `/`.
+O módulo [Chat](src/modules/Chat) faz a conversa por proximidade, em cima à esquerda, no estilo Minecraft: `[Staff] [Profissão] [Tag] [VIP] Nome: mensagem`, com uma cor para cada canal. A janela some sozinha sem conversa e volta ao apertar `/`.
 
 | Como falar | Quem recebe |
 | --- | --- |
@@ -313,6 +313,7 @@ O módulo [Chat](src/modules/Chat) faz a conversa por proximidade, em cima à es
 - **Mute** (Punish) vale em todos os canais.
 - **Distâncias e tempo do balão** no `Config` do módulo, ajustáveis ao vivo pela chave `Chat`.
 - **Para outros módulos:** `setJob` e `setFaction`. Veja [src/modules/README.md](src/modules/README.md#chat-ctxchat).
+- **Ordem das etiquetas** em `tagOrder` (chave `Chat`): vale no chat e em cima da cabeça.
 
 **Regras do Roblox.** Toda conversa entre jogadores tem de passar pelo `TextChatService`, inclusive a da staff. Por isso o `/sc` não atravessa cidades: o Roblox não oferece canal entre servidores. **Em maio de 2027** o chat integrado do Roblox passa a ser obrigatório: ele mostra os nomes do jeito dele e esconde o texto das mensagens do código. As etiquetas antes do nome deixam de aparecer; os canais e as distâncias continuam.
 
@@ -390,6 +391,15 @@ O módulo [Fall](src/modules/Fall) machuca quem cai de um lugar alto.
 - **Não machuca:** pular, descer escada ou morro, cair na água, teleporte, voo da staff, elevador, acabar de nascer e descer devagar (paraquedas).
 - O servidor mede a altura e tira a vida: o cliente não informa nada.
 - Alturas, mancada e o liga e desliga (`enabled`) ficam no `Config` do módulo, ajustáveis ao vivo pela chave `Fall`.
+
+## Tags em cima da cabeça
+
+O módulo [Tags](src/modules/Tags) mostra os outros jogadores em duas linhas, sem fundo: as etiquetas e o nome, e embaixo a profissão, na cor dela. O nome do Roblox fica escondido.
+
+- **Etiquetas:** as mesmas do chat, com a mesma ordem e as mesmas cores ([Marks.luau](src/modules/Chat/Shared/Marks.luau)). Uma nova, como Presidente, entra só ali e no `tagOrder`.
+- **Distância:** até 60 studs (`distance`, chave `Tags`), e some atrás de paredes. Staff invisível não tem tag, e ninguém vê a própria.
+- **"Ausente"** aparece em cima do nome, e o balão de fala acima de tudo.
+- **Tag especial** (administrador): `/tag set <jogador> <texto>` e `/tag reset <jogador>`. De 2 a 16 letras ou números, uma por minuto, com o filtro do Roblox. Fica salva e vale em todas as cidades.
 
 ## Som de passos
 

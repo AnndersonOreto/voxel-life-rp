@@ -8,6 +8,7 @@
 --
 -- Os outros módulos põem etiquetas antes do nome (veja o topo de Server/init.luau):
 --   ctx.getModule("Chat").setJob(player, "job.medico", cor)
+--   ctx.getModule("Chat").setTag(player, "Streamer")
 --   ctx.getModule("Chat").setFaction(player, "comando")
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,12 +28,16 @@ local manifest: Types.Manifest = {
 		whisperDistance = 15,
 		shoutDistance = 140,
 		bubbleSeconds = 10,
+		tagOrder = "staff,job,tag,vip",
 	},
 	ConfigRules = {
 		sayDistance = { description = "Alcance da fala normal e do /me, em studs", min = 5, max = 1000 },
 		whisperDistance = { description = "Alcance do sussurro (/s), em studs", min = 3, max = 1000 },
 		shoutDistance = { description = "Alcance do grito (/g), em studs", min = 5, max = 2000 },
 		bubbleSeconds = { description = "Segundos que o balão fica em cima da cabeça", min = 2, max = 60 },
+		tagOrder = {
+			description = "Ordem das etiquetas no chat e em cima da cabeça: staff, job (profissão), tag (especial) e vip. Quem ficar de fora não aparece",
+		},
 	},
 
 	Permissions = {

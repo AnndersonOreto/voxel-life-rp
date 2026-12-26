@@ -13,7 +13,9 @@ local TextChatService = game:GetService("TextChatService")
 
 local Commands = require(ReplicatedStorage.Shared.Core.Commands)
 local CommandsClient = require(ReplicatedStorage.Shared.Core.Commands.Client)
+local Marks = require(ReplicatedStorage.Modules.Chat.Marks)
 local Rules = require(ReplicatedStorage.Modules.Chat.Rules)
+local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 local Style = require(ReplicatedStorage.Shared.Style)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
@@ -21,20 +23,14 @@ local InputBar = require(script.InputBar)
 
 local Chat = {}
 
+local order = "" -- a ordem das etiquetas (tagOrder)
+
 local COLORS = {
 	whisper = Style.Colors.chatWhisper,
 	shout = Style.Colors.chatShout,
 	me = Style.Colors.chatMe,
 	faction = Style.Colors.chatFaction,
 	staff = Style.Colors.chatStaff,
-} :: { [string]: Color3 }
-
-local RANK_COLORS = {
-	ajudante = Style.Colors.ok,
-	moderador = Style.Colors.level,
-	coordenador = Style.Colors.warn,
-	administrador = Style.Colors.staff,
-	dono = Style.Colors.xp,
 } :: { [string]: Color3 }
 
 local function colored(text: string, color: Color3): string
@@ -52,20 +48,8 @@ end
 
 local function tagsOf(ctx: Types.Context, player: Player): { string }
 	local tags = {}
-	local rank = player:GetAttribute("ChatStaff")
-	if type(rank) == "string" then
-		table.insert(tags, colored(`[{ctx.text("chat.tag." .. rank)}]`, RANK_COLORS[rank] or Style.Colors.staff))
-	end
-	local job = player:GetAttribute("ChatJob")
-	if type(job) == "string" then
-		local color = player:GetAttribute("ChatJobColor")
-		table.insert(
-			tags,
-			colored(`[{ctx.text(job)}]`, if typeof(color) == "Color3" then color else Style.Colors.primary)
-		)
-	end
-	if player:GetAttribute("ChatVip") then
-		table.insert(tags, colored(`[{ctx.text("chat.tag.vip")}]`, Style.Colors.vip))
+	for _, mark in Marks.of(player, order) do
+		table.insert(tags, colored(`[{mark.text or ctx.text(mark.key :: string)}]`, mark.color))
 	end
 	return tags
 end
@@ -199,7 +183,22 @@ local function forwardCommands(ctx: Types.Context)
 	folder.ChildAdded:Connect(connect)
 end
 
+-- Para o módulo Tags: o nome e as etiquetas em cima da cabeça são os mesmos do chat.
+Chat.nameOf = nameOf
+Chat.orderChanged = Signal.new()
+
+function Chat.marksOf(player: Player): { Marks.Mark }
+	return Marks.of(player, order)
+end
+
 function Chat.init(ctx: Types.Context)
+	order = ctx.config.tagOrder
+	ctx.configChanged:Connect(function()
+		if order ~= ctx.config.tagOrder then
+			order = ctx.config.tagOrder
+			Chat.orderChanged:Fire()
+		end
+	end)
 	ctx.net:on("Line", function(text: string, kind: string)
 		ctx.commands.line(text, kind)
 	end)

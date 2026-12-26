@@ -1000,3 +1000,17 @@ steps.help = Footstep volume: {volume}. To change it, use /steps volume and a nu
 steps.volume.set = Footstep volume: {volume}.
 steps.volume.off = You will not hear footsteps anymore.
 steps.err.loading = Your data is still loading. Try again in a moment.
+
+# ---------------------------------------------------------------- Tags
+tags.perm.edit = Give and remove a player's special tag
+tags.cmd.tag = Players' special tag
+tags.cmd.set = Gives a special tag, shown in the chat and above the head
+tags.cmd.reset = Removes the player's special tag
+tags.arg.text = tag
+tags.set = {name} now has the [{tag}] tag.
+tags.reset = {name} has no special tag.
+tags.err.notHere = {name} is not on this server.
+tags.err.rank = {name}'s rank is equal to or higher than yours.
+tags.err.invalid = The tag must have {min} to {max} letters or numbers.
+tags.err.wait = You can only give a tag every {seconds} s.
+tags.err.filtered = Roblox's filter did not accept that tag.

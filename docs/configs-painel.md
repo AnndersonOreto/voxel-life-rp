@@ -32,13 +32,14 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 
 - **Chave:** `Chat`
 - **Tipo:** JSON
-- **Descrição** (copie para o campo de descrição): Módulo Chat. bubbleSeconds: Segundos que o balão fica em cima da cabeça (de 2 a 60). Padrão: 10 | sayDistance: Alcance da fala normal e do /me, em studs (de 5 a 1000). Padrão: 70 | shoutDistance: Alcance do grito (/g), em studs (de 5 a 2000). Padrão: 140 | whisperDistance: Alcance do sussurro (/s), em studs (de 3 a 1000). Padrão: 15
+- **Descrição** (copie para o campo de descrição): Módulo Chat. bubbleSeconds: Segundos que o balão fica em cima da cabeça (de 2 a 60). Padrão: 10 | sayDistance: Alcance da fala normal e do /me, em studs (de 5 a 1000). Padrão: 70 | shoutDistance: Alcance do grito (/g), em studs (de 5 a 2000). Padrão: 140 | tagOrder: Ordem das etiquetas no chat e em cima da cabeça: staff, job (profissão), tag (especial) e vip. Quem ficar de fora não aparece. Padrão: "staff,job,tag,vip" | whisperDistance: Alcance do sussurro (/s), em studs (de 3 a 1000). Padrão: 15
 
 ```json
 {
   "bubbleSeconds": 10,
   "sayDistance": 70,
   "shoutDistance": 140,
+  "tagOrder": "staff,job,tag,vip",
   "whisperDistance": 15
 }
 ```
@@ -48,6 +49,7 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `bubbleSeconds` | Segundos que o balão fica em cima da cabeça (de 2 a 60) | `10` |
 | `sayDistance` | Alcance da fala normal e do /me, em studs (de 5 a 1000) | `70` |
 | `shoutDistance` | Alcance do grito (/g), em studs (de 5 a 2000) | `140` |
+| `tagOrder` | Ordem das etiquetas no chat e em cima da cabeça: staff, job (profissão), tag (especial) e vip. Quem ficar de fora não aparece | `"staff,job,tag,vip"` |
 | `whisperDistance` | Alcance do sussurro (/s), em studs (de 3 a 1000) | `15` |
 
 ## Cities
@@ -406,6 +408,22 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `enabled` | Som de passos conforme o piso (desligado, volta o som padrão do Roblox) | `true` |
 | `runStuds` | Distância, em studs, em que se ouve alguém correndo (de 0 a 150) | `50` |
 | `walkStuds` | Distância, em studs, em que se ouve alguém andando (de 0 a 150) | `30` |
+
+## Tags
+
+- **Chave:** `Tags`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Tags. distance: Até quantos studs se vê o nome em cima da cabeça (de 5 a 300). Padrão: 60
+
+```json
+{
+  "distance": 60
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `distance` | Até quantos studs se vê o nome em cima da cabeça (de 5 a 300) | `60` |
 
 ## Time
 

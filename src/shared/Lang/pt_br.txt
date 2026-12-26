@@ -1004,3 +1004,17 @@ steps.help = Volume dos passos: {volume}. Para mudar, use /passos volume e um n�
 steps.volume.set = Volume dos passos: {volume}.
 steps.volume.off = Você não vai mais ouvir os passos.
 steps.err.loading = Seus dados ainda estão carregando. Tente de novo em instantes.
+
+# ---------------------------------------------------------------- Tags
+tags.perm.edit = Dar e tirar a tag especial de um jogador
+tags.cmd.tag = Tag especial dos jogadores
+tags.cmd.set = Dá uma tag especial, que aparece no chat e em cima da cabeça
+tags.cmd.reset = Tira a tag especial do jogador
+tags.arg.text = tag
+tags.set = {name} agora tem a tag [{tag}].
+tags.reset = {name} está sem tag especial.
+tags.err.notHere = {name} não está neste servidor.
+tags.err.rank = O cargo de {name} é igual ou maior que o seu.
+tags.err.invalid = A tag precisa ter de {min} a {max} letras ou números.
+tags.err.wait = Só dá para dar uma tag a cada {seconds} s.
+tags.err.filtered = O filtro do Roblox não aceitou essa tag.

@@ -73,6 +73,9 @@
         "Steps": {
           "$path": "src/modules/Steps/Shared"
         },
+        "Tags": {
+          "$path": "src/modules/Tags/Shared"
+        },
         "Time": {
           "$path": "src/modules/Time/Shared"
         },
@@ -136,6 +139,9 @@
         },
         "Steps": {
           "$path": "src/modules/Steps/Server"
+        },
+        "Tags": {
+          "$path": "src/modules/Tags/Server"
         },
         "Time": {
           "$path": "src/modules/Time/Server"
@@ -203,6 +209,9 @@
           },
           "Steps": {
             "$path": "src/modules/Steps/Client"
+          },
+          "Tags": {
+            "$path": "src/modules/Tags/Client"
           },
           "Time": {
             "$path": "src/modules/Time/Client"

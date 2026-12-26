@@ -1,0 +1,65 @@
+--!strict
+-- As etiquetas de um jogador (cargo, profissão, tag especial e VIP), com texto e cor. O chat e
+-- o módulo Tags leem daqui: a ordem e as cores são as mesmas nos dois.
+--
+-- Uma etiqueta nova (ex.: Presidente) entra em MARKS com um nome, e o nome entra no tagOrder do
+-- Config do Chat.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Style = require(ReplicatedStorage.Shared.Style)
+
+local Marks = {}
+
+-- key: chave de texto. text: texto pronto, já filtrado.
+export type Mark = { kind: string, key: string?, text: string?, color: Color3 }
+
+local RANK_COLORS = {
+	ajudante = Style.Colors.ok,
+	moderador = Style.Colors.level,
+	coordenador = Style.Colors.warn,
+	administrador = Style.Colors.staff,
+	dono = Style.Colors.xp,
+} :: { [string]: Color3 }
+
+local MARKS = {
+	staff = function(player: any): Mark?
+		local rank = player:GetAttribute("ChatStaff")
+		if type(rank) ~= "string" then
+			return nil
+		end
+		return { kind = "staff", key = `chat.tag.{rank}`, color = RANK_COLORS[rank] or Style.Colors.staff }
+	end,
+	job = function(player: any): Mark?
+		local job = player:GetAttribute("ChatJob")
+		if type(job) ~= "string" then
+			return nil
+		end
+		local color = player:GetAttribute("ChatJobColor")
+		return { kind = "job", key = job, color = if typeof(color) == "Color3" then color else Style.Colors.primary }
+	end,
+	tag = function(player: any): Mark?
+		local text = player:GetAttribute("ChatTag")
+		return if type(text) == "string" then { kind = "tag", text = text, color = Style.Colors.tag } else nil
+	end,
+	vip = function(player: any): Mark?
+		return if player:GetAttribute("ChatVip")
+			then { kind = "vip", key = "chat.tag.vip", color = Style.Colors.vip }
+			else nil
+	end,
+} :: { [string]: (player: any) -> Mark? }
+
+-- order: nomes separados por vírgula. Quem fica de fora não aparece.
+function Marks.of(player: any, order: string): { Mark }
+	local list = {}
+	for kind in string.gmatch(order, "%a+") do
+		local make = MARKS[kind]
+		local mark = make and make(player)
+		if mark then
+			table.insert(list, mark)
+		end
+	end
+	return list
+end
+
+return Marks

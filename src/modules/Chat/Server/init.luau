@@ -7,10 +7,12 @@
 --
 -- API para outros módulos (ctx.getModule("Chat")):
 --   setJob(player, chave ou nil, cor)   etiqueta da profissão (chave de texto)
+--   setTag(player, texto ou nil)        tag especial, já filtrada
+--   filter(texto, autor)                o texto filtrado, ou nil se o filtro falhou
 --   setFaction(player, id ou nil)       quem está na mesma facção se ouve no /f
 --
--- Atributos no Player, lidos pelo cliente: ChatStaff (cargo), ChatVip, ChatJob, ChatJobColor
--- e ChatNick (apelido já filtrado).
+-- Atributos no Player, lidos pelo cliente: ChatStaff (cargo), ChatVip, ChatJob, ChatJobColor,
+-- ChatTag e ChatNick (apelido já filtrado).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -185,6 +187,14 @@ end
 function Chat.setJob(player: any, key: string?, color: Color3?)
 	Chat.services.setAttribute(player, "ChatJob", key)
 	Chat.services.setAttribute(player, "ChatJobColor", if key then color else nil)
+end
+
+function Chat.setTag(player: any, text: string?)
+	Chat.services.setAttribute(player, "ChatTag", text)
+end
+
+function Chat.filter(text: string, author: number): string?
+	return Chat.services.filter(text, author)
 end
 
 function Chat.setFaction(player: any, faction: string?)
