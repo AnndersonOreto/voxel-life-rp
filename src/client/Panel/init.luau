@@ -13,6 +13,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Keys = require(ReplicatedStorage.Shared.Core.Keys)
 local PanelForm = require(ReplicatedStorage.Shared.Core.PanelForm)
 local Style = require(ReplicatedStorage.Shared.Style)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
@@ -814,7 +815,7 @@ function Panel.start(log: Logger)
 		gamepad.Name = "Gamepad"
 		gamepad.KeyCode = Enum.KeyCode.DPadLeft
 		gamepad.Parent = action
-		action.Pressed:Connect(function()
+		Keys.pressed(action, function()
 			Panel.toggle()
 		end)
 		context.Parent = player:WaitForChild("PlayerScripts")

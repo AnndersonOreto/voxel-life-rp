@@ -195,6 +195,38 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `maxQueryDays` | Maior período que o /logs aceita (dias) (inteiro; de 1 a 31) | `7` |
 | `retentionDays` | Por quantos dias o histórico fica guardado (inteiro; de 7 a 3650) | `90` |
 
+## Inventory
+
+- **Chave:** `Inventory`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Inventory. bandageHeal: Quanto de vida a bandagem recupera (inteiro; de 1 a 200). Padrão: 25 | dropOnDeath: Os itens de quem morre caem no chão, para qualquer um pegar, em vez de sumir. Padrão: false | groundMax: Máximo de itens no chão da cidade. Passou disso, o mais antigo some (inteiro; de 10 a 1000). Padrão: 200 | groundSeconds: Segundos que um item largado fica no chão antes de sumir (de 5 a 3600). Padrão: 120 | loseOnDeath: Quem morre perde todos os itens. Padrão: true | medkitHeal: Quanto de vida o kit médico recupera (inteiro; de 1 a 200). Padrão: 100 | pickupStuds: A quantos studs de um item no chão o jogador pega ele (de 1 a 15). Padrão: 4.5 | snapshots: Quantos inventários perdidos ficam guardados por jogador, para o /inv restore (inteiro; de 0 a 20; não vai para o jogador). Padrão: 8 | useSeconds: Segundos entre um uso de item e outro (de 0 a 30). Padrão: 1
+
+```json
+{
+  "bandageHeal": 25,
+  "dropOnDeath": false,
+  "groundMax": 200,
+  "groundSeconds": 120,
+  "loseOnDeath": true,
+  "medkitHeal": 100,
+  "pickupStuds": 4.5,
+  "snapshots": 8,
+  "useSeconds": 1
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `bandageHeal` | Quanto de vida a bandagem recupera (inteiro; de 1 a 200) | `25` |
+| `dropOnDeath` | Os itens de quem morre caem no chão, para qualquer um pegar, em vez de sumir | `false` |
+| `groundMax` | Máximo de itens no chão da cidade. Passou disso, o mais antigo some (inteiro; de 10 a 1000) | `200` |
+| `groundSeconds` | Segundos que um item largado fica no chão antes de sumir (de 5 a 3600) | `120` |
+| `loseOnDeath` | Quem morre perde todos os itens | `true` |
+| `medkitHeal` | Quanto de vida o kit médico recupera (inteiro; de 1 a 200) | `100` |
+| `pickupStuds` | A quantos studs de um item no chão o jogador pega ele (de 1 a 15) | `4.5` |
+| `snapshots` | Quantos inventários perdidos ficam guardados por jogador, para o /inv restore (inteiro; de 0 a 20; não vai para o jogador) | `8` |
+| `useSeconds` | Segundos entre um uso de item e outro (de 0 a 30) | `1` |
+
 ## Level
 
 - **Chave:** `Level`

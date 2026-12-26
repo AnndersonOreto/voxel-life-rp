@@ -471,7 +471,7 @@ fome.release() -- devolve
 | `cash`, `dinheiro` | `{ text }`, já formatado |
 | `nivel` | `{ xp, level }`, em texto (`"3/6"`, `"12"`). É do módulo Level |
 | `profissao`, `staff` | `{ text }`, já traduzido. `profissao` é só o nome da profissão |
-| `itens` | `{ items = { [1..9] = { icon, amount? } }, selected?, onSelect? }`: `icon` é um emoji ou o nome de um ícone de [Icons.luau](../client/Hud/Icons.luau) |
+| `itens` | `{ items = { [1..9] = { icon, amount? } }, selected?, onSelect? }`: `icon` é um emoji ou o nome de um ícone de [Icons.luau](../client/Hud/Icons.luau); no lugar dele, `draw` é uma função que desenha dentro do quadro. É do módulo Inventory |
 | `arma` | `{ name, icon?, ammo?, reserve? }` |
 | `veiculo` | `{ speed, fuel?, condition? }`, os dois últimos de 0 a 100 |
 | `celular` | `{}` mostra a tecla X (ou o botão no toque). A tela vai em `slot.content` (216×400); `open`, `close`, `isOpen` e o sinal `toggled` |
@@ -495,7 +495,11 @@ ctx.hud.clear(player, "baixo")
 - Valor que muda o tempo todo (velocidade, sprint): chame `set` no máximo uma vez por quadro.
 - A HUD só mostra. Dinheiro, vida e munição de verdade ficam no servidor.
 
-Teclas da HUD: **H** esconde e mostra, **X** (seta para cima no controle) abre o telefone. **G** é do inventário. Não use essas em módulos.
+**Janela no meio da tela.** Ao abrir uma, chame `ctx.hud.cover(fechar)`; ao fechar, `ctx.hud.cover(nil)`. A barra de itens (e, no toque, os botões e a conversa) dão lugar, e o núcleo chama `fechar` quando o telefone, um atendimento ou outra janela precisa do espaço.
+
+Teclas já em uso: **H** esconde e mostra a HUD, **X** (seta para cima no controle) abre o telefone, **1 a 9**, **Q** e **G** são do inventário, **E** é dos pontos de interação, **F2** é do painel e **/** é do chat. Não use essas em módulos.
+
+**Tecla de um módulo:** use [Keys](../shared/Core/Keys.luau) (`Keys.context` e `Keys.bind`) e não `action.Pressed`. Com Server Authority, o Roblox repete o `Pressed` de um toque só; o `Keys` chama uma vez por toque e ignora enquanto o jogador digita.
 
 O Hello tem um exemplo com todos os encaixes: `/hudexemplo pe|correndo|procurado|dirigindo|fome|off` ([HudExample.luau](Hello/Client/HudExample.luau)).
 
@@ -513,6 +517,34 @@ level.AfkChanged:Connect(function(player, ausente) end)
 ```
 
 No cliente, os atributos do jogador `Level`, `Xp` e `Afk` dizem o mesmo, de qualquer jogador da cidade.
+
+## Itens (`Inventory`)
+
+Ponha `"Inventory"` em `dependencies` e use, no servidor:
+
+```lua
+local inventory = ctx.getModule("Inventory")
+-- no init: o item do módulo (formato em Inventory/Shared/Items.luau; pieces é o desenho,
+-- que vira ícone, item no chão e item na mão)
+inventory.define("vara", { name = "fishing.item.rod", stack = 1, pieces = { ... } })
+-- o que acontece ao usar; devolva true para gastar um
+inventory.onUse("vara", function(player, stack) return false end)
+
+inventory.room(player, "peixe") -- quantos ainda cabem: confira antes de cobrar
+inventory.give(player, "peixe", 3) -- devolve quantos NÃO couberam
+inventory.giveOrDrop(player, "peixe", 3) -- o que não couber cai no chão
+inventory.take(player, "peixe", 3) -- true se tirou; se faltar, não tira nada
+inventory.count(player, "peixe")
+inventory.selected(player) -- a pilha na mão, ou nil
+inventory.dropAt(position, "peixe", 3) -- no chão da cidade
+inventory.clear(player, "motivo", true) -- true: só os ilegais (prisão)
+inventory.setBackpack(player, true) -- a mochila do Mercado
+inventory.Changed:Connect(function(player) end)
+```
+
+- `illegal = true` marca o que a polícia apreende.
+- `data` (último valor de `give`) guarda algo só daquele item, como a munição; itens com `data` não empilham.
+- Os itens já registrados estão em [Items.luau](Inventory/Shared/Items.luau).
 
 ## Uniforme de uma profissão (`Outfit`)
 

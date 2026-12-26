@@ -15,6 +15,7 @@ local StarterGui = game:GetService("StarterGui")
 local TextChatService = game:GetService("TextChatService")
 local UserInputService = game:GetService("UserInputService")
 
+local Keys = require(ReplicatedStorage.Shared.Core.Keys)
 local Net = require(ReplicatedStorage.Shared.Core.Net)
 local Rules = require(ReplicatedStorage.Shared.Core.Hud)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
@@ -49,6 +50,7 @@ local fallbackLife: Rules.Bar? = nil
 local phoneOpen = false
 local phoneToggled = Signal.new()
 local view: any = nil
+local cover: { owner: string, close: () -> () }? = nil -- a janela de módulo aberta
 
 local function content(name: string, corner: UDim): CanvasGroup
 	local group = Instance.new("CanvasGroup")
@@ -95,9 +97,29 @@ local function drawLabel(place: string)
 	end
 end
 
+-- Fecha a janela de módulo que estiver aberta.
+-- No toque, a conversa do Roblox fica por cima de qualquer tela nossa: some enquanto há uma
+-- janela aberta.
+local function showChat(visible: boolean)
+	local window = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
+	if window then
+		window.Enabled = visible or UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
+	end
+end
+
+local function closeCover()
+	local current = cover
+	if current then
+		current.close()
+	end
+end
+
 local function setPhone(open: boolean)
 	if open == phoneOpen or (open and values.celular == nil) then
 		return
+	end
+	if open then
+		closeCover()
 	end
 	phoneOpen = open
 	if view then
@@ -196,29 +218,30 @@ Hud.api = {
 			clear = function(place: string)
 				clearLabel(place, moduleName)
 			end,
+			-- O módulo abriu uma janela dele no meio da tela: a barra de itens (e, no toque, os
+			-- botões e os avisos) dão lugar. close: chamado quando o telefone, um atendimento ou
+			-- outra janela precisa do espaço. cover(nil) quando a janela fechar.
+			cover = function(close: (() -> ())?)
+				local current = cover
+				if close then
+					if current and current.owner ~= moduleName then
+						current.close()
+					end
+					setPhone(false)
+					cover = { owner = moduleName, close = close }
+				elseif current and current.owner == moduleName then
+					cover = nil
+				else
+					return
+				end
+				showChat(cover == nil)
+				if view then
+					view.covered(cover ~= nil)
+				end
+			end,
 		}
 	end,
 }
-
-local function bind(context: InputContext, name: string, keys: { Enum.KeyCode }, button: GuiButton?): InputAction
-	local action = Instance.new("InputAction")
-	action.Name = name
-	action.Type = Enum.InputActionType.Bool
-	for _, key in keys do
-		local binding = Instance.new("InputBinding")
-		binding.Name = key.Name
-		binding.KeyCode = key
-		binding.Parent = action
-	end
-	if button then
-		local binding = Instance.new("InputBinding")
-		binding.Name = "Toque"
-		binding.UIButton = button
-		binding.Parent = action
-	end
-	action.Parent = context
-	return action
-end
 
 -- A vida do personagem, para a barra que ainda não tem módulo.
 local function watchLife(player: Player)
@@ -347,6 +370,7 @@ function Hud.start(log: Types.Logger, menuChanged: Signal.Signal)
 		end
 		view.phone(phoneOpen, false)
 		view.crowded(crowded)
+		view.covered(cover ~= nil)
 	end
 
 	-- Várias mudanças juntas (girar o aparelho mexe em tudo) viram um desenho só.
@@ -391,27 +415,23 @@ function Hud.start(log: Types.Logger, menuChanged: Signal.Signal)
 	watchLife(player)
 	task.spawn(Sounds.load)
 
-	local context = Instance.new("InputContext")
-	context.Name = "VoxelHud"
-	local hide = bind(context, "EsconderHud", { Enum.KeyCode.H }, nil)
-	local phone = bind(context, "Celular", { Enum.KeyCode.X, Enum.KeyCode.DPadUp }, buttons.celular)
-	context.Parent = player:WaitForChild("PlayerScripts")
-	hide.Pressed:Connect(function()
-		if UserInputService:GetFocusedTextBox() == nil then
-			gui.Enabled = not gui.Enabled
-		end
+	local context = Keys.context("VoxelHud")
+	Keys.bind(context, "EsconderHud", { Enum.KeyCode.H }, function()
+		gui.Enabled = not gui.Enabled
 	end)
-	phone.Pressed:Connect(function()
-		if UserInputService:GetFocusedTextBox() == nil and gui.Enabled and not crowded then
+	Keys.bind(context, "Celular", { Enum.KeyCode.X, Enum.KeyCode.DPadUp }, function()
+		if gui.Enabled and not crowded then
 			setPhone(not phoneOpen)
 		end
-	end)
+	end, buttons.celular)
+	context.Parent = player:WaitForChild("PlayerScripts")
 
 	-- O menu de atendimento usa o mesmo lado da tela: o telefone se guarda.
 	menuChanged:Connect(function(open: boolean)
 		crowded = open
 		if open then
 			setPhone(false)
+			closeCover()
 		end
 		view.crowded(open)
 	end)

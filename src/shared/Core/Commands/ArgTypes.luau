@@ -36,6 +36,7 @@ ArgTypes.TYPES = {
 
 local DURATION_UNITS = { s = 1, m = 60, h = 3600, d = 86400, w = 604800 }
 local NUMBER_SUFFIX = { k = 1e3, kk = 1e6, m = 1e6, b = 1e9 }
+local MAX_LISTED = 12 -- opções mostradas na mensagem de erro
 local TRUE_WORDS = { ["true"] = true, sim = true, s = true, yes = true, y = true, on = true, ["1"] = true }
 local FALSE_WORDS = { ["false"] = true, ["não"] = true, nao = true, n = true, no = true, off = true, ["0"] = true }
 
@@ -125,7 +126,11 @@ local function parseOne(spec: ArgSpec, kind: string, text: string): (any, string
 				return option, nil, nil
 			end
 		end
-		return nil, "core.cmd.err.choice", { value = text, options = table.concat(spec.options or {}, ", ") }
+		local options = spec.options or {}
+		local listed = table.concat(options, ", ", 1, math.min(#options, MAX_LISTED))
+		return nil,
+			"core.cmd.err.choice",
+			{ value = text, options = if #options > MAX_LISTED then listed .. "..." else listed }
 	elseif kind == "integer" or kind == "number" then
 		local value = ArgTypes.number(text)
 		if value == nil then

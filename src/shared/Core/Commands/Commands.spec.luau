@@ -167,6 +167,11 @@ return function(t)
 				"/eco give <player> <number> [money|wallet] [-c cidade]"
 			)
 			expect.equal(Commands.usage({ "eco" }, ROOTS.eco, label), "/eco <give|top>")
+			local many: any = { args = { { name = "item", type = "choice", options = {} } } }
+			for index = 1, Commands.MAX_LISTED + 1 do
+				many.args[1].options[index] = `item{index}`
+			end
+			expect.equal(Commands.usage({ "give" }, many, label), "/give <choice>")
 		end)
 
 		t.test("permissão herdada do comando de cima", function()

@@ -318,6 +318,27 @@ O módulo [Chat](src/modules/Chat) faz a conversa por proximidade, em cima à es
 
 **Teste com duas pessoas.** Os jogadores simulados do Studio não recebem mensagens um do outro (o Roblox trata como contas sem idade verificada). Use duas contas de verdade.
 
+## Inventário
+
+O módulo [Inventory](src/modules/Inventory) guarda os itens de cada jogador, por cidade e temporada. A mecânica é a do Minecraft, com o desenho da HUD.
+
+| Linha | Quem tem |
+| --- | --- |
+| 9 espaços na barra | todos |
+| 9 no inventário | todos |
+| 9 da mochila | quem comprou a mochila (até lá, a linha aparece apagada) |
+| 9 do VIP | quem é VIP (para os outros, a linha não aparece) |
+
+- **1 a 9** (R1 e L1 no controle) pega o item na mão, e todos veem; a mesma tecla guarda. **Clique** (R2) usa.
+- **G** (Y no controle, botão no toque) abre o inventário. Arrastar move, com o botão direito leva metade, Shift + clique (dois toques no celular) manda para a outra parte, e arrastar para fora larga.
+- **Q** (seta para baixo no controle) larga um; **Ctrl + Q** larga a pilha. O item fica **2 minutos** no chão, e qualquer um pega passando por cima.
+- **Quem morre perde todos os itens.** A mochila fica. Com `dropOnDeath` ligado, os itens caem no chão em vez de sumir.
+- **Quem perde o VIP** com itens naquela linha não perde os itens: pode tirar, mas não pôr.
+- **Staff:** `/invsee <jogador>` (só olha, vale para quem está offline), `/give <jogador> <item> [quantidade]`, `/clearinv <jogador>`, `/inv backpack <jogador> <sim|não>`, `/inv history <jogador>` e `/inv restore <jogador> [número]`, que devolve um dos últimos inventários perdidos.
+- **Já funcionam:** bandagem (+25 de vida) e kit médico (vida cheia). Comida e bebida ganham efeito com o módulo de fome e sede.
+- **Tempos e limites** no `Config` do módulo, ajustáveis ao vivo pela chave `Inventory`.
+- Como outro módulo cria, dá e tira itens: [src/modules/README.md](src/modules/README.md#itens-inventory).
+
 ## Nível, XP e ausência
 
 O módulo [Level](src/modules/Level) conta o tempo ativo de cada jogador na cidade: **10 minutos = 1 XP, 6 XP = 1 nível**. Todo mundo começa no nível 0. O XP só guarda e mostra o progresso. Nível e XP são por cidade e por temporada.

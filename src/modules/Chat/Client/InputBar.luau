@@ -20,6 +20,7 @@ local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local InputBar = {}
 
+local START_SECONDS = 30 -- por quanto tempo solta o cursor que o Roblox põe sozinho
 local IDLE_SECONDS = 8 -- sem conversa, a caixa fica quase transparente
 local ASK_SECONDS = 0.25 -- no máximo 4 perguntas por segundo ao servidor
 local ROWS = { pc = 7, touch = 4 }
@@ -233,8 +234,24 @@ function InputBar.start(ctx: Types.Context)
 	gui.Parent = player:WaitForChild("PlayerGui")
 	layout()
 	wake()
+	-- O Roblox põe o cursor na caixa ao recebê-la, e o jogador entraria no jogo digitando. Se
+	-- ninguém pediu (tecla, clique ou toque), solta. Sem poder chamar ReleaseFocus nela, tirar e
+	-- devolver a caixa faz isso.
+	local asked = 0
+	local watch = UserInputService.InputBegan:Connect(function()
+		asked = os.clock()
+	end)
 	bar.TextBox = box
+	local started = os.clock()
 	while true do
+		if watch.Connected then
+			if os.clock() - started > START_SECONDS then
+				watch:Disconnect()
+			elseif box:IsFocused() and os.clock() - asked > 0.5 then
+				box.Parent = nil
+				box.Parent = gui
+			end
+		end
 		gui.Enabled = chatOpen() or box:IsFocused()
 		task.wait(0.25)
 	end

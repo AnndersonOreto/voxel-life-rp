@@ -405,7 +405,7 @@ function CommandService.new(options: Options)
 					table.insert(steps, { word = names[depth] })
 					table.insert(usage, if depth == 1 then "/" .. names[depth] else names[depth])
 					for _, spec in step.args or {} do
-						local shown = if spec.type == "choice"
+						local shown = if spec.type == "choice" and #(spec.options or {}) <= Commands.MAX_LISTED
 							then table.concat(spec.options or {}, "|")
 							else fullLabel(spec)
 						table.insert(args, {

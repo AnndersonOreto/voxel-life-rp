@@ -46,6 +46,9 @@
         "Hello": {
           "$path": "src/modules/Hello/Shared"
         },
+        "Inventory": {
+          "$path": "src/modules/Inventory/Shared"
+        },
         "Level": {
           "$path": "src/modules/Level/Shared"
         },
@@ -94,6 +97,9 @@
         },
         "Hello": {
           "$path": "src/modules/Hello/Server"
+        },
+        "Inventory": {
+          "$path": "src/modules/Inventory/Server"
         },
         "Level": {
           "$path": "src/modules/Level/Server"
@@ -149,6 +155,9 @@
           },
           "Hello": {
             "$path": "src/modules/Hello/Client"
+          },
+          "Inventory": {
+            "$path": "src/modules/Inventory/Client"
           },
           "Level": {
             "$path": "src/modules/Level/Client"

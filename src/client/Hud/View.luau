@@ -184,6 +184,8 @@ function View.new(options: Options)
 	local labels: { [string]: (label: Rules.Label?) -> () } = {}
 	local setPhone: (open: boolean, animate: boolean) -> () = function() end
 	local setCrowded: (crowded: boolean) -> () = function() end
+	local setCovered: () -> () = function() end
+	local covered = false -- a janela de um módulo está na frente
 
 	local function bars(parent: Instance, layout: Rules.Layout)
 		for order, name in Rules.BARS do
@@ -424,6 +426,7 @@ function View.new(options: Options)
 			Visible = false,
 		}, parent)
 		list(row, 5, { FillDirection = Enum.FillDirection.Horizontal })
+		local hasItems = false
 		local cells = {}
 		for index = 1, Rules.ITEMS do
 			local cell: TextButton = make("TextButton", {
@@ -456,6 +459,12 @@ function View.new(options: Options)
 				Position = UDim2.fromScale(0.5, 0.5),
 				Size = UDim2.fromScale(0.52, 0.52),
 			}, cell)
+			-- Desenho do próprio módulo: ocupa quase o espaço todo.
+			local canvas = box({
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(0.88, 0.88),
+			}, cell)
 			local amount = text({
 				AnchorPoint = Vector2.new(1, 1),
 				Position = UDim2.new(1, -5, 1, -3),
@@ -465,10 +474,12 @@ function View.new(options: Options)
 			cell.Activated:Connect(function()
 				options.onItem(index)
 			end)
-			cells[index] = { cell = cell, border = border, holder = holder, amount = amount, icon = "" }
+			cells[index] =
+				{ cell = cell, border = border, holder = holder, canvas = canvas, amount = amount, icon = "" }
 		end
 		updates.itens = function(view: any)
-			row.Visible = view ~= nil
+			hasItems = view ~= nil
+			row.Visible = hasItems and not covered
 			if view == nil then
 				return
 			end
@@ -478,7 +489,10 @@ function View.new(options: Options)
 				if icon ~= cell.icon then
 					cell.icon = icon
 					cell.holder:ClearAllChildren()
-					if icon ~= "" then
+					cell.canvas:ClearAllChildren()
+					if item and item.draw then
+						item.draw(cell.canvas)
+					elseif icon ~= "" then
 						Icons.show(cell.holder, icon, WHITE)
 					end
 				end
@@ -487,6 +501,9 @@ function View.new(options: Options)
 				cell.border.Transparency = if on then 0 else 0.88
 				cell.cell.BackgroundTransparency = if on then 0.2 else PANEL
 			end
+		end
+		setCovered = function()
+			row.Visible = hasItems and not covered
 		end
 		return row
 	end
@@ -889,16 +906,16 @@ function View.new(options: Options)
 				hint.Visible = hasPhone and not phoneOpen
 			end
 			if holders.celular then
-				holders.celular.Visible = hasPhone and not crowded
+				holders.celular.Visible = hasPhone and not crowded and not covered
 			end
 			-- No toque, o telefone aberto (e o menu) ocupam o canto todo.
 			for _, name in { "correr", "inventario" } do
 				if holders[name] then
-					holders[name].Visible = asked[name] == true and not phoneOpen and not crowded
+					holders[name].Visible = asked[name] == true and not phoneOpen and not crowded and not covered
 				end
 			end
 			stack.Visible = not crowded and not (touch and phoneOpen)
-			layer.Visible = not (touch and crowded)
+			layer.Visible = not (touch and (crowded or covered))
 			quiet = touch and crowded
 			for item, on in extras do
 				item.Visible = on and not quiet
@@ -927,6 +944,11 @@ function View.new(options: Options)
 			crowded = value
 			arrange()
 		end
+		local coverItems = setCovered
+		setCovered = function()
+			coverItems()
+			arrange()
+		end
 	end
 
 	function self.render(name: string, view: any)
@@ -950,6 +972,12 @@ function View.new(options: Options)
 	-- Um menu de atendimento está aberto no lado direito.
 	function self.crowded(value: boolean)
 		setCrowded(value)
+	end
+
+	-- A janela de um módulo (ex.: o inventário) está na frente da barra de itens.
+	function self.covered(value: boolean)
+		covered = value
+		setCovered()
 	end
 
 	return self

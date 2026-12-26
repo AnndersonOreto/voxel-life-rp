@@ -31,6 +31,8 @@ local ArgTypes = require(script.ArgTypes)
 local Commands = {}
 
 Commands.ArgTypes = ArgTypes
+-- Lista de opções maior que isto não cabe na linha de uso: mostra só o nome do argumento.
+Commands.MAX_LISTED = 8
 
 export type ArgSpec = ArgTypes.ArgSpec
 
@@ -224,7 +226,9 @@ end
 function Commands.usage(names: { string }, node: Node, label: (spec: ArgSpec) -> string): string
 	local parts = { "/" .. table.concat(names, " ") }
 	for _, spec in node.args or {} do
-		local name = if spec.type == "choice" then table.concat(spec.options or {}, "|") else label(spec)
+		local name = if spec.type == "choice" and #(spec.options or {}) <= Commands.MAX_LISTED
+			then table.concat(spec.options or {}, "|")
+			else label(spec)
 		table.insert(parts, if spec.optional then `[{name}]` else `<{name}>`)
 	end
 	if node.subcommands then

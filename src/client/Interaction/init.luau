@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Keys = require(ReplicatedStorage.Shared.Core.Keys)
 local Localization = require(ReplicatedStorage.Shared.Core.Localization)
 local Net = require(ReplicatedStorage.Shared.Core.Net)
 local Rules = require(ReplicatedStorage.Shared.Core.Interaction)
@@ -305,7 +306,7 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 	}, nil)
 	local back = bind(menuContext, "Fechar", { Enum.KeyCode.ButtonB }, nil)
 	menuContext.Parent = player:WaitForChild("PlayerScripts")
-	back.Pressed:Connect(function()
+	Keys.pressed(back, function()
 		closeMenu(true)
 	end)
 
@@ -377,7 +378,7 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		end
 	end
 
-	interact.Pressed:Connect(function()
+	Keys.pressed(interact, function()
 		if UserInputService:GetFocusedTextBox() then
 			return
 		end
