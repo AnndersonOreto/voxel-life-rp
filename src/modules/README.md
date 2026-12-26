@@ -179,6 +179,7 @@ return group
 - **Dentro da simulação:** estado em atributos do HumanoidRootPart (nunca no Player nem em variáveis), `time()` em vez de `os.time`, `Random` com semente em vez de `math.random`, sem `task.wait`, `Health`, `Destroy`, `Sound:Play` nem RemoteEvents.
 - **Nomes de ação** terminam em `Action`, são únicos no jogo e nunca `JumpAction`.
 - **Ligar pelo servidor:** o runtime marca um atributo no HumanoidRootPart e o grupo aplica a cada passo. Exemplo: `Staff/Shared/Simulation.luau` (fly, speed e freeze).
+- **Mexer nas juntas do personagem** (`Transform`) só aparece se for feito dentro da simulação, que roda depois da animação. Exemplo: `Sprint/Shared/Lean.luau`.
 - **O grupo só pode ter** `Actions`, `Start`, `SimulatePlayer` e `Simulate`; constantes e funções de apoio vão em outro arquivo (ex.: `Rules.luau`).
 - O guia completo é a skill `rbx-server-authority` do Studio.
 
@@ -567,7 +568,9 @@ vitals.setBonus(player, "vida", 100) -- ou "stamina"; 0 a 100, fica salvo (Acade
 
 - Para dar dano, use `Humanoid:TakeDamage`. Qualquer perda de vida pausa a regeneração.
 - Não mude `Humanoid.MaxHealth`: o Vitals é o dono dele.
-- No cliente, os atributos do jogador `Fome`, `Sede`, `Stamina` e `StaminaMax` dizem os valores, em números inteiros. A vida está no `Humanoid`.
+- No cliente, os atributos do jogador `Fome` e `Sede` dizem os valores, em números inteiros. A vida está no `Humanoid`.
+- A stamina está no HumanoidRootPart, como valor, instante e ritmo: leia com `Stamina.read(root, time())` (`Vitals/Shared/Stamina.luau`), também dentro da simulação. Quem gasta aos poucos muda o ritmo com `Stamina.set`, como a corrida.
+- **Impedir a corrida** (algemas, ferimento): mude o `Humanoid.WalkSpeed`. Ela só começa na velocidade normal (16) e para se outro muda a velocidade. `ctx.getModule("Sprint").isRunning(player)` diz se está correndo.
 
 ## Uniforme de uma profissão (`Outfit`)
 

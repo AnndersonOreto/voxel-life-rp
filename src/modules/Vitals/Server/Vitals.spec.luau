@@ -9,6 +9,7 @@ return function(t)
 	local expect = t.expect
 	local Helpers = require(ServerStorage.Tests.Helpers)
 	local Rules = require(ReplicatedStorage.Modules.Vitals.Rules)
+	local Stamina = require(ReplicatedStorage.Modules.Vitals.Stamina)
 	local manifest = require(ReplicatedStorage.Modules.Vitals)
 
 	t.describe("contas", function()
@@ -34,6 +35,15 @@ return function(t)
 			expect.deepEqual({ Rules.regen(70, 50, 1, 60, 2) }, { 70, 0 })
 		end)
 
+		t.test("stamina: gasta até zero, recupera até o teto e não tira de quem está acima dele", function()
+			expect.equal(Stamina.compute(100, -5, 100, 8), 60)
+			expect.equal(Stamina.compute(10, -5, 100, 60), 0)
+			expect.equal(Stamina.compute(0, 10, 100, 10), 100)
+			expect.equal(Stamina.compute(0, 10, 50, 60), 50)
+			expect.equal(Stamina.compute(70, 10, 50, 60), 70)
+			expect.equal(Stamina.compute(70, 10, 100, -1), 70)
+		end)
+
 		t.test("risco da barra", function()
 			expect.equal(Rules.mark(100, false, 50), nil)
 			expect.equal(Rules.mark(100, true, 50), 50)
@@ -45,7 +55,18 @@ return function(t)
 	local function setup()
 		local Vitals = Helpers.requireFresh(script.Parent)
 		local player = Helpers.fakePlayer({ UserId = 7, Name = "Ana" })
+		local attributes: { [string]: any } = {}
+		local root = {
+			GetAttribute = function(_: any, name: string): any
+				return attributes[name]
+			end,
+			SetAttribute = function(_: any, name: string, value: any)
+				attributes[name] = value
+			end,
+		}
 		local world = {
+			root = root :: any,
+			attributes = attributes,
 			now = 100,
 			date = 50000,
 			life = 100 :: number?,
@@ -67,6 +88,12 @@ return function(t)
 		Vitals.services = {
 			now = function()
 				return world.now
+			end,
+			time = function()
+				return world.now
+			end,
+			root = function()
+				return world.root
 			end,
 			date = function()
 				return world.date
@@ -139,9 +166,12 @@ return function(t)
 			section.food = 0
 			expect.truthy(Vitals.spendStamina(player, 100))
 			expect.falsy(Vitals.spendStamina(player, 1))
-			wait(300)
-			expect.equal(section.stamina, 100)
+			wait(5)
+			expect.near(section.stamina, 50, 0.001)
+			wait(5)
+			expect.equal(section.stamina, 100) -- cheia em 10 segundos
 			section.drink = 10
+			wait(1)
 			Vitals.spendStamina(player, 30)
 			wait(60)
 			expect.equal(section.stamina, 70)
@@ -149,11 +179,32 @@ return function(t)
 			wait(300)
 			expect.equal(section.stamina, 50)
 			Vitals.setBonus(player, "stamina", 60)
-			expect.equal(world.shown.StaminaMax, 100)
+			expect.equal(world.attributes.StaminaMax, 100)
 			Vitals.feed(player, 0, 40)
-			expect.equal(world.shown.StaminaMax, 160)
+			expect.equal(world.attributes.StaminaMax, 160)
 			wait(300)
 			expect.equal(section.stamina, 160)
+		end)
+
+		t.test("quem está correndo continua gastando quando os limites ou o valor mudam", function()
+			local Vitals, player, _, world, section, wait = setup()
+			Stamina.set(world.root, world.now, 100, -5)
+			wait(4)
+			expect.equal(section.stamina, 80)
+			section.drink = 10
+			wait(1)
+			expect.equal(world.attributes.StaminaTeto, 50)
+			expect.equal(section.stamina, 75)
+			Vitals.spendStamina(player, 15)
+			wait(2)
+			expect.equal(section.stamina, 50)
+			-- Personagem novo, sem os atributos, recebe a stamina que ele tinha.
+			table.clear(world.attributes)
+			Vitals.left(player)
+			Vitals.tick(player, 1)
+			expect.equal(world.attributes.Stamina, nil)
+			Vitals.spawned(player)
+			expect.equal(world.attributes.Stamina, 50)
 		end)
 
 		t.test("levar dano pausa a regeneração; depois é 1 ponto a cada 2 segundos", function()

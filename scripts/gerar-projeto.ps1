@@ -125,6 +125,8 @@ $project = [ordered]@{
 			Ferramentas = [ordered]@{ '$path' = 'src/tools' }
 		}
 		StarterPlayer = [ordered]@{
+			# O Shift é da corrida (Sprint); a trava de câmera do Roblox usa a mesma tecla.
+			'$properties' = [ordered]@{ EnableMouseLockOption = $false }
 			StarterPlayerScripts = [ordered]@{
 				Client = [ordered]@{ '$path' = 'src/client' }
 				Modules = $clientModules

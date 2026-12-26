@@ -935,6 +935,12 @@ function View.new(options: Options)
 			for _, name in { "correr", "inventario" } do
 				updates[name] = function(view: any)
 					asked[name] = view ~= nil
+					if holders[name] then
+						-- Ligado (ex.: correr): o botão fica claro.
+						local on = view ~= nil and view.on == true
+						holders[name].BackgroundColor3 = if on then Rules.BAR_COLORS.sprint else DARK
+						holders[name].BackgroundTransparency = if on then 0.25 else PANEL
+					end
 					arrange()
 				end
 			end

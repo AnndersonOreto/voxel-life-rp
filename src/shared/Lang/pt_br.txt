@@ -986,3 +986,12 @@ vitals.later = {name} não está aqui. A mudança vale quando entrar.
 vitals.err.loading = Seus dados ainda estão carregando. Tente de novo em instantes.
 vitals.err.notHere = {name} não está nesta cidade.
 vitals.err.save = Não deu para mudar os dados de {name} agora. Tente de novo.
+
+# ---------------------------------------------------------------- Sprint
+sprint.perm.use = Ver a ajuda da corrida e mudar a câmera
+sprint.cmd.sprint = Explica como correr
+sprint.cmd.camera = Liga ou desliga a câmera mais aberta ao correr
+sprint.help = Segure Shift para correr. No celular e no controle, um toque liga e outro desliga. 100 de stamina duram {seconds} segundos. Se ela acabar, espere chegar a {minimum}. /sprint camera liga ou desliga a câmera mais aberta.
+sprint.camera.on = A câmera vai abrir um pouco quando você correr.
+sprint.camera.off = A câmera não muda mais quando você corre.
+sprint.err.loading = Seus dados ainda estão carregando. Tente de novo em instantes.

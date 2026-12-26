@@ -7,11 +7,10 @@
 
 local Rules = {}
 
--- Atributos no Player, escritos só pelo servidor. A vida está no Humanoid.
+-- Atributos no Player, escritos só pelo servidor. A vida está no Humanoid e a stamina, no
+-- HumanoidRootPart (Stamina).
 Rules.FOOD = "Fome"
 Rules.DRINK = "Sede"
-Rules.STAMINA = "Stamina"
-Rules.STAMINA_MAX = "StaminaMax"
 
 Rules.BASE = 100
 Rules.MAX_BONUS = 100

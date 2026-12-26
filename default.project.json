@@ -61,6 +61,9 @@
         "Report": {
           "$path": "src/modules/Report/Shared"
         },
+        "Sprint": {
+          "$path": "src/modules/Sprint/Shared"
+        },
         "Staff": {
           "$path": "src/modules/Staff/Shared"
         },
@@ -116,6 +119,9 @@
         "Report": {
           "$path": "src/modules/Report/Server"
         },
+        "Sprint": {
+          "$path": "src/modules/Sprint/Server"
+        },
         "Staff": {
           "$path": "src/modules/Staff/Server"
         },
@@ -141,6 +147,9 @@
       }
     },
     "StarterPlayer": {
+      "$properties": {
+        "EnableMouseLockOption": false
+      },
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/client"
@@ -170,6 +179,9 @@
           },
           "Punish": {
             "$path": "src/modules/Punish/Client"
+          },
+          "Sprint": {
+            "$path": "src/modules/Sprint/Client"
           },
           "Staff": {
             "$path": "src/modules/Staff/Client"

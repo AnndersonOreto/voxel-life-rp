@@ -354,7 +354,7 @@ O módulo [Vitals](src/modules/Vitals) cuida das quatro, por cidade e temporada.
 - A **fome** vai de 100 a 0 em 60 minutos e a **sede** em 40. Elas não matam, e continuam caindo com o jogador ausente ou fora do jogo.
 - Quem morre volta com tudo cheio. Sair e entrar de novo não cura.
 - Abaixo de 20, a barra (de vida, fome ou sede) fica vermelha e o ícone pisca. Ao ficar com fome ou sede, aparece um aviso à esquerda. O risco na barra da vida mostra até onde ela regenera.
-- A barra da stamina aparece ao correr (VOX-122).
+- A stamina serve para [correr](#corrida).
 
 | Item | Efeito |
 | --- | --- |
@@ -365,6 +365,20 @@ O módulo [Vitals](src/modules/Vitals) cuida das quatro, por cidade e temporada.
 - `/vitals` mostra os próprios números. **Staff:** `/vitals check <jogador>`, `/vitals set <jogador> <vida|stamina|fome|sede> <valor>` e `/vitals bonus <jogador> <vida|stamina> <0 a 100>` (o bônus da Academia). Os dois últimos valem para quem está offline.
 - Todos os números ficam no `Config` do módulo, ajustáveis ao vivo pela chave `Vitals`.
 - Como outro módulo cura, alimenta ou gasta stamina: [src/modules/README.md](src/modules/README.md#vida-stamina-fome-e-sede-vitals).
+
+## Corrida
+
+O módulo [Sprint](src/modules/Sprint) faz correr 60% mais rápido que andar (25,6 em vez de 16 studs por segundo).
+
+- **PC:** segure Shift. **Celular:** um toque no botão do raio liga e outro desliga. **Controle:** aperte o analógico esquerdo, do mesmo jeito.
+- 100 de stamina duram **20 segundos** de corrida; 200, com a Academia, duram 40. Parado ou andando, ela enche em **10 segundos** (com sede, só até a metade).
+- Se a stamina acaba, a barra fica vermelha, o jogador volta a andar e só corre de novo com 15.
+- A barra aparece em cima da vida ao correr e some quando a stamina para de subir.
+- Quem corre se inclina para a frente, e a câmera abre um pouco. `/sprint camera` desliga a câmera (fica salvo); quem pede menos movimento nas configurações do Roblox já começa sem ela.
+- Não corre sentado, congelado nem com a velocidade mudada por outra regra (`/speed`, algemas).
+- O servidor manda na velocidade e na stamina: o cliente só envia as teclas.
+- A trava de câmera do Roblox, que também usa o Shift, fica desligada no jogo.
+- Velocidade, duração e mínimo ficam no `Config` do módulo (chave `Sprint`); o tempo de encher, no `staminaFillSeconds` do `Vitals`.
 
 ## Nível, XP e ausência
 

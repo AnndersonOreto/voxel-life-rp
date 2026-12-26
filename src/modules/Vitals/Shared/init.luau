@@ -19,7 +19,7 @@ local manifest: Types.Manifest = {
 		low = 20,
 		half = 50,
 		lifeSeconds = 2,
-		staminaSeconds = 2,
+		staminaFillSeconds = 10,
 		combatSeconds = 10,
 		offlineDecay = true,
 		respawnFood = 100,
@@ -45,7 +45,11 @@ local manifest: Types.Manifest = {
 			max = 100,
 		},
 		lifeSeconds = { description = "Segundos para recuperar 1 de vida", min = 0.1, max = 60 },
-		staminaSeconds = { description = "Segundos para recuperar 1 de stamina", min = 0.1, max = 60 },
+		staminaFillSeconds = {
+			description = "Segundos parado ou andando para encher 100 de stamina",
+			min = 1,
+			max = 600,
+		},
 		combatSeconds = {
 			description = "Segundos sem levar dano para a vida voltar a regenerar",
 			min = 0,

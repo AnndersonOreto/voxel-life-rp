@@ -1,11 +1,12 @@
 --!strict
--- Runtime do Vitals no cliente: as barras de vida, fome e sede na HUD. A da stamina aparece
--- com a corrida (VOX-122).
+-- Runtime do Vitals no cliente: as barras de vida, fome e sede na HUD. A da stamina é do
+-- Sprint, porque só aparece para quem corre.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Rules = require(ReplicatedStorage.Modules.Vitals.Rules)
+local Stamina = require(ReplicatedStorage.Modules.Vitals.Stamina)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Vitals = {}
@@ -17,6 +18,7 @@ function Vitals.start(ctx: Types.Context)
 
 	local function show()
 		local config = ctx.config
+		Stamina.fillSeconds = config.staminaFillSeconds
 		local hunger, thirst = me:GetAttribute(Rules.FOOD), me:GetAttribute(Rules.DRINK)
 		if hunger then
 			food.set({ value = hunger, alert = hunger < config.low })

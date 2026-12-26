@@ -982,3 +982,12 @@ vitals.later = {name} isn't here. The change applies when they join.
 vitals.err.loading = Your data is still loading. Try again in a moment.
 vitals.err.notHere = {name} isn't in this city.
 vitals.err.save = Couldn't change {name}'s data right now. Try again.
+
+# ---------------------------------------------------------------- Sprint
+sprint.perm.use = See the sprint help and change the camera
+sprint.cmd.sprint = Explains how to sprint
+sprint.cmd.camera = Turns the wider camera while sprinting on or off
+sprint.help = Hold Shift to sprint. On phones and controllers, tap once to start and again to stop. 100 stamina lasts {seconds} seconds. If it runs out, wait until it reaches {minimum}. /sprint camera turns the wider camera on or off.
+sprint.camera.on = The camera will widen a little while you sprint.
+sprint.camera.off = The camera no longer changes while you sprint.
+sprint.err.loading = Your data is still loading. Try again in a moment.

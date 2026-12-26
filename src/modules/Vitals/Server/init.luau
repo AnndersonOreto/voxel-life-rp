@@ -15,12 +15,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 
 local Rules = require(ReplicatedStorage.Modules.Vitals.Rules)
+local Stamina = require(ReplicatedStorage.Modules.Vitals.Stamina)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Vitals = {}
 
 local TICK_SECONDS = 0.5
-local STAMINA_PAUSE = 1 -- quem acabou de gastar não recupera ainda
 local NOTICE_SECONDS = 7
 
 local function humanoidOf(player: any): Humanoid?
@@ -31,6 +31,7 @@ end
 -- O que mexe no Roblox de verdade (os testes trocam).
 Vitals.services = {
 	now = os.clock,
+	time = time, -- o relógio da simulação
 	date = os.time,
 	find = function(userId: number): any
 		return Players:GetPlayerByUserId(userId)
@@ -50,6 +51,11 @@ Vitals.services = {
 			humanoid.Health = value
 		end
 	end,
+	-- Onde fica a stamina do personagem de agora (ver Stamina), ou nil.
+	root = function(player: any): any
+		local character = player.Character
+		return if character then character:FindFirstChild("HumanoidRootPart") else nil
+	end,
 	publish = function(player: any, name: string, value: any)
 		player:SetAttribute(name, value)
 	end,
@@ -59,9 +65,7 @@ type State = {
 	ready: boolean, -- a vida salva já foi posta neste personagem
 	life: number, -- a última que este módulo conhece
 	hurtAt: number,
-	spentAt: number,
 	lifeCarry: number,
-	staminaCarry: number,
 	hungry: boolean,
 	thirsty: boolean,
 	shown: { [string]: number },
@@ -77,9 +81,7 @@ local function stateOf(player: any): State
 			ready = false,
 			life = 0,
 			hurtAt = -math.huge,
-			spentAt = -math.huge,
 			lifeCarry = 0,
-			staminaCarry = 0,
 			hungry = false,
 			thirsty = false,
 			shown = {},
@@ -123,6 +125,30 @@ local function catchUp(section: Rules.Section)
 	section.seenAt = now
 end
 
+-- Quem gasta e recupera é a simulação, no personagem. Traz o valor de agora para os dados e
+-- leva para lá os limites do momento. change: quanto a stamina passa a ser.
+local function syncStamina(player: any, section: Rules.Section, change: number?)
+	local max, to = staminaLimits(section)
+	local root = Vitals.services.root(player)
+	local now = Vitals.services.time()
+	if root and stateOf(player).ready then
+		local current = Stamina.limits(root, now, max, to)
+		if current == nil then
+			-- Personagem novo: recebe a stamina salva.
+			root:SetAttribute(Stamina.MAX, max)
+			root:SetAttribute(Stamina.LIMIT, to)
+			Stamina.set(root, now, math.min(section.stamina, max))
+			current = Stamina.read(root, now)
+		end
+		section.stamina = current :: number
+	end
+	section.stamina = math.clamp(change or section.stamina, 0, max)
+	if change and root and root:GetAttribute(Stamina.VALUE) then
+		-- No mesmo ritmo: quem está correndo continua gastando.
+		Stamina.set(root, now, section.stamina, root:GetAttribute(Stamina.RATE))
+	end
+end
+
 -- Aplica os limites do momento, avisa quem ficou com fome ou sede e conta à HUD.
 local function refresh(player: any, section: Rules.Section)
 	local state = stateOf(player)
@@ -133,8 +159,7 @@ local function refresh(player: any, section: Rules.Section)
 	if life and (max ~= lifeMax or life > lifeMax) then
 		setLife(player, section, math.min(life, lifeMax), lifeMax)
 	end
-	local staminaMax = staminaLimits(section)
-	section.stamina = math.clamp(section.stamina, 0, staminaMax)
+	syncStamina(player, section)
 
 	local hungry, thirsty = section.food < config.low, section.drink < config.low
 	if (hungry and not state.hungry) or (thirsty and not state.thirsty) then
@@ -149,8 +174,6 @@ local function refresh(player: any, section: Rules.Section)
 		{
 			[Rules.FOOD] = section.food,
 			[Rules.DRINK] = section.drink,
-			[Rules.STAMINA] = section.stamina,
-			[Rules.STAMINA_MAX] = staminaMax,
 		}
 	do
 		-- Para baixo: abaixo de 20 já mostra 19, junto com a barra vermelha.
@@ -169,6 +192,7 @@ function Vitals.get(player: any): { [string]: any }?
 	if section == nil then
 		return nil
 	end
+	syncStamina(player, section)
 	local lifeMax = lifeLimits(section)
 	local staminaMax = staminaLimits(section)
 	return {
@@ -206,12 +230,14 @@ end
 
 function Vitals.spendStamina(player: any, amount: number): boolean
 	local section = context.data.player(player)
-	if section == nil or section.stamina < amount then
+	if section == nil then
 		return false
 	end
-	section.stamina -= amount
-	stateOf(player).spentAt = Vitals.services.now()
-	refresh(player, section)
+	syncStamina(player, section)
+	if section.stamina < amount then
+		return false
+	end
+	syncStamina(player, section, section.stamina - amount)
 	return true
 end
 
@@ -298,19 +324,6 @@ function Vitals.tick(player: any, seconds: number)
 	else
 		state.lifeCarry = 0
 	end
-
-	local _, staminaTo = staminaLimits(section)
-	if now - state.spentAt >= STAMINA_PAUSE then
-		local value
-		value, state.staminaCarry =
-			Rules.regen(section.stamina, staminaTo, state.staminaCarry, seconds, config.staminaSeconds)
-		if value ~= section.stamina then
-			section.stamina = value
-			refresh(player, section)
-		end
-	else
-		state.staminaCarry = 0
-	end
 end
 
 function Vitals.forget(player: any)
@@ -375,7 +388,7 @@ local function apply(player: any, section: any, body: any): any
 	elseif body.kind == "sede" then
 		section.drink = math.clamp(body.value, 0, Rules.BASE)
 	elseif body.kind == "stamina" then
-		section.stamina = math.clamp(body.value, 0, (staminaLimits(section)))
+		syncStamina(player, section, body.value)
 	else
 		-- Zero mataria: para isso existe o /kill.
 		local max = lifeLimits(section)
@@ -449,6 +462,10 @@ end
 
 function Vitals.init(ctx: Types.Context)
 	context = ctx
+	Stamina.fillSeconds = ctx.config.staminaFillSeconds
+	ctx.configChanged:Connect(function()
+		Stamina.fillSeconds = ctx.config.staminaFillSeconds
+	end)
 	registerItems(ctx.getModule("Inventory"))
 	ctx.data.onMessage(apply)
 	ctx.data.onPlayerReady(function(player: any)
@@ -476,6 +493,7 @@ function Vitals.start()
 		local function spawned(character: Model)
 			Vitals.left(player) -- o personagem novo ainda não tem a vida salva
 			local humanoid = character:WaitForChild("Humanoid", 15)
+			character:WaitForChild("HumanoidRootPart", 15)
 			if humanoid == nil or not humanoid:IsA("Humanoid") or player.Character ~= character then
 				return
 			end
