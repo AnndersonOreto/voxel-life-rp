@@ -1,6 +1,6 @@
 --!strict
--- Testes do aeroporto e das estações Montanha e Oeste (VOX-33): dá para andar por tudo, a pista
--- fica livre, as luzes de aproximação correm para o lado certo e as estações ficam no trilho.
+-- Testes do aeroporto e da estação Montanha (VOX-33): dá para andar por tudo, a pista
+-- fica livre, as luzes de aproximação correm para o lado certo e a estação fica no trilho.
 
 local Workspace = game:GetService("Workspace")
 
@@ -8,7 +8,6 @@ local AeroportoEstacionamento = require(script.Parent.AeroportoEstacionamento)
 local Alcas = require(script.Parent.Parent.Ruas.Alcas)
 local Andar = require(script.Parent.Andar)
 local EstacaoMontanha = require(script.Parent.EstacaoMontanha)
-local EstacaoOeste = require(script.Parent.EstacaoOeste)
 local Hangar = require(script.Parent.Hangar)
 local HeliportoCivil = require(script.Parent.HeliportoCivil)
 local Lista = require(script.Parent.Parent.Lotes.Lista)
@@ -17,8 +16,8 @@ local PistaLuzes = require(script.Parent.PistaLuzes)
 local Ruas = require(script.Parent.Parent.Ruas)
 local Terminal = require(script.Parent.Terminal)
 local TorreDeControle = require(script.Parent.TorreDeControle)
+local Tracado = require(script.Parent.Parent.Ruas.Tracado)
 local TrilhaDaIlha = require(script.Parent.TrilhaDaIlha)
-local TrilhaOeste = require(script.Parent.TrilhaOeste)
 
 local NO_ALTO = 3000 -- longe do mapa, para o teste não esbarrar em nada
 
@@ -75,7 +74,6 @@ return function(t)
 			{ "heliponto", HeliportoCivil, true, -0.1 },
 			{ "estacionamento", AeroportoEstacionamento, true, -0.1 },
 			{ "estacao-montanha", EstacaoMontanha, false, EstacaoMontanha.CHAO },
-			{ "estacao-oeste", EstacaoOeste, false, EstacaoOeste.CHAO },
 		}
 		for _, l in lugares do
 			local faltam = perdidos(l[2], l[3], l[4])
@@ -189,13 +187,13 @@ return function(t)
 		end
 	end)
 
-	t.test("estações Montanha e Oeste: em cima do trilho, planas e com o trem livre", function()
+	t.test("estação Montanha: em cima do trilho, plana e com o trem livre", function()
 		local trem = Ruas.montar(Ruas.chaoDaIlha()).trem :: any
 		local angulos = {}
 		for _, l in Lista.LOTES do
 			angulos[(l :: any).id] = (l :: any).angulo
 		end
-		for id, S in { ["estacao-montanha"] = EstacaoMontanha :: any, ["estacao-oeste"] = EstacaoOeste :: any } do
+		for id, S in { ["estacao-montanha"] = EstacaoMontanha :: any } do
 			-- a frente do lote olha para `angulo` (0 = norte, 90 = leste)
 			local a = math.rad(angulos[id])
 			local frente = Vector3.new(math.sin(a), 0, -math.cos(a))
@@ -224,16 +222,17 @@ return function(t)
 		end
 	end)
 
-	t.test("trilha da Estação Oeste: chega à calçada da Rua das Mansões, com a passarela alta", function()
-		local rede = Ruas.montar(Ruas.chaoDaIlha())
-		local pts = TrilhaOeste.caminho()
-		local fim = pts[#pts]
-		for _, via in rede.vias do
-			if via.nome == "Rua das Mansões" then
-				local _, d = Alcas.projetar(via.am, fim.X, fim.Z)
-				expect.near(d, via.total / 2, 4)
-			end
+	t.test("trem: toda parada tem o seu lote, e a Estação Oeste saiu", function()
+		local lotes = {}
+		for _, l in Lista.LOTES do
+			lotes[(l :: any).id] = true
 		end
-		expect.truthy(TrilhaOeste.LIVRE >= 16)
+		local nomes = {}
+		for _, e in Tracado.TREM.estacoes do
+			table.insert(nomes, e.nome)
+			expect.truthy(lotes["estacao-" .. string.lower(e.nome)])
+		end
+		table.sort(nomes)
+		expect.deepEqual(nomes, { "Centro", "Industrial", "Leste", "Montanha" })
 	end)
 end

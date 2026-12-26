@@ -261,9 +261,8 @@ local function mobiliaDoSaguao(o: Kit.Obra)
 	t:enfeite("Moldura", -13.3, 13.3, 2.6, 3, -0.6, 0, World.latao)
 	t:enfeite("Moldura", -13.3, 13.3, -2.8, -2.4, -0.6, 0, World.latao)
 	t:letreiro("PARTIDAS", 0, 1.7, -0.5, 12, 1.2, E.PLACA, World.quartzo)
-	for i, nome in { "INDUSTRIAL", "OESTE", "MONTANHA", "LESTE" } do
-		local x, y = if i % 2 == 1 then -6.3 else 6.3, if i <= 2 then 0.2 else -1.4
-		t:letreiro(nome, x, y, -0.5, 10.4, 1.2, World.preto, World.amarelo)
+	for _, l in { { "INDUSTRIAL", -6.3, 0.2 }, { "MONTANHA", 6.3, 0.2 }, { "LESTE", 0, -1.4 } } :: { any } do
+		t:letreiro(l[1], l[2], l[3], -0.5, 10.4, 1.2, World.preto, World.amarelo)
 	end
 	for _, x in { -16, 16 } do
 		Moveis.lustre(em(g, x, 0, 34), 17.5, 25, 6, 30)
@@ -449,7 +448,7 @@ local function alaLeste(o: Kit.Obra)
 			World.vermelho
 		)
 	end
-	for _, a in { 20, 75, 150, 205, 300 } do
+	for _, a in { 20, 75, 205, 300 } do
 		l:disco("Estacao", math.cos(math.rad(a)) * 3, math.sin(math.rad(a)) * 1.5, -0.3, 0.6, 0.1, World.azul)
 	end
 	m:ponto("maquinistas", 9, 3, 1.5, -90)

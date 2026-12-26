@@ -36,7 +36,6 @@ local EstacaoCentro = require(script.EstacaoCentro)
 local EstacaoIndustrial = require(script.EstacaoIndustrial)
 local EstacaoLeste = require(script.EstacaoLeste)
 local EstacaoMontanha = require(script.EstacaoMontanha)
-local EstacaoOeste = require(script.EstacaoOeste)
 local Estacionamento = require(script.Estacionamento)
 local EstacionamentoDaPraia = require(script.EstacionamentoDaPraia)
 local EstudioMaletas = require(script.EstudioMaletas)
@@ -233,7 +232,6 @@ Predios.PLANTAS = {
 	["estacao-leste"] = EstacaoLeste.planta(),
 	["estacao-industrial"] = EstacaoIndustrial.planta(),
 	["estacao-montanha"] = EstacaoMontanha.planta(),
-	["estacao-oeste"] = EstacaoOeste.planta(),
 	porto = Porto.planta(),
 	-- aeroporto (VOX-33)
 	pista = Pista.planta(),

@@ -1088,7 +1088,7 @@ Lista.LOTES = {
 		nota = "mata, trilha de terra e praia em volta do aeroporto; sem construção",
 	},
 
-	-- Estações Montanha e Oeste (VOX-33)
+	-- Estação Montanha (VOX-33)
 	{
 		id = "estacao-montanha",
 		nome = "Estação Montanha",
@@ -1101,20 +1101,6 @@ Lista.LOTES = {
 		frente = 112,
 		fundo = 60,
 		nota = "madeira e pedra, ao pé da montanha, em frente à Marina",
-	},
-	{
-		id = "estacao-oeste",
-		nome = "Estação Oeste",
-		tipo = "servico",
-		distrito = "Costa",
-		historia = "VOX-33",
-		area = true,
-		agua = true,
-		centro = { 212.1, 380.9 },
-		angulo = -63.8,
-		frente = 112,
-		fundo = 76,
-		nota = "simples e aberta para o mar, com mirante de madeira",
 	},
 
 	-- Postos de gasolina (VOX-34)

@@ -245,7 +245,9 @@ local function interior(o: Kit.Obra)
 	for i, p in pontos do
 		local q = pontos[i % #pontos + 1]
 		m:barra("Linha", Vector3.new(p[1], p[2], -0.24), Vector3.new(q[1], q[2], -0.24), 0.14, 0.06, E.PLACA)
-		m:disco("Parada", p[1], p[2], -0.28, 0.4, 0.06, if i == 1 then World.vermelho else World.preto)
+		if i ~= 2 then -- ali a linha só faz a curva, sem parada
+			m:disco("Parada", p[1], p[2], -0.28, 0.4, 0.06, if i == 1 then World.vermelho else World.preto)
+		end
 	end
 	E.mostrador(em(g, 0, 13.6, Z0 + 1, 180), 3.6)
 end

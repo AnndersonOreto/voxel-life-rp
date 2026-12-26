@@ -127,7 +127,6 @@ Pontos.EXIGIDOS = {
 	["estacao-leste"] = { bilheteria = 2, embarque = 5 },
 	["estacao-industrial"] = { bilheteria = 2, embarque = 8 },
 	["estacao-montanha"] = { bilheteria = 1, embarque = 5 },
-	["estacao-oeste"] = { bilheteria = 2, embarque = 5, mirante = 1 },
 	pista = { spawn_de_aviao = 3 },
 	terminal = {
 		check_in = 6,

@@ -18,8 +18,6 @@ local Parcela = require(script.Parent.Parent.Lotes.Parcela)
 local Ruas = require(script.Parent.Parent.Ruas)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
 
-local TrilhaOeste = require(script.Parent.TrilhaOeste)
-
 local World = Style.World
 
 local Parque = {}
@@ -79,7 +77,6 @@ function Parque.construir(modelo: Model, _cf: CFrame)
 		return Mansoes.solo(p.X, p.Z)
 	end
 	local trilha = caminho(via)
-	local oeste = TrilhaOeste.caminho()
 
 	-- longe o bastante das casas, das ruas, do trilho e do caminho?
 	local function livre(p: Vector3, r: number): boolean
@@ -99,9 +96,6 @@ function Parque.construir(modelo: Model, _cf: CFrame)
 		end
 		if Mansoes.perto(ctx.trilho, p.X, p.Z, 14 + r) then
 			return false
-		end
-		if TrilhaOeste.longe(oeste, p.X, p.Z) < 5.5 + r then
-			return false -- a trilha da Estação Oeste
 		end
 		for i = 1, #trilha, 2 do
 			local d = trilha[i] - p

@@ -252,7 +252,9 @@ local function interior(o: Kit.Obra)
 	for i, p in pontos do
 		local q = pontos[i % #pontos + 1]
 		m:barra("Linha", Vector3.new(p[1], p[2], -0.24), Vector3.new(q[1], q[2], -0.24), 0.1, 0.06, E.PLACA)
-		m:disco("Parada", p[1], p[2], -0.28, 0.28, 0.06, if i == 4 then World.vermelho else World.preto)
+		if i ~= 2 then -- ali a linha só faz a curva, sem parada
+			m:disco("Parada", p[1], p[2], -0.28, 0.28, 0.06, if i == 4 then World.vermelho else World.preto)
+		end
 	end
 end
 

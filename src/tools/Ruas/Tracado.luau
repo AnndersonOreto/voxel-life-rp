@@ -720,8 +720,6 @@ Tracado.TREM = {
 			reta = { { 338, 640 }, { 228, 640 } },
 			propria = true,
 		},
-		-- era a do aeroporto, que foi para a ilha do sul (24/12)
-		{ nome = "Oeste", trilho = { 212, 380 }, lado = { 200, 372 }, propria = true },
 	} :: { ParadaDoTrem },
 	-- O túnel curto: um "dente" do primeiro terraço da montanha chega até o mar e o trilho
 	-- passa por dentro dele, logo a leste da estação da Montanha.
