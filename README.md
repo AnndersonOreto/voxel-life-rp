@@ -336,9 +336,35 @@ O módulo [Inventory](src/modules/Inventory) guarda os itens de cada jogador, po
 - **Quem morre perde todos os itens.** A mochila fica. Com `dropOnDeath` ligado, os itens caem no chão em vez de sumir.
 - **Quem perde o VIP** com itens naquela linha não perde os itens: pode tirar, mas não pôr.
 - **Staff:** `/invsee <jogador>` (só olha, vale para quem está offline), `/give <jogador> <item> [quantidade]`, `/clearinv <jogador>`, `/inv backpack <jogador> <sim|não>`, `/inv history <jogador>` e `/inv restore <jogador> [número]`, que devolve um dos últimos inventários perdidos.
-- **Já funcionam:** bandagem (+25 de vida) e kit médico (vida cheia). Comida e bebida ganham efeito com o módulo de fome e sede.
+- **Comer e beber** leva 2 segundos, com o item indo à boca e o som; todos por perto veem. Trocar de item, largar ou morrer no meio cancela, e o item não é gasto. O que cada um faz: [Vida, stamina, fome e sede](#vida-stamina-fome-e-sede).
 - **Tempos e limites** no `Config` do módulo, ajustáveis ao vivo pela chave `Inventory`.
 - Como outro módulo cria, dá e tira itens: [src/modules/README.md](src/modules/README.md#itens-inventory).
+
+## Vida, stamina, fome e sede
+
+O módulo [Vitals](src/modules/Vitals) cuida das quatro, por cidade e temporada. **A fome manda na vida e a sede manda na stamina**, com a mesma regra:
+
+| | Máximo | Regenera até |
+| --- | --- | --- |
+| Alimentado | 100 + bônus da Academia (até 200) | o máximo |
+| Com fome (ou sede): abaixo de 20 | 100, sem o bônus | 50 |
+
+- Exemplo com fome: quem está com 100 fica com 100; se cair para 70, não regenera; se cair para 40, volta até 50.
+- A vida regenera 1 ponto a cada 2 segundos e para por 10 segundos depois de levar dano.
+- A **fome** vai de 100 a 0 em 60 minutos e a **sede** em 40. Elas não matam, e continuam caindo com o jogador ausente ou fora do jogo.
+- Quem morre volta com tudo cheio. Sair e entrar de novo não cura.
+- Abaixo de 20, a barra (de vida, fome ou sede) fica vermelha e o ícone pisca. Ao ficar com fome ou sede, aparece um aviso à esquerda. O risco na barra da vida mostra até onde ela regenera.
+- A barra da stamina aparece ao correr (VOX-122).
+
+| Item | Efeito |
+| --- | --- |
+| Lanche · refeição | +40 · +100 de fome |
+| Água · suco e refrigerante | +40 · +70 de sede |
+| Bandagem · kit médico | +25 · +100 de vida, na hora, mesmo com fome |
+
+- `/vitals` mostra os próprios números. **Staff:** `/vitals check <jogador>`, `/vitals set <jogador> <vida|stamina|fome|sede> <valor>` e `/vitals bonus <jogador> <vida|stamina> <0 a 100>` (o bônus da Academia). Os dois últimos valem para quem está offline.
+- Todos os números ficam no `Config` do módulo, ajustáveis ao vivo pela chave `Vitals`.
+- Como outro módulo cura, alimenta ou gasta stamina: [src/modules/README.md](src/modules/README.md#vida-stamina-fome-e-sede-vitals).
 
 ## Nível, XP e ausência
 

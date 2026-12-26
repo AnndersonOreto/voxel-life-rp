@@ -66,6 +66,9 @@
         },
         "Time": {
           "$path": "src/modules/Time/Shared"
+        },
+        "Vitals": {
+          "$path": "src/modules/Vitals/Shared"
         }
       },
       "Packages": {
@@ -118,6 +121,9 @@
         },
         "Time": {
           "$path": "src/modules/Time/Server"
+        },
+        "Vitals": {
+          "$path": "src/modules/Vitals/Server"
         }
       },
       "ServerPackages": {
@@ -170,6 +176,9 @@
           },
           "Time": {
             "$path": "src/modules/Time/Client"
+          },
+          "Vitals": {
+            "$path": "src/modules/Vitals/Client"
           }
         }
       }

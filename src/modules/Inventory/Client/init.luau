@@ -19,6 +19,7 @@ local Keys = require(ReplicatedStorage.Shared.Core.Keys)
 local Rules = require(ReplicatedStorage.Modules.Inventory.Rules)
 local Sounds = require(script.Sounds)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
+local Using = require(script.Using)
 local Window = require(script.Window)
 
 local Inventory = {}
@@ -304,6 +305,7 @@ function Inventory.start(ctx: Types.Context)
 
 	local taken = Ground.start(caption, itemOf)
 	ctx.net:on("Taken", taken)
+	Using.start()
 	task.spawn(Sounds.load)
 
 	while true do

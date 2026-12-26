@@ -11,6 +11,7 @@ local Shape = {}
 
 Shape.TAG = "ItemNoChao" -- CollectionService: o cliente gira os que estão perto
 Shape.DROP_SECONDS = 0.5 -- do corpo de quem largou até o chão; antes disso ninguém pega
+Shape.USING = "Usando" -- atributo do personagem que está usando um item: "comer" ou "beber"
 Shape.GROUND_SCALE = 1.15 -- tamanho do item no chão
 
 -- O modelo gira em torno do PrimaryPart, um bloco invisível na base do item.

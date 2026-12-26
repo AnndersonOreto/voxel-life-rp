@@ -5,7 +5,7 @@
 --   Level.LevelUp:Connect(fn(player, nível novo, quantos subiu, "time" ou "staff"))
 --   Level.AfkChanged:Connect(fn(player, ausente))
 --   Level.get(player)     -- { level, xp }, ou nil se os dados ainda não carregaram
---   Level.isAfk(player)   -- ausente? (salário, fome e outros contadores param junto)
+--   Level.isAfk(player)   -- ausente? (salário e outros contadores param junto; a fome não)
 --   Level.active(player)  -- o jogador fez algo de propósito (usou o inventário, o telefone...)
 --
 -- Conta como ativo: andar, dirigir, usar um ponto de interação, falar no chat e o que os

@@ -11,6 +11,9 @@
 --   Inventory.onUse(id, function(player, stack) return true end)
 --        -- o que o item faz. true gasta um; false, "chave" não gasta e avisa o motivo. Pode
 --        -- demorar (task.wait): o item sai antes e volta se não foi gasto
+--   Inventory.onUse(id, fn, { seconds, how = "comer" ou "beber", check })
+--        -- leva seconds com o item na mão e a animação how; só no fim chama fn. Trocar de
+--        -- item, largar ou morrer cancela. check(player, stack): dá para começar?
 --   Inventory.give(player, id, n, data?)   -- devolve quantos não couberam
 --   Inventory.giveOrDrop(player, id, n)    -- o que não couber cai no chão
 --   Inventory.take(player, id, n)          -- tira tudo ou nada (true se tirou)
@@ -26,6 +29,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Ground = require(script.Ground)
+local Hands = require(ReplicatedStorage.Modules.Inventory.Hands)
 local Items = require(ReplicatedStorage.Modules.Inventory.Items)
 local Rules = require(ReplicatedStorage.Modules.Inventory.Rules)
 local Shape = require(ReplicatedStorage.Modules.Inventory.Shape)
@@ -38,6 +42,11 @@ Inventory.Changed = Signal.new()
 Inventory.SelectedChanged = Signal.new()
 
 type Use = (player: any, stack: Rules.Stack) -> (boolean, string?)
+export type UseOptions = {
+	seconds: () -> number,
+	how: string, -- a animação, em Client/Using
+	check: ((player: any, stack: Rules.Stack) -> (boolean, string?))?,
+}
 
 local VIP_GROUP = "vip"
 local VANISH_ATTRIBUTE = "VoxelVanish"
@@ -53,6 +62,8 @@ local context: Types.Context
 local level: any
 local catalog: { [string]: Items.Item } = {}
 local uses: { [string]: Use } = {}
+local slow: { [string]: UseOptions } = {} -- os que levam um tempo
+local using: { [any]: { slot: number, id: string } } = {} -- quem está no meio de um deles
 local chosen: { [any]: number } = {} -- espaço da barra na mão (nil: mão vazia)
 local vips: { [any]: boolean } = {}
 local seqs: { [any]: number } = {} -- último pedido atendido
@@ -169,18 +180,25 @@ Inventory.services = {
 		tool.CanBeDropped = false
 		tool.ManualActivationOnly = true
 		Shape.fill(tool, item, 0.75)
+		tool:SetAttribute("Altura", tool:GetExtentsSize().Y)
 		tool.Grip = GRIP
 		tool.Parent = character
 	end,
-	-- Recupera vida. Devolve false se já está cheia.
-	heal = function(player: any, amount: number): boolean
+	-- A animação de usar, que cada cliente faz (nil: parou).
+	animate = function(player: any, how: string?)
 		local character = player.Character
-		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if humanoid == nil or humanoid.Health <= 0 or humanoid.Health >= humanoid.MaxHealth then
-			return false
+		if character == nil then
+			return
 		end
-		humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + amount)
-		return true
+		local tool, hand = character:FindFirstChild(HAND), character:FindFirstChild("RightHand")
+		if tool then
+			local way = if how then Hands.ways[how] else nil
+			local attachment = hand and hand:FindFirstChild("RightGripAttachment")
+			tool.Grip = if way and attachment
+				then Hands.grip(way, tool:GetAttribute("Altura"), attachment.CFrame)
+				else GRIP
+		end
+		character:SetAttribute(Shape.USING, how)
 	end,
 }
 
@@ -208,7 +226,8 @@ end
 
 local function heldBy(player: any): Rules.Stack?
 	local bag = bagOf(player)
-	local slot = chosen[player]
+	local current = using[player]
+	local slot = if current then current.slot else chosen[player]
 	return if bag and slot then Rules.get(bag, slot) else nil
 end
 
@@ -258,6 +277,14 @@ local function secure(player: any)
 	context.data.saveNow(player)
 end
 
+local function stopUsing(player: any)
+	if using[player] then
+		using[player] = nil
+		Inventory.services.animate(player, nil)
+		refreshHand(player)
+	end
+end
+
 -- Catálogo -------------------------------------------------------------------------------
 
 function Inventory.define(id: string, item: Items.Item)
@@ -283,8 +310,9 @@ function Inventory.item(id: string): Items.Item?
 	return catalog[id]
 end
 
-function Inventory.onUse(id: string, use: Use)
+function Inventory.onUse(id: string, use: Use, options: UseOptions?)
 	uses[id] = use
+	slow[id] = options :: any
 	local item = catalog[id]
 	if item and not item.usable then
 		item.usable = true
@@ -426,6 +454,7 @@ end
 
 -- O jogador morreu.
 function Inventory.died(player: any, position: Vector3?)
+	stopUsing(player)
 	local config = context.config
 	if not config.loseOnDeath then
 		return
@@ -446,19 +475,13 @@ end
 
 -- Pedidos do cliente --------------------------------------------------------------------
 
-local function use(player: any, slot: number)
-	local bag = bagOf(player)
-	local stack = if bag and Rules.valid(slot) then Rules.get(bag, slot) else nil
-	local action = stack and uses[stack.id]
-	if
-		bag == nil
-		or stack == nil
-		or action == nil
-		or Inventory.services.root(player) == nil
-		or not context.guard.cooldown(player, "inventory.use", context.config.useSeconds)
-	then
-		return
+local function refuse(player: any, reason: string?)
+	if reason then
+		context.hud.label(player, "baixo", reason, nil, { seconds = 2 })
 	end
+end
+
+local function finish(player: any, bag: Rules.Bag, slot: number, stack: Rules.Stack, action: Use)
 	-- Sai antes: um uso que demora não pode deixar largar ou trocar o item no meio dele.
 	local taken = Rules.remove(bag, slot, 1) :: Rules.Stack
 	local ok, spent, reason = pcall(action, player, Rules.copy(stack))
@@ -477,9 +500,54 @@ local function use(player: any, slot: number)
 		context.hud.label(player, "baixo", "inventory.used", {
 			item = context.text((catalog[stack.id] or Items.UNKNOWN).name, nil, player),
 		}, { seconds = 2 })
-	elseif reason then
-		context.hud.label(player, "baixo", reason, nil, { seconds = 2 })
+	else
+		refuse(player, reason)
 	end
+end
+
+local function use(player: any, slot: number)
+	local bag = bagOf(player)
+	local stack = if bag and Rules.valid(slot) then Rules.get(bag, slot) else nil
+	local action = stack and uses[stack.id]
+	if
+		bag == nil
+		or stack == nil
+		or action == nil
+		or using[player]
+		or Inventory.services.root(player) == nil
+		or not context.guard.cooldown(player, "inventory.use", context.config.useSeconds)
+	then
+		return
+	end
+	local options = slow[stack.id]
+	if options == nil then
+		finish(player, bag, slot, stack, action)
+		return
+	end
+	if options.check then
+		local ok, reason = options.check(player, Rules.copy(stack))
+		if not ok then
+			refuse(player, reason)
+			return
+		end
+	end
+	local id = stack.id
+	local current = { slot = slot, id = id }
+	using[player] = current
+	refreshHand(player) -- usado pela janela, o item também vai para a mão
+	Inventory.services.animate(player, options.how)
+	task.delay(options.seconds(), function()
+		if using[player] ~= current then
+			return -- cancelado
+		end
+		local now = bagOf(player)
+		local still = if now then Rules.get(now, slot) else nil
+		stopUsing(player)
+		-- O item pode ter saído do espaço no meio (pela janela, ou tirado pela staff).
+		if now and still and still.id == id and Inventory.services.root(player) then
+			finish(player, now, slot, still, action)
+		end
+	end)
 end
 
 function Inventory.act(player: any, seq: number, kind: string, from: number, to: number, amount: number)
@@ -491,6 +559,7 @@ function Inventory.act(player: any, seq: number, kind: string, from: number, to:
 	level.active(player)
 	if kind == "select" then
 		chosen[player] = if from >= 1 and from <= Rules.COLUMNS then from else nil
+		stopUsing(player)
 		refreshHand(player)
 		return
 	elseif kind == "use" then
@@ -515,6 +584,11 @@ function Inventory.act(player: any, seq: number, kind: string, from: number, to:
 		secure(player)
 	end
 	if ok then
+		local current = using[player]
+		local still = if current then Rules.get(bag, current.slot) else nil
+		if current and (still == nil or still.id ~= current.id) then
+			stopUsing(player)
+		end
 		changed(player)
 	else
 		send(player)
@@ -558,6 +632,7 @@ end
 
 function Inventory.forget(player: any)
 	chosen[player], vips[player], seqs[player], hands[player] = nil, nil, nil, nil
+	using[player] = nil
 	saved[player], unsaved[player] = nil, nil -- ao sair, os dados já são gravados
 end
 
@@ -713,14 +788,6 @@ function Inventory.init(ctx: Types.Context)
 	level = ctx.getModule("Level")
 	for id, item in Items.BASE do
 		Inventory.define(id, item)
-	end
-	for id, key in { bandagem = "bandageHeal", kit_medico = "medkitHeal" } do
-		Inventory.onUse(id, function(player: any)
-			if Inventory.services.heal(player, context.config[key]) then
-				return true
-			end
-			return false, "inventory.healthy"
-		end)
 	end
 
 	ctx.data.onMessage(apply)

@@ -458,7 +458,7 @@ A tela do jogo é uma só, desenhada pelo núcleo (`src/client/Hud`). Cada parte
 -- cliente
 local fome = ctx.hud.slot("fome") -- pega o encaixe (um módulo por encaixe; pegar um ocupado dá erro)
 fome.set({ value = 72 })
-fome.set({ value = 14, alert = true }) -- o ícone pisca
+fome.set({ value = 14, alert = true }) -- nível crítico: fica vermelha e o ícone pisca
 fome.clear() -- some, e continua sendo seu
 fome.release() -- devolve
 ```
@@ -529,6 +529,12 @@ local inventory = ctx.getModule("Inventory")
 inventory.define("vara", { name = "fishing.item.rod", stack = 1, pieces = { ... } })
 -- o que acontece ao usar; devolva true para gastar um
 inventory.onUse("vara", function(player, stack) return false end)
+-- com o terceiro valor, usar leva um tempo com o item na boca; trocar de item ou morrer cancela
+inventory.onUse("pastel", comeu, {
+	how = "comer", -- ou "beber" (Inventory/Shared/Hands.luau)
+	seconds = function() return ctx.config.eatSeconds end,
+	check = function(player, stack) return true end, -- opcional: false, "chave" recusa antes
+})
 
 inventory.room(player, "peixe") -- quantos ainda cabem: confira antes de cobrar
 inventory.give(player, "peixe", 3) -- devolve quantos NÃO couberam
@@ -545,6 +551,23 @@ inventory.Changed:Connect(function(player) end)
 - `illegal = true` marca o que a polícia apreende.
 - `data` (último valor de `give`) guarda algo só daquele item, como a munição; itens com `data` não empilham.
 - Os itens já registrados estão em [Items.luau](Inventory/Shared/Items.luau).
+
+## Vida, stamina, fome e sede (`Vitals`)
+
+Ponha `"Vitals"` em `dependencies` e use, no servidor:
+
+```lua
+local vitals = ctx.getModule("Vitals")
+vitals.get(player) -- { life, lifeMax, stamina, staminaMax, food, drink, hungry, thirsty }, ou nil
+vitals.heal(player, 25) -- cura até o máximo, mesmo com fome; false se já estava cheia
+vitals.feed(player, 40, 0) -- mata a fome e a sede
+vitals.spendStamina(player, 10) -- true se tinha tudo isso e gastou
+vitals.setBonus(player, "vida", 100) -- ou "stamina"; 0 a 100, fica salvo (Academia)
+```
+
+- Para dar dano, use `Humanoid:TakeDamage`. Qualquer perda de vida pausa a regeneração.
+- Não mude `Humanoid.MaxHealth`: o Vitals é o dono dele.
+- No cliente, os atributos do jogador `Fome`, `Sede`, `Stamina` e `StaminaMax` dizem os valores, em números inteiros. A vida está no `Humanoid`.
 
 ## Uniforme de uma profissão (`Outfit`)
 

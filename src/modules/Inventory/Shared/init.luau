@@ -23,8 +23,6 @@ local manifest: Types.Manifest = {
 		loseOnDeath = true,
 		dropOnDeath = false,
 		useSeconds = 1,
-		bandageHeal = 25,
-		medkitHeal = 100,
 		snapshots = 8,
 	},
 	ConfigRules = {
@@ -49,8 +47,6 @@ local manifest: Types.Manifest = {
 			description = "Os itens de quem morre caem no chão, para qualquer um pegar, em vez de sumir",
 		},
 		useSeconds = { description = "Segundos entre um uso de item e outro", min = 0, max = 30 },
-		bandageHeal = { description = "Quanto de vida a bandagem recupera", min = 1, max = 200, integer = true },
-		medkitHeal = { description = "Quanto de vida o kit médico recupera", min = 1, max = 200, integer = true },
 		snapshots = {
 			description = "Quantos inventários perdidos ficam guardados por jogador, para o /inv restore",
 			min = 0,

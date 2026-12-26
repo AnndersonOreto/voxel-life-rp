@@ -134,7 +134,7 @@ export type Bar = {
 	value: number,
 	max: number?, -- padrão 100
 	mark: number?, -- risco num valor (ex.: 100 com bônus da Academia, 50 com fome)
-	alert: boolean?, -- o ícone pisca
+	alert: boolean?, -- nível crítico: a barra e o ícone ficam vermelhos, e o ícone pisca
 }
 
 -- Quanto a barra enche (0 a 1) e onde fica o risco (nil: sem risco).

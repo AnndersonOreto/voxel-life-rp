@@ -49,6 +49,7 @@ Style.Colors = {
 	vida = rgb(255, 156, 180), -- barra de vida e destaque dos avisos (FF9CB4)
 	fome = rgb(255, 176, 102), -- barra de fome (FFB066)
 	sede = rgb(124, 255, 220), -- barra de sede (7CFFDC)
+	critico = rgb(255, 59, 48), -- vida, fome ou sede no fim: a mesma cor nas três (FF3B30)
 	sprint = rgb(143, 211, 255), -- barra de sprint (8FD3FF)
 	xp = rgb(196, 160, 255), -- XP na HUD
 	level = rgb(110, 178, 255), -- nível na HUD e brilho de quem sobe

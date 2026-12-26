@@ -129,7 +129,7 @@ local function capsule(
 	parent: Instance,
 	color: Color3,
 	props: { [string]: any }
-): (fraction: number, mark: number?) -> ()
+): (fraction: number, mark: number?, tone: Color3?) -> ()
 	local base: { [string]: any } = {
 		BackgroundColor3 = color:Lerp(DARK, 0.74),
 		BackgroundTransparency = 0.2,
@@ -152,7 +152,9 @@ local function capsule(
 		Visible = false,
 	}, track)
 	local shown: number? = nil
-	return function(fraction: number, mark: number?)
+	return function(fraction: number, mark: number?, tone: Color3?)
+		fill.BackgroundColor3 = tone or color
+		track.BackgroundColor3 = (tone or color):Lerp(DARK, 0.74)
 		if fraction ~= shown then
 			local size = UDim2.fromScale(fraction, 1)
 			if shown == nil then
@@ -221,9 +223,12 @@ function View.new(options: Options)
 					blink = nil
 					glow.Enabled = false
 				end
-				icon.color(color)
+				local tone = if alert then Style.Colors.critico else color
+				icon.color(tone)
+				glow.Color = tone
 				if view then
-					set(Rules.bar(view))
+					local fraction, mark = Rules.bar(view)
+					set(fraction, mark, tone)
 				end
 			end
 		end

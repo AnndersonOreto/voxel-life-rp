@@ -254,8 +254,7 @@ return function(t)
 	-- Um Inventory com mundo falso: o jogador está em (0, 0, 0) e larga em (6, 0, 0).
 	local function setup()
 		local Inventory = Helpers.requireFresh(script.Parent)
-		local world =
-			{ now = 100, alive = true, held = {} :: { any }, healed = {} :: { number }, full = false, active = 0 }
+		local world = { now = 100, alive = true, held = {} :: { any }, moves = {} :: { string }, active = 0 }
 		local player = Helpers.fakePlayer()
 		Inventory.services = {
 			now = function()
@@ -283,12 +282,8 @@ return function(t)
 			hold = function(_: any, item: any)
 				table.insert(world.held, if item then item.name else "nada")
 			end,
-			heal = function(_: any, amount: number)
-				if world.full then
-					return false
-				end
-				table.insert(world.healed, amount)
-				return true
+			animate = function(_: any, how: string?)
+				table.insert(world.moves, how or "nada")
 			end,
 		}
 		local ctx = Helpers.makeContext(manifest, {
@@ -355,23 +350,28 @@ return function(t)
 
 		t.test("a mão mostra o item escolhido e esvazia quando ele acaba", function()
 			local Inventory, player, ctx, world = setup()
+			Inventory.onUse("bandagem", function()
+				return true
+			end)
 			Inventory.give(player, "bandagem", 1)
 			ctx.net.listeners.Act(player, 1, "select", 1, 0, 0)
 			expect.equal(Inventory.selected(player).id, "bandagem")
 			ctx.net.listeners.Act(player, 2, "use", 1, 0, 1)
-			expect.deepEqual(world.healed, { 25 })
 			expect.equal(Inventory.selected(player), nil)
 			expect.deepEqual(world.held, { "inventory.item.bandagem", "nada" })
 		end)
 
-		t.test("usar com a vida cheia não gasta, e há um intervalo", function()
-			local Inventory, player, ctx, world = setup()
+		t.test("uso recusado não gasta e diz o motivo, e há um intervalo", function()
+			local Inventory, player, ctx = setup()
+			local full = true
+			Inventory.onUse("bandagem", function()
+				return not full, "motivo"
+			end)
 			Inventory.give(player, "bandagem", 3)
-			world.full = true
 			ctx.net.listeners.Act(player, 1, "use", 1, 0, 1)
 			expect.equal(Inventory.count(player, "bandagem"), 3)
-			expect.equal(ctx.hud.labels[1][3], "inventory.healthy")
-			world.full = false
+			expect.equal(ctx.hud.labels[1][3], "motivo")
+			full = false
 			ctx.net.listeners.Act(player, 2, "use", 1, 0, 1)
 			expect.equal(Inventory.count(player, "bandagem"), 3)
 			ctx.guard.now = 5
@@ -559,7 +559,7 @@ return function(t)
 			local result = true
 			Inventory.onUse("lanche", function()
 				task.wait(0.1)
-				return result, "inventory.healthy"
+				return result, "motivo"
 			end)
 			Inventory.give(player, "lanche", 1)
 			task.spawn(ctx.net.listeners.Act, player, 1, "use", 1, 0, 1)
@@ -574,6 +574,56 @@ return function(t)
 			Inventory.give(player, "agua", 1)
 			task.wait(0.2)
 			expect.deepEqual(slotsOf(ctx, player), { ["1"] = "agua:1", ["2"] = "lanche:1" })
+		end)
+
+		t.test("comer leva um tempo com o item na mão e só gasta no fim", function()
+			local Inventory, player, ctx, world = setup()
+			local eaten, hungry = 0, false
+			Inventory.onUse("lanche", function()
+				eaten += 1
+				return true
+			end, {
+				how = "comer",
+				seconds = function()
+					return 0.1
+				end,
+				check = function()
+					return hungry, "sem fome"
+				end,
+			})
+			local turn = 0
+			local function act(kind: string, from: number, to: number)
+				turn += 1
+				ctx.guard.now += 10
+				ctx.net.listeners.Act(player, turn, kind, from, to, 0)
+			end
+			Inventory.give(player, "lanche", 3)
+			act("use", 1, 0)
+			expect.deepEqual(world.moves, {}) -- sem fome: nem começa
+			expect.equal(ctx.hud.labels[1][3], "sem fome")
+
+			hungry = true
+			act("use", 1, 0)
+			act("use", 1, 0) -- já está comendo
+			expect.deepEqual(world.moves, { "comer" })
+			expect.deepEqual(world.held, { "inventory.item.lanche" })
+			expect.equal(Inventory.count(player, "lanche"), 3)
+			task.wait(0.2)
+			expect.equal(eaten, 1)
+			expect.equal(Inventory.count(player, "lanche"), 2)
+			expect.deepEqual(world.moves, { "comer", "nada" })
+
+			-- Tirar o item do lugar, trocar o da mão ou morrer no meio cancela.
+			act("use", 1, 0)
+			act("move", 1, 5)
+			act("use", 5, 0)
+			act("select", 2, 0)
+			act("use", 5, 0)
+			Inventory.died(player, nil)
+			task.wait(0.2)
+			expect.equal(eaten, 1)
+			expect.equal(#world.moves, 8)
+			expect.equal(world.moves[8], "nada")
 		end)
 
 		t.test("quem larga é gravado na hora, e de novo só depois de um intervalo", function()

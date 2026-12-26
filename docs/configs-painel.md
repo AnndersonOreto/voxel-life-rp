@@ -199,16 +199,14 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 
 - **Chave:** `Inventory`
 - **Tipo:** JSON
-- **Descrição** (copie para o campo de descrição): Módulo Inventory. bandageHeal: Quanto de vida a bandagem recupera (inteiro; de 1 a 200). Padrão: 25 | dropOnDeath: Os itens de quem morre caem no chão, para qualquer um pegar, em vez de sumir. Padrão: false | groundMax: Máximo de itens no chão da cidade. Passou disso, o mais antigo some (inteiro; de 10 a 1000). Padrão: 200 | groundSeconds: Segundos que um item largado fica no chão antes de sumir (de 5 a 3600). Padrão: 120 | loseOnDeath: Quem morre perde todos os itens. Padrão: true | medkitHeal: Quanto de vida o kit médico recupera (inteiro; de 1 a 200). Padrão: 100 | pickupStuds: A quantos studs de um item no chão o jogador pega ele (de 1 a 15). Padrão: 5.5 | snapshots: Quantos inventários perdidos ficam guardados por jogador, para o /inv restore (inteiro; de 0 a 20; não vai para o jogador). Padrão: 8 | useSeconds: Segundos entre um uso de item e outro (de 0 a 30). Padrão: 1
+- **Descrição** (copie para o campo de descrição): Módulo Inventory. dropOnDeath: Os itens de quem morre caem no chão, para qualquer um pegar, em vez de sumir. Padrão: false | groundMax: Máximo de itens no chão da cidade. Passou disso, o mais antigo some (inteiro; de 10 a 1000). Padrão: 200 | groundSeconds: Segundos que um item largado fica no chão antes de sumir (de 5 a 3600). Padrão: 120 | loseOnDeath: Quem morre perde todos os itens. Padrão: true | pickupStuds: A quantos studs de um item no chão o jogador pega ele (de 1 a 15). Padrão: 5.5 | snapshots: Quantos inventários perdidos ficam guardados por jogador, para o /inv restore (inteiro; de 0 a 20; não vai para o jogador). Padrão: 8 | useSeconds: Segundos entre um uso de item e outro (de 0 a 30). Padrão: 1
 
 ```json
 {
-  "bandageHeal": 25,
   "dropOnDeath": false,
   "groundMax": 200,
   "groundSeconds": 120,
   "loseOnDeath": true,
-  "medkitHeal": 100,
   "pickupStuds": 5.5,
   "snapshots": 8,
   "useSeconds": 1
@@ -217,12 +215,10 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 
 | Campo | O que faz | Padrão |
 | --- | --- | --- |
-| `bandageHeal` | Quanto de vida a bandagem recupera (inteiro; de 1 a 200) | `25` |
 | `dropOnDeath` | Os itens de quem morre caem no chão, para qualquer um pegar, em vez de sumir | `false` |
 | `groundMax` | Máximo de itens no chão da cidade. Passou disso, o mais antigo some (inteiro; de 10 a 1000) | `200` |
 | `groundSeconds` | Segundos que um item largado fica no chão antes de sumir (de 5 a 3600) | `120` |
 | `loseOnDeath` | Quem morre perde todos os itens | `true` |
-| `medkitHeal` | Quanto de vida o kit médico recupera (inteiro; de 1 a 200) | `100` |
 | `pickupStuds` | A quantos studs de um item no chão o jogador pega ele (de 1 a 15) | `5.5` |
 | `snapshots` | Quantos inventários perdidos ficam guardados por jogador, para o /inv restore (inteiro; de 0 a 20; não vai para o jogador) | `8` |
 | `useSeconds` | Segundos entre um uso de item e outro (de 0 a 30) | `1` |
@@ -366,3 +362,49 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `dayMinutes` | Minutos reais do dia (do amanhecer ao anoitecer) (de 1 a 240) | `16` |
 | `dusk` | Hora em que anoitece (1 a 24) (de 1 a 24) | `21` |
 | `nightMinutes` | Minutos reais da noite (de 1 a 240) | `8` |
+
+## Vitals
+
+- **Chave:** `Vitals`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Vitals. bandageHeal: Quanto de vida a bandagem recupera (inteiro; de 1 a 200). Padrão: 25 | combatSeconds: Segundos sem levar dano para a vida voltar a regenerar (de 0 a 120). Padrão: 10 | drinkMinutes: Minutos para a sede ir de 100 a 0 (de 1 a 1440). Padrão: 40 | eatSeconds: Segundos para comer ou beber (de 0 a 10). Padrão: 2 | foodMinutes: Minutos para a fome ir de 100 a 0 (de 1 a 1440). Padrão: 60 | half: Até onde a vida regenera com fome, e a stamina com sede (de 1 a 100). Padrão: 50 | juiceDrink: Quanto de sede o suco e o refrigerante matam (de 1 a 100). Padrão: 70 | lifeSeconds: Segundos para recuperar 1 de vida (de 0.1 a 60). Padrão: 2 | low: Abaixo disto o jogador está com fome (ou sede) e a barra fica vermelha (de 1 a 90). Padrão: 20 | mealFood: Quanto de fome a refeição mata (de 1 a 100). Padrão: 100 | medkitHeal: Quanto de vida o kit médico recupera (inteiro; de 1 a 200). Padrão: 100 | offlineDecay: A fome e a sede continuam caindo com o jogador fora do jogo. Padrão: true | respawnFood: Fome e sede de quem volta depois de morrer (de 1 a 100). Padrão: 100 | snackFood: Quanto de fome o lanche mata (de 1 a 100). Padrão: 40 | staminaSeconds: Segundos para recuperar 1 de stamina (de 0.1 a 60). Padrão: 2 | waterDrink: Quanto de sede a água mata (de 1 a 100). Padrão: 40
+
+```json
+{
+  "bandageHeal": 25,
+  "combatSeconds": 10,
+  "drinkMinutes": 40,
+  "eatSeconds": 2,
+  "foodMinutes": 60,
+  "half": 50,
+  "juiceDrink": 70,
+  "lifeSeconds": 2,
+  "low": 20,
+  "mealFood": 100,
+  "medkitHeal": 100,
+  "offlineDecay": true,
+  "respawnFood": 100,
+  "snackFood": 40,
+  "staminaSeconds": 2,
+  "waterDrink": 40
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `bandageHeal` | Quanto de vida a bandagem recupera (inteiro; de 1 a 200) | `25` |
+| `combatSeconds` | Segundos sem levar dano para a vida voltar a regenerar (de 0 a 120) | `10` |
+| `drinkMinutes` | Minutos para a sede ir de 100 a 0 (de 1 a 1440) | `40` |
+| `eatSeconds` | Segundos para comer ou beber (de 0 a 10) | `2` |
+| `foodMinutes` | Minutos para a fome ir de 100 a 0 (de 1 a 1440) | `60` |
+| `half` | Até onde a vida regenera com fome, e a stamina com sede (de 1 a 100) | `50` |
+| `juiceDrink` | Quanto de sede o suco e o refrigerante matam (de 1 a 100) | `70` |
+| `lifeSeconds` | Segundos para recuperar 1 de vida (de 0.1 a 60) | `2` |
+| `low` | Abaixo disto o jogador está com fome (ou sede) e a barra fica vermelha (de 1 a 90) | `20` |
+| `mealFood` | Quanto de fome a refeição mata (de 1 a 100) | `100` |
+| `medkitHeal` | Quanto de vida o kit médico recupera (inteiro; de 1 a 200) | `100` |
+| `offlineDecay` | A fome e a sede continuam caindo com o jogador fora do jogo | `true` |
+| `respawnFood` | Fome e sede de quem volta depois de morrer (de 1 a 100) | `100` |
+| `snackFood` | Quanto de fome o lanche mata (de 1 a 100) | `40` |
+| `staminaSeconds` | Segundos para recuperar 1 de stamina (de 0.1 a 60) | `2` |
+| `waterDrink` | Quanto de sede a água mata (de 1 a 100) | `40` |
