@@ -179,6 +179,45 @@ return function(t)
 			expect.deepEqual(picked, { "dono", "outro" })
 		end)
 
+		t.test("no ar ninguém pega; quem largou vai junto para o desenho sair dele", function()
+			local throwers: { any } = {}
+			local ground = Ground.new({
+				show = function(_, thrower)
+					table.insert(throwers, thrower or "ninguém")
+					return {}
+				end,
+				hide = function() end,
+			})
+			local here = { { player = "outro", position = Vector3.zero } }
+			ground.drop({ id = "agua", n = 1 }, Vector3.zero, "dono", 10, CONFIG, 16)
+			ground.step(10.1, here, 4, all)
+			expect.equal(#ground.entries, 1)
+			-- Juntou mais um: a pilha espera ele chegar.
+			ground.drop({ id = "agua", n = 1 }, Vector3.zero, "dono", 10.4, CONFIG, 16)
+			ground.step(10.6, here, 4, all)
+			expect.equal(ground.entries[1].stack.n, 2)
+			ground.step(11, here, 4, all)
+			expect.equal(#ground.entries, 0)
+			ground.drop({ id = "agua", n = 1 }, Vector3.zero, nil, 12, CONFIG, 16)
+			expect.deepEqual(throwers, { "dono", "dono", "ninguém" })
+			ground.step(12, here, 4, all)
+			expect.equal(#ground.entries, 0)
+		end)
+
+		t.test("quem larga correndo para a frente não pega de volta na hora", function()
+			local ground = newGround()
+			local function at(x: number): { any }
+				return { { player = "dono", position = Vector3.new(x, 0, 0) } }
+			end
+			ground.drop({ id = "agua", n = 1 }, Vector3.zero, "dono", 0, CONFIG, 16)
+			ground.step(0.1, at(6), 4, all)
+			ground.step(0.6, at(1), 4, all)
+			expect.equal(#ground.entries, 1)
+			ground.step(1, at(6), 4, all)
+			ground.step(2, at(1), 4, all)
+			expect.equal(#ground.entries, 0)
+		end)
+
 		t.test("iguais lado a lado juntam; passou do máximo, some o mais antigo", function()
 			local ground = newGround()
 			ground.drop({ id = "agua", n = 10 }, Vector3.zero, nil, 0, CONFIG, 16)
@@ -302,10 +341,15 @@ return function(t)
 			Inventory.dropAt(Vector3.new(2, 0, 0), "agua", 40)
 			Inventory.step(101)
 			expect.equal(Inventory.count(player, "agua"), 40)
+			local taken = ctx.net.firedAll[#ctx.net.firedAll]
+			expect.deepEqual({ taken[1], taken[2], taken[3] }, { "Taken", player.UserId, "agua" })
+			expect.equal(taken[4], Vector3.new(2, 0, 0))
+			local before = #ctx.net.firedAll
 			Inventory.give(player, "agua", 9999)
 			Inventory.dropAt(Vector3.zero, "agua", 1)
 			Inventory.step(102)
 			expect.equal(#Inventory.ground.entries, 1)
+			expect.equal(#ctx.net.firedAll, before) -- não coube: nada voa
 			expect.equal(ctx.hud.labels[1][3], "inventory.full")
 		end)
 

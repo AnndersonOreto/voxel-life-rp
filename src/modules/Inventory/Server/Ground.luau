@@ -8,7 +8,10 @@
 -- O item sai da lista ANTES de ir para o jogador. Assim, um erro no caminho no máximo perde o
 -- item; nunca o entrega duas vezes.
 
-local Rules = require(game:GetService("ReplicatedStorage").Modules.Inventory.Rules)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Rules = require(ReplicatedStorage.Modules.Inventory.Rules)
+local Shape = require(ReplicatedStorage.Modules.Inventory.Shape)
 
 local Ground = {}
 
@@ -16,11 +19,13 @@ export type Entry = {
 	stack: Rules.Stack,
 	position: Vector3,
 	expires: number,
+	ready: number, -- antes disso o item ainda está no ar
 	owner: any?, -- quem largou e ainda não se afastou
 	model: any?,
 }
 export type Options = {
-	show: (entry: Entry) -> any, -- cria (ou atualiza) o modelo
+	-- Cria (ou atualiza) o modelo. thrower: quem acabou de largar, de onde o item sai.
+	show: (entry: Entry, thrower: any?) -> any,
 	hide: (model: any) -> (),
 }
 export type Ground = {
@@ -30,7 +35,7 @@ export type Ground = {
 		now: number,
 		people: { { player: any, position: Vector3 } },
 		reach: number,
-		pick: (player: any, stack: Rules.Stack) -> number
+		pick: (player: any, stack: Rules.Stack, position: Vector3) -> number
 	) -> (),
 	taken: (position: Vector3) -> boolean, -- já há um item bem ali
 	clear: () -> (),
@@ -67,6 +72,7 @@ function Ground.new(options: Options): Ground
 		end,
 		drop = function(stack, position, owner, now, config, max)
 			local expires = now + config.groundSeconds
+			local ready = if owner then now + Shape.DROP_SECONDS else now
 			-- Junta com um igual que já esteja ali, para não encher a cidade de modelos.
 			if stack.data == nil then
 				for _, entry in entries do
@@ -79,8 +85,9 @@ function Ground.new(options: Options): Ground
 					then
 						other.n += stack.n
 						entry.expires = expires
+						entry.ready = math.max(entry.ready, ready)
 						entry.owner = owner or entry.owner
-						entry.model = options.show(entry)
+						entry.model = options.show(entry, owner)
 						return
 					end
 				end
@@ -88,8 +95,8 @@ function Ground.new(options: Options): Ground
 			while #entries >= config.groundMax do
 				remove(1)
 			end
-			local entry: Entry = { stack = stack, position = position, expires = expires, owner = owner }
-			entry.model = options.show(entry)
+			local entry: Entry = { stack = stack, position = position, expires = expires, ready = ready, owner = owner }
+			entry.model = options.show(entry, owner)
 			table.insert(entries, entry)
 		end,
 		step = function(now, people, reach, pick)
@@ -110,10 +117,12 @@ function Ground.new(options: Options): Ground
 					if person.player == entry.owner then
 						ownerNear = true
 						continue
+					elseif now < entry.ready then
+						continue
 					end
 					local at = table.find(entries, entry) :: number
 					table.remove(entries, at)
-					local ok, left = pcall(pick, person.player, Rules.copy(entry.stack))
+					local ok, left = pcall(pick, person.player, Rules.copy(entry.stack), entry.position)
 					if not ok or left <= 0 then
 						options.hide(entry.model)
 						if not ok then
@@ -127,7 +136,7 @@ function Ground.new(options: Options): Ground
 						entry.model = options.show(entry)
 					end
 				end
-				if not ownerNear then
+				if not ownerNear and now >= entry.ready then
 					entry.owner = nil
 				end
 			end

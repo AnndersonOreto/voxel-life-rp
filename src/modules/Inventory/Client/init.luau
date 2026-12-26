@@ -302,7 +302,8 @@ function Inventory.start(ctx: Types.Context)
 	end, window.isOpen)
 	Keys.mount(context)
 
-	Ground.start(caption)
+	local taken = Ground.start(caption, itemOf)
+	ctx.net:on("Taken", taken)
 	task.spawn(Sounds.load)
 
 	while true do

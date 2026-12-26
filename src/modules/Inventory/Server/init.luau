@@ -41,7 +41,7 @@ type Use = (player: any, stack: Rules.Stack) -> (boolean, string?)
 
 local VIP_GROUP = "vip"
 local VANISH_ATTRIBUTE = "VoxelVanish"
-local STEP_SECONDS = 0.15
+local STEP_SECONDS = 0.1
 local DROP_STUDS = 6 -- a que distância cai: fora do alcance de pegar
 local DROP_ANGLES = { 0, 16, -16, 32, -32, 48, -48 }
 local FULL_SECONDS = 6 -- entre um aviso de "cheio" e outro
@@ -122,12 +122,22 @@ Inventory.services = {
 		end
 		return first :: Vector3
 	end,
-	show = function(entry: Ground.Entry): any
+	-- Com thrower, o cliente mostra o item saindo do corpo dele.
+	show = function(entry: Ground.Entry, thrower: any?): any
+		local function thrown(model: any)
+			-- Quem está invisível não se entrega largando um item.
+			if thrower and thrower:GetAttribute(VANISH_ATTRIBUTE) ~= true then
+				model:SetAttribute("Quem", thrower.UserId)
+				model:SetAttribute("Largado", workspace:GetServerTimeNow())
+			end
+		end
 		if entry.model then
+			thrown(entry.model)
 			entry.model:SetAttribute("Quantidade", entry.stack.n)
 			return entry.model
 		end
-		local model = Shape.build(catalog[entry.stack.id] or Items.UNKNOWN, 1.15)
+		local model = Shape.build(catalog[entry.stack.id] or Items.UNKNOWN, Shape.GROUND_SCALE)
+		thrown(model)
 		model.Name = entry.stack.id
 		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		model:SetAttribute("Item", entry.stack.id)
@@ -175,8 +185,8 @@ Inventory.services = {
 }
 
 local ground: Ground.Ground = Ground.new({
-	show = function(entry)
-		return Inventory.services.show(entry)
+	show = function(entry, thrower)
+		return Inventory.services.show(entry, thrower)
 	end,
 	hide = function(model)
 		Inventory.services.hide(model)
@@ -343,7 +353,7 @@ function Inventory.giveOrDrop(player: any, id: string, amount: number, data: { [
 	local left = Inventory.give(player, id, amount, data)
 	local root = if left > 0 then Inventory.services.root(player) else nil
 	if root then
-		Inventory.dropAt(Inventory.services.landing(player, root), id, left, data)
+		Inventory.dropAt(Inventory.services.landing(player, root), id, left, data, player)
 	end
 end
 
@@ -429,7 +439,7 @@ function Inventory.died(player: any, position: Vector3?)
 			-- Espalha em volta, senão tudo cai num ponto só.
 			local angle = index * 2.4
 			local away = Vector3.new(math.cos(angle), 0, math.sin(angle)) * (1 + index * 0.18)
-			ground.drop(stack, position + away, nil, Inventory.services.now(), config, maxOf(stack.id))
+			ground.drop(stack, position + away, player, Inventory.services.now(), config, maxOf(stack.id))
 		end
 	end
 end
@@ -457,7 +467,7 @@ local function use(player: any, slot: number)
 		local left = if now then Rules.putBack(now, slot, taken, maxOf) else 0
 		local root = if left > 0 then Inventory.services.root(player) else nil
 		if root then
-			Inventory.dropAt(Inventory.services.landing(player, root), taken.id, left, taken.data)
+			Inventory.dropAt(Inventory.services.landing(player, root), taken.id, left, taken.data, player)
 		end
 	end
 	changed(player)
@@ -512,8 +522,11 @@ function Inventory.act(player: any, seq: number, kind: string, from: number, to:
 end
 
 -- Quem passou por cima de um item. Devolve quantos ficaram no chão.
-local function pick(player: any, stack: Rules.Stack): number
+local function pick(player: any, stack: Rules.Stack, position: Vector3): number
 	local left = giveStack(player, stack)
+	if left < stack.n then
+		context.net:fireAll("Taken", player.UserId, stack.id, position)
+	end
 	if
 		left == stack.n
 		and context.data.player(player)

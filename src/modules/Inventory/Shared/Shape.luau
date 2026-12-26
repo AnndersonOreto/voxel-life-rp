@@ -10,6 +10,8 @@ local Style = require(ReplicatedStorage.Shared.Style)
 local Shape = {}
 
 Shape.TAG = "ItemNoChao" -- CollectionService: o cliente gira os que estão perto
+Shape.DROP_SECONDS = 0.5 -- do corpo de quem largou até o chão; antes disso ninguém pega
+Shape.GROUND_SCALE = 1.15 -- tamanho do item no chão
 
 -- O modelo gira em torno do PrimaryPart, um bloco invisível na base do item.
 function Shape.build(item: Items.Item, scale: number?): Model

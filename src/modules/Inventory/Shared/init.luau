@@ -19,7 +19,7 @@ local manifest: Types.Manifest = {
 	Config = {
 		groundSeconds = 120,
 		groundMax = 200,
-		pickupStuds = 4.5,
+		pickupStuds = 5.5,
 		loseOnDeath = true,
 		dropOnDeath = false,
 		useSeconds = 1,
@@ -156,6 +156,8 @@ local manifest: Types.Manifest = {
 		State = { kind = "event", from = "server", args = { "table" } },
 		-- (id, quantidade): pegou do chão ou recebeu
 		Got = { kind = "event", from = "server", args = { "string", "integer" } },
+		-- (UserId de quem pegou, id, onde estava): para todos verem o item ir até ele
+		Taken = { kind = "event", from = "server", args = { "integer", "string", "Vector3" } },
 		-- Item novo no catálogo depois da entrada: (id, definição)
 		Item = { kind = "event", from = "server", args = { "string", "table" } },
 		-- /invsee: (nome, { slots, backpack, vip })

@@ -199,7 +199,7 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 
 - **Chave:** `Inventory`
 - **Tipo:** JSON
-- **Descrição** (copie para o campo de descrição): Módulo Inventory. bandageHeal: Quanto de vida a bandagem recupera (inteiro; de 1 a 200). Padrão: 25 | dropOnDeath: Os itens de quem morre caem no chão, para qualquer um pegar, em vez de sumir. Padrão: false | groundMax: Máximo de itens no chão da cidade. Passou disso, o mais antigo some (inteiro; de 10 a 1000). Padrão: 200 | groundSeconds: Segundos que um item largado fica no chão antes de sumir (de 5 a 3600). Padrão: 120 | loseOnDeath: Quem morre perde todos os itens. Padrão: true | medkitHeal: Quanto de vida o kit médico recupera (inteiro; de 1 a 200). Padrão: 100 | pickupStuds: A quantos studs de um item no chão o jogador pega ele (de 1 a 15). Padrão: 4.5 | snapshots: Quantos inventários perdidos ficam guardados por jogador, para o /inv restore (inteiro; de 0 a 20; não vai para o jogador). Padrão: 8 | useSeconds: Segundos entre um uso de item e outro (de 0 a 30). Padrão: 1
+- **Descrição** (copie para o campo de descrição): Módulo Inventory. bandageHeal: Quanto de vida a bandagem recupera (inteiro; de 1 a 200). Padrão: 25 | dropOnDeath: Os itens de quem morre caem no chão, para qualquer um pegar, em vez de sumir. Padrão: false | groundMax: Máximo de itens no chão da cidade. Passou disso, o mais antigo some (inteiro; de 10 a 1000). Padrão: 200 | groundSeconds: Segundos que um item largado fica no chão antes de sumir (de 5 a 3600). Padrão: 120 | loseOnDeath: Quem morre perde todos os itens. Padrão: true | medkitHeal: Quanto de vida o kit médico recupera (inteiro; de 1 a 200). Padrão: 100 | pickupStuds: A quantos studs de um item no chão o jogador pega ele (de 1 a 15). Padrão: 5.5 | snapshots: Quantos inventários perdidos ficam guardados por jogador, para o /inv restore (inteiro; de 0 a 20; não vai para o jogador). Padrão: 8 | useSeconds: Segundos entre um uso de item e outro (de 0 a 30). Padrão: 1
 
 ```json
 {
@@ -209,7 +209,7 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
   "groundSeconds": 120,
   "loseOnDeath": true,
   "medkitHeal": 100,
-  "pickupStuds": 4.5,
+  "pickupStuds": 5.5,
   "snapshots": 8,
   "useSeconds": 1
 }
@@ -223,7 +223,7 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `groundSeconds` | Segundos que um item largado fica no chão antes de sumir (de 5 a 3600) | `120` |
 | `loseOnDeath` | Quem morre perde todos os itens | `true` |
 | `medkitHeal` | Quanto de vida o kit médico recupera (inteiro; de 1 a 200) | `100` |
-| `pickupStuds` | A quantos studs de um item no chão o jogador pega ele (de 1 a 15) | `4.5` |
+| `pickupStuds` | A quantos studs de um item no chão o jogador pega ele (de 1 a 15) | `5.5` |
 | `snapshots` | Quantos inventários perdidos ficam guardados por jogador, para o /inv restore (inteiro; de 0 a 20; não vai para o jogador) | `8` |
 | `useSeconds` | Segundos entre um uso de item e outro (de 0 a 30) | `1` |
 
