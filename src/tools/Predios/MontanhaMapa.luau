@@ -6,6 +6,7 @@ local Chales = require(script.Parent.Chales)
 local Geometria = require(script.Parent.Parent.Ruas.Geometria)
 local Mansoes = require(script.Parent.Mansoes)
 local Ruas = require(script.Parent.Parent.Ruas)
+local SerraDaIlha = require(script.Parent.Parent.Ilha.Serra)
 
 local Mapa = {}
 
@@ -62,6 +63,7 @@ Mapa.CAMINHOS = {
 	{ { -236, -1363 }, { -206, -1362 }, { -202, -1340 } },
 	{ { -264, -1320 }, { -264, -1290 } },
 	{ { -264, -1258 }, { -232, -1249 }, { -186, -1249 } },
+	SerraDaIlha.TRILHA, -- do alto até a Estrada da Montanha, passando pelos lagos
 } :: { { { number } } }
 
 -- Terreno acertado para as escadas: { x0, x1, z0, z1, altura, corta?, aterra? }
@@ -141,7 +143,7 @@ end
 
 -- Cabe uma planta de raio `r`? (fora das estradas, dos trilhos, dos pátios e das trilhas)
 function Mapa.livre(x: number, z: number, r: number): boolean
-	if Mapa.noPatio(x, z, r) or Mapa.daTrilha(x, z) < 4 + r then
+	if Mapa.noPatio(x, z, r) or Mapa.daTrilha(x, z) < 4 + r or SerraDaIlha.daAgua(x, z) < 1 + r then
 		return false
 	end
 	local ctx = Chales.contexto()

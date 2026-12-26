@@ -37,8 +37,10 @@ Ilha.MATERIAIS = {
 	fundo = { material = Enum.Material.Sandstone, cor = Color3.fromRGB(216, 203, 155) },
 	-- barranco de terra vermelha da Favela (a planta da ilha não usa)
 	barranco = { material = Enum.Material.Limestone, cor = Color3.fromRGB(156, 96, 68) },
-	-- terra batida das trilhas dos parques (a planta da ilha não usa)
+	-- terra batida das trilhas dos parques; na planta da ilha, a beira dos lagos
 	trilha = { material = Enum.Material.Mud, cor = Color3.fromRGB(134, 96, 67) },
+	-- falhas na grama da montanha, na cor que o Roblox já dá para a terra
+	terra = { material = Enum.Material.Ground, cor = nil :: Color3? },
 }
 
 Ilha.AGUA = {
@@ -74,7 +76,9 @@ end
 function Ilha.aplicarCores(alvo: Terrain?)
 	local terrain: Terrain = alvo or workspace.Terrain
 	for _, info in Ilha.MATERIAIS do
-		terrain:SetMaterialColor(info.material, info.cor)
+		if info.cor then
+			terrain:SetMaterialColor(info.material, info.cor)
+		end
 	end
 	terrain.Decoration = true -- tufos de grama: a natureza fica viva
 	terrain.WaterColor = Ilha.AGUA.cor

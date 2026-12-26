@@ -10,6 +10,8 @@
 --          + montanha: perto da crista, a altura do topo; caindo até o raio; em terraços.
 --   água:  o fundo desce de -1 na beira até -30 a 120 studs da costa.
 
+local Serra = require(script.Parent.Serra)
+
 local Altura = {}
 
 Altura.TALUDE = 56 -- em quantos studs uma área plana desce até o chão em volta
@@ -23,7 +25,7 @@ export type Grade = {
 	nx: number,
 	nz: number,
 	altura: { number }, -- [i + (k - 1) * nx]
-	material: { string }, -- "grama", "montanha", "pedra", "areia", "fundo"
+	material: { string }, -- "grama", "montanha", "pedra", "areia", "fundo", "terra", "trilha"
 	terra: { boolean },
 	agua: { number }, -- nível da água (mar: 0; rio: o nível do rio); SEM_AGUA onde não tem
 	maxima: number,
@@ -426,6 +428,26 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 	local noRio = table.create(total, false)
 	local montanhaDe = table.create(total, 0)
 	local morro = table.create(total, 0)
+	-- a natureza da montanha (Serra.luau): quanto o relevo se desfaz em cada célula
+	local solta = table.create(total, 0)
+	local daAgua = table.create(total, math.huge) -- studs até o lago mais perto
+	if planta.SERRA then
+		for _, area in Serra.AREAS do
+			local dentroDela = table.create(total, false)
+			pintar(dentroDela, grade, { area.poligono })
+			local ateBeira = Altura.distancia(nx, nz, tamanho, function(idx)
+				return not dentroDela[idx]
+			end)
+			for idx = 1, total do
+				if dentroDela[idx] then
+					solta[idx] = math.max(solta[idx], suave(ateBeira[idx] / Serra.BEIRA) * area.forca)
+				end
+			end
+		end
+	end
+	local function lisa(x: number, z: number): number
+		return Altura.montanha(crista, raio, planta.CURVA, x, z)
+	end
 	local pedral = table.create(total, false) -- beira de mar na encosta de um morro: rocha até a água
 	local maxima = -math.huge
 	for k = 1, nz do
@@ -449,11 +471,12 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 					h += math.max(alt.planicie - h, 0) * perto * suave(d / 24)
 					local m = Altura.montanha(crista, raio, planta.CURVA, x, z) * suave(d / 80)
 					montanhaDe[idx] = m
-					if terracos then
-						h += Altura.terraco(m, alt.degrau, planta.BARRANCO)
-					else
-						h += m
+					local sobe = if terracos then Altura.terraco(m, alt.degrau, planta.BARRANCO) else m
+					if solta[idx] > 0 then
+						local natural = Serra.encosta(lisa, Altura.terraco, alt.degrau, x, z) * suave(d / 80)
+						sobe += (natural - sobe) * solta[idx]
 					end
+					h += sobe
 				end
 				for _, bairro in bairros do
 					local ladeira, vale = Altura.ladeira(bairro, x, z)
@@ -461,6 +484,14 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 						h += (ladeira - h) * vale
 						montanhaDe[idx] *= 1 - vale
 					end
+				end
+				if planta.SERRA then
+					local trilha, vale = Serra.trilha(x, z)
+					h += (trilha - h) * vale
+					local nivel, perto
+					h, nivel, perto = Serra.lagos(x, z, h)
+					daAgua[idx] = perto
+					agua[idx] = nivel or agua[idx]
 				end
 				-- morros baixos da praia: perto do mar acabam numa falésia
 				local alto = Altura.morros(planta, x, z)
@@ -515,7 +546,21 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 				end
 				-- Pedra só onde é íngreme: nos degraus, o barranco; na encosta natural, que é
 				-- inclinada em toda parte, só o que é bem íngreme (perto do topo e no cânion).
-				if
+				if daAgua[idx] < 5 then
+					-- lago: lama no fundo e na beira, com pedras aqui e ali
+					local pedras = math.noise(i / 2.3, k / 2.3, 3.1) > 0.08
+					material[idx] = if pedras then "pedra" else "trilha"
+				elseif solta[idx] > 0.12 and inclinacao < 1.05 then
+					-- encosta solta: pedra em manchas, terra nas falhas, dois tons de grama
+					local mancha = math.noise(i / 5.2, k / 5.2, 7.7)
+					if mancha > 0.3 or (inclinacao > 0.8 and mancha > -0.1) then
+						material[idx] = "pedra"
+					elseif math.noise(i / 4.1, k / 4.1, 2.2) > 0.27 then
+						material[idx] = "terra"
+					elseif math.noise(i / 7.5, k / 7.5, 5.4) > -0.05 then
+						material[idx] = "montanha"
+					end
+				elseif
 					inclinacao > (if terracos then 0.55 else 0.95)
 					or (morro[idx] > 0 and inclinacao > 0.42)
 					or (pedral[idx] and ateAgua[idx] < larg.areia)

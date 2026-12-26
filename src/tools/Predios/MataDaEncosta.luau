@@ -22,6 +22,7 @@ local Parcela = require(script.Parent.Parent.Lotes.Parcela)
 local Planta = require(script.Parent.Parent.Ilha.Planta)
 local Quintal = require(script.Parent.ChaleQuintal)
 local Ruas = require(script.Parent.Parent.Ruas)
+local SerraDaIlha = require(script.Parent.Parent.Ilha.Serra)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
 
 local World = Style.World
@@ -113,6 +114,10 @@ function Mata.construir(modelo: Model, _cf: CFrame)
 		return nil
 	end
 	local function livre(p: Vector3, r: number): boolean
+		local _, _, daTrilha = SerraDaIlha.trilha(p.X, p.Z)
+		if daTrilha < 4 + r or SerraDaIlha.daAgua(p.X, p.Z) < 2 + r then
+			return false
+		end
 		if p.Z > Mata.LIMITE - r and p.X > -300 then
 			return false
 		end

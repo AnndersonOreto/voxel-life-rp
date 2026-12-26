@@ -676,6 +676,20 @@ Lista.LOTES = {
 		fundo = 66,
 	},
 	{
+		id = "porto",
+		nome = "Porto",
+		tipo = "trabalho",
+		distrito = "Costa",
+		historia = "VOX-119",
+		area = true,
+		agua = true,
+		centro = { 555.9, 814.2 }, -- na Rua do Sul, em frente à Fusion
+		frente = 400,
+		fundo = 200,
+		angulo = 325,
+		nota = "cais, contêineres, Armazém 1 e Autoridade Portuária; o molhe e o flutuante passam do lote",
+	},
+	{
 		id = "marina",
 		nome = "Marina",
 		tipo = "marina",
@@ -769,6 +783,19 @@ Lista.LOTES = {
 		fundo = 30,
 		angulo = 0,
 		nota = "beira das estradas, defensas e as trilhas da estação e do pico",
+	},
+	{
+		id = "natureza-da-serra",
+		nome = "Natureza da Serra",
+		tipo = "jardim",
+		distrito = "Montanha",
+		historia = "VOX-119",
+		area = true,
+		centro = { 560, 206 },
+		frente = 60,
+		fundo = 30,
+		angulo = 0,
+		nota = "lagos, cachoeiras, mata irregular e a trilha do alto até a Estrada da Montanha",
 	},
 
 	-- Favela (VOX-28)

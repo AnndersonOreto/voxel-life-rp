@@ -88,6 +88,8 @@ Tracado.ENTRADAS = {
 	{ 764, 942.4, 5 }, -- porta da Torre de controle
 	{ 791.6, 942.4, 6 }, -- porta do Hangar
 	{ 848, 942.4, 11 }, -- portão do Heliponto
+	{ 513.8, 789, 24 }, -- portaria do Porto
+	{ 545, 767.2, 12 }, -- porta da Autoridade Portuária
 	{ 481, 794.4, 13 }, -- portão da Distribuidora de Água (Empresa 2)
 	{ 556.4, 742.6, 10 }, -- saída dos carros comprados na Fusion
 	{ 1001.7, 591.5, 10 }, -- carros e caminhões da Loja de Móveis

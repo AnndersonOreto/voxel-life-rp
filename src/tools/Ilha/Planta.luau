@@ -340,6 +340,9 @@ Planta.DEFORMACAO_PRAIA = {
 	semente = 11,
 }
 
+-- A natureza da montanha (Serra.luau): encosta irregular, lagos em cascata e a trilha deles.
+Planta.SERRA = true
+
 -- Rio (opcional): pontos { x px, y px, nível da água em studs, largura em studs }, da
 -- nascente até a foz. Vazio: sem rio (o dono faz o rio à mão no Studio; 21/12).
 Planta.RIO = {}
