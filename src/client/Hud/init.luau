@@ -22,6 +22,7 @@ local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 local Style = require(ReplicatedStorage.Shared.Style)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
+local Hurt = require(script.Hurt)
 local Sounds = require(script.Sounds)
 local View = require(script.View)
 
@@ -217,6 +218,8 @@ Hud.api = {
 			clear = function(place: string)
 				clearLabel(place, moduleName)
 			end,
+			-- O jogador se machucou: a borda da tela fica vermelha por um instante (força de 0 a 1).
+			hurt = Hurt.show,
 			-- O módulo abriu uma janela dele no meio da tela: a HUD e a conversa dão lugar (no PC,
 			-- os avisos ficam). close: chamado quando o telefone, um atendimento ou
 			-- outra janela precisa do espaço. cover(nil) quando a janela fechar.
@@ -292,6 +295,7 @@ function Hud.start(log: Types.Logger, menuChanged: Signal.Signal)
 		end,
 	})
 	local gui: ScreenGui = view.gui
+	Hurt.build(playerGui)
 
 	-- O botão de pular do Roblox, que muda de lugar e tamanho conforme o aparelho.
 	local function jumpButton(): GuiObject?

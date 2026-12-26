@@ -6,17 +6,14 @@
 -- corrida só começa na velocidade normal e, se outro muda a velocidade no meio, ela para sem
 -- mexer no valor dele.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local Lean = require(script.Parent.Lean)
+local Pose = require(ReplicatedStorage.Shared.Core.Pose)
 local Rules = require(script.Parent.Rules)
 local Stamina = require(ReplicatedStorage.Modules.Vitals.Stamina)
 
 local Simulation = {}
-
-local LEAN_STUDS = 150 -- da câmera
 
 Simulation.Actions = {
 	-- Segurar.
@@ -83,25 +80,8 @@ function Simulation.SimulatePlayer(_player: Player, humanoid: Humanoid, root: Ba
 	Lean.apply(root.Parent :: Instance, root, now)
 end
 
--- O cliente não prevê os outros jogadores: aqui só a pose deles, para quem está perto.
 function Simulation.Simulate(_dt: number)
-	local camera = workspace.CurrentCamera
-	if RunService:IsServer() or camera == nil then
-		return
-	end
-	for _, player in Players:GetPlayers() do
-		local character = player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if
-			character
-			and root
-			and root:IsA("BasePart")
-			and RunService:GetPredictionStatus(root) == Enum.PredictionStatus.None
-			and (camera.CFrame.Position - root.Position).Magnitude < LEAN_STUDS
-		then
-			Lean.apply(character, root, time())
-		end
-	end
+	Pose.others(Lean.apply)
 end
 
 return Simulation

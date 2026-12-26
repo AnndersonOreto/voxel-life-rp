@@ -179,7 +179,7 @@ return group
 - **Dentro da simulação:** estado em atributos do HumanoidRootPart (nunca no Player nem em variáveis), `time()` em vez de `os.time`, `Random` com semente em vez de `math.random`, sem `task.wait`, `Health`, `Destroy`, `Sound:Play` nem RemoteEvents.
 - **Nomes de ação** terminam em `Action`, são únicos no jogo e nunca `JumpAction`.
 - **Ligar pelo servidor:** o runtime marca um atributo no HumanoidRootPart e o grupo aplica a cada passo. Exemplo: `Staff/Shared/Simulation.luau` (fly, speed e freeze).
-- **Mexer nas juntas do personagem** (`Transform`) só aparece se for feito dentro da simulação, que roda depois da animação. Exemplo: `Sprint/Shared/Lean.luau`.
+- **Mexer nas juntas do personagem** (`Transform`) só aparece se for feito dentro da simulação, que roda depois da animação. Use `Shared/Core/Pose.luau`: `Pose.layer()` muda uma junta por cima da animação e `Pose.others` faz o mesmo nos outros jogadores perto. Exemplos: `Sprint/Shared/Lean.luau` e `Fall/Shared/Limp.luau`.
 - **O grupo só pode ter** `Actions`, `Start`, `SimulatePlayer` e `Simulate`; constantes e funções de apoio vão em outro arquivo (ex.: `Rules.luau`).
 - O guia completo é a skill `rbx-server-authority` do Studio.
 
@@ -494,6 +494,7 @@ ctx.hud.clear(player, "baixo")
 - Dois módulos no mesmo lugar: aparece o mais novo e, quando ele sai, volta o anterior. `clear` só tira o do próprio módulo.
 - Avisos curtos de resultado ("Você comprou...") continuam no `ctx.interact.notice`.
 - Valor que muda o tempo todo (velocidade, sprint): chame `set` no máximo uma vez por quadro.
+- **Machucou:** no cliente, `ctx.hud.hurt(força)`, de 0 a 1, deixa a borda da tela vermelha por um instante.
 - A HUD só mostra. Dinheiro, vida e munição de verdade ficam no servidor.
 
 **Janela no meio da tela.** Ao abrir uma, chame `ctx.hud.cover(fechar)`; ao fechar, `ctx.hud.cover(nil)`. A HUD e a conversa dão lugar (no PC, os avisos ficam), e o núcleo chama `fechar` quando o telefone, um atendimento ou outra janela precisa do espaço.
@@ -567,6 +568,7 @@ vitals.setBonus(player, "vida", 100) -- ou "stamina"; 0 a 100, fica salvo (Acade
 ```
 
 - Para dar dano, use `Humanoid:TakeDamage`. Qualquer perda de vida pausa a regeneração.
+- Levar o jogador de um lugar para outro (`PivotTo`) não conta como queda: o módulo Fall percebe o salto de posição.
 - Não mude `Humanoid.MaxHealth`: o Vitals é o dono dele.
 - No cliente, os atributos do jogador `Fome` e `Sede` dizem os valores, em números inteiros. A vida está no `Humanoid`.
 - A stamina está no HumanoidRootPart, como valor, instante e ritmo: leia com `Stamina.read(root, time())` (`Vitals/Shared/Stamina.luau`), também dentro da simulação. Quem gasta aos poucos muda o ritmo com `Stamina.set`, como a corrida.

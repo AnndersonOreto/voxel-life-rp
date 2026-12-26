@@ -43,6 +43,9 @@
         "Elevator": {
           "$path": "src/modules/Elevator/Shared"
         },
+        "Fall": {
+          "$path": "src/modules/Fall/Shared"
+        },
         "Hello": {
           "$path": "src/modules/Hello/Shared"
         },
@@ -100,6 +103,9 @@
         },
         "Elevator": {
           "$path": "src/modules/Elevator/Server"
+        },
+        "Fall": {
+          "$path": "src/modules/Fall/Server"
         },
         "Hello": {
           "$path": "src/modules/Hello/Server"
@@ -167,6 +173,9 @@
           },
           "Elevator": {
             "$path": "src/modules/Elevator/Client"
+          },
+          "Fall": {
+            "$path": "src/modules/Fall/Client"
           },
           "Hello": {
             "$path": "src/modules/Hello/Client"
