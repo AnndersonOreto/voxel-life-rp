@@ -1014,3 +1014,26 @@ tags.err.rank = {name}'s rank is equal to or higher than yours.
 tags.err.invalid = The tag must have {min} to {max} letters or numbers.
 tags.err.wait = You can only give a tag every {seconds} s.
 tags.err.filtered = Roblox's filter did not accept that tag.
+
+# ---------------------------------------------------------------- Jobs
+core.job.desempregado = Unemployed
+core.job.pescador = Fisher
+core.job.lenhador = Lumberjack
+core.job.fazendeiro = Farmer
+core.job.transportador = Hauler
+core.job.taxista = Taxi driver
+core.job.mecanico = Mechanic
+core.job.minerador = Miner
+core.job.maquinista = Train driver
+core.job.promoter = Promoter
+core.job.medico = Doctor
+core.job.jornalista = Journalist
+core.job.advogado = Lawyer
+core.job.professor = Teacher
+core.job.aposentado = Retired
+core.job.policial = Police officer
+core.job.politico = Politician
+core.job.contrabandista = Smuggler
+core.job.assaltante = Robber
+core.job.assassino = Hitman
+core.job.piloto = Pilot

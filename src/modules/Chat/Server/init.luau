@@ -6,19 +6,20 @@
 -- restrições de idade e de responsáveis. O mute continua no Punish (ctx.chat.canDeliver).
 --
 -- API para outros módulos (ctx.getModule("Chat")):
---   setJob(player, chave ou nil, cor)   etiqueta da profissão (chave de texto)
+--   setJob(player, id ou nil)           etiqueta da profissão (ids em Shared/Jobs.luau)
 --   setTag(player, texto ou nil)        tag especial, já filtrada
 --   filter(texto, autor)                o texto filtrado, ou nil se o filtro falhou
 --   setFaction(player, id ou nil)       quem está na mesma facção se ouve no /f
 --
--- Atributos no Player, lidos pelo cliente: ChatStaff (cargo), ChatVip, ChatJob, ChatJobColor,
--- ChatTag e ChatNick (apelido já filtrado).
+-- Atributos no Player, lidos pelo cliente: ChatStaff (cargo), ChatVip, ChatJob, ChatTag e
+-- ChatNick (apelido já filtrado).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextChatService = game:GetService("TextChatService")
 local TextService = game:GetService("TextService")
 
+local Jobs = require(ReplicatedStorage.Shared.Jobs)
 local Rules = require(ReplicatedStorage.Modules.Chat.Rules)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
@@ -184,9 +185,9 @@ end
 
 -- Etiquetas e apelido ------------------------------------------------------------------
 
-function Chat.setJob(player: any, key: string?, color: Color3?)
-	Chat.services.setAttribute(player, "ChatJob", key)
-	Chat.services.setAttribute(player, "ChatJobColor", if key then color else nil)
+function Chat.setJob(player: any, id: string?)
+	assert(id == nil or Jobs.Colors[id], `profissão desconhecida: {id}`)
+	Chat.services.setAttribute(player, "ChatJob", id)
 end
 
 function Chat.setTag(player: any, text: string?)

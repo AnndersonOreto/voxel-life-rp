@@ -394,11 +394,13 @@ O módulo [Fall](src/modules/Fall) machuca quem cai de um lugar alto.
 
 ## Tags em cima da cabeça
 
-O módulo [Tags](src/modules/Tags) mostra os outros jogadores em duas linhas, sem fundo: as etiquetas e o nome, e embaixo a profissão, na cor dela. O nome do Roblox fica escondido.
+O módulo [Tags](src/modules/Tags) mostra os outros jogadores em duas linhas, sem fundo: em cima a profissão (`[Desempregado]` para quem não tem), na cor dela, e embaixo as etiquetas, o nível e o nome, como `[Admin] [VIP] [0] Chumiga`. O nome do Roblox fica escondido.
 
+- **Tamanho:** fixo no mundo, então a tag diminui com a distância junto com o corpo.
+- **Profissões:** ids e cores em [Jobs.luau](src/shared/Jobs.luau); o nome é o texto `core.job.<id>`.
 - **Etiquetas:** as mesmas do chat, com a mesma ordem e as mesmas cores ([Marks.luau](src/modules/Chat/Shared/Marks.luau)). Uma nova, como Presidente, entra só ali e no `tagOrder`.
 - **Distância:** até 60 studs (`distance`, chave `Tags`), e some atrás de paredes. Staff invisível não tem tag, e ninguém vê a própria.
-- **"Ausente"** aparece em cima do nome, e o balão de fala acima de tudo.
+- **"Ausente"** aparece em cima da profissão, e o balão de fala acima de tudo.
 - **Tag especial** (administrador): `/tag set <jogador> <texto>` e `/tag reset <jogador>`. De 2 a 16 letras ou números, uma por minuto, com o filtro do Roblox. Fica salva e vale em todas as cidades.
 
 ## Som de passos

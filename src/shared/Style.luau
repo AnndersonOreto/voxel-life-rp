@@ -57,6 +57,7 @@ Style.Colors = {
 	vip = rgb(255, 205, 50),
 	staff = rgb(255, 95, 95),
 	tag = rgb(255, 130, 200), -- tag especial dada pela staff
+	tagLevel = rgb(190, 194, 202), -- nível ao lado do nome
 	-- chat: a cor de cada canal
 	chatWhisper = rgb(200, 212, 235),
 	chatShout = rgb(255, 190, 90),

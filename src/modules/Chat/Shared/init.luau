@@ -7,7 +7,7 @@
 -- texto e aceita denúncias: conversa por outro caminho pode tirar o jogo do ar.
 --
 -- Os outros módulos põem etiquetas antes do nome (veja o topo de Server/init.luau):
---   ctx.getModule("Chat").setJob(player, "job.medico", cor)
+--   ctx.getModule("Chat").setJob(player, "medico")
 --   ctx.getModule("Chat").setTag(player, "Streamer")
 --   ctx.getModule("Chat").setFaction(player, "comando")
 

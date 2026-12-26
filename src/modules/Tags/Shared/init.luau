@@ -1,6 +1,6 @@
 --!strict
--- Manifesto do módulo Tags (VOX-49): o nome em cima da cabeça, com o cargo, a tag especial e o
--- VIP antes dele e a profissão embaixo.
+-- Manifesto do módulo Tags (VOX-49): em cima da cabeça, a profissão e, embaixo dela, o cargo, a
+-- tag especial, o VIP, o nível e o nome.
 --
 -- O texto, a cor e a ordem das etiquetas vêm do Chat (Shared/Marks.luau). Aqui fica o desenho em
 -- cima da cabeça e a tag especial, que a staff dá com /tag.
@@ -14,7 +14,7 @@ local TARGET = { name = "target", type = "player" }
 local manifest: Types.Manifest = {
 	name = "Tags",
 	version = "1.0.0",
-	dependencies = { "Chat" },
+	dependencies = { "Chat", "Level" },
 
 	Config = {
 		distance = 60,

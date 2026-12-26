@@ -7,12 +7,17 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Jobs = require(ReplicatedStorage.Shared.Jobs)
 local Style = require(ReplicatedStorage.Shared.Style)
 
 local Marks = {}
 
 -- key: chave de texto. text: texto pronto, já filtrado.
 export type Mark = { kind: string, key: string?, text: string?, color: Color3 }
+
+function Marks.job(id: string): Mark
+	return { kind = "job", key = `core.job.{id}`, color = Jobs.Colors[id] or Style.Colors.primary }
+end
 
 local RANK_COLORS = {
 	ajudante = Style.Colors.ok,
@@ -35,8 +40,7 @@ local MARKS = {
 		if type(job) ~= "string" then
 			return nil
 		end
-		local color = player:GetAttribute("ChatJobColor")
-		return { kind = "job", key = job, color = if typeof(color) == "Color3" then color else Style.Colors.primary }
+		return Marks.job(job)
 	end,
 	tag = function(player: any): Mark?
 		local text = player:GetAttribute("ChatTag")

@@ -1018,3 +1018,26 @@ tags.err.rank = O cargo de {name} é igual ou maior que o seu.
 tags.err.invalid = A tag precisa ter de {min} a {max} letras ou números.
 tags.err.wait = Só dá para dar uma tag a cada {seconds} s.
 tags.err.filtered = O filtro do Roblox não aceitou essa tag.
+
+# ---------------------------------------------------------------- Profissões
+core.job.desempregado = Desempregado
+core.job.pescador = Pescador
+core.job.lenhador = Lenhador
+core.job.fazendeiro = Fazendeiro
+core.job.transportador = Transportador
+core.job.taxista = Taxista
+core.job.mecanico = Mecânico
+core.job.minerador = Minerador
+core.job.maquinista = Maquinista
+core.job.promoter = Promoter
+core.job.medico = Médico
+core.job.jornalista = Jornalista
+core.job.advogado = Advogado
+core.job.professor = Professor
+core.job.aposentado = Aposentado
+core.job.policial = Policial
+core.job.politico = Político
+core.job.contrabandista = Contrabandista
+core.job.assaltante = Assaltante
+core.job.assassino = Assassino
+core.job.piloto = Piloto

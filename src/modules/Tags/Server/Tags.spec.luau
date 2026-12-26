@@ -8,7 +8,8 @@ return function(t)
 	local expect = t.expect
 	local Helpers = require(ServerStorage.Tests.Helpers)
 	local Marks = require(ReplicatedStorage.Modules.Chat.Marks)
-	local Style = require(ReplicatedStorage.Shared.Style)
+	local Jobs = require(ReplicatedStorage.Shared.Jobs)
+	local Text = require(ReplicatedStorage.Shared.Core.Text)
 	local chatManifest: any = require(ReplicatedStorage.Modules.Chat)
 	local manifest = require(ReplicatedStorage.Modules.Tags)
 
@@ -25,7 +26,7 @@ return function(t)
 			end
 			return table.concat(list, " ")
 		end
-		local all = { ChatStaff = "moderador", ChatVip = true, ChatJob = "x.y", ChatTag = "Streamer" }
+		local all = { ChatStaff = "moderador", ChatVip = true, ChatJob = "medico", ChatTag = "Streamer" }
 
 		t.test("na ordem do Config, e quem fica de fora não aparece", function()
 			expect.equal(kinds(all, chatManifest.Config.tagOrder), "staff job tag vip")
@@ -34,17 +35,19 @@ return function(t)
 			expect.equal(kinds({}, chatManifest.Config.tagOrder), "")
 		end)
 
-		t.test("a profissão usa a própria cor", function()
-			local red = Color3.new(1, 0, 0)
-			local values: any = { ChatJob = "x.y", ChatJobColor = red }
-			local player = {
-				GetAttribute = function(_self: any, name: string): any
-					return values[name]
-				end,
-			}
-			expect.equal(Marks.of(player, "job")[1].color, red)
-			values.ChatJobColor = nil
-			expect.equal(Marks.of(player, "job")[1].color, Style.Colors.primary)
+		t.test("cada profissão tem cor própria e nome nos dois idiomas", function()
+			local catalog = Text.load(ReplicatedStorage.Shared.Lang)
+			local used: { [string]: string } = {}
+			for id, color in Jobs.Colors do
+				local mark = Marks.job(id)
+				expect.equal(mark.color, color)
+				expect.equal(used[color:ToHex()], nil)
+				used[color:ToHex()] = id
+				for _, language in Text.LANGUAGES do
+					expect.truthy(catalog[language][mark.key :: string])
+				end
+			end
+			expect.truthy(Jobs.Colors[Jobs.NONE])
 		end)
 	end)
 

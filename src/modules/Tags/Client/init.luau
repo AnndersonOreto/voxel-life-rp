@@ -1,14 +1,17 @@
 --!strict
 -- Runtime do Tags no cliente: desenha o nome dos outros em cima da cabeça, no lugar do nome do
--- Roblox. De baixo para cima: profissão, nome com as etiquetas e "Ausente". Tudo vem dos
--- atributos que o servidor escreve no Player. O balão de fala fica logo acima da tag.
+-- Roblox. De cima para baixo: "Ausente", [Profissão] e as etiquetas com [nível] e nome. O tamanho
+-- é em studs: a tag encolhe com a distância, junto com o corpo. O balão de fala fica logo acima.
+-- Tudo vem dos atributos que o servidor escreve no Player.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TextChatService = game:GetService("TextChatService")
 
 local CommandsClient = require(ReplicatedStorage.Shared.Core.Commands.Client)
+local Jobs = require(ReplicatedStorage.Shared.Jobs)
+local LevelRules = require(ReplicatedStorage.Modules.Level.Rules)
+local Marks = require(ReplicatedStorage.Modules.Chat.Marks)
 local Style = require(ReplicatedStorage.Shared.Style)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
@@ -21,48 +24,55 @@ local WATCHED = {
 	ChatStaff = true,
 	ChatVip = true,
 	ChatJob = true,
-	ChatJobColor = true,
 	ChatTag = true,
 	ChatNick = true,
+	[LevelRules.LEVEL] = true,
 	[AFK_ATTRIBUTE] = true,
 }
 local REFRESH_SECONDS = 0.2
 local ABOVE_HEAD = 1.4 -- studs do meio da cabeça até a base da tag (o cabelo passa do topo)
-local NAME_SIZE, SMALL_SIZE = 16, 13
--- O balão de fala nasce num Attachment com este nome. O Roblox soma 1 stud, e a ponta dele
--- precisa de uns pixels.
+local NAME_STUDS, SMALL_STUDS = 0.78, 0.64 -- altura de cada linha
+local WIDTH_STUDS = 30 -- folga para o nome mais comprido não encolher
+local STROKE = 0.09 -- contorno, em relação ao tamanho da letra
+-- O balão de fala nasce num Attachment com este nome, no alto da tag. O Roblox soma 1 stud.
 local BUBBLE_NAME = "BubbleBase"
-local BUBBLE_STUDS, BUBBLE_PIXELS = 1, 10
+local BUBBLE_STUDS, BUBBLE_GAP = 1, 0.25
 
 type Tag = { gui: BillboardGui, afk: TextLabel, name: TextLabel, job: TextLabel, bubble: Attachment? }
 
-local function line(parent: Instance, order: number, size: number): TextLabel
+local function colored(text: string, color: Color3): string
+	return `<font color="{Style.hex(color)}">[{CommandsClient.escape(text)}]</font>`
+end
+
+local function line(parent: Instance, order: number, studs: number, total: number): TextLabel
 	local label = Instance.new("TextLabel")
 	label.AutoLocalize = false
 	label.BackgroundTransparency = 1
 	label.FontFace = Style.FontBold
 	label.LayoutOrder = order
 	label.RichText = true
-	label.Size = UDim2.new(1, 0, 0, size + 3)
+	label.Size = UDim2.fromScale(1, studs / total)
 	label.TextColor3 = Style.Colors.text
-	label.TextSize = size
+	label.TextScaled = true
 	label.Parent = parent
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Style.Colors.outline
-	stroke.Thickness = 1.5
+	stroke.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
+	stroke.Thickness = STROKE
 	stroke.Transparency = 0.1
 	stroke.Parent = label
 	return label
 end
 
 local function newTag(parent: Instance): Tag
+	local total = NAME_STUDS + SMALL_STUDS * 2
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Tag"
 	gui.AlwaysOnTop = false -- parede e porta escondem a tag
 	gui.Enabled = false
 	gui.LightInfluence = 0
 	gui.ResetOnSpawn = false
-	gui.Size = UDim2.fromOffset(420, 64)
+	gui.Size = UDim2.fromScale(WIDTH_STUDS, total)
 	gui.SizeOffset = Vector2.new(0, 0.5) -- cresce para cima, a partir da cabeça
 	gui.StudsOffsetWorldSpace = Vector3.new(0, ABOVE_HEAD, 0)
 	local list = Instance.new("UIListLayout")
@@ -71,9 +81,9 @@ local function newTag(parent: Instance): Tag
 	list.Parent = gui
 	local tag = {
 		gui = gui,
-		afk = line(gui, 1, SMALL_SIZE),
-		name = line(gui, 2, NAME_SIZE),
-		job = line(gui, 3, SMALL_SIZE),
+		afk = line(gui, 1, SMALL_STUDS, total),
+		job = line(gui, 2, SMALL_STUDS, total),
+		name = line(gui, 3, NAME_STUDS, total),
 		bubble = nil,
 	}
 	tag.afk.TextColor3 = Style.Colors.warn
@@ -81,9 +91,8 @@ local function newTag(parent: Instance): Tag
 	return tag
 end
 
--- Põe a base do balão de fala no alto da tag. A tag tem tamanho fixo em pixels, então a altura
--- em studs muda com a distância.
-local function placeBubble(tag: Tag, camera: Camera)
+-- Põe a base do balão de fala no alto da tag (ou da cabeça, quando a tag não aparece).
+local function placeBubble(tag: Tag)
 	local head = tag.gui.Adornee :: BasePart?
 	local root = head and head.Parent and head.Parent:FindFirstChild("HumanoidRootPart")
 	if head == nil or root == nil then
@@ -96,16 +105,11 @@ local function placeBubble(tag: Tag, camera: Camera)
 		bubble.Parent = root
 		tag.bubble = bubble
 	end
-	local pixels = 0
+	local studs = ABOVE_HEAD - BUBBLE_STUDS
 	if tag.gui.Enabled then
-		pixels = BUBBLE_PIXELS
-		for _, label in { tag.afk, tag.name, tag.job } do
-			pixels += if label.Visible then label.Size.Y.Offset else 0
-		end
+		studs += NAME_STUDS + SMALL_STUDS + BUBBLE_GAP + (if tag.afk.Visible then SMALL_STUDS else 0)
 	end
-	local depth = math.max(0, -camera.CFrame:PointToObjectSpace(head.Position).Z)
-	local studs = pixels * depth * 2 * math.tan(math.rad(camera.FieldOfView / 2)) / camera.ViewportSize.Y
-	bubble.WorldPosition = head.Position + Vector3.new(0, ABOVE_HEAD - BUBBLE_STUDS + studs, 0)
+	bubble.WorldPosition = head.Position + Vector3.new(0, studs, 0)
 end
 
 function Tags.start(ctx: Types.Context)
@@ -120,16 +124,18 @@ function Tags.start(ctx: Types.Context)
 			return
 		end
 		local parts = {}
-		tag.job.Visible = false
+		local job = Marks.job(Jobs.NONE)
 		for _, mark in chat.marksOf(player) do
-			local text = mark.text or ctx.text(mark.key)
 			if mark.kind == "job" then
-				tag.job.Visible = true
-				tag.job.Text = CommandsClient.escape(text)
-				tag.job.TextColor3 = mark.color
+				job = mark
 			else
-				table.insert(parts, `<font color="{Style.hex(mark.color)}">[{CommandsClient.escape(text)}]</font>`)
+				table.insert(parts, colored(mark.text or ctx.text(mark.key), mark.color))
 			end
+		end
+		tag.job.Text = colored(ctx.text(job.key :: string), job.color)
+		local level = player:GetAttribute(LevelRules.LEVEL)
+		if level then
+			table.insert(parts, colored(tostring(level), Style.Colors.tagLevel))
 		end
 		table.insert(parts, CommandsClient.escape(chat.nameOf(player)))
 		tag.name.Text = table.concat(parts, " ")
@@ -193,19 +199,9 @@ function Tags.start(ctx: Types.Context)
 				and (head.Position - from).Magnitude <= ctx.config.distance
 			tag.gui.Adornee = head
 			tag.gui.Enabled = on
-			if not on then
-				placeBubble(tag, camera)
-			end
+			placeBubble(tag)
 		end
 	end
-	RunService.PreRender:Connect(function()
-		local camera = workspace.CurrentCamera
-		for _, tag in tags do
-			if tag.gui.Enabled and camera then
-				placeBubble(tag, camera)
-			end
-		end
-	end)
 	local bubbles = TextChatService:FindFirstChildOfClass("BubbleChatConfiguration")
 	if bubbles then
 		bubbles.AdorneeName = BUBBLE_NAME
