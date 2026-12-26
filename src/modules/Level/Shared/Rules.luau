@@ -9,7 +9,7 @@ Rules.LEVEL = "Level"
 Rules.XP = "Xp"
 Rules.AFK = "Afk"
 
-Rules.MIN_LEVEL = 1
+Rules.MIN_LEVEL = 0 -- onde todo jogador começa
 Rules.MAX_LEVEL = 1000
 
 export type Progress = { level: number, xp: number, seconds: number }

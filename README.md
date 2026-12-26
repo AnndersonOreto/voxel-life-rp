@@ -294,7 +294,7 @@ A tela do jogo ([src/client/Hud](src/client/Hud), regras em [src/shared/Core/Hud
 
 ## Nível, XP e ausência
 
-O módulo [Level](src/modules/Level) conta o tempo ativo de cada jogador na cidade: **10 minutos = 1 XP, 6 XP = 1 nível**. Todo mundo começa no nível 1. O XP só guarda e mostra o progresso. Nível e XP são por cidade e por temporada.
+O módulo [Level](src/modules/Level) conta o tempo ativo de cada jogador na cidade: **10 minutos = 1 XP, 6 XP = 1 nível**. Todo mundo começa no nível 0. O XP só guarda e mostra o progresso. Nível e XP são por cidade e por temporada.
 
 - **Subir de nível:** aviso grande no centro, som curto e um brilho no personagem que os outros também veem (staff invisível: só ela vê).
 - **Ausente:** depois de 10 minutos parado, o tempo para de contar, sem expulsar. O jogador recebe um aviso à esquerda e os outros veem "Ausente" em cima da cabeça dele. O próprio Roblox desconecta quem passa 20 minutos sem tocar em nada.

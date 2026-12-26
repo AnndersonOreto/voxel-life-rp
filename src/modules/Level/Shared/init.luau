@@ -59,7 +59,7 @@ local manifest: Types.Manifest = {
 					permission = "level.edit",
 					args = {
 						TARGET,
-						{ name = "value", type = "integer", label = "level.arg.level", min = 1, max = 1000 },
+						{ name = "value", type = "integer", label = "level.arg.level", min = 0, max = 1000 },
 					},
 					log = true,
 				},
@@ -114,7 +114,7 @@ local manifest: Types.Manifest = {
 		version = 1,
 		-- Nesta cidade: seconds = tempo ativo já contado para o próximo XP; playtime = segundos
 		-- ativos no total.
-		player = { level = 1, xp = 0, seconds = 0, playtime = 0 },
+		player = { level = 0, xp = 0, seconds = 0, playtime = 0 },
 	},
 
 	Remotes = {

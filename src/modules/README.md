@@ -502,7 +502,7 @@ Ponha `"Level"` em `dependencies` e use, no servidor:
 
 ```lua
 local level = ctx.getModule("Level")
-level.get(player) -- o nível, ou nil se os dados ainda não carregaram
+level.get(player) -- { level, xp }, ou nil se os dados ainda não carregaram
 level.isAfk(player) -- salário e outros contadores de tempo pausam quando for true
 level.active(player) -- o jogador fez algo que o Level não vê sozinho (ex.: mexeu no inventário)
 level.LevelUp:Connect(function(player, novo, ganhos, motivo) end) -- motivo: "time" ou "staff"
