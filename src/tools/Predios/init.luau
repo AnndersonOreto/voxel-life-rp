@@ -21,6 +21,7 @@ local Banco = require(script.Banco)
 local BarDaPraia = require(script.BarDaPraia)
 local BaseDeCombustivel = require(script.BaseDeCombustivel)
 local BaseJump = require(script.BaseJump)
+local CabineDeCaixa = require(script.CabineDeCaixa)
 local CarroForte = require(script.CarroForte)
 local CasaDoReality = require(script.CasaDoReality)
 local Casas = require(script.Casas)
@@ -78,6 +79,8 @@ local Pier = require(script.Pier)
 local Pista = require(script.Pista)
 local Pontos = require(script.Pontos)
 local Posto = require(script.Posto)
+local PostoDaPraia = require(script.PostoDaPraia)
+local PostoIndustrial = require(script.PostoIndustrial)
 local Praca = require(script.Praca)
 local Praia = require(script.Praia)
 local Prefeitura = require(script.Prefeitura)
@@ -241,6 +244,8 @@ Predios.PLANTAS = {
 		alem = Posto.ALEM,
 		lotes = { "posto-1-quadra" },
 	},
+	["posto-2"] = PostoIndustrial.planta(),
+	["posto-3"] = PostoDaPraia.planta(),
 	["area-verde"] = AreaVerde.planta(),
 	loteamento = Loteamento.planta(),
 	["passeio-da-avenida"] = PasseioDaAvenida.planta(),
@@ -316,6 +321,9 @@ for id in Empresas.FICHAS do
 			Empresas.construir(id, modelo, cf)
 		end,
 	}
+end
+for _, id in CabineDeCaixa.IDS do
+	Predios.PLANTAS[id] = CabineDeCaixa.planta(id)
 end
 for _, plantas in { Mansoes.plantas(), Chales.plantas(), Casas.plantas(), Terrenos.plantas() } do
 	for id, planta in plantas do

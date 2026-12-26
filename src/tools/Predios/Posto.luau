@@ -16,6 +16,7 @@ local Loja = require(script.Parent.PostoLoja)
 local Moveis = require(script.Parent.Moveis)
 local P = require(script.Parent.PrefeituraPecas)
 local PatioPecas = require(script.Parent.PatioPecas)
+local PostoPecas = require(script.Parent.PostoPecas)
 local PracaPecas = require(script.Parent.PracaPecas)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
 
@@ -35,7 +36,6 @@ local gramado, asfalto, linha = PatioPecas.gramado, PatioPecas.asfalto, PatioPec
 local VERMELHO = Loja.VERMELHO
 local ESCURO = World.preto:Lerp(World.cinza, 0.45)
 local COBERTURA = { -40, 4, -43, -4 }
-local ALTO = 15.6 -- por baixo da cobertura: o caminhão passa
 
 ---------------------------------------------------------------------------------------------
 -- Beiras tortas da quadra
@@ -114,110 +114,6 @@ local function base(o: Kit.Obra)
 	end
 end
 
----------------------------------------------------------------------------------------------
--- Bombas
-
--- Bomba de dois lados (-Z e +Z), com tela, bicos e mangueiras.
-local function bomba(o: Kit.Obra, numero: number)
-	o:caixa("Bomba", -1.7, 1.7, 0, 6.4, -0.9, 0.9, World.branco)
-	o:enfeite("Bomba", -1.75, 1.75, 0, 0.8, -0.95, 0.95, ESCURO)
-	o:enfeite("Bomba", -1.75, 1.75, 5.5, 6.45, -0.95, 0.95, VERMELHO)
-	for lado = 0, 1 do
-		local f = em(o, 0, 0, 0, lado * 180)
-		f:enfeite("Tela", -1.1, 1.1, 4, 5.2, -1.02, -0.9, ESCURO)
-		f:enfeite("Tela", -0.9, 0.9, 4.2, 5, -1.06, -1.02, World.ciano, Mat.light)
-		for i, cor in { World.verde, World.amarelo, World.preto } do
-			local x = -1.8 + i * 0.9
-			f:enfeite("Suporte", x - 0.3, x + 0.3, 2.2, 3.6, -1.1, -0.9, cor)
-			f:enfeite("Bico", x - 0.12, x + 0.12, 2.7, 3.3, -1.5, -1.1, World.cinza)
-			f:barra("Mangueira", Vector3.new(x, 2.8, -1.3), Vector3.new(x + 0.25, 1.1, -1.5), 0.14, 0.14, World.preto)
-		end
-		f:letreiro(tostring(numero + lado), 0, 6, -0.95, 1.4, 0.9, VERMELHO, World.branco)
-		f:ponto("bomba", 0, 3, -3.6, 180):SetAttribute("numero", numero + lado)
-	end
-end
-
-local function ilha(o: Kit.Obra, numero: number)
-	o:caixa("Ilha", -17, 17, 0, 0.5, -1.7, 1.7, World.cinzaClaro)
-	for _, s in { -1, 1 } do
-		o:enfeite("Ilha", s * 17 - 0.1, s * 17 + 0.1, 0, 0.55, -1.75, 1.75, World.amarelo)
-		bomba(em(o, s * 6, 0.5, 0), numero + (if s < 0 then 0 else 2))
-		-- coluna, protetor e lixeira
-		o:caixa("Coluna", s * 13.4 - 0.7, s * 13.4 + 0.7, 0.5, ALTO, -0.7, 0.7, World.branco)
-		o:enfeite("Coluna", s * 13.4 - 0.75, s * 13.4 + 0.75, 0.5, 3.4, -0.75, 0.75, VERMELHO)
-		local b0, b1 = P.lados(s, 15.6, 16)
-		o:caixa("Protetor", b0, b1, 0.5, 3, -1.2, 1.2, World.amarelo)
-	end
-	o:caixa("Lixeira", -0.8, 0.8, 0.5, 3.4, -0.7, 0.7, ESCURO)
-	o:enfeite("Balde", 1.6, 2.4, 0.5, 1.6, -0.4, 0.4, World.azul)
-end
-
-local function cobertura(o: Kit.Obra)
-	local c = COBERTURA
-	local g = o:grupo("Cobertura")
-	g:caixa("Telhado", c[1], c[2], ALTO, ALTO + 0.8, c[3], c[4], World.branco)
-	for _, r in
-		{
-			{ c[1] - 0.5, c[2] + 0.5, c[3] - 0.5, c[3] },
-			{ c[1] - 0.5, c[2] + 0.5, c[4], c[4] + 0.5 },
-			{ c[1] - 0.5, c[1], c[3], c[4] },
-			{ c[2], c[2] + 0.5, c[3], c[4] },
-		}
-	do
-		g:caixa("Testeira", r[1], r[2], ALTO - 0.4, ALTO + 2.6, r[3], r[4], VERMELHO)
-		g:enfeite("Filete", r[1] - 0.06, r[2] + 0.06, ALTO - 0.4, ALTO, r[3] - 0.06, r[4] + 0.06, World.amarelo)
-	end
-	local mx, mz = (c[1] + c[2]) / 2, (c[3] + c[4]) / 2
-	g:letreiro("POSTO VOXEL", mx, ALTO + 1.3, c[3] - 0.5, 20, 2.1, VERMELHO, World.branco)
-	em(g, c[1] - 0.5, ALTO + 1.3, mz, 90):letreiro("POSTO VOXEL", 0, 0, 0, 20, 2.1, VERMELHO, World.branco)
-	-- painéis solares no telhado
-	for i = 0, 3 do
-		for k = 0, 2 do
-			local p = g:em(CFrame.new(c[1] + 6 + i * 10.6, ALTO + 1.5, c[3] + 8 + k * 11.5) * CFrame.Angles(0.16, 0, 0))
-			p:enfeite("PainelSolar", -4.6, 4.6, 0, 0.2, -4, 4, World.azul:Lerp(World.preto, 0.6))
-			p:enfeite("PainelSolar", -0.1, 0.1, 0.2, 0.25, -4, 4, World.cinzaClaro)
-			p:enfeite("PainelSolar", -4.6, 4.6, 0.2, 0.25, -0.1, 0.1, World.cinzaClaro)
-		end
-	end
-	local luzes = o:grupo("LuzDasBombas")
-	for _, x in { mx - 12, mx, mx + 12 } do
-		for _, z in { -34, -23, -12 } do
-			PatioPecas.luz(
-				luzes:enfeite("Lampada", x - 1.6, x + 1.6, ALTO - 0.15, ALTO, z - 1.6, z + 1.6, World.branco),
-				24,
-				0.32
-			)
-		end
-	end
-	PatioPecas.noite(luzes)
-	ilha(em(o, mx, 0.03, -33), 1)
-	ilha(em(o, mx, 0.03, -14), 5)
-end
-
--- Totem alto da esquina, lido das duas ruas.
-local function totem(o: Kit.Obra)
-	local g = o:grupo("Totem")
-	g:caixa("Base", -3.4, 3.4, 0, 1, -1.2, 1.2, World.pedra)
-	for _, s in { -1, 1 } do
-		g:caixa("Poste", s * 2.6 - 0.35, s * 2.6 + 0.35, 1, 20, -0.35, 0.35, World.cinza)
-	end
-	g:caixa("Painel", -3.4, 3.4, 8, 20.6, -0.6, 0.6, World.branco)
-	g:enfeite("Painel", -3.5, 3.5, 17, 20.7, -0.7, 0.7, VERMELHO)
-	for lado = 0, 1 do
-		local f = em(g, 0, 0, 0, lado * 180)
-		f:letreiro("POSTO", 0, 19.6, -0.5, 6, 1.6, VERMELHO, World.branco)
-		f:letreiro("VOXEL", 0, 18, -0.5, 6, 1.6, VERMELHO, World.amarelo)
-		for i, nome in { "GASOLINA", "ETANOL", "DIESEL" } do
-			local y = 17.4 - i * 2.6
-			f:enfeite("Cor", -3, -2.2, y - 0.8, y + 0.8, -0.8, -0.6, ({ World.verde, World.amarelo, World.preto })[i])
-			f:letreiro(nome, 0.6, y, -0.5, 5, 1.6, ESCURO, World.lima)
-		end
-	end
-	local l = g:enfeite("Lampada", -3, 3, 20.7, 20.9, -0.3, 0.3, World.branco)
-	PatioPecas.luz(l, 14, 0.3)
-	PatioPecas.noite(g)
-end
-
 -- Lava-rápido: túnel aberto com arco de escovas; o carro entra de frente e sai de ré.
 local function lavaRapido(o: Kit.Obra)
 	local g = o:grupo("LavaRapido")
@@ -259,14 +155,6 @@ local function lavaRapido(o: Kit.Obra)
 	g:ponto("lava_rapido", 0, 3, -11.5, 180)
 end
 
-local function calibrador(o: Kit.Obra)
-	o:caixa("Calibrador", -0.8, 0.8, 0, 4.6, -0.6, 0.6, World.azul)
-	o:enfeite("Tela", -0.5, 0.5, 3.4, 4.2, -0.7, -0.6, World.ciano, Mat.light)
-	o:coluna("Mangueira", 0, -0.8, 1.6, 1.9, 1.5, World.preto, false)
-	o:letreiro("AR", 0, 5.2, 0, 1.6, 1.1, World.azul, World.branco)
-	o:ponto("calibrador", 0, 3, -3.4, 180)
-end
-
 ---------------------------------------------------------------------------------------------
 -- O resto da quadra
 
@@ -284,12 +172,7 @@ local function patio(o: Kit.Obra)
 	linha(g, 35.8, 36.2, -47, -30, World.amarelo)
 	-- setas no chão: entra pela avenida, sai pela rua curta
 	for _, p in { { 36, -40, 180 }, { 20, -23, 90 }, { -20, -46, 180 } } do
-		local s = em(g, p[1], 0, p[2], p[3])
-		linha(s, -0.3, 0.3, -2, 2.4)
-		for _, k in { -1, 1 } do
-			local t = s:enfeite("Linha", -0.3, 0.3, 0.03, 0.07, -1.1, 1.1, World.branco)
-			t.CFrame = s.cf * CFrame.new(k * 0.75, 0.05, -1.4) * CFrame.Angles(0, math.rad(k * 45), 0)
-		end
+		PostoPecas.seta(em(g, p[1], 0, p[2], p[3]))
 	end
 	-- calçada da loja
 	g:caixa("Calcada", -34, 14, -0.6, 0.06, 9, 13.5, World.cinzaClaro, Mat.plaza)
@@ -406,11 +289,15 @@ function Posto.construir(modelo: Model, cf: CFrame)
 	local o = Kit.nova(modelo, cf)
 	base(o)
 	patio(o)
-	cobertura(o)
+	local mx = (COBERTURA[1] + COBERTURA[2]) / 2
+	PostoPecas.cobertura(o, COBERTURA, PostoPecas.ALTO)
+	PostoPecas.luzDasBombas(o, { mx - 12, mx, mx + 12 }, { -34, -23, -12 }, PostoPecas.ALTO)
+	PostoPecas.ilha(em(o, mx, 0.03, -33), 1)
+	PostoPecas.ilha(em(o, mx, 0.03, -14), 5)
 	Loja.construir(em(o, -10, 0, 29))
 	lavaRapido(em(o, 27, 0, 27))
-	calibrador(em(o, 13, 0.03, 7.4))
-	totem(em(o, -48.6, 0.3, -46, 52))
+	PostoPecas.calibrador(em(o, 13, 0.03, 7.4))
+	PostoPecas.totem(em(o, -48.6, 0.3, -46, 52))
 	verdes(o)
 	largo(o)
 end

@@ -100,6 +100,10 @@ Tracado.ENTRADAS = {
 	{ 151.6, 670.6, 16 }, -- entrada da Base de combustível
 	{ 136.8, 670.6, 12 }, -- saída da Base de combustível
 	{ 229.8, 736.0, 14 }, -- porteira das Fazendas
+	{ 368, 693.2, 12 }, -- entrada do Posto 2
+	{ 394.4, 693.2, 12 }, -- saída do Posto 2, na alça da via expressa
+	{ 410.8, 950.2, 10 }, -- entrada do Posto 3
+	{ 409.3, 935, 10 }, -- saída do Posto 3
 	{ 275.2, 693.2, 10 }, -- escada do Centro de cargas
 	{ 306, 926, 14 }, -- carros do Estacionamento da Praia
 	{ 239, 978, 12 }, -- entrada do Restaurante

@@ -116,6 +116,8 @@ local function cafe(o: Kit.Obra)
 	o:vidro(1, 4.2, 4, 5.6, -0.7, -0.6)
 end
 
+Loja.cafe = cafe
+
 local function salao(o: Kit.Obra)
 	o:enfeite(
 		"Piso",
