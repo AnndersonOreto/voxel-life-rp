@@ -995,3 +995,12 @@ sprint.help = Segure Shift para correr. No celular e no controle, um toque liga 
 sprint.camera.on = A câmera vai abrir um pouco quando você correr.
 sprint.camera.off = A câmera não muda mais quando você corre.
 sprint.err.loading = Seus dados ainda estão carregando. Tente de novo em instantes.
+
+# ---------------------------------------------------------------- Steps
+steps.perm.use = Mudar o volume dos passos
+steps.cmd.steps = Mostra o volume dos passos
+steps.cmd.volume = Muda o volume dos passos, só para você
+steps.help = Volume dos passos: {volume}. Para mudar, use /passos volume e um número de 0 a 100 (50 é o normal).
+steps.volume.set = Volume dos passos: {volume}.
+steps.volume.off = Você não vai mais ouvir os passos.
+steps.err.loading = Seus dados ainda estão carregando. Tente de novo em instantes.

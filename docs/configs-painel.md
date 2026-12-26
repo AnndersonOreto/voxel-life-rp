@@ -387,6 +387,26 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `retentionDays` | Por quantos dias as denúncias fechadas ficam guardadas (inteiro; de 7 a 365; não vai para o jogador) | `90` |
 | `sameTargetSeconds` | Tempo para denunciar de novo a mesma pessoa (segundos) (inteiro; de 0 a 86400) | `600` |
 
+## Steps
+
+- **Chave:** `Steps`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Steps. enabled: Som de passos conforme o piso (desligado, volta o som padrão do Roblox). Padrão: true | runStuds: Distância, em studs, em que se ouve alguém correndo (de 0 a 150). Padrão: 50 | walkStuds: Distância, em studs, em que se ouve alguém andando (de 0 a 150). Padrão: 30
+
+```json
+{
+  "enabled": true,
+  "runStuds": 50,
+  "walkStuds": 30
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `enabled` | Som de passos conforme o piso (desligado, volta o som padrão do Roblox) | `true` |
+| `runStuds` | Distância, em studs, em que se ouve alguém correndo (de 0 a 150) | `50` |
+| `walkStuds` | Distância, em studs, em que se ouve alguém andando (de 0 a 150) | `30` |
+
 ## Time
 
 - **Chave:** `Time`

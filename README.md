@@ -391,6 +391,17 @@ O módulo [Fall](src/modules/Fall) machuca quem cai de um lugar alto.
 - O servidor mede a altura e tira a vida: o cliente não informa nada.
 - Alturas, mancada e o liga e desliga (`enabled`) ficam no `Config` do módulo, ajustáveis ao vivo pela chave `Fall`.
 
+## Som de passos
+
+O módulo [Steps](src/modules/Steps) troca o som de passos do Roblox por um som para cada piso: grama, terra, areia, asfalto, calçada, madeira, metal, piso interno, pedra, água rasa e tapete.
+
+- O som sai quando o pé encosta no chão na animação: andar, correr e mancar já têm o ritmo certo. Pousar de um pulo também faz som.
+- **Os outros:** ouvidos a até 30 studs andando e 50 correndo. Staff invisível não faz som.
+- **Volume:** `/passos volume` e um número de 0 a 100 (50 é o normal). Vale só para quem digitou e fica salvo.
+- **Qual piso é qual** (`Shared/Floors.luau`): o material decide; nas peças lisas, o nome da peça. Para mudar um piso à mão no Studio, ponha o atributo `Passo` (texto) na peça ou no modelo dela, com o tipo: `grama`, `terra`, `areia`, `asfalto`, `calcada`, `madeira`, `metal`, `interno`, `pedra`, `agua` ou `tapete`.
+- **Os sons** ficam em `Client/Sounds.luau`, com o nome de cada gravação. São todos do acervo gratuito do Roblox (Pro Sound Effects).
+- Distâncias e o liga e desliga (`enabled`) ficam no `Config` do módulo (chave `Steps`).
+
 ## Nível, XP e ausência
 
 O módulo [Level](src/modules/Level) conta o tempo ativo de cada jogador na cidade: **10 minutos = 1 XP, 6 XP = 1 nível**. Todo mundo começa no nível 0. O XP só guarda e mostra o progresso. Nível e XP são por cidade e por temporada.

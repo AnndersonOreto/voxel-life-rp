@@ -287,3 +287,14 @@ Com a trava ligada, `Ilha.gerar()` recusa e explica o motivo. Para gerar mesmo a
 Exportar e importar levam menos de 1 segundo cada com a ilha inteira.
 
 **Histórico do Roblox.** Cada vez que o lugar é salvo, o Roblox guarda uma versão. Se um retoque der errado: Creator Hub → a experiência DEV → **Places** → Cidade → **Version History** → escolha a versão → **Restore**. Depois, no Studio, feche e abra o lugar de novo. No Studio também dá: File → **Version History**.
+
+## Som de passos (VOX-124)
+
+```lua
+local Passos = require(game.ServerStorage.Ferramentas.Passos)
+print(Passos.verificar())  -- pisos lisos sem tipo, que usam o som neutro, com um exemplo de cada (~1 min)
+Passos.pista()             -- a pista de teste no mar a leste, com as opções de som lado a lado
+Passos.tirarPista()        -- tira a pista
+```
+
+O gerador do mapa não precisa marcar nada: peças iguais têm o mesmo nome, e `Floors.luau` diz o tipo de cada nome. Um nome novo de piso liso entra lá.

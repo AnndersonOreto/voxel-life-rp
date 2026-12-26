@@ -70,6 +70,9 @@
         "Staff": {
           "$path": "src/modules/Staff/Shared"
         },
+        "Steps": {
+          "$path": "src/modules/Steps/Shared"
+        },
         "Time": {
           "$path": "src/modules/Time/Shared"
         },
@@ -130,6 +133,9 @@
         },
         "Staff": {
           "$path": "src/modules/Staff/Server"
+        },
+        "Steps": {
+          "$path": "src/modules/Steps/Server"
         },
         "Time": {
           "$path": "src/modules/Time/Server"
@@ -194,6 +200,9 @@
           },
           "Staff": {
             "$path": "src/modules/Staff/Client"
+          },
+          "Steps": {
+            "$path": "src/modules/Steps/Client"
           },
           "Time": {
             "$path": "src/modules/Time/Client"

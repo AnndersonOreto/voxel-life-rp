@@ -991,3 +991,12 @@ sprint.help = Hold Shift to sprint. On phones and controllers, tap once to start
 sprint.camera.on = The camera will widen a little while you sprint.
 sprint.camera.off = The camera no longer changes while you sprint.
 sprint.err.loading = Your data is still loading. Try again in a moment.
+
+# ---------------------------------------------------------------- Steps
+steps.perm.use = Change the footstep volume
+steps.cmd.steps = Shows the footstep volume
+steps.cmd.volume = Changes the footstep volume, only for you
+steps.help = Footstep volume: {volume}. To change it, use /steps volume and a number from 0 to 100 (50 is normal).
+steps.volume.set = Footstep volume: {volume}.
+steps.volume.off = You will not hear footsteps anymore.
+steps.err.loading = Your data is still loading. Try again in a moment.
