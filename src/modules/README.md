@@ -445,6 +445,32 @@ Outros campos do `on`: `text`, `color`, `action` (chave de texto do botão, ex.:
 
 **Nos testes**, `ctx.interact` é falso (`Helpers.fakeInteract`): `ctx.interact.use(player, "venda", { preco = 10 })` e `ctx.interact.choose(player, "venda", { preco = 10 }, "agua")` devolvem o que o módulo respondeu. O Hello tem um ponto de cada estilo, ao lado do spawn da praça na DEV.
 
+## Uniforme de uma profissão (`Outfit`)
+
+O módulo da profissão põe `"Outfit"` em `dependencies`, declara o uniforme e a regra no `init`, e veste ou tira quando a pessoa entra ou sai do serviço:
+
+```lua
+local Outfit = require(ServerScriptService.Modules.Outfit)
+
+function Medic.init(ctx)
+	Outfit.define("medico", {
+		title = "medic.uniform", -- chave de texto com o nome
+		shirt = "ciano", pants = "ciano", shoes = "branco", -- cores de Style.World
+		coat = "branco", stethoscope = true,
+	})
+	Outfit.rule("medico", function(player)
+		return Medic.isWorking(player) -- quem pode vestir no vestiário
+	end)
+end
+
+Outfit.wear(player, "medico") -- entrou no serviço (quando não há vestiário)
+Outfit.remove(player) -- saiu do serviço: volta a roupa dele
+```
+
+- **Peças:** `coat`, `vest`, `belt`, `tie` e `gloves` (uma cor), `hat` (`"quepe"`, `"bone"` ou `"capacete"`, com `hatColor`), `badge`, `radio`, `stethoscope` e `shortSleeves`. A lista fica em [Uniforms.luau](Outfit/Shared/Uniforms.luau) e o desenho em [Pieces.luau](Outfit/Server/Pieces.luau).
+- **Vestiário novo:** um tipo de ponto no manifesto do Outfit (`locker(...)`) para o ponto `uniforme_<nome>` do prédio, e o nome dele na lista de `Outfit.start`.
+- O uniforme volta sozinho depois de morrer. Ao trocar de cidade, o módulo da profissão veste de novo.
+
 ## Ligar e desligar
 
 `src/shared/ModuleSwitches.luau` liga ou desliga cada módulo (vence o `enabled` do manifesto). Um módulo desligado não carrega, e quem depende dele também não, com aviso no console. O cliente só carrega o que o servidor carregou. A staff também liga e desliga com `/module enable|disable <módulo>` (e volta ao padrão do código com `/module reset`): fica salvo no banco e vale para os servidores que iniciarem depois. Um módulo não liga nem desliga no meio de um servidor rodando.

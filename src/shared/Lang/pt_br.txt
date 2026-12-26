@@ -757,3 +757,26 @@ doors.control.open = Abrir
 doors.control.close = Fechar
 doors.control.isOpen = Aberto
 doors.control.isClosed = Fechado
+
+# ---------------------------------------------------------------- Outfit
+outfit.perm.any = Vestir qualquer uniforme nos vestiários (Outfit)
+outfit.perm.manage = Trocar a roupa dos jogadores com /outfit
+outfit.cmd.outfit = Mostra os uniformes que existem
+outfit.cmd.set = Veste um uniforme no jogador
+outfit.cmd.reset = Devolve ao jogador a roupa dele
+outfit.arg.uniform = uniforme
+outfit.marker.medico = Vestiário dos médicos: veste e tira o uniforme
+outfit.marker.policial = Vestiário da polícia: veste e tira o uniforme
+outfit.uniform.medico = Médico
+outfit.uniform.policial = Policial
+outfit.locker.action = Trocar de roupa
+outfit.locker.on = Você vestiu o uniforme: {uniform}.
+outfit.locker.off = Você voltou para a sua roupa.
+outfit.locker.denied = Só quem trabalha aqui usa este uniforme.
+outfit.locker.empty = Não há uniforme neste vestiário.
+outfit.list = Uniformes: {names}
+outfit.set = {name} vestiu o uniforme: {uniform}.
+outfit.reset = {name} voltou para a própria roupa.
+outfit.err.notHere = {name} não está nesta cidade.
+outfit.err.unknown = Não existe o uniforme "{uniform}". Uniformes: {names}
+outfit.err.none = {name} não está de uniforme.

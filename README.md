@@ -283,6 +283,17 @@ Os elevadores dos prédios (módulo [Elevator](src/modules/Elevator), modelo fei
 - **Tempos** (porta, parada, viagem por andar) no `Config` do módulo, ajustáveis ao vivo pela chave `Elevator`.
 - **Outro prédio:** `Elevador.construir(obra, nome, andares, cor)` na planta do prédio; o módulo acha o elevador sozinho pela etiqueta `Elevador`.
 
+## Personagem e uniformes
+
+Todos os jogadores têm o mesmo corpo: R15, um tamanho só, com o rosto, o cabelo e a roupa do avatar de cada um (módulo [Outfit](src/modules/Outfit)). Assim portas, bancos, veículos e uniformes servem em todo mundo. Asas, mochilas, espadas e outros acessórios grandes das costas, da cintura, do ombro e da frente não aparecem.
+
+- **Uniforme:** cores no corpo e peças em bloco presas nele (jaleco, colete, quepe, distintivo...), sem nenhuma imagem enviada ao Roblox. A pessoa continua com o rosto e o cabelo dela; chapéus e roupas saem enquanto ela está de uniforme.
+- **Vestiário:** no Hospital e na Delegacia, segurar o botão veste, e de novo tira. Só veste quem a regra da profissão deixa; enquanto as profissões não existem, só a staff (`outfit.any`).
+- **Continua de uniforme** depois de morrer e renascer. Não é salvo: ao trocar de cidade a pessoa chega com a própria roupa.
+- **Staff** (a partir de moderador, `outfit.manage`): `/outfit` (ou `/roupa`) lista os uniformes; `/outfit set <jogador> <uniforme>` e `/outfit reset <jogador>`.
+- **Para outros módulos:** `Outfit.define`, `Outfit.rule`, `Outfit.wear`, `Outfit.remove`, `Outfit.current` e o evento `Changed(jogador, uniforme)`. Veja [como uma profissão declara o uniforme](src/modules/README.md#uniforme-de-uma-profissão-outfit).
+- **Corpo, acessórios grandes e tempo da troca** no `Config` do módulo, ajustáveis ao vivo pela chave `Outfit`.
+
 ## Punições
 
 Módulo [Punish](src/modules/Punish): `/warn`, `/unwarn`, `/kick`, `/mute`, `/tempmute`, `/unmute`, `/ban`, `/tempban`, `/unban`, `/jail`, `/unjail` e `/history` para a staff, e `/checkwarn` para todo jogador. Motivo obrigatório; valem no Lobby e em todas as cidades, com o jogador online ou offline.

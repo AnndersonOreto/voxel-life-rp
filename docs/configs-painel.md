@@ -173,6 +173,26 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `maxQueryDays` | Maior período que o /logs aceita (dias) (inteiro; de 1 a 31) | `7` |
 | `retentionDays` | Por quantos dias o histórico fica guardado (inteiro; de 7 a 3650) | `90` |
 
+## Outfit
+
+- **Chave:** `Outfit`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Outfit. bulkyAccessories: Deixa usar asas, mochilas, espadas e outros acessórios das costas, da cintura, do ombro e da frente (vale quando o personagem nasce). Padrão: false | changeSeconds: Segundos segurando o botão para trocar de roupa no vestiário (de 0 a 10; só vale no próximo início do servidor). Padrão: 1 | standardBody: Todos com o mesmo tamanho e formato de corpo (vale quando o personagem nasce). Padrão: true
+
+```json
+{
+  "bulkyAccessories": false,
+  "changeSeconds": 1,
+  "standardBody": true
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `bulkyAccessories` | Deixa usar asas, mochilas, espadas e outros acessórios das costas, da cintura, do ombro e da frente (vale quando o personagem nasce) | `false` |
+| `changeSeconds` | Segundos segurando o botão para trocar de roupa no vestiário (de 0 a 10; só vale no próximo início do servidor) | `1` |
+| `standardBody` | Todos com o mesmo tamanho e formato de corpo (vale quando o personagem nasce) | `true` |
+
 ## Punish
 
 - **Chave:** `Punish`

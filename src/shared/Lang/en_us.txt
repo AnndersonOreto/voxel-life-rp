@@ -753,3 +753,26 @@ doors.control.open = Open
 doors.control.close = Close
 doors.control.isOpen = Open
 doors.control.isClosed = Closed
+
+# ---------------------------------------------------------------- Outfit
+outfit.perm.any = Wear any uniform in the locker rooms (Outfit)
+outfit.perm.manage = Change players' clothes with /outfit
+outfit.cmd.outfit = Shows the uniforms that exist
+outfit.cmd.set = Puts a uniform on the player
+outfit.cmd.reset = Gives the player their own clothes back
+outfit.arg.uniform = uniform
+outfit.marker.medico = Doctors' locker room: puts the uniform on and takes it off
+outfit.marker.policial = Police locker room: puts the uniform on and takes it off
+outfit.uniform.medico = Doctor
+outfit.uniform.policial = Police officer
+outfit.locker.action = Change clothes
+outfit.locker.on = You put on the uniform: {uniform}.
+outfit.locker.off = You are back in your own clothes.
+outfit.locker.denied = Only people who work here wear this uniform.
+outfit.locker.empty = There is no uniform in this locker room.
+outfit.list = Uniforms: {names}
+outfit.set = {name} put on the uniform: {uniform}.
+outfit.reset = {name} is back in their own clothes.
+outfit.err.notHere = {name} is not in this city.
+outfit.err.unknown = There is no uniform "{uniform}". Uniforms: {names}
+outfit.err.none = {name} is not wearing a uniform.

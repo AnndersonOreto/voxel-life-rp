@@ -43,6 +43,9 @@
         "Hello": {
           "$path": "src/modules/Hello/Shared"
         },
+        "Outfit": {
+          "$path": "src/modules/Outfit/Shared"
+        },
         "Punish": {
           "$path": "src/modules/Punish/Shared"
         },
@@ -82,6 +85,9 @@
         },
         "Hello": {
           "$path": "src/modules/Hello/Server"
+        },
+        "Outfit": {
+          "$path": "src/modules/Outfit/Server"
         },
         "Punish": {
           "$path": "src/modules/Punish/Server"
