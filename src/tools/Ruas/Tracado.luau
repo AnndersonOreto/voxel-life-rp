@@ -21,6 +21,7 @@ export type Tipo = {
 	madeira: boolean?, -- calçadão: tábuas no lugar do asfalto
 	concreto: boolean?, -- pista de concreto (via expressa)
 	mao: boolean?, -- mão única, no sentido dos pontos; calçada só à direita
+	doisLados: boolean?, -- mão única com calçada dos dois lados
 	orla: boolean?, -- a calçada tem uma faixa de ciclovia (à esquerda) ou de vagas (Orla.luau)
 }
 
@@ -50,6 +51,19 @@ Tracado.TIPOS = {
 		concreto = true,
 		mao = true,
 	},
+	-- rua de mão única da ilha do aeroporto: uma faixa e lugar para encostar
+	volta = {
+		faixas = 0.5,
+		calcada = 8,
+		acostamento = 5,
+		rampa = 0.1,
+		prioridade = 1,
+		postes = 52,
+		mao = true,
+		doisLados = true,
+	},
+	-- rua de serviço: estreita, dois carros passam devagar
+	servico = { faixas = 0.75, calcada = 5, acostamento = 0, rampa = 0.12, prioridade = 1, postes = 60 },
 	calcadao = { faixas = 0, calcada = 0, acostamento = 8, rampa = 0.08, prioridade = 0, postes = 40, madeira = true },
 } :: { [string]: Tipo }
 
@@ -68,9 +82,12 @@ Tracado.ENTRADAS = {
 	{ 590, 665.6, 24 }, -- escadaria do Teatro
 	{ 790.4, 589.2, 22 }, -- escadaria do Fórum
 	{ 958.8, 515, 10 }, -- vagas da Fábrica de Gelo (Empresa 9)
-	{ 671.2, 1014.6, 14 }, -- carros do estacionamento do Aeroporto
-	{ 728.8, 1014.6, 30 }, -- entrada do Terminal
-	{ 855.2, 1014.6, 10 }, -- portão do Heliponto
+	{ 632, 992.6, 14 }, -- carros do estacionamento do Aeroporto
+	{ 676.6, 977.6, 31 }, -- entrada do Terminal
+	{ 661.8, 977.6, 6 }, -- faixa de pedestres do estacionamento ao Terminal
+	{ 764, 942.4, 5 }, -- porta da Torre de controle
+	{ 791.6, 942.4, 6 }, -- porta do Hangar
+	{ 848, 942.4, 11 }, -- portão do Heliponto
 	{ 481, 794.4, 13 }, -- portão da Distribuidora de Água (Empresa 2)
 	{ 556.4, 742.6, 10 }, -- saída dos carros comprados na Fusion
 	{ 1001.7, 591.5, 10 }, -- carros e caminhões da Loja de Móveis
@@ -223,7 +240,8 @@ Tracado.NOS = {
 	-- Costa sul, a praia e a ilha do aeroporto
 	x_o = { 350, 768 }, -- Rua do Sul x Alça Industrial–Praia
 	x_l = { 447, 815 }, -- Rua do Sul x Alça Praia–Centro
-	p_fim = { 945, 1000 },
+	a_e = { 558, 1000 }, -- onde a rua da ilha do aeroporto se abre na volta de mão única
+	a_n = { 669.2, 936.8 }, -- fim da frente do Terminal: volta para a cidade x rua do Hangar
 	b_av = { 401.5, 968 }, -- Avenida da Praia x Rua do Píer
 	b_l = { 342, 990 }, -- Rua do Píer x Rua do Coqueiral
 	b_o = { 270, 990 },
@@ -294,13 +312,12 @@ Tracado.VIAS = {
 		pontos = { "v_base", "r_a", "r_b", "r_c", "r_d" },
 	},
 	{
-		-- do centro até a ilha do aeroporto; no caminho vira via expressa e passa por cima da Alça
+		-- do centro até a praia; no caminho vira via expressa e passa por cima da Alça
 		-- Industrial–Centro e da Rua do Sul (pedido de 24/12: o viaduto divide a cidade)
 		nome = "Avenida da Praia",
 		tipo = "avenida",
 		curva = true,
-		levadica = true, -- a ponte até a ilha sobe para os barcos passarem
-		praia = { { 397, 925 }, { 458, 1003 } },
+		praia = { { 397, 925 }, { 401.5, 968 } },
 		viaduto = {
 			de = { 503, 551 },
 			sobe = { 480.5, 600 },
@@ -329,13 +346,26 @@ Tracado.VIAS = {
 			{ 397, 900 },
 			{ 397, 945 },
 			"b_av",
-			{ 413, 987 },
-			{ 432, 1000 },
-			{ 545, 1000 },
-			{ 745, 1000 },
-			"p_fim",
 		},
 	},
+	-- A ilha do aeroporto (pedido de 25/12): rua simples até lá e, na ilha, uma volta de mão
+	-- única que passa na porta do Terminal. A avenida não atravessa mais a ilha.
+	{
+		nome = "Rua do Aeroporto",
+		tipo = "rua",
+		curva = true,
+		levadica = true, -- a ponte até a ilha sobe para os barcos passarem
+		praia = { { 401.5, 968 }, { 458, 1003 } },
+		pontos = { "b_av", { 413, 987 }, { 432, 1000 }, { 545, 1000 }, "a_e" },
+	},
+	{ nome = "Embarque do Aeroporto", tipo = "volta", raio = 22, pontos = { "a_e", { 669.2, 1000 }, "a_n" } },
+	{
+		nome = "Saída do Aeroporto",
+		tipo = "volta",
+		curva = true,
+		pontos = { "a_n", { 650, 936.8 }, { 628, 940 }, { 605.6, 948.8 }, { 583.2, 966 }, { 568, 983.2 }, "a_e" },
+	},
+	{ nome = "Rua do Hangar", tipo = "servico", retorno = true, pontos = { "a_n", { 888, 936.8 } } },
 	-- a rua da Oficina e do carro-forte: a beira do lado deles é a da avenida que havia aqui
 	{ nome = "Rua Industrial Sul", tipo = "rua", pontos = { "i_b1", "i_b2" } },
 	-- alças da via expressa, na mão de quem passa
@@ -548,7 +578,7 @@ Tracado.VIAS = {
 		nome = "Calçadão",
 		tipo = "calcadao",
 		curva = true,
-		pontos = { "p_fim", { 990, 975 }, { 1030, 935 }, { 1060, 897 }, "r_f" },
+		pontos = { { 1012.4, 955.6 }, { 1035, 929 }, { 1060, 897 }, "r_f" },
 	},
 } :: { Via }
 

@@ -1,7 +1,7 @@
 --!strict
--- O verde da ilha do aeroporto (VOX-33): o lado norte da avenida vira mata de praia, com
--- coqueiros perto da areia, árvores em manchas, pedras e mato. Do lado da pista só vegetação
--- baixa, para não atrapalhar os aviões. Sem construção e sem texto.
+-- O verde da ilha do aeroporto (VOX-33): mata do lado de fora da cerca, com coqueiros perto da
+-- areia, árvores em manchas, pedras e mato; a trilha de terra passa no meio dela. Na praia do sul,
+-- perto da pista, só coqueiros baixos e pedras. Sem construção e sem texto.
 --
 -- Tudo em coordenadas do mundo.
 
@@ -13,8 +13,11 @@ local C = require(script.Parent.PracaPecas)
 local Kit = require(script.Parent.Kit)
 local Lotes = require(script.Parent.Parent.Lotes)
 local MataPecas = require(script.Parent.MataPecas)
+local Pista = require(script.Parent.Pista)
 local Ruas = require(script.Parent.Parent.Ruas)
 local Style = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Style")) :: any
+local Trilha = require(script.Parent.TrilhaDaIlha)
+local TrilhaPecas = require(script.Parent.TrilhaPecas)
 
 local World = Style.World
 
@@ -24,17 +27,24 @@ Verde.ID = "verde-do-aeroporto"
 
 -- x0, x1, z0, z1, passo da grade e se tem árvore
 Verde.REGIOES = {
-	{ -350, 830, 690, 880, 18, true }, -- a mata do lado norte
-	{ 640, 900, 900, 1000, 14, true }, -- a ponta leste, fora da cerca
-	{ 470, 640, 950, 1008, 15, false }, -- entre a cerca e o heliponto
-	{ 480, 860, 1020, 1070, 17, false }, -- do lado da pista: baixo
-	{ -330, -50, 1020, 1072, 17, false },
+	{ -390, -60, 690, 890, 16, true }, -- dentro e em volta da volta de mão única
+	{ -60, 330, 640, 770, 16, true }, -- a mata do norte
+	{ 330, 900, 580, 940, 17, true }, -- a ponta nordeste
+	{ -340, 860, 1094, 1190, 21, true }, -- a praia do sul
 } :: { { any } }
 
 local COPAS = { World.folha, World.folha:Lerp(World.verde, 0.5), World.verde }
 
 function Verde.planta(): any
-	return { construir = Verde.construir, semChao = true, natural = true, altura = 12 }
+	return {
+		construir = Verde.construir,
+		semChao = true,
+		natural = true,
+		altura = 12,
+		esculpir = function(_cf: CFrame, terrain: Terrain)
+			Trilha.esculpir(terrain)
+		end,
+	}
 end
 
 function Verde.construir(modelo: Model, _cf: CFrame)
@@ -46,11 +56,28 @@ function Verde.construir(modelo: Model, _cf: CFrame)
 			table.insert(lotes, l)
 		end
 	end
-	local function livre(x: number, z: number, r: number): boolean
+	local trilha = Trilha.caminho()
+	local perto = {} -- só as vias da ilha
+	for _, v in rede.vias do
+		for _, a in v.am do
+			if a.x > -420 and a.x < 940 and a.z > 560 then
+				table.insert(perto, v)
+				break
+			end
+		end
+	end
+	-- longe da água, das ruas, dos lotes e da cerca
+	local function vago(x: number, z: number, r: number): boolean
 		if chao.altura(x, z) < 7 then
 			return false
 		end
-		for _, v in rede.vias do
+		for i = 0, 7 do
+			local a = i * math.pi / 4
+			if Pista.dentro(x + math.cos(a) * (r + 2), z + math.sin(a) * (r + 2)) then
+				return false
+			end
+		end
+		for _, v in perto do
 			local _, d = Alcas.projetar(v.am, x, z)
 			if d < v.total / 2 + 3 + r then
 				return false
@@ -63,7 +90,12 @@ function Verde.construir(modelo: Model, _cf: CFrame)
 		end
 		return true
 	end
+	-- e também da trilha, que tem o próprio mato
+	local function livre(x: number, z: number, r: number): boolean
+		return vago(x, z, r) and TrilhaPecas.longe(trilha, x, z) > Trilha.LIVRE + 4 + r
+	end
 	local o = Kit.nova(modelo, CFrame.identity)
+	Trilha.construir(modelo, vago, chao.altura)
 	local s = Random.new(2612)
 	for i, r in Verde.REGIOES do
 		local g = o:grupo("Trecho" .. i)
@@ -79,11 +111,15 @@ function Verde.construir(modelo: Model, _cf: CFrame)
 				if arvores and h < 11.4 then
 					-- areia e beira da praia
 					if sorte < 0.4 and livre(px, pz, 3) then
-						B.coqueiro(a, s:NextNumber(13, 20), s:NextNumber(1.5, 5))
+						B.coqueiro(
+							a,
+							if pz > 1090 then s:NextNumber(9, 13) else s:NextNumber(13, 20),
+							s:NextNumber(1.5, 5)
+						)
 					elseif sorte < 0.52 and livre(px, pz, 3) then
 						B.rochedo(a, s:NextNumber(1.6, 3.4), s)
 					end
-				elseif arvores and mancha > -0.06 and sorte < 0.8 and livre(px, pz, 5) then
+				elseif arvores and pz < 1090 and mancha > -0.06 and sorte < 0.8 and livre(px, pz, 5) then
 					if sorte < 0.2 then
 						B.coqueiro(a, s:NextNumber(14, 21), s:NextNumber(1, 4))
 					elseif sorte < 0.5 then

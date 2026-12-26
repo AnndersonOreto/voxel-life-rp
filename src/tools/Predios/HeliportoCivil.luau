@@ -1,7 +1,7 @@
 --!strict
 -- Heliponto civil (VOX-33), ao lado do Hangar: duas plataformas quadradas de concreto, com as
 -- marcações e as luzes verdes, uma salinha de espera de vidro e três vagas de carro.
--- Coordenadas: z = 0 na beira do lote (a avenida em -Z), +z para o pátio; y = 0 na calçada.
+-- Coordenadas: z = 0 na beira do lote (a Rua do Hangar em -Z), +z para o pátio; y = 0 na calçada.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -26,7 +26,7 @@ local S = {}
 
 S.LARGURA = 110
 S.FUNDO = 72
-S.CENTRO = Vector3.new(388, 13.2, 980)
+S.CENTRO = Vector3.new(370, 13.2, 799)
 S.PLATAFORMAS = { { -27, 46 }, { 27, 46 } } -- a primeira é a livre
 
 local MEIA = 21
@@ -110,7 +110,7 @@ function S.construir(modelo: Model, cf: CFrame)
 	local g = o:grupo("Entrada")
 	-- carros
 	PatioPecas.asfalto(g, -44, 12, 0, 20)
-	PatioPecas.entrada(em(g, 0, 0, 0), 9.6, 16.5)
+	PatioPecas.entrada(em(g, 0, 0, 0), 9.6, 11)
 	for _, s in { -1, 1 } do -- da calçada até o lote
 		local x0, x1 = P.lados(s, 9.6, 55)
 		PatioPecas.gramado(g, x0, x1, -5.6, 0)

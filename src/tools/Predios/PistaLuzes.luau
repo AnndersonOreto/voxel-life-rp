@@ -32,7 +32,15 @@ L.TRAVESSA_CURTA = 5
 L.PIER = -1.4 -- piso do píer
 
 -- meia: metade do comprimento da pista; borda: meia largura; topo: piso da pista
-export type Medidas = { meia: number, borda: number, topo: number, toque: number, terra: { number } }
+-- terra: da soleira até a água, a leste e a oeste; saidas: x das ligações com o táxi, em -Z.
+export type Medidas = {
+	meia: number,
+	borda: number,
+	topo: number,
+	toque: number,
+	terra: { number },
+	saidas: { number },
+}
 
 -- Uma barra de lâmpadas (n) atravessada na aproximação.
 local function barra(
@@ -178,7 +186,7 @@ end
 local function papi(o: Kit.Obra, m: Medidas)
 	local g = o:grupo("Papi")
 	for i = 0, 3 do
-		local z = m.borda + 12 + i * 4.6
+		local z = m.borda + 9 + i * 4.2
 		g:caixa("Laje", -m.toque - 1.6, -m.toque + 1.6, -2, -1, z - 1.6, z + 1.6, A.CONCRETO, Mat.sidewalk)
 		g:caixa("Caixa", -m.toque - 1.2, -m.toque + 1.2, -0.5, 0.7, z - 1.3, z + 1.3, World.laranja)
 		for _, d in { -0.9, 0.9 } do
@@ -201,7 +209,11 @@ function L.pista(o: Kit.Obra, m: Medidas)
 	local passo = 26
 	local n = math.floor(m.meia / passo)
 	for i = -n, n do
-		for _, s in { -1, 1 } do
+		local saida = false
+		for _, x in m.saidas do
+			saida = saida or math.abs(i * passo - x) < 15
+		end
+		for _, s in if saida then { 1 } else { -1, 1 } do
 			borda(b, i * passo, m.topo, s * (m.borda + 1.6), LUZ.branca, if i % 2 == 0 then 22 else nil)
 		end
 	end

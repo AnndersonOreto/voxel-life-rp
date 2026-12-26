@@ -2,7 +2,7 @@
 -- Hangar dos Pilotos (VOX-33): galpão de chapa com telhado em arco, aberto inteiro para o pátio,
 -- com lugar para um jato. Dentro: um monomotor em manutenção, a sala dos pilotos com balcão e
 -- armários, bancada e ferramentas.
--- Coordenadas: z = 0 na beira do lote (a avenida em -Z), +z para o pátio; y = 0 na calçada.
+-- Coordenadas: z = 0 na beira do lote (a Rua do Hangar em -Z), +z para o pátio; y = 0 na calçada.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -25,7 +25,7 @@ local S = {}
 
 S.LARGURA = 104
 S.FUNDO = 72
-S.CENTRO = Vector3.new(248, 13.2, 978)
+S.CENTRO = Vector3.new(248, 13.2, 797.5)
 S.PORTA = 22 -- altura livre do lado do pátio
 
 local F = -0.5

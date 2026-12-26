@@ -52,7 +52,7 @@ end
 -- Centros das faixas, em studs a partir do eixo da via (os dois sentidos).
 function Direcao.faixas(via: any): { number }
 	local lista = {}
-	if via.t.mao then
+	if via.t.mao or via.t.faixas == 0.75 then -- a rua de serviço é estreita: pelo meio
 		return { 0 }
 	end
 	local k = via.t.faixas

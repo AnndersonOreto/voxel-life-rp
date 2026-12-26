@@ -874,8 +874,9 @@ Lista.LOTES = {
 		nota = "árvores, mato e sucata nas sobras da zona industrial; sem construção",
 	},
 
-	-- Aeroporto (VOX-33), na ilha do sul (pedido de 24/12): tudo reto com a Avenida da Praia. O
-	-- lote da pista é o centro dela; o resto do pátio e do aterro entra pela planta (Pista.luau).
+	-- Aeroporto (VOX-33), na ilha do sul (pedido de 25/12): o Terminal de frente para a volta de
+	-- mão única; a Torre, o Hangar e o Heliponto na Rua do Hangar. O lote da pista é o centro dela;
+	-- os pátios e a cerca entram pela planta (Pista.luau).
 	{
 		id = "pista",
 		nome = "Pista do aeroporto",
@@ -883,8 +884,8 @@ Lista.LOTES = {
 		distrito = "Aeroporto",
 		historia = "VOX-33",
 		area = true,
-		centro = { 788, 1112 },
-		frente = 1040,
+		centro = { 808, 1052 },
+		frente = 1120,
 		fundo = 84,
 		nota = "pista 09/27 de concreto, com pista de táxi, pátio e luzes de aproximação",
 	},
@@ -895,9 +896,10 @@ Lista.LOTES = {
 		distrito = "Aeroporto",
 		historia = "VOX-33",
 		pino = 22,
-		centro = { 728.8, 1031.6 },
+		centro = { 693.6, 977.6 },
 		frente = 140,
 		fundo = 74,
+		angulo = 270,
 	},
 	{
 		id = "torre-de-controle",
@@ -905,7 +907,7 @@ Lista.LOTES = {
 		tipo = "aeroporto",
 		distrito = "Aeroporto",
 		historia = "VOX-33",
-		centro = { 768, 1030.4 },
+		centro = { 764, 958.2 },
 		frente = 30,
 		fundo = 34,
 	},
@@ -916,7 +918,7 @@ Lista.LOTES = {
 		distrito = "Aeroporto",
 		historia = "VOX-33",
 		pino = 22,
-		centro = { 799.2, 1031.2 },
+		centro = { 799.2, 959 },
 		frente = 104,
 		fundo = 72,
 	},
@@ -927,7 +929,7 @@ Lista.LOTES = {
 		distrito = "Aeroporto",
 		historia = "VOX-33",
 		pino = 22,
-		centro = { 855.2, 1032 },
+		centro = { 848, 959.6 },
 		frente = 110,
 		fundo = 72,
 	},
@@ -937,9 +939,10 @@ Lista.LOTES = {
 		tipo = "aeroporto",
 		distrito = "Aeroporto",
 		historia = "VOX-33",
-		centro = { 671.2, 1030.8 },
-		frente = 128,
+		centro = { 632, 976.4 },
+		frente = 140,
 		fundo = 66,
+		angulo = 180,
 	},
 	{
 		id = "verde-do-aeroporto",
@@ -948,10 +951,10 @@ Lista.LOTES = {
 		distrito = "Aeroporto",
 		historia = "VOX-33",
 		area = true,
-		centro = { 800, 950 },
+		centro = { 860, 920 },
 		frente = 60,
 		fundo = 40,
-		nota = "mata de praia no lado norte da ilha e vegetação baixa perto da pista; sem construção",
+		nota = "mata, trilha de terra e praia em volta do aeroporto; sem construção",
 	},
 
 	-- Estações Montanha e Oeste (VOX-33)

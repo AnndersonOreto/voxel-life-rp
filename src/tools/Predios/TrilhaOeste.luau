@@ -7,12 +7,12 @@
 
 local B = require(script.Parent.PraiaPecas)
 local G = require(script.Parent.MontanhaPecas)
-local Ilha = require(script.Parent.Parent.Ilha)
 local Kit = require(script.Parent.Kit)
 local Mansoes = require(script.Parent.Mansoes)
 local MataPecas = require(script.Parent.MataPecas)
 local Moveis = require(script.Parent.Moveis)
 local P = require(script.Parent.PrefeituraPecas)
+local TrilhaPecas = require(script.Parent.TrilhaPecas)
 local em = P.em
 
 local T = {}
@@ -40,40 +40,12 @@ T.PONTOS = {
 	{ -875, -549 },
 }
 
--- O meio da trilha, a cada ~3 studs, em curva pelos pontos.
 function T.caminho(): { Vector3 }
-	local lista = {}
-	local q = T.PONTOS
-	for i = 1, #q - 1 do
-		local a, b, c, d = q[math.max(i - 1, 1)], q[i], q[i + 1], q[math.min(i + 2, #q)]
-		local n = math.max(1, math.round(math.sqrt((c[1] - b[1]) ^ 2 + (c[2] - b[2]) ^ 2) / 3))
-		for k = 0, n - 1 do
-			local t = k / n
-			local function eixo(e: number): number
-				return 0.5
-					* (
-						2 * b[e]
-						+ (c[e] - a[e]) * t
-						+ (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t ^ 2
-						+ (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t ^ 3
-					)
-			end
-			table.insert(lista, Vector3.new(eixo(1), 0, eixo(2)))
-		end
-	end
-	local fim = q[#q]
-	table.insert(lista, Vector3.new(fim[1], 0, fim[2]))
-	return lista
+	return TrilhaPecas.caminho(T.PONTOS)
 end
 
 -- Distância no plano até a trilha.
-function T.longe(pontos: { Vector3 }, x: number, z: number): number
-	local melhor = math.huge
-	for _, p in pontos do
-		melhor = math.min(melhor, (p.X - x) ^ 2 + (p.Z - z) ^ 2)
-	end
-	return math.sqrt(melhor)
-end
+T.longe = TrilhaPecas.longe
 
 -- `o` é a obra da estação.
 function T.construir(o: Kit.Obra)
@@ -116,31 +88,7 @@ end
 
 -- Pinta a trilha na grama; a altura do chão não muda.
 function T.esculpir(terrain: Terrain)
-	local terra = Ilha.MATERIAIS.trilha.material
-	local pontos = T.caminho()
-	local regiao = Region3.new(Vector3.new(-1096, 24, -700), Vector3.new(-856, 64, -532)):ExpandToGrid(4)
-	local mats, occ = terrain:ReadVoxels(regiao, 4)
-	local canto = regiao.CFrame.Position - regiao.Size / 2
-	for i = 1, mats.Size.X do
-		for k = 1, mats.Size.Z do
-			local p = canto + Vector3.new(i - 0.5, 0, k - 0.5) * 4
-			if T.longe(pontos, p.X, p.Z) > 3.7 + math.noise(p.X / 11, p.Z / 11, 4.2) then
-				continue
-			end
-			for n = mats.Size.Y, 1, -1 do
-				if occ[i][n][k] > 0 then
-					if mats[i][n][k] == Enum.Material.Grass or mats[i][n][k] == Enum.Material.LeafyGrass then
-						mats[i][n][k] = terra
-						if n > 1 then
-							mats[i][n - 1][k] = terra
-						end
-					end
-					break
-				end
-			end
-		end
-	end
-	terrain:WriteVoxels(regiao, 4, mats, occ)
+	TrilhaPecas.pintar(terrain, T.caminho(), 3.7, 24, 64)
 end
 
 return T

@@ -1060,7 +1060,7 @@ local function construirVia(via: Via, pai: Instance, rede: Rede)
 	if via.t.orla then
 		Orla.construir(pasta, via)
 	elseif cal > 0 then
-		for _, lado in if via.t.mao then { -1 } else { 1, -1 } do
+		for _, lado in if via.t.mao and not via.t.doisLados then { -1 } else { 1, -1 } do
 			local lateral = lado * (W / 2 + cal / 2)
 			local calcadas = Ruas.livres(via, nil, 0, -1, lado)
 			trechos(calcadas, function(_k, u, v, k0, k1)
@@ -1138,7 +1138,7 @@ local function construirVia(via: Via, pai: Instance, rede: Rede)
 			linhaTracejada(f * Tracado.FAIXA, World.branco)
 			linhaTracejada(-f * Tracado.FAIXA, World.branco)
 		end
-	elseif via.tipo == "rua" or via.t.orla then
+	elseif via.tipo == "rua" or via.tipo == "servico" or via.t.orla then
 		linhaTracejada(0, World.amarelo)
 	elseif via.tipo == "estrada" then
 		linhaTracejada(0, World.amarelo)
@@ -1146,6 +1146,32 @@ local function construirVia(via: Via, pai: Instance, rede: Rede)
 		linhaContinua(-(W / 2 - 0.8), World.branco)
 	elseif via.tipo == "alca" then
 		linhaContinua(-(W / 2 - 0.8), World.branco)
+	elseif via.tipo == "volta" then
+		-- mão única: a linha do acostamento, à direita, e as setas no meio da faixa
+		linhaContinua(-(Tracado.FAIXA / 2 - 1), World.branco)
+		for _, livre in livres do
+			local s = livre[1] + 14
+			while s < livre[2] - 10 do
+				local p, dx, dz = Ruas.pontoEm(am, ys, s)
+				local perto = false -- em frente a uma entrada (ou à faixa de pedestres) a seta anda
+				for _, e in Tracado.ENTRADAS do
+					local ex, ez = Altura.mundo(Planta, e[1], e[2])
+					perto = perto or (ex - p.X) ^ 2 + (ez - p.Z) ^ 2 < 21 ^ 2
+				end
+				if perto then
+					s += 3
+					continue
+				end
+				local frente = Vector3.new(dx, 0, dz).Unit
+				local cf = CFrame.lookAlong(p + normalEm(dx, dz) * 3 + Vector3.yAxis * (topoTinta - 0.05), frente)
+				nova(pasta, "Faixa", Vector3.new(0.7, 0.1, 7), cf, World.branco, Mat.built, false)
+				for _, l in { -1, 1 } do
+					local ponta = cf * CFrame.new(l * 0.95, 0, -2.6) * CFrame.Angles(0, math.rad(l * 42), 0)
+					nova(pasta, "Faixa", Vector3.new(0.7, 0.1, 3.2), ponta, World.branco, Mat.built, false)
+				end
+				s += 44
+			end
+		end
 	end
 	-- pontes: guarda-corpo e pilares
 	local i = 1
@@ -1281,7 +1307,7 @@ local function construirVia(via: Via, pai: Instance, rede: Rede)
 			if via.tipo == "avenida" or via.tipo == "calcadao" then
 				poste(s, 1)
 				poste(s + espaco / 2, -1)
-			elseif via.tipo == "rua" or via.t.orla then
+			elseif via.tipo == "rua" or via.t.orla or via.t.doisLados then
 				poste(s, if k % 2 == 0 then 1 else -1)
 			else
 				poste(s, -1)

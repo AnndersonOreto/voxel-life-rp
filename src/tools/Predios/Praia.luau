@@ -51,7 +51,7 @@ type Lugar = {
 	livre: (number, number, number) -> boolean,
 	marcar: (number, number, number) -> (),
 	pier: any, -- a Rua do Píer
-	avenida: any,
+	ruas: { any }, -- as que fazem esquina com a do Píer
 }
 
 local function lugar(): Lugar
@@ -83,7 +83,7 @@ local function lugar(): Lugar
 	local balao = Orla.ponto(pier, pier.comprimento, 0)
 	return {
 		pier = pier,
-		avenida = porNome["Avenida da Praia"],
+		ruas = { porNome["Avenida da Praia"], porNome["Rua do Aeroporto"] },
 		chao = function(x: number, z: number): (number, Enum.Material?)
 			local r = workspace:Raycast(Vector3.new(x, 60, z), Vector3.new(0, -120, 0), filtro)
 			if r then
@@ -178,11 +178,16 @@ local function calcadao(o: Kit.Obra, L: Lugar)
 	local function em3(s: number, lateral: number, sobe: number?): Vector3
 		return Orla.ponto(via, s, lateral) + Vector3.yAxis * (Ruas.TOPO_CALCADA + (sobe or 0))
 	end
-	-- perto da esquina com a avenida, a calçada dela toma o lugar
+	-- perto da esquina com a avenida e a rua do aeroporto, a calçada delas toma o lugar
 	local function vale(s: number, lateral: number): boolean
 		local p = em3(s, lateral)
-		local _, d = Alcas.projetar(L.avenida.am, p.X, p.Z)
-		return d > L.avenida.total / 2 - 1
+		for _, rua in L.ruas do
+			local _, d = Alcas.projetar(rua.am, p.X, p.Z)
+			if d <= rua.total / 2 - 1 then
+				return false
+			end
+		end
+		return true
 	end
 	local n = math.floor((ate - de) / 6 + 0.5)
 	for i = 0, n - 1 do

@@ -17,6 +17,7 @@ local PistaLuzes = require(script.Parent.PistaLuzes)
 local Ruas = require(script.Parent.Parent.Ruas)
 local Terminal = require(script.Parent.Terminal)
 local TorreDeControle = require(script.Parent.TorreDeControle)
+local TrilhaDaIlha = require(script.Parent.TrilhaDaIlha)
 local TrilhaOeste = require(script.Parent.TrilhaOeste)
 
 local NO_ALTO = 3000 -- longe do mapa, para o teste não esbarrar em nada
@@ -98,8 +99,12 @@ return function(t)
 		modelo:Destroy()
 		expect.equal(barra, nil)
 		expect.truthy(piso ~= nil and piso.Material == Enum.Material.Concrete)
-		expect.deepEqual(vagas, { ["1"] = "livre", ["2"] = "livre", ["3"] = "livre" })
-		expect.truthy(Pista.MEIA * 2 >= 1000)
+		expect.deepEqual(vagas, { ["1"] = "livre", ["2"] = "livre", ["3"] = "livre", ["4"] = "livre" })
+		expect.truthy(Pista.MEIA * 2 >= 1100)
+		-- a ponta do táxi é redonda: no canto de fora é grama
+		local fora = Pista.PONTA + Pista.TAXI_MEIA - 2
+		expect.falsy(Pista.piso(fora, Pista.TAXI - Pista.TAXI_MEIA + 2, 0))
+		expect.truthy(Pista.piso(Pista.PONTA, Pista.TAXI + Pista.CURVA, 0))
 	end)
 
 	t.test("luzes da pista: a sequência corre do mar para a cabeceira, em linha reta", function()
@@ -124,6 +129,64 @@ return function(t)
 		end
 		modelo:Destroy()
 		expect.equal(grupos, 2)
+	end)
+
+	t.test("rua do aeroporto: simples até a ilha, e lá uma volta de mão única na porta do Terminal", function()
+		local rede = Ruas.montar(Ruas.chaoDaIlha())
+		local vias: { [string]: any } = {}
+		for _, v in rede.vias do
+			vias[v.nome] = v
+		end
+		local ida, volta = vias["Embarque do Aeroporto"], vias["Saída do Aeroporto"]
+		expect.equal(vias["Rua do Aeroporto"].tipo, "rua")
+		expect.truthy(vias["Rua do Aeroporto"].levadica ~= nil)
+		expect.truthy(ida.t.mao and volta.t.mao)
+		-- a volta fecha: a ida acaba onde a saída começa, e as duas se juntam na rua
+		local a, b, c, d = ida.am[1], ida.am[#ida.am], volta.am[1], volta.am[#volta.am]
+		expect.near((a.x - d.x) ^ 2 + (a.z - d.z) ^ 2, 0, 0.1)
+		expect.near((b.x - c.x) ^ 2 + (b.z - c.z) ^ 2, 0, 0.1)
+		-- a porta do Terminal fica à direita de quem passa, encostada na calçada
+		local porta = Terminal.CENTRO - Vector3.new(Terminal.FUNDO / 2, 0, 0)
+		local _, longe = Alcas.projetar(ida.am, porta.X, porta.Z)
+		expect.near(longe, ida.total / 2, 5)
+		expect.truthy(porta.X > b.x)
+		-- nenhuma rua entra no aeroporto
+		for _, v in rede.vias do
+			for _, q in v.am do
+				expect.falsy(Pista.dentro(q.x, q.z))
+			end
+		end
+	end)
+
+	t.test("trilha da ilha: da ponte de madeira até a rua, por fora da cerca e sem reta comprida", function()
+		local rede = Ruas.montar(Ruas.chaoDaIlha())
+		local chao = Ruas.chaoDaIlha()
+		local pts = TrilhaDaIlha.caminho()
+		local ponte, saida
+		for _, v in rede.vias do
+			if v.nome == "Calçadão" then
+				ponte = v
+			elseif v.nome == "Saída do Aeroporto" then
+				saida = v
+			end
+		end
+		local _, noComeco = Alcas.projetar(ponte.am, pts[1].X, pts[1].Z)
+		expect.truthy(noComeco < 6)
+		local fim = pts[#pts]
+		local _, noFim = Alcas.projetar(saida.am, fim.X, fim.Z)
+		expect.near(noFim, saida.total / 2, 1.5)
+		local rumo, reta = nil :: Vector3?, 0
+		for i = 1, #pts - 1 do
+			local p, q = pts[i], pts[i + 1]
+			expect.falsy(Pista.dentro(p.X, p.Z))
+			expect.truthy(chao.altura(p.X, p.Z) > 5)
+			local d = (q - p).Unit
+			if not rumo or rumo:Dot(d) < math.cos(math.rad(12)) then
+				rumo, reta = d, 0
+			end
+			reta += (q - p).Magnitude
+			expect.truthy(reta < 45)
+		end
 	end)
 
 	t.test("estações Montanha e Oeste: em cima do trilho, planas e com o trem livre", function()

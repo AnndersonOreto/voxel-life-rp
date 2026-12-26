@@ -12,6 +12,7 @@
 
 local Altura = {}
 
+Altura.TALUDE = 56 -- em quantos studs uma área plana desce até o chão em volta
 Altura.SEM_AGUA = -math.huge
 
 export type Ponto = { number }
@@ -414,6 +415,11 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 		return terra[idx]
 	end)
 
+	-- em volta de uma área plana o chão desce aos poucos (sem degrau até a praia)
+	local atePlano = Altura.distancia(nx, nz, tamanho, function(idx)
+		return plano[idx]
+	end)
+
 	local bairros = Altura.bairros(planta)
 	local altura = table.create(total, 0)
 	local agua = table.create(total, Altura.SEM_AGUA)
@@ -439,6 +445,8 @@ function Altura.grade(planta: any, celula: number?, opcoes: OpcoesGrade?): Grade
 					h = alt.costa + (alt.planicie - alt.costa) * suave(d / larg.costa)
 				end
 				if not plano[idx] then
+					local perto = suave(1 - atePlano[idx] / Altura.TALUDE)
+					h += math.max(alt.planicie - h, 0) * perto * suave(d / 24)
 					local m = Altura.montanha(crista, raio, planta.CURVA, x, z) * suave(d / 80)
 					montanhaDe[idx] = m
 					if terracos then

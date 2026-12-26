@@ -3,7 +3,7 @@
 -- check-in em frente à entrada, raio-x, desembarque com esteira de malas e a sala de embarque
 -- toda de vidro para a pista, com dois portões e pontes até os aviões.
 --
--- Coordenadas: z = 0 na beira do lote (a avenida em -Z), +z para o pátio; +x é o leste.
+-- Coordenadas: z = 0 na beira do lote (a volta de mão única em -Z), +z para o pátio; o norte é +x.
 -- y = 0 na altura da calçada; o pátio dos aviões fica em Pista.TOPO.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,7 +30,7 @@ local S = {}
 
 S.LARGURA = 140
 S.FUNDO = 74
-S.CENTRO = Vector3.new(72, 13.2, 979) -- no mundo
+S.CENTRO = Vector3.new(-16, 13.2, 844) -- no mundo; a frente olha para o oeste
 S.PISO = 0.5
 -- x do eixo de cada avião e da ponte, que fica à esquerda dele
 S.PORTOES = { { aviao = -2, ponte = -11 }, { aviao = 56, ponte = 47 } }
@@ -140,7 +140,7 @@ local function casca(o: Kit.Obra)
 		g:enfeite("Friso", x - 0.15, x + 0.15, F, F + 0.03, ZF + 0.6, ZT - 0.6, A.METAL)
 	end
 	g:enfeite("Friso", -X + 1, X - 1, F, F + 0.03, 30, 30.3, A.METAL)
-	-- fachada da avenida
+	-- fachada da rua
 	local topo = alturaDaOnda(ZF) - 1
 	M.vidraca(g, "x", ZF, { -X + 0.5, X - 0.5, F, topo }, 5.4, ENTRADAS)
 	for _, v in ENTRADAS do
@@ -480,7 +480,7 @@ local function fora(o: Kit.Obra)
 	local g = o:grupo("Frente")
 	-- baia de embarque e desembarque de passageiros
 	PatioPecas.asfalto(g, -30, 30, 0, 8)
-	PatioPecas.entrada(g, 30, 14.5)
+	PatioPecas.entrada(g, 30, 12.5)
 	g:caixa("Calcada", -X - 4, X + 4, -1, 0.3, 8.6, ZF, PEDRA, Mat.sidewalk)
 	g:enfeite("Guia", -30.4, 30.4, -0.4, 0.32, 8, 8.6, World.amarelo)
 	for x = -24, 24, 6 do

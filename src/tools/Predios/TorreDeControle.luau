@@ -1,7 +1,7 @@
 --!strict
 -- Torre de controle (VOX-33): prédio baixo na avenida, fuste de concreto com elevador e a
 -- cabine de vidro a 64 studs do chão, com vista para a pista inteira.
--- Coordenadas: z = 0 na beira do lote (a avenida em -Z), +z para a pista; y = 0 na calçada.
+-- Coordenadas: z = 0 na beira do lote (a Rua do Hangar em -Z), +z para a pista; y = 0 na calçada.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -25,7 +25,7 @@ local S = {}
 
 S.LARGURA = 30
 S.FUNDO = 34
-S.CENTRO = Vector3.new(170, 13.2, 976)
+S.CENTRO = Vector3.new(160, 13.2, 795.5)
 S.CABINE = 64 -- piso da cabine
 
 local F = 0.4
@@ -168,7 +168,7 @@ end
 
 local function fora(o: Kit.Obra)
 	local g = o:grupo("Frente")
-	-- o lote começa recuado da avenida: o caminho até a porta
+	-- o lote começa recuado da rua: o caminho até a porta
 	g:caixa("Caminho", -4, 4, -1.4, 0.06, -21, Z0 + 0.3, World.pedra:Lerp(World.quartzo, 0.4), Mat.plaza)
 	for _, s in { -1, 1 } do
 		local x0, x1 = P.lados(s, 4.4, 15)
