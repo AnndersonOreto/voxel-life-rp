@@ -7,8 +7,9 @@ local Sounds = {}
 
 local TAP, AIR = 9113749897, 15674975792
 local LIST: { [string]: { asset: number, volume: number, speed: number } } = {
-	abrir = { asset = AIR, volume = 0.22, speed = 1.4 },
-	fechar = { asset = AIR, volume = 0.16, speed = 1.1 },
+	-- Abrir e fechar: só um toque baixo, de dois décimos de segundo.
+	abrir = { asset = TAP, volume = 0.07, speed = 1.7 },
+	fechar = { asset = TAP, volume = 0.05, speed = 1.4 },
 	mover = { asset = TAP, volume = 0.2, speed = 1.5 },
 	pegar = { asset = TAP, volume = 0.4, speed = 1.9 },
 	largar = { asset = AIR, volume = 0.2, speed = 1.8 },

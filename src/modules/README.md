@@ -495,9 +495,9 @@ ctx.hud.clear(player, "baixo")
 - Valor que muda o tempo todo (velocidade, sprint): chame `set` no máximo uma vez por quadro.
 - A HUD só mostra. Dinheiro, vida e munição de verdade ficam no servidor.
 
-**Janela no meio da tela.** Ao abrir uma, chame `ctx.hud.cover(fechar)`; ao fechar, `ctx.hud.cover(nil)`. A barra de itens (e, no toque, os botões e a conversa) dão lugar, e o núcleo chama `fechar` quando o telefone, um atendimento ou outra janela precisa do espaço.
+**Janela no meio da tela.** Ao abrir uma, chame `ctx.hud.cover(fechar)`; ao fechar, `ctx.hud.cover(nil)`. A HUD e a conversa dão lugar (no PC, os avisos ficam), e o núcleo chama `fechar` quando o telefone, um atendimento ou outra janela precisa do espaço.
 
-Teclas já em uso: **H** esconde e mostra a HUD, **X** (seta para cima no controle) abre o telefone, **1 a 9**, **Q** e **G** são do inventário, **E** é dos pontos de interação, **F2** é do painel e **/** é do chat. Não use essas em módulos.
+Teclas já em uso: **H** esconde e mostra a HUD, **X** (seta para cima no controle) abre o telefone, **1 a 9**, **Q** e **G** são do inventário, **E** é dos pontos de interação e, sem ponto por perto, do inventário (`ctx.interact.idle`), **F2** é do painel e **/** é do chat. Não use essas em módulos.
 
 **Tecla de um módulo:** use [Keys](../shared/Core/Keys.luau) (`Keys.context` e `Keys.bind`) e não `action.Pressed`. Com Server Authority, o Roblox repete o `Pressed` de um toque só; o `Keys` chama uma vez por toque e ignora enquanto o jogador digita.
 

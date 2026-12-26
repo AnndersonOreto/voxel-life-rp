@@ -237,22 +237,40 @@ function InputBar.start(ctx: Types.Context)
 	-- O Roblox põe o cursor na caixa ao recebê-la, e o jogador entraria no jogo digitando. Se
 	-- ninguém pediu (tecla, clique ou toque), solta. Sem poder chamar ReleaseFocus nela, tirar e
 	-- devolver a caixa faz isso.
-	local asked = 0
-	local watch = UserInputService.InputBegan:Connect(function()
-		asked = os.clock()
+	local asked, wanted = 0, false
+	local watch = UserInputService.InputBegan:Connect(function(input: InputObject)
+		local kind = input.UserInputType
+		if
+			input.KeyCode == Enum.KeyCode.Slash
+			or kind == Enum.UserInputType.MouseButton1
+			or kind == Enum.UserInputType.Touch
+		then
+			asked = os.clock()
+			wanted = wanted or box:IsFocused() -- o foco pode chegar antes da tecla
+		end
+	end)
+	box.Focused:Connect(function()
+		wanted = os.clock() - asked < 0.5
 	end)
 	bar.TextBox = box
+	-- A janela de um módulo na frente (ctx.hud.cover) esconde a conversa; a caixa vai junto.
+	local function show()
+		gui.Enabled = box:IsFocused() or (chatOpen() and (window == nil or window.Enabled))
+	end
+	if window then
+		window:GetPropertyChangedSignal("Enabled"):Connect(show)
+	end
 	local started = os.clock()
 	while true do
 		if watch.Connected then
 			if os.clock() - started > START_SECONDS then
 				watch:Disconnect()
-			elseif box:IsFocused() and os.clock() - asked > 0.5 then
+			elseif box:IsFocused() and not wanted and os.clock() - asked > 0.5 then
 				box.Parent = nil
 				box.Parent = gui
 			end
 		end
-		gui.Enabled = chatOpen() or box:IsFocused()
+		show()
 		task.wait(0.25)
 	end
 end

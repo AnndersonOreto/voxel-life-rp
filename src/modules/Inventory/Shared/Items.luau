@@ -34,6 +34,7 @@ Items.MAX_STACK = 999
 Items.BASE = {
 	agua = {
 		name = "inventory.item.agua",
+		info = "inventory.item.agua.info",
 		stack = 16,
 		pieces = {
 			{ shape = "cilindro", size = { 0.5, 0.86, 0.5 }, at = { 0, 0.43, 0 }, color = "#6fc3ee" },
@@ -44,6 +45,7 @@ Items.BASE = {
 	},
 	refrigerante = {
 		name = "inventory.item.refrigerante",
+		info = "inventory.item.refrigerante.info",
 		stack = 16,
 		pieces = {
 			{ shape = "cilindro", size = { 0.46, 0.06, 0.46 }, at = { 0, 0.03, 0 }, color = "cinzaClaro" },
@@ -54,6 +56,7 @@ Items.BASE = {
 	},
 	suco = {
 		name = "inventory.item.suco",
+		info = "inventory.item.suco.info",
 		stack = 16,
 		pieces = {
 			{ size = { 0.56, 0.8, 0.4 }, at = { 0, 0.4, 0 }, color = "laranja" },
@@ -64,6 +67,7 @@ Items.BASE = {
 	},
 	lanche = {
 		name = "inventory.item.lanche",
+		info = "inventory.item.lanche.info",
 		stack = 16,
 		pieces = {
 			{ shape = "cilindro", size = { 1, 0.2, 1 }, at = { 0, 0.1, 0 }, color = "#c98a3f" },
@@ -76,6 +80,7 @@ Items.BASE = {
 	},
 	refeicao = {
 		name = "inventory.item.refeicao",
+		info = "inventory.item.refeicao.info",
 		stack = 8,
 		pieces = {
 			{ size = { 1.3, 0.3, 0.9 }, at = { 0, 0.15, 0 }, color = "#c3c9cc" },
@@ -112,6 +117,7 @@ Items.BASE = {
 	},
 	gazua = {
 		name = "inventory.item.gazua",
+		info = "inventory.item.gazua.info",
 		stack = 8,
 		illegal = true,
 		pieces = {

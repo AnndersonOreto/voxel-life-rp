@@ -1,33 +1,82 @@
 --!strict
--- A janela do inventário, no estilo da HUD: as linhas de cima para baixo (VIP, mochila,
--- inventário e barra) e, do lado, o item escolhido com o que dá para fazer.
+-- A janela do inventário (desenho escolhido pelo dono em 26/12): o jogo escurece e desfoca, e
+-- os quadrados ficam soltos na tela. De cima para baixo: VIP, mochila, bolsos e, um pouco
+-- separada, a barra de 1 a 9. Linha que o jogador não tem aparece mais escura.
 --
---   Arrastar move a pilha (botão direito: metade). Fora da janela, larga no chão.
---   Shift + clique ou dois toques mandam para a barra, ou da barra para o inventário.
+--   Mouse em cima (ou o item escolhido no controle) mostra os detalhes do item.
+--   Arrastar move a pilha (botão direito: metade). Para fora dos quadrados, larga no chão.
+--   Botão direito usa. Shift + clique ou dois toques mandam para a barra, ou da barra para cima.
 --   Controle: A pega o item e A de novo põe.
+--   Toque: o item escolhido aparece embaixo, com os botões.
 --
 -- Só desenha e avisa o que o jogador pediu (options.act); quem muda os itens é o init.
 
 local GuiService = game:GetService("GuiService")
+local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
-local HudRules = require(ReplicatedStorage.Shared.Core.Hud)
 local Icon = require(script.Parent.Icon)
 local Items = require(ReplicatedStorage.Modules.Inventory.Items)
 local Rules = require(ReplicatedStorage.Modules.Inventory.Rules)
+local Slot = require(ReplicatedStorage.Shared.Slot)
 local Style = require(ReplicatedStorage.Shared.Style)
 
 local Window = {}
 
 local WHITE = Style.Colors.text
 local SOFT = Style.Colors.muted
-local CELL, GAP, PAD, SIDE = 54, 6, 20, 206
-local GRID = CELL * Rules.COLUMNS + GAP * (Rules.COLUMNS - 1)
+local DARK = Style.Colors.outline
+local CLOSE = Color3.fromRGB(255, 97, 97)
+local BACKDROP = Color3.fromRGB(13, 22, 31)
+local BACKDROP_CLEAR = 0.2 -- transparência do fundo escuro
+local BLUR = 16
+local FADE = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+-- Medidas de cada formato de tela; tudo cresce junto para caber.
+type Sizes = {
+	cell: number,
+	gap: number,
+	split: number, -- espaço a mais antes da barra
+	head: number,
+	side: number, -- coluna dos nomes (0: os nomes ficam em cima das linhas)
+	name: number, -- altura do nome em cima da linha
+	foot: number,
+	title: number,
+	amount: number,
+	key: number,
+	label: number,
+}
+local WIDE: Sizes = {
+	cell = 78,
+	gap = 8,
+	split = 14,
+	head = 44,
+	side = 38,
+	name = 0,
+	foot = 40,
+	title = 20,
+	amount = 14,
+	key = 12,
+	label = 11,
+}
+local TALL: Sizes = {
+	cell = 37,
+	gap = 5,
+	split = 10,
+	head = 40,
+	side = 0,
+	name = 18,
+	foot = 76,
+	title = 18,
+	amount = 10,
+	key = 9,
+	label = 11,
+}
 local ORDER = { Rules.VIP, Rules.BACKPACK, Rules.EXTRA, Rules.BAR }
 local DRAG_PIXELS = 7
 local DOUBLE_SECONDS = 0.35
-local EMPTY, FILLED, HOVER = 0.93, 0.88, 0.8 -- transparência do espaço
 
 export type Options = {
 	parent: Instance,
@@ -63,9 +112,10 @@ end
 
 type Cell = {
 	button: TextButton,
-	border: UIStroke,
+	border: (color: Color3, transparency: number) -> (),
 	canvas: Frame,
 	amount: TextLabel,
+	key: TextLabel?, -- a tecla, na barra
 	shown: string, -- item desenhado
 }
 
@@ -73,61 +123,89 @@ function Window.new(options: Options)
 	local self = {}
 	local bag: Rules.Bag = { slots = {}, backpack = false, vip = false }
 	local readOnly = false
-	local picked: number? = nil -- espaço escolhido (o que aparece do lado)
+	local picked: number? = nil -- espaço escolhido no toque ou no controle
 	local hovered: number? = nil
 	local carried: number? = nil -- controle: o que está sendo levado
 	local held = 0 -- espaço da barra na mão
 	local cells: { [number]: Cell } = {}
-	local rows: { [number]: Frame } = {}
+	local sizes = WIDE
+	local refreshTip: () -> () = function() end
+
+	local function touching(): boolean
+		return UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	end
+
+	-- O fundo escuro fica embaixo da HUD, para os avisos continuarem legíveis.
+	local backGui: ScreenGui = make("ScreenGui", {
+		Name = "VoxelInventarioFundo",
+		DisplayOrder = 4,
+		Enabled = false,
+		ResetOnSpawn = false,
+		ScreenInsets = Enum.ScreenInsets.None,
+	}, options.parent)
+	local backdrop: Frame = make("Frame", {
+		Name = "Fundo",
+		Active = true, -- o clique não passa para o jogo
+		BackgroundColor3 = BACKDROP,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1),
+	}, backGui)
+	local blur: BlurEffect = make("BlurEffect", { Name = "DesfoqueDoInventario", Enabled = false, Size = 0 }, Lighting)
 
 	local gui: ScreenGui = make("ScreenGui", {
 		Name = "VoxelInventario",
 		DisplayOrder = 20,
 		Enabled = false,
 		ResetOnSpawn = false,
-		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
+		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	}, options.parent)
 	local panel: Frame = make("Frame", {
 		Name = "Janela",
-		Active = true, -- o clique não passa para o jogo
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		BackgroundColor3 = Style.Colors.hud,
-		BackgroundTransparency = 0.1,
+		BackgroundTransparency = 1,
 		Position = UDim2.fromScale(0.5, 0.5),
 	}, gui)
-	Style.corner(panel, UDim.new(0, 18))
-	make("UIStroke", { Color = WHITE, Thickness = 1.5, Transparency = 0.88 }, panel)
 	local scale: UIScale = make("UIScale", {}, panel)
 
+	local head: Frame = make("Frame", {
+		Name = "Topo",
+		BackgroundColor3 = DARK,
+		BorderSizePixel = 0,
+	}, panel)
+	Style.corner(head, UDim.new(0, 6))
+	make("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.1),
+			NumberSequenceKeypoint.new(0.45, 0.3),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+	}, head)
 	local title = label({
 		Name = "Titulo",
-		Position = UDim2.fromOffset(PAD, 14),
-		Size = UDim2.new(1, -PAD * 2 - 40, 0, 28),
-		TextSize = 21,
+		Position = UDim2.fromOffset(44, 0),
+		Size = UDim2.new(1, -88, 1, 0),
 		TextTruncate = Enum.TextTruncate.AtEnd,
-	}, panel)
+		TextXAlignment = Enum.TextXAlignment.Center,
+	}, head)
 	local close: TextButton = make("TextButton", {
 		Name = "Fechar",
 		AnchorPoint = Vector2.new(1, 0),
 		AutoLocalize = false,
-		BackgroundColor3 = WHITE,
-		BackgroundTransparency = 0.9,
+		BackgroundTransparency = 1,
 		FontFace = Style.FontBold,
 		Modal = true, -- solta o mouse em primeira pessoa
-		Position = UDim2.new(1, -14, 0, 12),
-		Size = UDim2.fromOffset(34, 34),
-		Text = "×",
-		TextColor3 = WHITE,
-		TextSize = 24,
-	}, panel)
-	Style.corner(close, UDim.new(1, 0))
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.new(0, 44, 1, 0),
+		Text = "X",
+		TextColor3 = CLOSE,
+	}, head)
 	close.Activated:Connect(options.onClose)
 
 	local grid: Frame = make("Frame", {
 		Name = "Espacos",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(PAD, 54),
 	}, panel)
 
 	-- O que está sendo arrastado, em cima de tudo.
@@ -135,7 +213,6 @@ function Window.new(options: Options)
 		Name = "Arrastando",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(CELL, CELL),
 		Visible = false,
 		ZIndex = 50,
 	}, gui)
@@ -144,51 +221,86 @@ function Window.new(options: Options)
 	local function drawAmount(parent: Instance): TextLabel
 		local amount = label({
 			Name = "Quantidade",
-			AnchorPoint = Vector2.new(1, 1),
-			Position = UDim2.new(1, -5, 1, -3),
-			Size = UDim2.fromOffset(44, 16),
-			TextSize = 14,
-			TextXAlignment = Enum.TextXAlignment.Right,
+			AnchorPoint = Vector2.new(0, 0.5),
+			AutomaticSize = Enum.AutomaticSize.XY,
+			FontFace = Style.Font,
+			Position = Slot.AMOUNT,
+			TextSize = sizes.amount,
 			ZIndex = 4,
 		}, parent)
-		make("UIStroke", { Color = Style.Colors.outline, Thickness = 1.5, Transparency = 0.1 }, amount)
 		return amount
 	end
 
-	-- O lado: item escolhido ----------------------------------------------------------------
-	local side: Frame = make("Frame", {
-		Name = "Escolhido",
-		BackgroundColor3 = WHITE,
-		BackgroundTransparency = 0.95,
-	}, panel)
-	Style.corner(side, UDim.new(0, 14))
-	local picture: Frame = make("Frame", { Name = "Desenho", BackgroundTransparency = 1 }, side)
-	local name = label({ Name = "Nome", TextSize = 18, TextWrapped = true }, side)
-	local info = label({
-		Name = "Detalhe",
+	-- Os detalhes do item, ao lado do quadrado ------------------------------------------------
+	local tip: Frame = make("Frame", {
+		Name = "Detalhes",
+		AutomaticSize = Enum.AutomaticSize.XY,
+		BackgroundColor3 = Color3.fromRGB(12, 18, 25),
+		Visible = false,
+		ZIndex = 40,
+	}, gui)
+	Style.corner(tip, UDim.new(0, 6))
+	make("UIStroke", { Color = WHITE, Transparency = 0.75 }, tip)
+	make("UIPadding", {
+		PaddingBottom = UDim.new(0, 10),
+		PaddingLeft = UDim.new(0, 12),
+		PaddingRight = UDim.new(0, 12),
+		PaddingTop = UDim.new(0, 10),
+	}, tip)
+	make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, tip)
+	local tipScale: UIScale = make("UIScale", {}, tip)
+	local function tipLine(order: number, props: { [string]: any }): TextLabel
+		local line = label(props, tip)
+		line.AutomaticSize = Enum.AutomaticSize.XY
+		line.LayoutOrder = order
+		line.TextWrapped = true
+		make("UISizeConstraint", { MaxSize = Vector2.new(210, 200) }, line)
+		return line
+	end
+	local tipName = tipLine(1, { Name = "Nome", TextSize = 15 })
+	local tipInfo =
+		tipLine(2, { Name = "Detalhe", FontFace = Style.Font, TextColor3 = Style.Colors.info, TextSize = 12 })
+	local tipAmount = tipLine(3, { Name = "Pilha", FontFace = Style.Font, TextColor3 = SOFT, TextSize = 12 })
+	local tipIllegal = tipLine(4, { Name = "Ilegal", TextColor3 = CLOSE, TextSize = 12 })
+
+	-- Embaixo: as teclas ou, no toque, o item escolhido com os botões --------------------------
+	local foot: Frame = make("Frame", { Name = "Rodape", BackgroundTransparency = 1 }, panel)
+	local hints = label({
+		Name = "Teclas",
 		FontFace = Style.Font,
+		RichText = true,
+		Size = UDim2.fromScale(1, 1),
 		TextColor3 = SOFT,
-		TextSize = 14,
-		TextWrapped = true,
-		TextYAlignment = Enum.TextYAlignment.Top,
-	}, side)
-	local illegal = label({
-		Name = "Ilegal",
-		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundColor3 = Style.Colors.error,
-		BackgroundTransparency = 0.1,
-		Size = UDim2.fromOffset(0, 22),
 		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 3,
-	}, side)
-	Style.corner(illegal, UDim.new(1, 0))
-	make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, illegal)
-	local actions: Frame = make("Frame", { Name = "Acoes", BackgroundTransparency = 1 }, side)
-	local actionList: UIGridLayout = make("UIGridLayout", {
-		CellPadding = UDim2.fromOffset(6, 6),
+	}, foot)
+	local chosen: Frame = make("Frame", {
+		Name = "Escolhido",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+	}, foot)
+	local texts: Frame = make("Frame", { Name = "Textos", BackgroundTransparency = 1 }, chosen)
+	make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		Padding = UDim.new(0, 12),
 		SortOrder = Enum.SortOrder.LayoutOrder,
-		VerticalAlignment = Enum.VerticalAlignment.Bottom,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+	}, texts)
+	local name = label({ Name = "Nome", AutomaticSize = Enum.AutomaticSize.XY, TextSize = 16 }, texts)
+	local info = label({
+		Name = "Detalhe",
+		AutomaticSize = Enum.AutomaticSize.XY,
+		FontFace = Style.Font,
+		LayoutOrder = 2,
+		TextColor3 = SOFT,
+		TextSize = 13,
+	}, texts)
+	local actions: Frame = make("Frame", { Name = "Acoes", BackgroundTransparency = 1 }, chosen)
+	make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Right,
+		Padding = UDim.new(0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, actions)
 
 	local function freeSlot(): number?
@@ -203,18 +315,24 @@ function Window.new(options: Options)
 	end
 
 	local buttons: { [string]: TextButton } = {}
-	local function action(key: string, order: number, color: Color3, transparency: number, run: (slot: number) -> ())
+	local function action(key: string, order: number, run: (slot: number) -> ())
+		local main = order == 1
 		local button: TextButton = make("TextButton", {
 			Name = key,
 			AutoLocalize = false,
-			BackgroundColor3 = color,
-			BackgroundTransparency = transparency,
+			BackgroundColor3 = WHITE,
+			BackgroundTransparency = if main then 0 else 1,
 			FontFace = Style.FontBold,
 			LayoutOrder = order,
-			TextColor3 = WHITE,
+			TextColor3 = if main then DARK else WHITE,
 			TextSize = 14,
 		}, actions)
-		Style.corner(button, UDim.new(0, 9))
+		Style.corner(button, UDim.new(0, 6))
+		if not main then
+			local stroke = Style.stroke(button, WHITE, 1)
+			stroke.BorderStrokePosition = Enum.BorderStrokePosition.Inner
+			stroke.Transparency = 0.5
+		end
 		button.Activated:Connect(function()
 			if picked then
 				run(picked)
@@ -222,47 +340,46 @@ function Window.new(options: Options)
 		end)
 		buttons[key] = button
 	end
-	action("use", 1, Style.Colors.primary, 0, function(slot)
+	action("use", 1, function(slot)
 		options.act("use", slot, 0, 1)
 	end)
-	action("split", 2, WHITE, 0.88, function(slot)
+	action("split", 2, function(slot)
 		local stack, to = Rules.get(bag, slot), freeSlot()
 		if stack and to then
 			options.act("move", slot, to, stack.n // 2)
 		end
 	end)
-	action("drop", 3, WHITE, 0.88, function(slot)
+	action("drop", 3, function(slot)
 		options.act("drop", slot, 0, 1)
 	end)
-	action("dropAll", 4, WHITE, 0.88, function(slot)
-		options.act("drop", slot, 0, 0)
-	end)
 
-	local drawn = "" -- o que está na foto do lado
-	local function drawSide()
+	local function drawFoot()
+		local touch = touching()
+		hints.Visible = not touch and not readOnly
+		hints.Text = string.gsub(
+			options.text(
+				if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+					then "inventory.hint.pad"
+					else "inventory.hint.mouse"
+			),
+			"%*(.-)%*",
+			'<font color="#ffffff" weight="700">%1</font>'
+		)
 		local stack = if picked then Rules.get(bag, picked) else nil
 		local item = if stack then options.item(stack.id) else nil
-		local id = if stack then stack.id else ""
-		if id ~= drawn then
-			drawn = id
-			picture:ClearAllChildren()
-			if item then
-				Icon.draw(picture, item)
-			end
+		chosen.Visible = touch and item ~= nil
+		if item then
+			name.Text = options.text(item.name)
+			info.Text = if item.illegal
+				then options.text("inventory.illegal")
+				elseif item.info then options.text(item.info)
+				else ""
+			info.TextColor3 = if item.illegal then CLOSE else SOFT
 		end
-		name.Text = if item then options.text(item.name) else ""
-		info.Text = if item == nil
-			then ""
-			elseif item.info then options.text(item.info)
-			elseif stack and item.stack > 1 then `{stack.n}/{item.stack}`
-			else ""
-		illegal.Visible = item ~= nil and item.illegal == true
-		illegal.Text = options.text("inventory.illegal")
 		local mine = stack ~= nil and not readOnly
 		buttons.use.Visible = mine and item ~= nil and item.usable == true
 		buttons.split.Visible = mine and stack ~= nil and stack.n > 1 and freeSlot() ~= nil
 		buttons.drop.Visible = mine
-		buttons.dropAll.Visible = mine and stack ~= nil and stack.n > 1
 		for key, button in buttons do
 			button.Text = options.text("inventory.action." .. key)
 		end
@@ -272,36 +389,80 @@ function Window.new(options: Options)
 	local function paint(slot: number)
 		local cell = cells[slot]
 		local stack = Rules.get(bag, slot)
-		local open = Rules.open(bag, Rules.row(slot))
-		cell.button.BackgroundTransparency = if hovered == slot and open then HOVER elseif stack then FILLED else EMPTY
-		local marked = picked == slot and stack ~= nil
-		cell.border.Color = if carried == slot then Style.Colors.primary else WHITE
-		cell.border.Transparency = if marked or carried == slot
-			then 0
-			elseif held == slot and not readOnly then 0.45
-			else 0.92
+		local row = Rules.row(slot)
+		local open = Rules.open(bag, row)
+		local over = hovered == slot and open and not touching()
+		-- Na mão ou, no toque e no controle, o escolhido.
+		local marked = if picked then picked == slot and stack ~= nil else held == slot and not readOnly
+		cell.button.BackgroundColor3 = if open then WHITE else DARK
+		cell.button.BackgroundTransparency = if not open then 0.45 elseif marked then 0.84 elseif over then 0.9 else 1
+		if carried == slot then
+			cell.border(Style.Colors.primary, 0)
+		elseif marked then
+			cell.border(WHITE, 0)
+		else
+			cell.border(
+				if row == Rules.VIP and open then Style.Colors.vip else WHITE,
+				if not open then 0.9 elseif over then 0.35 elseif row == Rules.VIP then 0.5 else 0.68
+			)
+		end
 		local lifted = ghost.Visible and ghost:GetAttribute("De") == slot
 		cell.canvas.Visible, cell.amount.Visible = not lifted, not lifted
 	end
 
-	local function pick(slot: number?)
-		local old = picked
-		picked = slot
-		if old then
+	refreshTip = function()
+		local slot = if touching()
+			then nil
+			elseif UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then picked
+			else hovered
+		local stack = if slot and not ghost.Visible then Rules.get(bag, slot) else nil
+		if not gui.Enabled or slot == nil or stack == nil then
+			tip.Visible = false
+			return
+		end
+		local item = options.item(stack.id)
+		tipName.Text = options.text(item.name)
+		tipInfo.Text = if item.info then options.text(item.info) else ""
+		tipInfo.Visible = item.info ~= nil
+		tipAmount.Text = options.text("inventory.amount", { count = stack.n, max = item.stack })
+		tipIllegal.Text = options.text("inventory.illegal")
+		tipIllegal.Visible = item.illegal == true
+		-- À direita do quadrado; sem espaço, à esquerda.
+		local button = cells[slot].button
+		local corner, size = button.AbsolutePosition - gui.AbsolutePosition, button.AbsoluteSize
+		local space = 8 * scale.Scale
+		local right = corner.X + size.X + space + 240 * tipScale.Scale < gui.AbsoluteSize.X
+		tip.AnchorPoint = Vector2.new(if right then 0 else 1, 0)
+		tip.Position = UDim2.fromOffset(if right then corner.X + size.X + space else corner.X - space, corner.Y)
+		tip.Visible = true
+	end
+
+	local function hover(slot: number?)
+		local old = hovered
+		hovered = slot
+		if old and old ~= slot then
 			paint(old)
 		end
 		if slot then
 			paint(slot)
 		end
-		drawSide()
+		refreshTip()
+	end
+
+	local function pick(slot: number?)
+		picked = slot
+		for index in cells do
+			paint(index)
+		end
+		drawFoot()
+		refreshTip()
 	end
 
 	local function cellAt(position: Vector3): number?
 		for slot, cell in cells do
 			local corner, size = cell.button.AbsolutePosition, cell.button.AbsoluteSize
 			if
-				rows[Rules.row(slot)].Visible
-				and position.X >= corner.X
+				position.X >= corner.X
 				and position.Y >= corner.Y
 				and position.X <= corner.X + size.X
 				and position.Y <= corner.Y + size.Y
@@ -311,12 +472,10 @@ function Window.new(options: Options)
 		end
 		return nil
 	end
+	-- Do topo até a última linha; o resto da tela larga o item.
 	local function inside(position: Vector3): boolean
-		local corner, size = panel.AbsolutePosition, panel.AbsoluteSize
-		return position.X >= corner.X
-			and position.Y >= corner.Y
-			and position.X <= corner.X + size.X
-			and position.Y <= corner.Y + size.Y
+		local corner, finish = panel.AbsolutePosition, grid.AbsolutePosition + grid.AbsoluteSize
+		return position.X >= corner.X and position.Y >= corner.Y and position.X <= finish.X and position.Y <= finish.Y
 	end
 
 	type Press = { slot: number, start: Vector3, input: InputObject, half: boolean, dragging: boolean }
@@ -335,6 +494,7 @@ function Window.new(options: Options)
 		if from then
 			paint(from)
 		end
+		refreshTip()
 	end
 	local function startGhost(slot: number, amount: number, whole: boolean)
 		endGhost()
@@ -343,9 +503,11 @@ function Window.new(options: Options)
 			Icon.draw(ghost, options.item(stack.id)).ZIndex = 50
 			drawAmount(ghost).Text = if amount > 1 then tostring(amount) else ""
 			ghost:SetAttribute("De", if whole then slot else nil)
-			ghostScale.Scale = scale.Scale * 1.1
+			ghost.Size = UDim2.fromOffset(sizes.cell * 0.8, sizes.cell * 0.8)
+			ghostScale.Scale = scale.Scale
 			ghost.Visible = true
 			paint(slot)
+			refreshTip()
 		end
 	end
 
@@ -361,8 +523,16 @@ function Window.new(options: Options)
 		if not readOnly and (shift or twice) then
 			lastTap.slot = 0
 			options.act("quick", slot, 0, 0)
-		else
+		elseif touching() then
 			pick(slot)
+		end
+	end
+
+	-- Botão direito, sem arrastar.
+	local function useSlot(slot: number)
+		local stack = Rules.get(bag, slot)
+		if stack and not readOnly and options.item(stack.id).usable then
+			options.act("use", slot, 0, 1)
 		end
 	end
 
@@ -373,7 +543,9 @@ function Window.new(options: Options)
 			return
 		end
 		if not current.dragging then
-			if not current.half then
+			if current.half then
+				useSlot(current.slot)
+			else
 				tap(current.slot)
 			end
 			return
@@ -387,7 +559,7 @@ function Window.new(options: Options)
 		local to = cellAt(position)
 		if to and to ~= current.slot then
 			options.act("move", current.slot, to, amount)
-			if Rules.get(bag, to) then
+			if touching() and Rules.get(bag, to) then
 				pick(to)
 			end
 		elseif to == nil and not inside(position) then
@@ -424,14 +596,7 @@ function Window.new(options: Options)
 			ghost.Position = UDim2.fromOffset(at.X - gui.AbsolutePosition.X, at.Y - gui.AbsolutePosition.Y)
 			local over = cellAt(at)
 			if over ~= hovered then
-				local old = hovered
-				hovered = over
-				if old then
-					paint(old)
-				end
-				if over then
-					paint(over)
-				end
+				hover(over)
 			end
 		end
 	end)
@@ -442,46 +607,44 @@ function Window.new(options: Options)
 		end
 	end)
 
-	local notes: { [number]: TextLabel } = {}
+	-- Os nomes das partes. BOLSOS vale para as duas linhas de baixo.
+	local names: { [number]: { box: Frame, text: TextLabel, stroke: UIStroke } } = {}
+	for _, row in { Rules.VIP, Rules.BACKPACK, Rules.EXTRA } do
+		local frame: Frame = make("Frame", { Name = `Nome{row}`, BackgroundColor3 = DARK }, grid)
+		Style.corner(frame, UDim.new(0, 6))
+		local stroke = Style.stroke(frame, WHITE, 1)
+		stroke.BorderStrokePosition = Enum.BorderStrokePosition.Inner
+		local text = label({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) }, frame)
+		names[row] = { box = frame, text = text, stroke = stroke }
+	end
+	local notice = label({
+		Name = "SemMochila",
+		FontFace = Style.Font,
+		TextColor3 = SOFT,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 5,
+	}, grid)
+
 	for _, row in ORDER do
-		local frame: Frame = make("Frame", { Name = `Linha{row}`, BackgroundTransparency = 1 }, grid)
-		rows[row] = frame
-		if row == Rules.VIP or row == Rules.BACKPACK then
-			notes[row] = label({
-				Name = "Nome",
-				Size = UDim2.new(1, 0, 0, 18),
-				TextColor3 = if row == Rules.VIP then Style.Colors.vip else SOFT,
-				TextSize = 13,
-				TextYAlignment = Enum.TextYAlignment.Top,
-			}, frame)
-		end
 		for column = 1, Rules.COLUMNS do
 			local slot = (row - 1) * Rules.COLUMNS + column
 			local button: TextButton = make("TextButton", {
 				Name = tostring(slot),
-				AnchorPoint = Vector2.new(0, 1),
 				AutoButtonColor = false,
-				BackgroundColor3 = if row == Rules.VIP then Style.Colors.vip else WHITE,
-				BackgroundTransparency = EMPTY,
-				Position = UDim2.new(0, (column - 1) * (CELL + GAP), 1, 0),
-				Size = UDim2.fromOffset(CELL, CELL),
+				BackgroundTransparency = 1,
 				Text = "",
-			}, frame)
-			Style.corner(button, UDim.new(0, 10))
-			local border: UIStroke = make("UIStroke", {
-				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-				Color = WHITE,
-				Thickness = 2,
-				Transparency = 0.92,
-			}, button)
+			}, grid)
+			Style.corner(button, UDim.new(0, 6))
+			local key: TextLabel? = nil
 			if row == Rules.BAR then
-				label({
+				key = label({
 					Name = "Tecla",
-					Position = UDim2.fromOffset(6, 3),
-					Size = UDim2.fromOffset(12, 12),
+					AnchorPoint = Vector2.new(0, 1),
+					AutomaticSize = Enum.AutomaticSize.XY,
+					FontFace = Style.Font,
+					Position = UDim2.fromScale(0.09, 0.95),
 					Text = tostring(column),
-					TextColor3 = SOFT,
-					TextSize = 11,
+					TextTransparency = 0.2,
 					ZIndex = 4,
 				}, button)
 			end
@@ -490,9 +653,16 @@ function Window.new(options: Options)
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				BackgroundTransparency = 1,
 				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromScale(0.88, 0.88),
+				Size = UDim2.fromScale(0.94, 0.94),
 			}, button)
-			cells[slot] = { button = button, border = border, canvas = canvas, amount = drawAmount(button), shown = "" }
+			cells[slot] = {
+				button = button,
+				border = Slot.border(button, 6),
+				canvas = canvas,
+				amount = drawAmount(button),
+				key = key,
+				shown = "",
+			}
 
 			button.InputBegan:Connect(function(input: InputObject)
 				local kind = input.UserInputType
@@ -505,17 +675,11 @@ function Window.new(options: Options)
 				end
 			end)
 			button.MouseEnter:Connect(function()
-				local old = hovered
-				hovered = slot
-				if old and old ~= slot then
-					paint(old)
-				end
-				paint(slot)
+				hover(slot)
 			end)
 			button.MouseLeave:Connect(function()
 				if hovered == slot then
-					hovered = nil
-					paint(slot)
+					hover(nil)
 				end
 			end)
 			button.SelectionGained:Connect(function()
@@ -535,80 +699,128 @@ function Window.new(options: Options)
 				elseif from ~= slot then
 					options.act("move", from, slot, 0)
 				end
-				if from then
-					paint(from)
-				end
 				pick(slot)
 			end)
 		end
 	end
 
-	-- Tamanhos: o lado fica à direita ou, com a tela em pé, embaixo.
+	local function paintNames()
+		for row, key in
+			{
+				[Rules.VIP] = "inventory.row.vip",
+				[Rules.BACKPACK] = "inventory.row.backpack",
+				[Rules.EXTRA] = "inventory.row.pockets",
+			}
+		do
+			local one = names[row]
+			local open = Rules.open(bag, row)
+			local color = if row == Rules.VIP and open then Style.Colors.vip else WHITE
+			one.text.Text = options.text(key)
+			one.text.TextColor3 = color
+			one.text.TextTransparency = if not open then 0.75 elseif row == Rules.VIP then 0 else 0.45
+			one.box.BackgroundTransparency = if open or sizes.side == 0 then 1 else 0.45
+			one.stroke.Color = color
+			one.stroke.Transparency = if not open then 0.9 elseif row == Rules.VIP then 0.5 else 0.68
+		end
+	end
+
 	local function layout()
 		local screen = gui.AbsoluteSize
 		if screen.X < 1 or screen.Y < 1 then
 			return
 		end
-		local portrait = screen.Y > screen.X
+		local touch = touching()
+		sizes = if screen.Y > screen.X then TALL else WIDE
+		local cell, gap = sizes.cell, sizes.gap
+		local columns = cell * Rules.COLUMNS + gap * (Rules.COLUMNS - 1)
+		local width = columns + (if sizes.side > 0 then gap + sizes.side else 0)
 		local y = 0
+		local tops: { [number]: number } = {}
 		for _, row in ORDER do
-			local frame = rows[row]
-			if frame.Visible then
-				local height = CELL + (if notes[row] then 20 else 0)
-				if row == Rules.BAR then
-					y += 8 -- a barra fica um pouco separada
+			if row == Rules.BAR then
+				y += sizes.split
+			elseif sizes.name > 0 then
+				names[row].box.Position = UDim2.fromOffset(0, y)
+				names[row].box.Size = UDim2.fromOffset(columns, sizes.name)
+				y += sizes.name
+			end
+			tops[row] = y
+			for column = 1, Rules.COLUMNS do
+				local one = cells[(row - 1) * Rules.COLUMNS + column]
+				one.button.Position = UDim2.fromOffset((column - 1) * (cell + gap), y)
+				one.button.Size = UDim2.fromOffset(cell, cell)
+				one.amount.TextSize = sizes.amount
+				if one.key then
+					one.key.TextSize = sizes.key
 				end
-				frame.Position = UDim2.fromOffset(0, y)
-				frame.Size = UDim2.fromOffset(GRID, height)
-				y += height + (if row == Rules.BAR then 0 else GAP + 2)
+			end
+			y += cell + gap
+		end
+		y -= gap
+		for row, one in names do
+			local beside = sizes.side > 0
+			one.stroke.Enabled = beside
+			one.text.Rotation = if beside then 90 else 0
+			one.text.TextSize = sizes.label
+			one.text.TextXAlignment = if beside then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+			if beside then
+				local tall = if row == Rules.EXTRA then y - tops[row] else cell
+				one.box.Position = UDim2.fromOffset(columns + gap, tops[row])
+				one.box.Size = UDim2.fromOffset(sizes.side, tall)
+				one.text.Size = UDim2.fromOffset(tall, sizes.side)
+			else
+				one.text.Size = UDim2.fromScale(1, 1)
 			end
 		end
-		grid.Size = UDim2.fromOffset(GRID, y)
-		local width, height
-		if portrait then
-			width, height = GRID + PAD * 2, 54 + y + 16 + 150 + PAD
-			side.Position = UDim2.fromOffset(PAD, 54 + y + 16)
-			side.Size = UDim2.fromOffset(GRID, 150)
-			picture.Position = UDim2.fromOffset(12, 12)
-			picture.Size = UDim2.fromOffset(126, 126)
-			name.Position, name.Size = UDim2.fromOffset(150, 10), UDim2.new(1, -160, 0, 26)
-			info.Position, info.Size = UDim2.fromOffset(150, 38), UDim2.new(1, -160, 0, 24)
-			illegal.Position = UDim2.fromOffset(12, 12)
-			actions.Position, actions.Size = UDim2.fromOffset(150, 60), UDim2.new(1, -162, 0, 78)
-			actionList.CellSize = UDim2.new(0.5, -3, 0, 36)
+		notice.Position = UDim2.fromOffset(0, tops[Rules.BACKPACK])
+		notice.Size = UDim2.fromOffset(columns, cell)
+		notice.TextSize = sizes.label + 1
+		paintNames()
+
+		-- No celular deitado o título divide a linha com os botões do Roblox, que são mais altos.
+		local tall = if touch and sizes == WIDE then sizes.head + 10 else sizes.head
+		head.Size = UDim2.fromOffset(width, tall)
+		head.BackgroundTransparency = if touch and sizes == WIDE then 1 else 0
+		title.TextSize, close.TextSize = sizes.title, sizes.title
+		local start = tall + gap
+		grid.Position = UDim2.fromOffset(0, start)
+		grid.Size = UDim2.fromOffset(width, y)
+		foot.Position = UDim2.fromOffset(0, start + y + gap)
+		foot.Size = UDim2.fromOffset(width, sizes.foot)
+		if sizes == WIDE then
+			texts.Size, texts.Position = UDim2.fromScale(0.55, 1), UDim2.fromScale(0, 0)
+			actions.Size, actions.Position = UDim2.fromScale(0.45, 1), UDim2.fromScale(0.55, 0)
 		else
-			y = math.max(y, 262) -- o lado precisa de altura para os botões
-			width, height = PAD + GRID + 18 + SIDE + PAD, 54 + y + PAD
-			side.Position = UDim2.fromOffset(PAD + GRID + 18, 54)
-			side.Size = UDim2.fromOffset(SIDE, y)
-			picture.Position = UDim2.new(0.5, -54, 0, 10)
-			picture.Size = UDim2.fromOffset(108, 108)
-			name.Position, name.Size = UDim2.fromOffset(14, 122), UDim2.new(1, -28, 0, 24)
-			info.Position, info.Size = UDim2.fromOffset(14, 146), UDim2.new(1, -28, 0, 36)
-			illegal.Position = UDim2.fromOffset(12, 12)
-			actions.Position, actions.Size = UDim2.new(0, 12, 1, -88), UDim2.new(1, -24, 0, 76)
-			actionList.CellSize = UDim2.new(0.5, -3, 0, 35)
+			texts.Size, texts.Position = UDim2.new(1, 0, 0, 30), UDim2.fromScale(0, 0)
+			actions.Size, actions.Position = UDim2.new(1, 0, 0, 40), UDim2.fromOffset(0, 34)
 		end
+		for _, button in buttons do
+			button.Size = if sizes == WIDE then UDim2.new(0, 96, 1, 0) else UDim2.new(1 / 3, -16 / 3, 1, 0)
+		end
+		local height = start + y + gap + sizes.foot
 		panel.Size = UDim2.fromOffset(width, height)
-		local wanted = HudRules.scale(HudRules.PC, screen)
-		if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
-			wanted = 1.2
-		end
-		scale.Scale = math.min(wanted, (screen.X - 16) / width, (screen.Y - 12) / height)
+		-- No PC sobra uma margem para os botões do Roblox em cima e os avisos embaixo.
+		scale.Scale = if touch
+			then math.min((screen.X - 16) / width, (screen.Y - 14) / height)
+			else math.min(screen.X * 0.85 / width, (screen.Y - 120) / height)
+		tipScale.Scale = math.max(1, scale.Scale)
+		drawFoot()
+		refreshTip()
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
-	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(layout)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+		if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then
+			pick(nil) -- no mouse vale o que está embaixo dele
+		end
+		layout()
+	end)
 
 	-- Mostra um inventário. held: espaço da barra que está na mão.
 	function self.render(nextBag: Rules.Bag, heldSlot: number)
 		bag, held = nextBag, heldSlot
-		local vip = bag.vip
 		for slot, cell in cells do
 			local stack = Rules.get(bag, slot)
 			local id = if stack then stack.id else ""
-			if Rules.row(slot) == Rules.VIP and stack then
-				vip = true -- perdeu o VIP com itens guardados: ainda dá para tirar
-			end
 			if id ~= cell.shown then
 				cell.shown = id
 				cell.canvas:ClearAllChildren()
@@ -625,41 +837,45 @@ function Window.new(options: Options)
 		for slot in cells do
 			paint(slot)
 		end
-		notes[Rules.BACKPACK].Text =
-			options.text(if bag.backpack then "inventory.row.backpack" else "inventory.row.backpack.locked")
-		notes[Rules.VIP].Text = options.text("inventory.row.vip")
+		paintNames()
+		local empty = not bag.backpack and not readOnly
 		for slot = (Rules.BACKPACK - 1) * Rules.COLUMNS + 1, Rules.BACKPACK * Rules.COLUMNS do
-			cells[slot].button.BackgroundColor3 = if bag.backpack then WHITE else Style.Colors.off
+			empty = empty and Rules.get(bag, slot) == nil
 		end
-		rows[Rules.VIP].Visible = vip
-		layout()
-		drawSide()
+		notice.Visible = empty
+		notice.Text = options.text("inventory.row.backpack.locked")
+		drawFoot()
+		refreshTip()
 	end
 
 	function self.open(heading: string, onlyLook: boolean)
 		title.Text = heading
 		readOnly = onlyLook
 		picked, hovered, carried = nil, nil, nil
-		-- Já começa com um item escolhido, para o lado não abrir vazio.
+		-- No toque já começa com um item escolhido, para os botões aparecerem.
 		for _, slot in { held, 1, 2, 3, 4, 5, 6, 7, 8, 9 } do
-			if picked == nil and Rules.get(bag, slot) then
+			if touching() and picked == nil and Rules.get(bag, slot) then
 				picked = slot
 			end
 		end
-		gui.Enabled = true
+		gui.Enabled, backGui.Enabled, blur.Enabled = true, true, true
+		backdrop.BackgroundTransparency, blur.Size = 1, 0
+		TweenService:Create(backdrop, FADE, { BackgroundTransparency = BACKDROP_CLEAR }):Play()
+		TweenService:Create(blur, FADE, { Size = BLUR }):Play()
+		layout()
 		for slot in cells do
 			paint(slot)
 		end
-		drawSide()
 		if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
 			GuiService.SelectedObject = cells[1].button
 		end
 	end
 
 	function self.close()
-		press, carried = nil, nil
+		press, carried, hovered = nil, nil, nil
 		endGhost()
-		gui.Enabled = false
+		gui.Enabled, backGui.Enabled, blur.Enabled = false, false, false
+		tip.Visible = false
 		if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui) then
 			GuiService.SelectedObject = nil
 		end

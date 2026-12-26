@@ -2,7 +2,9 @@
 -- Runtime do Inventory no cliente: a barra na HUD, a janela, as teclas e o que aparece no
 -- chão. O que o jogador faz aparece na hora; o servidor confere e a resposta dele vale.
 --
---   1 a 9 (ou L1 e R1): item na mão; a mesma tecla guarda. G (ou Y): abre e fecha.
+--   1 a 9 (ou L1 e R1): item na mão; a mesma tecla guarda. E (ou Y): abre e fecha.
+--   O E é também o dos pontos de interação: com um botão deles na tela, vale o ponto. O G
+--   abre sempre.
 --   Q (ou seta para baixo): larga um. Ctrl + Q: a pilha toda.
 --   Clique (ou R2): usa o item da mão. No toque, tocar de novo no item da mão.
 
@@ -124,6 +126,11 @@ function Inventory.start(ctx: Types.Context)
 		if stack then
 			say(ctx.text(itemOf(stack.id).name), 1.5)
 		end
+	end
+
+	local function flying(): boolean
+		local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
+		return root ~= nil and root:GetAttribute("StaffFly") == true
 	end
 
 	local function useHeld(): boolean
@@ -253,8 +260,7 @@ function Inventory.start(ctx: Types.Context)
 	end)
 	Keys.bind(context, "Largar", { Enum.KeyCode.Q, Enum.KeyCode.DPadDown }, function()
 		-- No /fly da staff, o Q desce.
-		local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
-		if seen or (root and root:GetAttribute("StaffFly") == true) then
+		if seen or flying() then
 			return
 		end
 		local slot: number? = if window.isOpen() then window.target() elseif held > 0 then held else nil
@@ -266,20 +272,35 @@ function Inventory.start(ctx: Types.Context)
 	end)
 	Keys.bind(context, "Usar", { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR2 }, function()
 		local input = UserInputService.PreferredInput
-		if window.isOpen() or input == Enum.PreferredInput.Touch then
+		if input == Enum.PreferredInput.Touch then
+			return
+		elseif window.isOpen() then
+			-- Controle: usa o escolhido. O mouse usa com o botão direito, na própria janela.
+			local slot = window.target()
+			local stack = if slot and seen == nil then Rules.get(bag, slot) else nil
+			if input == Enum.PreferredInput.Gamepad and stack and itemOf(stack.id).usable then
+				act("use", slot, 0, 1)
+			end
 			return
 		end
 		if input == Enum.PreferredInput.Gamepad or not clickTaken() then
 			useHeld()
 		end
 	end)
-	Keys.bind(context, "Inventario", { Enum.KeyCode.G, Enum.KeyCode.ButtonY }, function()
+	local function toggle()
 		if window.isOpen() then
 			closeWindow()
 		else
 			openWindow()
 		end
-	end, bagButton.button)
+	end
+	Keys.bind(context, "Inventario", { Enum.KeyCode.G, Enum.KeyCode.ButtonY }, toggle, bagButton.button)
+	ctx.interact.idle(function()
+		-- No /fly da staff, o E sobe.
+		if window.isOpen() or not flying() then
+			toggle()
+		end
+	end, window.isOpen)
 	context.Parent = scripts
 
 	Ground.start(caption)

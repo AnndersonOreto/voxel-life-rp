@@ -42,12 +42,21 @@ export type Offer = {
 type Source = (position: Vector3, humanoid: Humanoid) -> Offer?
 
 local sources: { Source } = {}
+local idle: { run: () -> (), busy: () -> boolean }? = nil
 local showNotice: ((text: string) -> ())? = nil
 
 -- ctx.interact dos módulos no cliente.
 Interaction.api = {
 	source = function(find: Source)
 		table.insert(sources, find)
+	end,
+	-- O que a tecla E faz quando não há nada com que interagir (o inventário). Enquanto busy()
+	-- for verdade, o botão dos pontos some e a tecla é só de run. Um módulo só.
+	idle = function(run: () -> (), busy: () -> boolean)
+		if idle then
+			error("a tecla E sem ponto por perto já tem dono", 2)
+		end
+		idle = { run = run, busy = busy }
 	end,
 	notice = function(message: string)
 		if showNotice then
@@ -106,6 +115,9 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 	local opened: Item? = nil -- o ponto do menu aberto
 	local asking = false -- esperando o servidor
 	local holdStart: number? = nil
+	-- Um ProximityPrompt do Roblox (botão do elevador) usa a mesma tecla: com um deles na
+	-- tela, o nosso botão espera, para um toque não fazer duas coisas.
+	local foreign: { [ProximityPrompt]: boolean } = {}
 
 	local function text(key: string, args: { [string]: any }?): string
 		return localizer:format(Localization.languageOf(player), key, args)
@@ -386,6 +398,14 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 			closeMenu(true) -- a mesma tecla que abre fecha
 			return
 		end
+		-- O X do controle fica só para os pontos.
+		local keyboard = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+		if idle and idle.busy() then
+			if keyboard then
+				idle.run()
+			end
+			return
+		end
 		local offer = offered
 		if offer then
 			if not offering then
@@ -402,6 +422,9 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		end
 		local item = current
 		if item == nil then
+			if idle and keyboard and not asking and next(foreign) == nil then
+				idle.run()
+			end
 			return
 		end
 		if item.point.hold > 0 then
@@ -517,9 +540,6 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		end
 	end)
 
-	-- Um ProximityPrompt do Roblox (botão do elevador) usa a mesma tecla: com um deles na
-	-- tela, o nosso botão espera, para um toque não fazer duas coisas.
-	local foreign: { [ProximityPrompt]: boolean } = {}
 	ProximityPromptService.PromptShown:Connect(function(other: ProximityPrompt)
 		foreign[other] = true
 	end)
@@ -590,7 +610,7 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 			end
 		end
 		menuContext.Enabled = opened ~= nil
-		if opened or next(foreign) then
+		if opened or next(foreign) or (idle and idle.busy()) then
 			setCurrent(nil)
 			return
 		end

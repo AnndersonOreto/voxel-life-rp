@@ -327,10 +327,11 @@ O módulo [Inventory](src/modules/Inventory) guarda os itens de cada jogador, po
 | 9 espaços na barra | todos |
 | 9 no inventário | todos |
 | 9 da mochila | quem comprou a mochila (até lá, a linha aparece apagada) |
-| 9 do VIP | quem é VIP (para os outros, a linha não aparece) |
+| 9 do VIP | quem é VIP (para os outros, a linha aparece apagada) |
 
 - **1 a 9** (R1 e L1 no controle) pega o item na mão, e todos veem; a mesma tecla guarda. **Clique** (R2) usa.
-- **G** (Y no controle, botão no toque) abre o inventário. Arrastar move, com o botão direito leva metade, Shift + clique (dois toques no celular) manda para a outra parte, e arrastar para fora larga.
+- **E** (Y no controle, botão no toque) abre o inventário. Com um botão de interação na tela ("E Abrir"), o E é do ponto; o **G** abre sempre.
+- Na janela, o jogo escurece e desfoca. Mouse em cima do item mostra os detalhes. Arrastar move, com o botão direito leva metade, Shift + clique (dois toques no celular) manda para a outra parte, e arrastar para fora larga. O **botão direito** sem arrastar usa o item.
 - **Q** (seta para baixo no controle) larga um; **Ctrl + Q** larga a pilha. O item fica **2 minutos** no chão, e qualquer um pega passando por cima.
 - **Quem morre perde todos os itens.** A mochila fica. Com `dropOnDeath` ligado, os itens caem no chão em vez de sumir.
 - **Quem perde o VIP** com itens naquela linha não perde os itens: pode tirar, mas não pôr.

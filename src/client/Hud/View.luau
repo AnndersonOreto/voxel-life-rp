@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 
 local Icons = require(script.Parent.Icons)
 local Rules = require(ReplicatedStorage.Shared.Core.Hud)
+local Slot = require(ReplicatedStorage.Shared.Slot)
 local Style = require(ReplicatedStorage.Shared.Style)
 
 local View = {}
@@ -18,6 +19,7 @@ local DARK = Style.Colors.hud
 local WHITE = Color3.new(1, 1, 1)
 local SOFT = Color3.fromRGB(195, 202, 219)
 local PANEL = 0.38 -- transparência dos fundos
+local HELD = Color3.fromRGB(120, 134, 148) -- item na mão
 local DISC = 0.18 -- e das bolinhas dos ícones
 local PHONE = Vector2.new(216, 400)
 local FILL_TIME = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -439,20 +441,17 @@ function View.new(options: Options)
 				Size = UDim2.fromOffset(layout.item, layout.item),
 				Text = "",
 			}, row)
-			Style.corner(cell, UDim.new(0, if touch then 8 else 10))
-			local border: UIStroke = make("UIStroke", {
-				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-				Color = WHITE,
-				Thickness = 2,
-				Transparency = 0.88,
-			}, cell)
+			Style.corner(cell, UDim.new(0, if touch then 5 else 6))
+			local border = Slot.border(cell, if touch then 5 else 6)
 			if not touch then
 				text({
-					Position = UDim2.fromOffset(6, 4),
-					TextColor3 = SOFT,
+					AnchorPoint = Vector2.new(0, 1),
+					FontFace = Style.Font,
+					Position = UDim2.fromScale(0.09, 0.95),
 					TextSize = 10,
 					Text = tostring(index),
-				}, cell)
+					ZIndex = 3,
+				}, cell, 1)
 			end
 			local holder = box({
 				AnchorPoint = Vector2.new(0.5, 0.5),
@@ -463,14 +462,14 @@ function View.new(options: Options)
 			local canvas = box({
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromScale(0.88, 0.88),
+				Size = UDim2.fromScale(0.94, 0.94),
 			}, cell)
 			local amount = text({
-				AnchorPoint = Vector2.new(1, 1),
-				Position = UDim2.new(1, -5, 1, -3),
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = Slot.AMOUNT,
 				TextSize = if touch then 10 else 12,
 				ZIndex = 3,
-			}, cell, 1.5)
+			}, cell, 1)
 			cell.Activated:Connect(function()
 				options.onItem(index)
 			end)
@@ -498,8 +497,9 @@ function View.new(options: Options)
 				end
 				cell.amount.Text = if item and item.amount and item.amount > 1 then tostring(item.amount) else ""
 				local on = view.selected == index
-				cell.border.Transparency = if on then 0 else 0.88
-				cell.cell.BackgroundTransparency = if on then 0.2 else PANEL
+				cell.border(WHITE, if on then 0 else 0.4)
+				cell.cell.BackgroundColor3 = if on then HELD else DARK
+				cell.cell.BackgroundTransparency = if on then 0.4 else PANEL
 			end
 		end
 		setCovered = function()
@@ -706,6 +706,8 @@ function View.new(options: Options)
 		local frame = box({ Name = "Raiz", Size = UDim2.fromScale(1 / scale, 1 / scale) }, gui)
 		make("UIScale", { Scale = scale }, frame)
 		root = frame
+		-- Tudo menos os avisos: some quando a janela de um módulo abre.
+		local main = box({ Name = "Fixos", Size = UDim2.fromScale(1, 1) }, frame)
 
 		-- Canto do mini-mapa e das barras.
 		local side: Frame
@@ -717,7 +719,7 @@ function View.new(options: Options)
 					then UDim2.fromOffset(screen.left / scale + 8, 12) -- o "N" passa um pouco da borda
 					else UDim2.fromOffset(layout.margin, screen.top / scale + 6),
 				AutomaticSize = Enum.AutomaticSize.XY,
-			}, frame)
+			}, main)
 			list(side, if beside then 10 else 6, {
 				FillDirection = if beside then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical,
 			})
@@ -734,7 +736,7 @@ function View.new(options: Options)
 				AnchorPoint = Vector2.new(0, 1),
 				Position = UDim2.new(0, layout.margin, 1, -layout.margin),
 				AutomaticSize = Enum.AutomaticSize.XY,
-			}, frame)
+			}, main)
 			list(side, 4)
 			bars(side, layout)
 			map(side, layout, 10, 2)
@@ -742,7 +744,7 @@ function View.new(options: Options)
 
 		-- Em pé, a tela é estreita: o dinheiro desce para baixo dos botões do topo.
 		local topAt = if not touch then 22 elseif portrait then screen.top / scale + 6 else 10
-		corner(frame, layout, touch, topAt)
+		corner(main, layout, touch, topAt)
 
 		-- Itens e o aviso de baixo, logo acima deles (sem itens, ele desce).
 		local shift = if touch and not portrait then -14 else 0
@@ -848,12 +850,12 @@ function View.new(options: Options)
 		end
 
 		-- Canto de baixo à direita: arma, veículo e o telefone.
-		local phoneSet, phoneHeight = phone(frame, layout, touch, size.Y)
+		local phoneSet, phoneHeight = phone(main, layout, touch, size.Y)
 		local stack = box({
 			Name = "CantoDeBaixo",
 			AnchorPoint = Vector2.new(1, 1),
 			AutomaticSize = Enum.AutomaticSize.XY,
-		}, frame)
+		}, main)
 		list(stack, 8, { HorizontalAlignment = Enum.HorizontalAlignment.Right })
 		info(stack, touch)
 		local hint: Frame? = nil
@@ -861,7 +863,7 @@ function View.new(options: Options)
 		local asked: { [string]: boolean } = {}
 		local stackHome = UDim2.new(1, -layout.margin, 1, -layout.margin)
 		if touch then
-			holders = touchButtons(frame, screen)
+			holders = touchButtons(main, screen)
 			-- Acima dos botões do pulo.
 			local jump = screen.jump
 			local above = if jump then size.Y - (jump.center.Y - jump.radius * 3) / scale else 170
@@ -906,14 +908,15 @@ function View.new(options: Options)
 				hint.Visible = hasPhone and not phoneOpen
 			end
 			if holders.celular then
-				holders.celular.Visible = hasPhone and not crowded and not covered
+				holders.celular.Visible = hasPhone and not crowded
 			end
 			-- No toque, o telefone aberto (e o menu) ocupam o canto todo.
 			for _, name in { "correr", "inventario" } do
 				if holders[name] then
-					holders[name].Visible = asked[name] == true and not phoneOpen and not crowded and not covered
+					holders[name].Visible = asked[name] == true and not phoneOpen and not crowded
 				end
 			end
+			main.Visible = not covered
 			stack.Visible = not crowded and not (touch and phoneOpen)
 			layer.Visible = not (touch and (crowded or covered))
 			quiet = touch and crowded
@@ -974,7 +977,7 @@ function View.new(options: Options)
 		setCrowded(value)
 	end
 
-	-- A janela de um módulo (ex.: o inventário) está na frente da barra de itens.
+	-- A janela de um módulo (ex.: o inventário) está na frente da HUD.
 	function self.covered(value: boolean)
 		covered = value
 		setCovered()

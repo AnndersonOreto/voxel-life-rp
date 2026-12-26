@@ -97,16 +97,15 @@ local function drawLabel(place: string)
 	end
 end
 
--- Fecha a janela de módulo que estiver aberta.
--- No toque, a conversa do Roblox fica por cima de qualquer tela nossa: some enquanto há uma
--- janela aberta.
+-- A conversa do Roblox fica por cima de qualquer tela nossa: some enquanto há uma janela aberta.
 local function showChat(visible: boolean)
 	local window = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
 	if window then
-		window.Enabled = visible or UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
+		window.Enabled = visible
 	end
 end
 
+-- Fecha a janela de módulo que estiver aberta.
 local function closeCover()
 	local current = cover
 	if current then
@@ -218,8 +217,8 @@ Hud.api = {
 			clear = function(place: string)
 				clearLabel(place, moduleName)
 			end,
-			-- O módulo abriu uma janela dele no meio da tela: a barra de itens (e, no toque, os
-			-- botões e os avisos) dão lugar. close: chamado quando o telefone, um atendimento ou
+			-- O módulo abriu uma janela dele no meio da tela: a HUD e a conversa dão lugar (no PC,
+			-- os avisos ficam). close: chamado quando o telefone, um atendimento ou
 			-- outra janela precisa do espaço. cover(nil) quando a janela fechar.
 			cover = function(close: (() -> ())?)
 				local current = cover
