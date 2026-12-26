@@ -3,12 +3,18 @@
 --
 --   local context = Keys.context("VoxelInventario")
 --   Keys.bind(context, "Largar", { Enum.KeyCode.Q, Enum.KeyCode.DPadDown }, function() ... end)
---   context.Parent = player.PlayerScripts
+--   Keys.mount(context)
 --
 -- Quando o servidor corrige o personagem (Server Authority), o Roblox refaz os últimos passos
 -- e repete o Pressed de uma tecla que ninguém soltou: abrir e fechar no mesmo toque. Use
 -- Keys.pressed no lugar de action.Pressed.
+--
+-- O Roblox manda ao servidor toda ação que esteja debaixo do jogador. As daqui são só da tela e
+-- o servidor não as conhece: cada toque enchia o log dele de "Unknown action nil". Por isso o
+-- Keys.mount põe o contexto fora do jogador. Ação que mexe no jogo de verdade (andar, voar) vai
+-- em Shared/Simulation do módulo, e aí é o servidor que cria.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Keys = {}
@@ -34,6 +40,11 @@ function Keys.context(name: string, props: { [string]: any }?): InputContext
 		context[key] = value
 	end
 	return context
+end
+
+-- Liga o contexto, só neste cliente.
+function Keys.mount(context: InputContext)
+	context.Parent = ReplicatedStorage
 end
 
 -- run não é chamado enquanto o jogador digita.

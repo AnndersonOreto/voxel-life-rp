@@ -499,7 +499,7 @@ ctx.hud.clear(player, "baixo")
 
 Teclas já em uso: **H** esconde e mostra a HUD, **X** (seta para cima no controle) abre o telefone, **1 a 9**, **Q** e **G** são do inventário, **E** é dos pontos de interação e, sem ponto por perto, do inventário (`ctx.interact.idle`), **F2** é do painel e **/** é do chat. Não use essas em módulos.
 
-**Tecla de um módulo:** use [Keys](../shared/Core/Keys.luau) (`Keys.context` e `Keys.bind`) e não `action.Pressed`. Com Server Authority, o Roblox repete o `Pressed` de um toque só; o `Keys` chama uma vez por toque e ignora enquanto o jogador digita.
+**Tecla de um módulo:** use [Keys](../shared/Core/Keys.luau) (`Keys.context`, `Keys.bind` e `Keys.mount`) e não `action.Pressed`. Com Server Authority, o Roblox repete o `Pressed` de um toque só; o `Keys` chama uma vez por toque e ignora enquanto o jogador digita. Não ponha o contexto debaixo do jogador: o Roblox manda essas ações ao servidor, que não as conhece e enche o log de "Unknown action nil".
 
 O Hello tem um exemplo com todos os encaixes: `/hudexemplo pe|correndo|procurado|dirigindo|fome|off` ([HudExample.luau](Hello/Client/HudExample.luau)).
 

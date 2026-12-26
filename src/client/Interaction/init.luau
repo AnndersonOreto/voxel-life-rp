@@ -308,7 +308,7 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 
 	local context: InputContext = make("InputContext", { Name = "VoxelInteracao" }, nil)
 	local interact = bind(context, "Interagir", { Enum.KeyCode.E, Enum.KeyCode.ButtonX }, pill)
-	context.Parent = player:WaitForChild("PlayerScripts")
+	Keys.mount(context)
 	-- Com o menu aberto, o B do controle fecha (e não faz mais nada).
 	local menuContext: InputContext = make("InputContext", {
 		Name = "VoxelMenu",
@@ -317,7 +317,7 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		Enabled = false,
 	}, nil)
 	local back = bind(menuContext, "Fechar", { Enum.KeyCode.ButtonB }, nil)
-	menuContext.Parent = player:WaitForChild("PlayerScripts")
+	Keys.mount(menuContext)
 	Keys.pressed(back, function()
 		closeMenu(true)
 	end)

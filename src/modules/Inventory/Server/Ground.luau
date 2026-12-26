@@ -4,6 +4,9 @@
 --
 -- Pega quem passar por cima. Quem largou só pega de volta depois de se afastar, senão o item
 -- voltaria na hora. Há um máximo por cidade: passou dele, some o mais antigo.
+--
+-- O item sai da lista ANTES de ir para o jogador. Assim, um erro no caminho no máximo perde o
+-- item; nunca o entrega duas vezes.
 
 local Rules = require(game:GetService("ReplicatedStorage").Modules.Inventory.Rules)
 
@@ -90,9 +93,12 @@ function Ground.new(options: Options): Ground
 			table.insert(entries, entry)
 		end,
 		step = function(now, people, reach, pick)
-			for index = #entries, 1, -1 do
-				local entry = entries[index]
-				if now >= entry.expires then
+			for _, entry in table.clone(entries) do
+				-- Pegar um item avisa os outros módulos, que podem largar mais: a lista muda.
+				local index = table.find(entries, entry)
+				if index == nil then
+					continue
+				elseif now >= entry.expires then
 					remove(index)
 					continue
 				end
@@ -105,11 +111,18 @@ function Ground.new(options: Options): Ground
 						ownerNear = true
 						continue
 					end
-					local left = pick(person.player, entry.stack)
-					if left <= 0 then
-						remove(index)
+					local at = table.find(entries, entry) :: number
+					table.remove(entries, at)
+					local ok, left = pcall(pick, person.player, Rules.copy(entry.stack))
+					if not ok or left <= 0 then
+						options.hide(entry.model)
+						if not ok then
+							error(left, 0)
+						end
 						break
-					elseif left < entry.stack.n then
+					end
+					table.insert(entries, math.min(at, #entries + 1), entry)
+					if left < entry.stack.n then
 						entry.stack.n = left
 						entry.model = options.show(entry)
 					end

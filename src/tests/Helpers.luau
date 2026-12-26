@@ -139,6 +139,8 @@ end
 -- tudo em memória. Extras para o teste:
 --   data.unready(player)  -- finge que os dados do jogador ainda não carregaram
 --   data.saves[player]    -- quantas vezes saveNow foi chamado
+--   data.deliver(scope, player, body) -- mensagem que esperava o jogador entrar: chega antes de
+--                            ctx.data.player existir, só com a seção
 function Helpers.fakeData(schema: any): any
 	local sections: { [string]: { [any]: any } } = { player = {}, global = {} }
 	local cityData = if schema and schema.city then Schema.deepCopy(schema.city) else nil
@@ -229,6 +231,14 @@ function Helpers.fakeData(schema: any): any
 		end
 		data.applied[id] = true
 		return true, nil, id
+	end
+	function data.deliver(scope: string, player: any, body: any): any
+		local section = sectionFor(scope, player)
+		notReady[player] = true
+		assert(handler, "o módulo não tem onMessage")
+		local result = handler(player, section, Schema.deepCopy(body), scope)
+		notReady[player] = nil
+		return result
 	end
 	-- peekAsync: a seção de quem está em data.online, senão a de data.stored[escopo][userId]
 	-- (como se estivesse salva), senão nil (nunca jogou), mais os corpos mandados com

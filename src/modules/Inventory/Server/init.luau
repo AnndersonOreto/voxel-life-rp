@@ -2,10 +2,15 @@
 -- Runtime do Inventory no servidor, dono de todos os itens. O cliente só pede; aqui se
 -- confere e se guarda.
 --
+-- Contra duplicar: todo item sai de um lugar antes de entrar no outro, sem esperar nada no
+-- meio, e quem larga um item é gravado na hora (senão, se o servidor caísse, ele voltaria com
+-- o item que outro jogador já levou).
+--
 -- Para os outros módulos (ponha "Inventory" em dependencies):
 --   Inventory.define(id, item)             -- no init: registra um item (veja Shared/Items)
 --   Inventory.onUse(id, function(player, stack) return true end)
---        -- o que o item faz. true gasta um; false, "chave" não gasta e avisa o motivo
+--        -- o que o item faz. true gasta um; false, "chave" não gasta e avisa o motivo. Pode
+--        -- demorar (task.wait): o item sai antes e volta se não foi gasto
 --   Inventory.give(player, id, n, data?)   -- devolve quantos não couberam
 --   Inventory.giveOrDrop(player, id, n)    -- o que não couber cai no chão
 --   Inventory.take(player, id, n)          -- tira tudo ou nada (true se tirou)
@@ -40,6 +45,7 @@ local STEP_SECONDS = 0.15
 local DROP_STUDS = 6 -- a que distância cai: fora do alcance de pegar
 local DROP_ANGLES = { 0, 16, -16, 32, -32, 48, -48 }
 local FULL_SECONDS = 6 -- entre um aviso de "cheio" e outro
+local SAVE_SECONDS = 30 -- entre uma gravação e outra de quem larga itens
 local HAND = "ItemNaMao"
 local GRIP = CFrame.new(0, 0.1, 0) -- onde a mão pega o item, a partir da base dele
 
@@ -51,6 +57,8 @@ local chosen: { [any]: number } = {} -- espaço da barra na mão (nil: mão vazi
 local vips: { [any]: boolean } = {}
 local seqs: { [any]: number } = {} -- último pedido atendido
 local hands: { [any]: { character: any, id: string } } = {}
+local saved: { [any]: number } = {} -- última gravação por largar
+local unsaved: { [any]: boolean } = {} -- largou de novo logo depois dela
 local folder: Folder? = nil
 
 local function maxOf(id: string): number
@@ -177,12 +185,15 @@ local ground: Ground.Ground = Ground.new({
 Inventory.ground = ground
 
 -- Os dados do jogador como o resto do módulo usa. Mexer em slots mexe no que é salvo.
+local function bagFrom(player: any, section: any): Rules.Bag
+	return { slots = section.slots, backpack = section.backpack, vip = vips[player] == true }
+end
 local function bagOf(player: any): (Rules.Bag?, any)
 	local section = context.data.player(player)
 	if section == nil then
 		return nil, nil
 	end
-	return { slots = section.slots, backpack = section.backpack, vip = vips[player] == true }, section
+	return bagFrom(player, section), section
 end
 
 local function heldBy(player: any): Rules.Stack?
@@ -224,6 +235,17 @@ local function changed(player: any)
 	send(player)
 	refreshHand(player)
 	Inventory.Changed:Fire(player)
+end
+
+-- Grava logo quem largou um item: a primeira vez na hora, depois no máximo a cada SAVE_SECONDS.
+local function secure(player: any)
+	local now = Inventory.services.now()
+	if saved[player] and now - saved[player] < SAVE_SECONDS then
+		unsaved[player] = true
+		return
+	end
+	saved[player], unsaved[player] = now, nil
+	context.data.saveNow(player)
 end
 
 -- Catálogo -------------------------------------------------------------------------------
@@ -277,12 +299,12 @@ function Inventory.selected(player: any): Rules.Stack?
 	return if stack then Rules.copy(stack) else nil
 end
 
-local function giveStack(player: any, stack: Rules.Stack): number
-	local bag = bagOf(player)
-	if bag == nil then
+local function giveStack(player: any, stack: Rules.Stack, section: any?): number
+	local own = section or context.data.player(player)
+	if own == nil then
 		return stack.n
 	end
-	local left = Rules.add(bag, stack, maxOf)
+	local left = Rules.add(bagFrom(player, own), stack, maxOf)
 	if left < stack.n then
 		changed(player)
 		context.net:fire("Got", player, stack.id, stack.n - left)
@@ -366,12 +388,8 @@ end
 
 -- Perde tudo (ou só o que é ilegal). Devolve a lista do que saiu. why: "death", "staff",
 -- "combat", "prison"...
-function Inventory.clear(player: any, why: string, onlyIllegal: boolean?): { Rules.Stack }
-	local bag, section = bagOf(player)
+local function clear(player: any, section: any, why: string, onlyIllegal: boolean?): { Rules.Stack }
 	local lost = {}
-	if bag == nil then
-		return lost
-	end
 	local gone = {}
 	for slot, stack in section.slots do
 		local item = catalog[stack.id]
@@ -391,6 +409,11 @@ function Inventory.clear(player: any, why: string, onlyIllegal: boolean?): { Rul
 	return lost
 end
 
+function Inventory.clear(player: any, why: string, onlyIllegal: boolean?): { Rules.Stack }
+	local section = context.data.player(player)
+	return if section then clear(player, section, why, onlyIllegal) else {}
+end
+
 -- O jogador morreu.
 function Inventory.died(player: any, position: Vector3?)
 	local config = context.config
@@ -398,7 +421,10 @@ function Inventory.died(player: any, position: Vector3?)
 		return
 	end
 	local lost = Inventory.clear(player, "death")
-	if config.dropOnDeath and position then
+	if config.dropOnDeath and position and #lost > 0 then
+		-- Os itens continuam na cidade: a cópia do /inv restore os faria existir duas vezes.
+		table.remove(context.data.player(player).history, 1)
+		secure(player)
 		for index, stack in lost do
 			-- Espalha em volta, senão tudo cai num ponto só.
 			local angle = index * 2.4
@@ -423,12 +449,21 @@ local function use(player: any, slot: number)
 	then
 		return
 	end
+	-- Sai antes: um uso que demora não pode deixar largar ou trocar o item no meio dele.
+	local taken = Rules.remove(bag, slot, 1) :: Rules.Stack
 	local ok, spent, reason = pcall(action, player, Rules.copy(stack))
+	if not (ok and spent) then
+		local now = bagOf(player) -- nil: saiu do jogo no meio
+		local left = if now then Rules.putBack(now, slot, taken, maxOf) else 0
+		local root = if left > 0 then Inventory.services.root(player) else nil
+		if root then
+			Inventory.dropAt(Inventory.services.landing(player, root), taken.id, left, taken.data)
+		end
+	end
+	changed(player)
 	if not ok then
 		context.log:error("uso de %s: %s", stack.id, tostring(spent))
 	elseif spent then
-		Rules.remove(bag, slot, 1)
-		changed(player)
 		context.hud.label(player, "baixo", "inventory.used", {
 			item = context.text((catalog[stack.id] or Items.UNKNOWN).name, nil, player),
 		}, { seconds = 2 })
@@ -467,6 +502,7 @@ function Inventory.act(player: any, seq: number, kind: string, from: number, to:
 			context.config,
 			maxOf(dropped.id)
 		)
+		secure(player)
 	end
 	if ok then
 		changed(player)
@@ -492,6 +528,11 @@ function Inventory.step(now: number)
 	if #ground.entries > 0 then
 		ground.step(now, Inventory.services.people(), context.config.pickupStuds, pick)
 	end
+	for player in table.clone(unsaved) do
+		if now - saved[player] >= SAVE_SECONDS then
+			secure(player)
+		end
+	end
 end
 
 local function refreshVip(player: any)
@@ -504,29 +545,33 @@ end
 
 function Inventory.forget(player: any)
 	chosen[player], vips[player], seqs[player], hands[player] = nil, nil, nil, nil
+	saved[player], unsaved[player] = nil, nil -- ao sair, os dados já são gravados
 end
 
 -- Staff ---------------------------------------------------------------------------------
 
--- Mudanças da staff, também para quem está offline (valem quando ele entrar).
+-- Mudanças da staff, também para quem está offline (valem quando ele entrar). Nesse caso chegam
+-- antes de context.data.player existir: use só a section.
 local function apply(player: any, section: any, body: any): any
 	if body.op == "give" then
-		local bag = { slots = section.slots, backpack = section.backpack, vip = vips[player] == true }
+		local bag = bagFrom(player, section)
 		if catalog[body.id] == nil then
 			return "o item não existe"
 		end
 		if Rules.room(bag, body.id, maxOf) < body.n then
 			return "cheio"
 		end
-		giveStack(player, { id = body.id, n = body.n })
+		giveStack(player, { id = body.id, n = body.n }, section)
 	elseif body.op == "clear" then
-		Inventory.clear(player, "staff")
+		clear(player, section, "staff")
 	elseif body.op == "backpack" then
-		Inventory.setBackpack(player, body.on)
+		section.backpack = body.on
+		changed(player)
 	elseif body.op == "restore" then
-		for _, old in section.history do
+		for index, old in section.history do
 			if old.at == body.at then
 				local slots = Rules.cloneSlots(old.slots)
+				table.remove(section.history, index) -- vale uma vez só
 				remember(section, "restore") -- o que ele tinha agora também dá para trazer de volta
 				table.clear(section.slots)
 				for slot, stack in slots do
@@ -726,7 +771,10 @@ function Inventory.start()
 
 	while true do
 		task.wait(STEP_SECONDS)
-		Inventory.step(Inventory.services.now())
+		local ok, problem = pcall(Inventory.step, Inventory.services.now())
+		if not ok then
+			context.log:error("itens no chão: %s", tostring(problem))
+		end
 	end
 end
 

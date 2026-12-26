@@ -423,7 +423,7 @@ function Hud.start(log: Types.Logger, menuChanged: Signal.Signal)
 			setPhone(not phoneOpen)
 		end
 	end, buttons.celular)
-	context.Parent = player:WaitForChild("PlayerScripts")
+	Keys.mount(context)
 
 	-- O menu de atendimento usa o mesmo lado da tela: o telefone se guarda.
 	menuChanged:Connect(function(open: boolean)

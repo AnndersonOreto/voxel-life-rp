@@ -203,6 +203,15 @@ return function(t)
 		end)
 	end)
 
+	-- Tudo o que existe de um item: com o jogador e no chão.
+	local function everywhere(Inventory: any, player: any, id: string): number
+		local total = Inventory.count(player, id)
+		for _, entry in Inventory.ground.entries do
+			total += if entry.stack.id == id then entry.stack.n else 0
+		end
+		return total
+	end
+
 	-- Um Inventory com mundo falso: o jogador está em (0, 0, 0) e larga em (6, 0, 0).
 	local function setup()
 		local Inventory = Helpers.requireFresh(script.Parent)
@@ -423,7 +432,160 @@ return function(t)
 		end)
 	end)
 
+	t.describe("contra duplicar", function()
+		t.test("milhares de pedidos ao acaso não criam nem somem item", function()
+			local Inventory, player, ctx, world = setup()
+			ctx.config.groundMax, ctx.config.groundSeconds = 1e6, 1e6 -- nada some sozinho
+			Inventory.services.people = function()
+				-- Às vezes em cima do item, às vezes longe.
+				return { { player = player, position = Vector3.new(math.random(0, 1) * 6, 0, 0) } }
+			end
+			Inventory.setBackpack(player, true)
+			Inventory.give(player, "agua", 70)
+			Inventory.give(player, "gazua", 11)
+			Inventory.give(player, "lanche", 33)
+			local kinds = { "move", "move", "quick", "drop", "select", "use", "outro" }
+			for seq = 1, 4000 do
+				local act = ctx.net.listeners.Act
+				act(
+					player,
+					seq,
+					kinds[math.random(#kinds)],
+					math.random(-2, 40),
+					math.random(-2, 40),
+					math.random(-3, 20)
+				)
+				if seq % 3 == 0 then
+					world.now += 0.15
+					Inventory.step(world.now)
+				end
+				if seq % 500 == 0 then
+					ctx.perms.groups[player] = if seq % 1000 == 0 then { "default" } else { "default", "vip" }
+					ctx.perms.changed:Fire(player)
+				end
+			end
+			for _, entry in Inventory.ground.entries do
+				expect.truthy(entry.stack.n > 0)
+			end
+			for slot, stack in ctx.data.player(player).slots do
+				expect.truthy(Rules.valid(tonumber(slot)))
+				expect.truthy(stack.n > 0 and stack.n <= Inventory.item(stack.id).stack)
+			end
+			expect.equal(everywhere(Inventory, player, "agua"), 70)
+			expect.equal(everywhere(Inventory, player, "gazua"), 11)
+			expect.equal(everywhere(Inventory, player, "lanche"), 33)
+		end)
+
+		t.test("um erro ao pegar do chão não deixa o item lá para pegar de novo", function()
+			local Inventory, player, ctx = setup()
+			Inventory.dropAt(Vector3.zero, "agua", 5)
+			local fire = ctx.net.fire
+			ctx.net.fire = function()
+				error("quebrou no meio")
+			end
+			expect.throws(function()
+				Inventory.step(101)
+			end)
+			ctx.net.fire = fire
+			Inventory.step(102)
+			expect.equal(everywhere(Inventory, player, "agua"), 5)
+			expect.equal(#Inventory.ground.entries, 0)
+		end)
+
+		t.test("quem pega e faz cair outro item no chão cheio não embaralha a lista", function()
+			local Inventory, player, ctx = setup()
+			ctx.config.groundMax = 3
+			Inventory.dropAt(Vector3.new(50, 0, 0), "gazua", 1)
+			Inventory.dropAt(Vector3.new(60, 0, 0), "suco", 1)
+			Inventory.dropAt(Vector3.zero, "agua", 5)
+			local once = Inventory.Changed:Once(function()
+				for index = 1, 3 do
+					Inventory.dropAt(Vector3.new(100 * index, 0, 0), "lanche", 1)
+				end
+			end)
+			Inventory.step(101)
+			once:Disconnect()
+			Inventory.step(102)
+			expect.equal(everywhere(Inventory, player, "agua"), 5)
+			expect.truthy(everywhere(Inventory, player, "lanche") <= 3)
+		end)
+
+		t.test("usar demorado: o item já saiu, e não dá para largar no meio", function()
+			local Inventory, player, ctx = setup()
+			local result = true
+			Inventory.onUse("lanche", function()
+				task.wait(0.1)
+				return result, "inventory.healthy"
+			end)
+			Inventory.give(player, "lanche", 1)
+			task.spawn(ctx.net.listeners.Act, player, 1, "use", 1, 0, 1)
+			ctx.net.listeners.Act(player, 2, "drop", 1, 0, 0)
+			task.wait(0.2)
+			expect.equal(everywhere(Inventory, player, "lanche"), 0)
+			-- Não gastou: volta para o lugar, ou para outro se o lugar foi ocupado.
+			result = false
+			ctx.guard.now = 10
+			Inventory.give(player, "lanche", 1)
+			task.spawn(ctx.net.listeners.Act, player, 3, "use", 1, 0, 1)
+			Inventory.give(player, "agua", 1)
+			task.wait(0.2)
+			expect.deepEqual(slotsOf(ctx, player), { ["1"] = "agua:1", ["2"] = "lanche:1" })
+		end)
+
+		t.test("quem larga é gravado na hora, e de novo só depois de um intervalo", function()
+			local Inventory, player, ctx, world = setup()
+			Inventory.give(player, "agua", 5)
+			ctx.net.listeners.Act(player, 1, "drop", 1, 0, 1)
+			expect.equal(ctx.data.saves[player], 1)
+			ctx.net.listeners.Act(player, 2, "drop", 1, 0, 1)
+			Inventory.step(world.now + 5)
+			expect.equal(ctx.data.saves[player], 1)
+			world.now += 31
+			Inventory.step(world.now)
+			expect.equal(ctx.data.saves[player], 2)
+			world.now += 31
+			Inventory.step(world.now)
+			expect.equal(ctx.data.saves[player], 2)
+		end)
+
+		t.test("cada inventário perdido só é devolvido uma vez", function()
+			local Inventory, player, ctx = setup()
+			Inventory.give(player, "agua", 7)
+			Inventory.died(player, nil)
+			local args = { target = { userId = 1, name = "Testador" } }
+			ctx.commands.run(player, "inv restore", args)
+			expect.equal(Inventory.count(player, "agua"), 7)
+			expect.equal(#ctx.data.player(player).history, 0)
+			-- Se os itens caíram no chão, não fica cópia para devolver.
+			ctx.config.dropOnDeath = true
+			Inventory.died(player, Vector3.zero)
+			expect.equal(#ctx.data.player(player).history, 0)
+			expect.equal(everywhere(Inventory, player, "agua"), 7)
+		end)
+
+		t.test("quantidade inválida não tira nem dá nada", function()
+			local Inventory, player = setup()
+			Inventory.give(player, "agua", 3)
+			for _, amount in { 0 / 0, -1, 0, math.huge } do
+				expect.falsy(Inventory.take(player, "agua", amount))
+			end
+			expect.equal(Inventory.give(player, "agua", 0 / 0), 0)
+			expect.equal(Inventory.count(player, "agua"), 3)
+		end)
+	end)
+
 	t.describe("staff", function()
+		t.test("o que foi mandado para quem estava offline vale quando ele entra", function()
+			local Inventory, player, ctx = setup()
+			ctx.data.deliver("player", player, { op = "give", id = "agua", n = 4 })
+			ctx.data.deliver("player", player, { op = "backpack", on = true })
+			expect.equal(Inventory.count(player, "agua"), 4)
+			expect.truthy(Inventory.hasBackpack(player))
+			ctx.data.deliver("player", player, { op = "clear" })
+			expect.equal(Inventory.count(player, "agua"), 0)
+			expect.equal(#ctx.data.player(player).history, 1)
+		end)
+
 		local TARGET = { userId = 1, name = "Testador" }
 
 		t.test("/give, /clearinv e a mochila", function()

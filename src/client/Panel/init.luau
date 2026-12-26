@@ -818,7 +818,7 @@ function Panel.start(log: Logger)
 		Keys.pressed(action, function()
 			Panel.toggle()
 		end)
-		context.Parent = player:WaitForChild("PlayerScripts")
+		Keys.mount(context)
 	end)
 	if not okInput then
 		log:warn("Input Action System indisponível (%s); o painel abre só pelo botão", tostring(inputProblem))

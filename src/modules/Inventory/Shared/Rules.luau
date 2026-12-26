@@ -136,6 +136,19 @@ function Rules.add(bag: Bag, stack: Stack, maxOf: MaxOf): number
 	return fill(bag, stack, ALL, maxOf)
 end
 
+-- Devolve ao espaço de onde saiu; se ele foi ocupado, onde couber. Devolve quantos sobraram.
+function Rules.putBack(bag: Bag, slot: number, stack: Stack, maxOf: MaxOf): number
+	local target = Rules.get(bag, slot)
+	if target == nil then
+		put(bag, slot, stack)
+		return 0
+	elseif joins(stack, target) and target.n + stack.n <= maxOf(stack.id) then
+		put(bag, slot, Rules.copy(target, target.n + stack.n))
+		return 0
+	end
+	return Rules.add(bag, stack, maxOf)
+end
+
 -- Shift + clique: da barra para o resto e do resto para a barra.
 function Rules.quick(bag: Bag, from: number, maxOf: MaxOf): boolean
 	local stack = if Rules.valid(from) then Rules.get(bag, from) else nil
@@ -176,7 +189,7 @@ end
 
 -- Tira a quantidade pedida, começando do fim (a barra fica por último). Tudo ou nada.
 function Rules.take(bag: Bag, id: string, amount: number): boolean
-	if amount <= 0 or Rules.count(bag, id) < amount then
+	if not (amount > 0 and Rules.count(bag, id) >= amount) then -- assim o NaN também não passa
 		return false
 	end
 	local left = amount

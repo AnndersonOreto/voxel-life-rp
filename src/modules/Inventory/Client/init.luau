@@ -213,7 +213,6 @@ function Inventory.start(ctx: Types.Context)
 	ctx.languageChanged:Connect(refresh)
 
 	-- Teclas --------------------------------------------------------------------------------
-	local scripts = me:WaitForChild("PlayerScripts")
 	-- O clique serviu para outra coisa: um botão da tela ou um atendente.
 	local function clickTaken(): boolean
 		local mouse = me:GetMouse()
@@ -301,7 +300,7 @@ function Inventory.start(ctx: Types.Context)
 			toggle()
 		end
 	end, window.isOpen)
-	context.Parent = scripts
+	Keys.mount(context)
 
 	Ground.start(caption)
 	task.spawn(Sounds.load)

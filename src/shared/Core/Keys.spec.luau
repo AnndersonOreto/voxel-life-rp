@@ -24,4 +24,14 @@ return function(t)
 			t.expect.equal(count, 2)
 		end)
 	end)
+
+	t.describe("Keys.mount", function()
+		t.test("o contexto fica fora do jogador, senão o servidor recebe as ações da tela", function()
+			local context = Keys.context("TesteDoKeys")
+			Keys.mount(context)
+			local where = context.Parent
+			context:Destroy()
+			t.expect.equal(where, ReplicatedStorage)
+		end)
+	end)
 end
