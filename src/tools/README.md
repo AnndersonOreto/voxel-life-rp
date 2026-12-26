@@ -293,8 +293,6 @@ Exportar e importar levam menos de 1 segundo cada com a ilha inteira.
 ```lua
 local Passos = require(game.ServerStorage.Ferramentas.Passos)
 print(Passos.verificar())  -- pisos lisos sem tipo, que usam o som neutro, com um exemplo de cada (~1 min)
-Passos.pista()             -- a pista de teste no mar a leste, com as opções de som lado a lado
-Passos.tirarPista()        -- tira a pista
 ```
 
 O gerador do mapa não precisa marcar nada: peças iguais têm o mesmo nome, e `Floors.luau` diz o tipo de cada nome. Um nome novo de piso liso entra lá.
