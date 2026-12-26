@@ -385,7 +385,7 @@ O módulo [Sprint](src/modules/Sprint) faz correr 60% mais rápido que andar (25
 O módulo [Fall](src/modules/Fall) machuca quem cai de um lugar alto.
 
 - Até **16 studs** (mais ou menos um andar) não acontece nada. Daí o dano cresce com a altura e chega a **100 de vida em 60 studs**. Quem tem vida extra da Academia aguenta um pouco mais.
-- **Queda forte** (40 de vida ou mais): manca por 4 segundos, na metade da velocidade e sem correr. Os outros veem.
+- **Queda forte** (40 de vida ou mais): manca por 3 segundos, na metade da velocidade e sem correr. Os outros veem.
 - Quem caiu vê a borda da tela vermelha por um instante, e quem está perto ouve a batida.
 - **Não machuca:** pular, descer escada ou morro, cair na água, teleporte, voo da staff, elevador, acabar de nascer e descer devagar (paraquedas).
 - O servidor mede a altura e tira a vida: o cliente não informa nada.

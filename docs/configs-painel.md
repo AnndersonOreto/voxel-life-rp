@@ -161,14 +161,14 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 
 - **Chave:** `Fall`
 - **Tipo:** JSON
-- **Descrição** (copie para o campo de descrição): Módulo Fall. enabled: Cair de um lugar alto machuca. Padrão: true | lethalStuds: Altura, em studs, que tira 100 de vida (de 10 a 1000). Padrão: 60 | limpDamage: A partir deste dano o jogador manca (de 1 a 200). Padrão: 40 | limpSeconds: Segundos mancando (de 0 a 60). Padrão: 4 | limpSpeed: Velocidade de quem manca (a normal é 16) (de 2 a 15). Padrão: 8 | safeStuds: Até esta altura, em studs, a queda não machuca (de 8 a 200). Padrão: 16
+- **Descrição** (copie para o campo de descrição): Módulo Fall. enabled: Cair de um lugar alto machuca. Padrão: true | lethalStuds: Altura, em studs, que tira 100 de vida (de 10 a 1000). Padrão: 60 | limpDamage: A partir deste dano o jogador manca (de 1 a 200). Padrão: 40 | limpSeconds: Segundos mancando (de 0 a 60). Padrão: 3 | limpSpeed: Velocidade de quem manca (a normal é 16) (de 2 a 15). Padrão: 8 | safeStuds: Até esta altura, em studs, a queda não machuca (de 8 a 200). Padrão: 16
 
 ```json
 {
   "enabled": true,
   "lethalStuds": 60,
   "limpDamage": 40,
-  "limpSeconds": 4,
+  "limpSeconds": 3,
   "limpSpeed": 8,
   "safeStuds": 16
 }
@@ -179,7 +179,7 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `enabled` | Cair de um lugar alto machuca | `true` |
 | `lethalStuds` | Altura, em studs, que tira 100 de vida (de 10 a 1000) | `60` |
 | `limpDamage` | A partir deste dano o jogador manca (de 1 a 200) | `40` |
-| `limpSeconds` | Segundos mancando (de 0 a 60) | `4` |
+| `limpSeconds` | Segundos mancando (de 0 a 60) | `3` |
 | `limpSpeed` | Velocidade de quem manca (a normal é 16) (de 2 a 15) | `8` |
 | `safeStuds` | Até esta altura, em studs, a queda não machuca (de 8 a 200) | `16` |
 

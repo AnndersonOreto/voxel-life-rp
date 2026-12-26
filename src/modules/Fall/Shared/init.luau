@@ -15,7 +15,7 @@ local manifest: Types.Manifest = {
 		safeStuds = 16,
 		lethalStuds = 60,
 		limpDamage = 40,
-		limpSeconds = 4,
+		limpSeconds = 3,
 		limpSpeed = 8,
 	},
 	ConfigRules = {
