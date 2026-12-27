@@ -5,11 +5,17 @@
 
 local Products = {}
 
-export type Key = "vip"
+export type Key = "vip" | "cash_100" | "cash_550" | "cash_1200" | "cash_2600"
 
 Products.IDS = {
-	[10789906154] = { vip = 3753540465 }, -- DEV
-	[10775558128] = { vip = 0 }, -- oficial
+	[10789906154] = {
+		vip = 3753540465,
+		cash_100 = 3753566693,
+		cash_550 = 3753566700,
+		cash_1200 = 3753566707,
+		cash_2600 = 3753566714,
+	}, -- DEV
+	[10775558128] = { vip = 0, cash_100 = 0, cash_550 = 0, cash_1200 = 0, cash_2600 = 0 }, -- oficial
 } :: { [number]: { [string]: number } }
 
 -- O ID de um produto nesta experiência, ou nil se ele ainda não existe.

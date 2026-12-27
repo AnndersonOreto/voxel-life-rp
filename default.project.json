@@ -31,6 +31,9 @@
         "Bridge": {
           "$path": "src/modules/Bridge/Shared"
         },
+        "Cash": {
+          "$path": "src/modules/Cash/Shared"
+        },
         "Chat": {
           "$path": "src/modules/Chat/Shared"
         },
@@ -106,6 +109,9 @@
         "$className": "Folder",
         "Bridge": {
           "$path": "src/modules/Bridge/Server"
+        },
+        "Cash": {
+          "$path": "src/modules/Cash/Server"
         },
         "Chat": {
           "$path": "src/modules/Chat/Server"
@@ -192,6 +198,9 @@
         },
         "Modules": {
           "$className": "Folder",
+          "Cash": {
+            "$path": "src/modules/Cash/Client"
+          },
           "Chat": {
             "$path": "src/modules/Chat/Client"
           },

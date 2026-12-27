@@ -8,6 +8,7 @@
 --   Vitals.feed(player, food, drink) -- mata a fome e a sede
 --   Vitals.spendStamina(player, n)   -- true se tinha tudo isso e gastou
 --   Vitals.setBonus(player, "vida" ou "stamina", 0 a 100) -- Academia; fica salvo
+--   Vitals.setStaminaBoost(player, 2) -- recupera 2x mais rápido; 1 volta ao normal. Não fica salvo
 -- Dano: Humanoid:TakeDamage. Qualquer perda de vida pausa a regeneração por combatSeconds.
 
 local Players = game:GetService("Players")
@@ -68,6 +69,7 @@ type State = {
 	lifeCarry: number,
 	hungry: boolean,
 	thirsty: boolean,
+	boost: number, -- quantas vezes mais rápido a stamina recupera
 	shown: { [string]: number },
 }
 
@@ -84,6 +86,7 @@ local function stateOf(player: any): State
 			lifeCarry = 0,
 			hungry = false,
 			thirsty = false,
+			boost = 1,
 			shown = {},
 		}
 		states[player] = state
@@ -132,6 +135,7 @@ local function syncStamina(player: any, section: Rules.Section, change: number?)
 	local root = Vitals.services.root(player)
 	local now = Vitals.services.time()
 	if root and stateOf(player).ready then
+		Stamina.boost(root, now, stateOf(player).boost)
 		local current = Stamina.limits(root, now, max, to)
 		if current == nil then
 			-- Personagem novo: recebe a stamina salva.
@@ -255,6 +259,14 @@ function Vitals.setBonus(player: any, kind: string, value: number)
 	local section = context.data.player(player)
 	if section then
 		setBonus(player, section, kind, value)
+	end
+end
+
+function Vitals.setStaminaBoost(player: any, times: number)
+	stateOf(player).boost = times
+	local section = context.data.player(player)
+	if section then
+		syncStamina(player, section)
 	end
 end
 

@@ -613,6 +613,7 @@ vitals.heal(player, 25) -- cura até o máximo, mesmo com fome; false se já est
 vitals.feed(player, 40, 0) -- mata a fome e a sede
 vitals.spendStamina(player, 10) -- true se tinha tudo isso e gastou
 vitals.setBonus(player, "vida", 100) -- ou "stamina"; 0 a 100, fica salvo (Academia)
+vitals.setStaminaBoost(player, 2) -- a stamina recupera 2x mais rápido; 1 volta ao normal (não fica salvo)
 ```
 
 - Para dar dano, use `Humanoid:TakeDamage`. Qualquer perda de vida pausa a regeneração.

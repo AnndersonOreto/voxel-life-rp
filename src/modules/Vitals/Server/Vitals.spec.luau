@@ -44,6 +44,29 @@ return function(t)
 			expect.equal(Stamina.compute(70, 10, 100, -1), 70)
 		end)
 
+		t.test("energético: recupera mais rápido, sem mexer em quem está gastando", function()
+			local values: { [string]: any } = {}
+			local root = {
+				GetAttribute = function(_: any, name: string): any
+					return values[name]
+				end,
+				SetAttribute = function(_: any, name: string, value: any)
+					values[name] = value
+				end,
+			}
+			values[Stamina.LIMIT] = 100
+			Stamina.set(root, 0, 0)
+			Stamina.boost(root, 2, 2)
+			expect.near(Stamina.read(root, 2) :: number, 200 / Stamina.fillSeconds, 0.001)
+			expect.near(Stamina.read(root, 4) :: number, 600 / Stamina.fillSeconds, 0.001)
+			Stamina.set(root, 4, 50, -5)
+			Stamina.boost(root, 5, 1)
+			expect.equal(values[Stamina.RATE], -5)
+			expect.equal(Stamina.read(root, 6), 40)
+			Stamina.set(root, 6, 40)
+			expect.equal(values[Stamina.RATE], 100 / Stamina.fillSeconds)
+		end)
+
 		t.test("risco da barra", function()
 			expect.equal(Rules.mark(100, false, 50), nil)
 			expect.equal(Rules.mark(100, true, 50), 50)
