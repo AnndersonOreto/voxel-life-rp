@@ -1,5 +1,5 @@
 --!strict
--- Os sons da HUD, do acervo gratuito do Roblox. Tocam só para este jogador.
+-- Os sons da HUD. Tocam só para este jogador.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
@@ -10,9 +10,9 @@ local Sounds = {}
 
 type Sound = { asset: number, volume: number, speed: number }
 local ASSETS: { [string]: { Sound } } = {
-	-- O telefone liga e desliga: a chave de um aparelho, um clique só (mais grave ao desligar).
-	abrir = { { asset = 9117029050, volume = 0.6, speed = 1.1 } },
-	fechar = { { asset = 9117028855, volume = 0.5, speed = 0.85 } },
+	-- Pegar e guardar o celular: o mesmo som, escolhido pelo dono, mais grave ao guardar.
+	abrir = { { asset = 7743999789, volume = 0.45, speed = 1 } },
+	fechar = { { asset = 7743999789, volume = 0.45, speed = 0.7 } },
 }
 
 local players: { [string]: { AudioPlayer } } = {}
