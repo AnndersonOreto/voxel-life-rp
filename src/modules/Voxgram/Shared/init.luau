@@ -1,6 +1,9 @@
 --!strict
--- Manifesto do módulo Voxgram (VOX-61): o app de fotos do celular, um só para todas as cidades.
--- Publicar, curtir e ver as fotos de alguém. Sem comentários (escolha do dono).
+-- Manifesto do módulo Voxgram (VOX-61): o app de fotos do celular. Publicar, curtir e ver as
+-- publicações de alguém. Sem comentários (escolha do dono).
+--
+-- Cada cidade tem o próprio feed, que vive só na memória do servidor: quando ele fecha, tudo some
+-- (também escolha do dono).
 --
 -- A foto é tirada no jogo e enviada pelo próprio Roblox (CaptureService), que a analisa. Quem não
 -- pode enviar imagens publica uma cena com o personagem, e quem não pode ver fotos dos outros
@@ -19,8 +22,8 @@ local manifest: Types.Manifest = {
 
 	Config = {
 		postSeconds = 300,
-		feedSize = 60,
-		keepPosts = 30,
+		feedSize = 100,
+		keepPosts = 500,
 	},
 	ConfigRules = {
 		postSeconds = {
@@ -31,9 +34,9 @@ local manifest: Types.Manifest = {
 		},
 		feedSize = { description = "Quantas publicações o Voxgram mostra", min = 10, max = 200, integer = true },
 		keepPosts = {
-			description = "Quantas publicações de cada jogador ficam guardadas",
-			min = 5,
-			max = 100,
+			description = "Quantas publicações o servidor guarda até fechar (as mais velhas saem)",
+			min = 10,
+			max = 2000,
 			integer = true,
 		},
 	},
@@ -75,11 +78,11 @@ local manifest: Types.Manifest = {
 		},
 	},
 
-	-- Vale em todas as cidades. liked: id da publicação (texto) -> true. bannedUntil: até quando a
-	-- staff não deixa publicar.
+	-- Vale em todas as cidades. postedAt: a última publicação dele. bannedUntil: até quando a staff
+	-- não deixa publicar.
 	DataSchema = {
 		version = 1,
-		global = { liked = {}, postedAt = 0, bannedUntil = 0 },
+		global = { postedAt = 0, bannedUntil = 0 },
 	},
 
 	Remotes = {

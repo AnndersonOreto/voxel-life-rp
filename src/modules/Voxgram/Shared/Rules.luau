@@ -5,7 +5,6 @@ local Rules = {}
 
 Rules.CAPTION = 120 -- letras da legenda
 Rules.FILTER_SECONDS = 60 -- entre dois textos mandados ao filtro (regra do Roblox)
-Rules.MAX_LIKED = 400 -- curtidas lembradas por jogador
 Rules.WIDTH, Rules.HEIGHT = 272, 226 -- a foto no celular: a mesma forma do visor da câmera
 Rules.PERIODS = { "dia", "tarde", "noite" }
 
@@ -13,18 +12,19 @@ Rules.PERIODS = { "dia", "tarde", "noite" }
 -- ocupa, em partes da altura. No meio da largura.
 export type View = { r: number, y: number, h: number }
 
--- Como fica gravado (nomes curtos: o DataStore tem limite de tamanho).
+-- Como fica na memória do servidor.
 export type Post = {
 	id: number,
-	u: number, -- autor
-	n: string, -- nome do autor
-	t: number, -- quando
-	l: number, -- curtidas
-	c: string?, -- legenda, já filtrada
-	p: string?, -- lugar
-	s: string?, -- dia, tarde ou noite (para a cena); sem isto e sem imagem, é só texto
-	a: number?, -- imagem
-	v: View?,
+	userId: number, -- autor
+	name: string, -- nome do autor
+	at: number, -- quando
+	likes: number,
+	fans: { [number]: boolean }, -- quem curtiu, por UserId
+	caption: string?, -- já filtrada
+	place: string?,
+	period: string?, -- dia, tarde ou noite (para a cena); sem isto e sem imagem, é só texto
+	asset: number?, -- imagem
+	view: View?,
 }
 
 -- Como o cliente recebe.
@@ -98,32 +98,12 @@ function Rules.find(list: { Post }, id: number): (Post?, number?)
 	return nil, nil
 end
 
--- Soma as curtidas novas. changes: id -> quantas a mais (ou a menos).
-function Rules.count(list: { Post }, changes: { [number]: number })
-	for _, post in list do
-		local change = changes[post.id]
-		if change then
-			post.l = math.max(0, post.l + change)
-		end
+-- Põe ou tira a curtida de alguém. Repetir não muda nada.
+function Rules.like(post: Post, userId: number, on: boolean)
+	if (post.fans[userId] == true) ~= on then
+		post.fans[userId] = if on then true else nil
+		post.likes += if on then 1 else -1
 	end
-end
-
--- Guarda ou tira a curtida. Devolve quanto a contagem muda (0 se já estava assim).
-function Rules.like(liked: { [string]: boolean }, id: number, on: boolean): number
-	local key = tostring(id)
-	if (liked[key] == true) == on then
-		return 0
-	end
-	liked[key] = if on then true else nil
-	local count, oldest = 0, math.huge
-	for other in liked do
-		count += 1
-		oldest = math.min(oldest, tonumber(other) or 0)
-	end
-	if count > Rules.MAX_LIKED then
-		liked[tostring(oldest)] = nil
-	end
-	return if on then 1 else -1
 end
 
 -- "há 12 min": a chave de texto e o número.

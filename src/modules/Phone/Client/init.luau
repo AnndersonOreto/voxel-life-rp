@@ -263,7 +263,7 @@ function Phone.start(ctx: Types.Context)
 		keys.Enabled = open
 		Core.setOpen(open)
 		if open then
-			show(current, false)
+			show(current, current ~= nil)
 			while token == mine do
 				task.wait(CLOCK_SECONDS)
 				if token == mine then
@@ -271,6 +271,7 @@ function Phone.start(ctx: Types.Context)
 				end
 			end
 		else
+			current = nil -- ao voltar, a tela inicial
 			if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
 				GuiService.SelectedObject = nil
 			end

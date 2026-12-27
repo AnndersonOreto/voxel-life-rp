@@ -1,7 +1,6 @@
 --!strict
--- Runtime do Voxgram no servidor: confere e grava as publicações, soma as curtidas e atende a staff.
---
--- As curtidas juntam na memória e vão ao banco de uma vez, para não gravar a cada toque.
+-- Runtime do Voxgram no servidor: confere as publicações, soma as curtidas e atende a staff. As
+-- publicações ficam só na memória e somem quando o servidor fecha.
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -11,13 +10,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ArgTypes = require(ReplicatedStorage.Shared.Core.Commands.ArgTypes)
 local Places = require(script.Places)
 local Rules = require(ReplicatedStorage.Modules.Voxgram.Rules)
-local Store = require(script.Store)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Voxgram = {}
 
-local FEED_SECONDS, USER_SECONDS = 45, 60 -- quanto vale o que foi lido do banco
-local FLUSH_SECONDS = 30
 local STAFF_LINES = 10
 local REPORT_SECONDS = 20
 
@@ -42,19 +38,12 @@ Voxgram.services = {
 		local creator = info.Creator.CreatorTargetId or info.Creator.Id
 		return creator == player.UserId or creator == game.CreatorId
 	end,
-	store = nil :: any, -- nil: o de verdade
 }
 
-type Cache = { at: number, list: { Rules.Post } }
-
 local context: Types.Context
-local store: any
-local feed: Cache? = nil
-local users: { [number]: Cache } = {}
+local posts: { Rules.Post } = {} -- da mais nova à mais velha
+local lastId = 0
 local share: { [any]: boolean } = {}
-local pending: { [number]: number } = {} -- curtidas ainda fora do banco
-local sending: { [number]: number } = {} -- as que estão indo agora
-local authors: { [number]: number } = {} -- autor de cada publicação com curtida pendente
 local publishing: { [number]: boolean } = {}
 
 local function now(): number
@@ -68,84 +57,41 @@ local function mayShare(player: any): boolean
 	return share[player]
 end
 
-local function readFeed(): { Rules.Post }?
-	local cached = feed
-	if cached and now() - cached.at < FEED_SECONDS then
-		return cached.list
-	end
-	local list = store.feedAsync()
-	if list then
-		feed = { at = now(), list = list }
-		return list
-	end
-	return if cached then cached.list else nil
-end
-
-local function readUser(userId: number): { Rules.Post }?
-	local cached = users[userId]
-	if cached and now() - cached.at < USER_SECONDS then
-		return cached.list
-	end
-	local list = store.ofAsync(userId)
-	if list then
-		users[userId] = { at = now(), list = list }
-		return list
-	end
-	return if cached then cached.list else nil
-end
-
--- Uma publicação que este servidor já leu.
-local function known(id: number): Rules.Post?
-	local post = if feed then Rules.find(feed.list, id) else nil
-	if post then
-		return post
-	end
-	for _, cached in users do
-		local found = Rules.find(cached.list, id)
-		if found then
-			return found
+local function ofUser(userId: number): { Rules.Post }
+	local list = {}
+	for _, post in posts do
+		if post.userId == userId then
+			table.insert(list, post)
 		end
 	end
-	return nil
+	return list
 end
 
-local function forget(id: number)
-	local lists = { if feed then feed.list else {} }
-	for _, cached in users do
-		table.insert(lists, cached.list)
-	end
-	for _, list in lists do
-		local _, index = Rules.find(list, id)
-		if index then
-			table.remove(list, index)
-		end
-	end
-	pending[id] = nil
-end
-
--- As publicações como este jogador as vê.
+-- As publicações como este jogador as vê, no máximo as do tamanho do feed.
 local function shown(player: any, list: { Rules.Post }): { Rules.Shown }
-	local section = context.data.global(player)
 	local contacts = context.getModule("Contacts")
 	local photos = mayShare(player)
 	local result = {}
 	for _, post in list do
-		if post.u ~= player.UserId and contacts.blocked(player, post.u) then
+		if post.userId ~= player.UserId and contacts.blocked(player, post.userId) then
 			continue
 		end
-		local photo = photos or post.u == player.UserId
+		if #result >= context.config.feedSize then
+			break
+		end
+		local photo = photos or post.userId == player.UserId
 		table.insert(result, {
 			id = post.id,
-			userId = post.u,
-			name = post.n,
-			at = post.t,
-			likes = math.max(0, post.l + (pending[post.id] or 0) + (sending[post.id] or 0)),
-			liked = section ~= nil and section.liked[tostring(post.id)] == true,
-			caption = post.c,
-			place = post.p,
-			period = post.s,
-			asset = if photo then post.a else nil,
-			view = if photo then post.v else nil,
+			userId = post.userId,
+			name = post.name,
+			at = post.at,
+			likes = post.likes,
+			liked = post.fans[player.UserId] == true,
+			caption = post.caption,
+			place = post.place,
+			period = post.period,
+			asset = if photo then post.asset else nil,
+			view = if photo then post.view else nil,
 		})
 	end
 	return result
@@ -182,13 +128,11 @@ function Voxgram.status(player: any): Reply
 end
 
 function Voxgram.feed(player: any): Reply
-	local list = readFeed()
-	return if list then { posts = shown(player, list), now = now() } else fail(player, "voxgram.err.read")
+	return { posts = shown(player, posts), now = now() }
 end
 
 function Voxgram.posts(player: any, userId: number): Reply
-	local list = readUser(userId)
-	return if list then { posts = shown(player, list), now = now() } else fail(player, "voxgram.err.read")
+	return { posts = shown(player, ofUser(userId)), now = now() }
 end
 
 local where: { [any]: string? } = {} -- onde cada um tirou a última foto
@@ -231,28 +175,20 @@ local function publish(player: any, section: any, sent: any): Reply
 		end
 		caption = clean
 	end
-	local id = store.nextIdAsync()
-	if id == nil then
-		return fail(player, "voxgram.err.save")
-	end
-	local post: Rules.Post = {
-		id = id,
-		u = player.UserId,
-		n = player.DisplayName,
-		t = now(),
-		l = 0,
-		c = if caption ~= "" then caption else nil,
-		p = if sent.showPlace == true then where[player] else nil,
-		s = if asset then period or Rules.PERIODS[1] else period, -- com foto, sempre tem a cena
-		a = asset,
-		v = view,
-	}
-	local newFeed, mine = store.addAsync(post, context.config.feedSize, context.config.keepPosts)
-	if newFeed == nil then
-		return fail(player, "voxgram.err.save")
-	end
-	feed = { at = now(), list = newFeed }
-	users[player.UserId] = { at = now(), list = mine }
+	lastId += 1
+	Rules.add(posts, {
+		id = lastId,
+		userId = player.UserId,
+		name = player.DisplayName,
+		at = now(),
+		likes = 0,
+		fans = {},
+		caption = if caption ~= "" then caption else nil,
+		place = if sent.showPlace == true then where[player] else nil,
+		period = if asset then period or Rules.PERIODS[1] else period, -- com foto, sempre tem a cena
+		asset = asset,
+		view = view,
+	}, context.config.keepPosts)
 	section.postedAt = now()
 	return { ok = true }
 end
@@ -275,93 +211,46 @@ function Voxgram.publish(player: any, sent: any): Reply
 	return reply
 end
 
-local function erase(post: Rules.Post): boolean
-	if not store.removeAsync(post.id, post.u) then
-		return false
+local function erase(id: number)
+	local _, index = Rules.find(posts, id)
+	if index then
+		table.remove(posts, index)
 	end
-	forget(post.id)
-	return true
 end
 
 function Voxgram.delete(player: any, id: number): Reply
-	local post = known(id)
-	if post == nil then
-		return { ok = true } -- já não existe
-	elseif post.u ~= player.UserId then
+	local post = Rules.find(posts, id)
+	if post and post.userId ~= player.UserId then
 		return fail(player, "voxgram.err.owner")
 	end
-	return if erase(post) then { ok = true } else fail(player, "voxgram.err.save")
+	erase(id)
+	return { ok = true }
 end
 
 function Voxgram.like(player: any, id: number, on: boolean)
-	local section = context.data.global(player)
-	local post = known(id)
-	if section == nil or post == nil then
-		return
-	end
-	local change = Rules.like(section.liked, id, on)
-	if change ~= 0 then
-		pending[id] = (pending[id] or 0) + change
-		authors[id] = post.u
-	end
-end
-
--- Manda ao banco as curtidas que juntaram.
-function Voxgram.flushAsync()
-	if next(sending) ~= nil then
-		return
-	end
-	local batch, count = {}, 0
-	for id, change in pending do
-		if change ~= 0 then
-			batch[id] = change
-			count += 1
-		end
-	end
-	pending = {}
-	if count == 0 then
-		return
-	end
-	sending = batch
-	local list = store.likesAsync(batch, authors)
-	sending = {}
-	if list == nil then
-		for id, change in batch do
-			pending[id] = (pending[id] or 0) + change
-		end
-		return
-	end
-	feed = { at = now(), list = list }
-	for _, cached in users do
-		Rules.count(cached.list, batch)
-	end
-	for id in batch do
-		if pending[id] == nil then
-			authors[id] = nil
-		end
+	local post = Rules.find(posts, id)
+	if post then
+		Rules.like(post, player.UserId, on)
 	end
 end
 
 function Voxgram.report(player: any, id: number): Reply
-	local post = known(id)
+	local post = Rules.find(posts, id)
 	if post == nil then
 		return fail(player, "voxgram.err.notFound")
 	elseif not context.guard.cooldown(player, "report", REPORT_SECONDS) then
 		return fail(player, "voxgram.err.wait", { time = ArgTypes.formatDuration(REPORT_SECONDS) })
 	end
-	context.commands.notify("voxgram.delete", "voxgram.notify.report", { by = player.Name, name = post.n, id = id })
-	context.audit.record("voxgram.report", { player = player, target = post.u, detail = `#{id}` })
+	context.commands.notify("voxgram.delete", "voxgram.notify.report", { by = player.Name, name = post.name, id = id })
+	context.audit.record("voxgram.report", { player = player, target = post.userId, detail = `#{id}` })
 	return { ok = true, message = context.text("voxgram.reported", nil, player) }
 end
 
 local function registerCommands(commands: any)
 	commands.on("phone posts", function(call)
 		local target = call.args.target
-		local list = readUser(target.userId)
-		if list == nil then
-			call.fail("voxgram.err.read")
-			return
-		elseif #list == 0 then
+		local list = ofUser(target.userId)
+		if #list == 0 then
 			call.reply("voxgram.posts.none", { name = target.name })
 			return
 		end
@@ -370,33 +259,29 @@ local function registerCommands(commands: any)
 			if index > STAFF_LINES then
 				break
 			end
-			local key, n = Rules.ago(now() - post.t)
+			local key, n = Rules.ago(now() - post.at)
 			call.reply("voxgram.posts.line", {
 				id = post.id,
 				when = context.text(key, { n = n }, call.player),
-				likes = post.l,
-				caption = post.c or "-",
+				likes = post.likes,
+				caption = post.caption or "-",
 			})
 		end
 	end)
 
 	commands.on("phone deletepost", function(call)
-		readFeed()
-		local post = known(call.args.id)
+		local post = Rules.find(posts, call.args.id)
 		if post == nil then
 			call.fail("voxgram.err.unknown")
 			return
 		end
-		if post.u ~= call.player.UserId and not context.perms.outranksAsync(call.player, post.u) then
-			call.fail("voxgram.err.rank", { name = post.n })
+		if post.userId ~= call.player.UserId and not context.perms.outranksAsync(call.player, post.userId) then
+			call.fail("voxgram.err.rank", { name = post.name })
 			return
 		end
-		if not erase(post) then
-			call.fail("voxgram.err.save")
-			return
-		end
-		call.ok("voxgram.deleted", { id = post.id, name = post.n })
-		local author = context.getModule("Contacts").here(post.u)
+		erase(post.id)
+		call.ok("voxgram.deleted", { id = post.id, name = post.name })
+		local author = context.getModule("Contacts").here(post.userId)
 		if author and author ~= call.player then
 			context.phone.notify(author, "voxgram.notice.deleted")
 		end
@@ -433,8 +318,7 @@ end
 
 function Voxgram.init(ctx: Types.Context)
 	context = ctx
-	store = Voxgram.services.store or Store.new()
-	feed, users, share, pending, sending, authors, publishing, where = nil, {}, {}, {}, {}, {}, {}, {}
+	posts, lastId, share, publishing, where = {}, 0, {}, {}, {}
 	registerCommands(ctx.commands)
 	ctx.data.onMessage(function(player: any, section: any, body: any): any
 		section.bannedUntil = body.ban
@@ -455,13 +339,6 @@ end
 
 function Voxgram.start(_ctx: Types.Context)
 	Players.PlayerRemoving:Connect(Voxgram.forget)
-	task.spawn(function()
-		while true do
-			task.wait(FLUSH_SECONDS)
-			Voxgram.flushAsync()
-		end
-	end)
-	game:BindToClose(Voxgram.flushAsync)
 end
 
 return Voxgram

@@ -53,6 +53,7 @@ local problem: string? = nil
 local loading = false
 local draft: Draft? = nil
 local sending = false
+local shooting = false
 
 local function redraw()
 	context.phone.refresh(APP)
@@ -250,9 +251,11 @@ end
 
 -- A câmera precisa da tela toda: o celular vai para o bolso e volta com a foto.
 local function shoot(own: Draft)
+	shooting = true
 	context.hud.cover(Camera.close)
 	Camera.open(function(capture: any, view: Rules.View?)
 		context.hud.cover(nil)
+		shooting = false
 		if draft ~= own then
 			return
 		end
@@ -571,6 +574,13 @@ function Voxgram.start(ctx: Types.Context)
 		order = 6,
 		draw = draw,
 	})
+	-- Guardou o celular: o que estava escrito não fica para depois. A câmera também o guarda, e uma
+	-- publicação que está indo pode falhar e precisar do rascunho.
+	ctx.phone.toggled:Connect(function(open: boolean)
+		if not open and not shooting and not sending then
+			draft = nil
+		end
+	end)
 end
 
 return Voxgram
