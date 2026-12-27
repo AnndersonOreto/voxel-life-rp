@@ -328,7 +328,7 @@ O módulo [Inventory](src/modules/Inventory) guarda os itens de cada jogador, po
 | 9 espaços na barra | todos |
 | 9 no inventário | todos |
 | 9 da mochila | quem comprou a mochila (até lá, a linha aparece apagada) |
-| 9 do VIP | quem é VIP (para os outros, a linha aparece apagada) |
+| 9 do VIP | quem é VIP (para os outros, a linha aparece apagada). Sem mochila, a linha do VIP desce para junto dos bolsos |
 
 - **1 a 9** (R1 e L1 no controle) pega o item na mão, e todos veem; a mesma tecla guarda. **Clique** (R2) usa.
 - **E** (Y no controle, botão no toque) abre o inventário. Com um botão de interação na tela ("E Abrir"), o E é do ponto; o **G** abre sempre.
@@ -348,9 +348,9 @@ O módulo [Vip](src/modules/Vip) cuida do VIP de 30 dias, que vale em todas as c
 - **`/vip`** abre a janela: quanto falta, o que o VIP dá e a compra. O preço vem do Roblox.
 - **Staff (administrador):** `/vip give <jogador> <dias>` soma dias, `/vip take <jogador> [dias]` tira (sem os dias, tira tudo) e `/purchases <jogador>` lista as compras com Robux. Valem também para quem está fora do jogo.
 - **Avisos no chat:** 3 dias antes de acabar e quando acaba.
-- **O que o VIP dá hoje:** a frente da fila, a cidade VIP, a linha a mais no inventário e a etiqueta `[VIP]`.
+- **O que o VIP dá hoje:** a frente da fila, a cidade VIP, a linha a mais no inventário, a tag `[VIP]` e o salário extra de $2.000 no banco a cada nível ganho jogando (1 hora ativa; nível dado pela staff não paga). Quem paga é o módulo [Salary](src/modules/Salary).
 - **O produto** é criado no Creator Hub de cada experiência, e o ID vai em [src/shared/Products.luau](src/shared/Products.luau). Sem o ID, a compra fica indisponível.
-- **Ajustes** na chave `Vip`: dias por compra e quantos dias antes avisar.
+- **Ajustes** na chave `Vip`: dias por compra, quantos dias antes avisar e o salário extra.
 
 ## Dinheiro: banco e carteira
 

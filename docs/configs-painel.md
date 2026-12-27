@@ -473,6 +473,26 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `dusk` | Hora em que anoitece (1 a 24) (de 1 a 24) | `21` |
 | `nightMinutes` | Minutos reais da noite (de 1 a 240) | `8` |
 
+## Vip
+
+- **Chave:** `Vip`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Vip. days: Quantos dias uma compra de VIP soma (inteiro; de 1 a 365). Padrão: 30 | salary: Salário extra do VIP, no banco, a cada nível ganho jogando (1 hora ativa) (inteiro; de 1 a 1000000). Padrão: 2000 | warnDays: Quantos dias antes de acabar o jogador recebe o aviso (0 = sem aviso) (inteiro; de 0 a 30). Padrão: 3
+
+```json
+{
+  "days": 30,
+  "salary": 2000,
+  "warnDays": 3
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `days` | Quantos dias uma compra de VIP soma (inteiro; de 1 a 365) | `30` |
+| `salary` | Salário extra do VIP, no banco, a cada nível ganho jogando (1 hora ativa) (inteiro; de 1 a 1000000) | `2000` |
+| `warnDays` | Quantos dias antes de acabar o jogador recebe o aviso (0 = sem aviso) (inteiro; de 0 a 30) | `3` |
+
 ## Vitals
 
 - **Chave:** `Vitals`

@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Keys = require(ReplicatedStorage.Shared.Core.Keys)
 local Products = require(ReplicatedStorage.Shared.Products)
 local Rules = require(ReplicatedStorage.Modules.Vip.Rules)
+local Text = require(ReplicatedStorage.Shared.Core.Text)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 local Window = require(script.Window)
 
@@ -85,6 +86,7 @@ function Vip.start(ctx: Types.Context)
 			price = if product and step ~= "paid" and left ~= 0 then price else nil,
 			canBuy = canBuy,
 			note = note,
+			salary = Text.money(ctx.language(), ctx.config.salary),
 		})
 	end
 

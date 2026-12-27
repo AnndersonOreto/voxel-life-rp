@@ -2,7 +2,7 @@
 -- Runtime do Vip no servidor: soma os dias comprados, avisa antes de acabar e abre a
 -- janela do /vip.
 --
--- Para os outros módulos: Vip.is(player). Para dar algo ao VIP, prefira uma permissão com
+-- Para os outros módulos: Vip.is(player) e Vip.salary(player). Para dar algo ao VIP, prefira uma permissão com
 -- default = "vip" no manifesto.
 
 local Players = game:GetService("Players")
@@ -26,6 +26,11 @@ local context: Types.Context
 
 function Vip.is(player: any): boolean
 	return context.perms.expiresAt(player, Rules.GROUP) ~= nil
+end
+
+-- Quanto o VIP soma ao salário de cada hora ativa (0 = não é VIP). Quem paga é o módulo Salary.
+function Vip.salary(player: any): number
+	return if Vip.is(player) then context.config.salary else 0
 end
 
 local function leftText(target: any, seconds: number): string

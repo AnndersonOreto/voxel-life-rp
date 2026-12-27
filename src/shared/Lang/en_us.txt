@@ -1186,6 +1186,8 @@ vip.perk.queue = Skip the line
 vip.perk.queue.sub = In the queue for full cities
 vip.perk.city = VIP city
 vip.perk.city.sub = A city just for VIPs
+vip.perk.salary = +{amount} per hour
+vip.perk.salary.sub = Extra salary every time you level up
 vip.perk.slots = +9 slots
 vip.perk.slots.sub = One more row in your inventory
 vip.perk.tag = [VIP] tag
@@ -1215,3 +1217,6 @@ vip.err.forever = {name}'s VIP has no end. To remove it, use /vip take {name}.
 vip.err.rank = {name} has a rank equal to or above yours.
 vip.err.read = The data could not be read right now. Try again in a moment.
 vip.err.staff = That could not be done right now, and nothing changed. Try again in a moment.
+
+salary.entry.vip = VIP salary
+salary.paid.vip = VIP salary: +{amount} in the bank.

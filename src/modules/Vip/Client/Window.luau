@@ -32,6 +32,7 @@ export type View = {
 	price: number?,
 	canBuy: boolean,
 	note: string,
+	salary: string, -- o salário extra por hora
 }
 
 export type Options = {
@@ -70,6 +71,15 @@ local ICONS: { [string]: { Block } } = {
 		block(43, 35, 18, 24, "fraco"),
 	},
 	city = {},
+	salary = {
+		block(4, 16, 56, 32),
+		block(24, 22, 16, 20, "furo"),
+		block(28, 26, 8, 12),
+		block(9, 21, 7, 5, "furo"),
+		block(48, 21, 7, 5, "furo"),
+		block(9, 38, 7, 5, "furo"),
+		block(48, 38, 7, 5, "furo"),
+	},
 	slots = {
 		block(22, 5, 20, 5),
 		block(22, 5, 5, 9),
@@ -102,7 +112,7 @@ for _, list in
 do
 	table.move(list, 1, #list, #ICONS.city + 1, ICONS.city)
 end
-local PERKS = { "queue", "city", "slots", "tag" }
+local PERKS = { "queue", "city", "salary", "slots", "tag" }
 
 local function make(className: string, props: { [string]: any }, parent: Instance?): any
 	local instance: any = Instance.new(className)
@@ -341,12 +351,11 @@ function Window.new(options: Options)
 	local buyText = label({
 		Name = "Texto",
 		FontFace = Style.FontBold,
-		Position = UDim2.fromOffset(16, 0),
-		Size = UDim2.new(1, -32, 1, 0),
-		TextScaled = true,
+		Position = UDim2.fromOffset(8, 0),
+		Size = UDim2.new(1, -16, 1, 0),
+		TextSize = 27,
 		TextXAlignment = Enum.TextXAlignment.Center,
 	}, cap)
-	make("UITextSizeConstraint", { MaxTextSize = 28 }, buyText)
 	buy:GetPropertyChangedSignal("GuiState"):Connect(function()
 		local now = buy.GuiState
 		cap.Position = UDim2.fromOffset(0, if now == Enum.GuiState.Press then 4 else 0)
@@ -369,7 +378,7 @@ function Window.new(options: Options)
 		end
 		local tall = screen.Y > screen.X
 		local small = not tall and screen.Y < 600
-		local row = if small then 72 elseif tall then 88 else 104
+		local row = if small then 62 elseif tall then 76 else 92
 		local gap = if small then 14 else 40 -- entre a lista e o botão
 		local height = row * #PERKS + gap + BUTTON + NOTE
 		for index, one in rows do
@@ -414,7 +423,7 @@ function Window.new(options: Options)
 		tillName.Visible, till.Visible = view.till ~= nil, view.till ~= nil
 		tillName.Text, till.Text = options.text("vip.card.till"), view.till or ""
 		for index, perk in PERKS do
-			rows[index].name.Text = options.text(`vip.perk.{perk}`)
+			rows[index].name.Text = options.text(`vip.perk.{perk}`, { amount = view.salary })
 			rows[index].detail.Text = options.text(`vip.perk.{perk}.sub`)
 		end
 		-- U+E002 é o símbolo do Robux nas fontes do Roblox.

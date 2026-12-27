@@ -67,6 +67,9 @@
         "Report": {
           "$path": "src/modules/Report/Shared"
         },
+        "Salary": {
+          "$path": "src/modules/Salary/Shared"
+        },
         "Sprint": {
           "$path": "src/modules/Sprint/Shared"
         },
@@ -139,6 +142,9 @@
         },
         "Report": {
           "$path": "src/modules/Report/Server"
+        },
+        "Salary": {
+          "$path": "src/modules/Salary/Server"
         },
         "Sprint": {
           "$path": "src/modules/Sprint/Server"

@@ -1,7 +1,8 @@
 --!strict
 -- A janela do inventário (desenho escolhido pelo dono em 26/12): o jogo escurece e desfoca, e
 -- os quadrados ficam soltos na tela. De cima para baixo: VIP, mochila, bolsos e, um pouco
--- separada, a barra de 1 a 9. Linha que o jogador não tem aparece mais escura.
+-- separada, a barra de 1 a 9. Linha que o jogador não tem aparece mais escura. Quem tem VIP e não
+-- tem mochila vê a mochila em cima, para os espaços liberados ficarem juntos.
 --
 --   Mouse em cima (ou o item escolhido no controle) mostra os detalhes do item.
 --   Arrastar move a pilha (botão direito: metade). Para fora dos quadrados, larga no chão.
@@ -70,6 +71,7 @@ local TALL: Sizes = {
 	label = 11,
 }
 local ORDER = { Rules.VIP, Rules.BACKPACK, Rules.EXTRA, Rules.BAR }
+local ORDER_NO_BACKPACK = { Rules.BACKPACK, Rules.VIP, Rules.EXTRA, Rules.BAR }
 local DRAG_PIXELS = 7
 local DOUBLE_SECONDS = 0.35
 
@@ -124,6 +126,7 @@ function Window.new(options: Options)
 	local held = 0 -- espaço da barra na mão
 	local cells: { [number]: Cell } = {}
 	local sizes = WIDE
+	local lines = ORDER -- as linhas, de cima para baixo
 	local refreshTip: () -> () = function() end
 
 	local function touching(): boolean
@@ -379,10 +382,7 @@ function Window.new(options: Options)
 		elseif marked then
 			cell.border(WHITE, 0)
 		else
-			cell.border(
-				if row == Rules.VIP and open then Style.Colors.vip else WHITE,
-				if not open then 0.9 elseif over then 0.35 elseif row == Rules.VIP then 0.5 else 0.68
-			)
+			cell.border(WHITE, if not open then 0.9 elseif over then 0.35 else 0.68)
 		end
 		local lifted = ghost.Visible and ghost:GetAttribute("De") == slot
 		cell.canvas.Visible, cell.amount.Visible = not lifted, not lifted
@@ -714,7 +714,7 @@ function Window.new(options: Options)
 		local width = columns + (if sizes.side > 0 then gap + sizes.side else 0)
 		local y = 0
 		local tops: { [number]: number } = {}
-		for _, row in ORDER do
+		for _, row in lines do
 			if row == Rules.BAR then
 				y += sizes.split
 			elseif sizes.name > 0 then
@@ -796,6 +796,11 @@ function Window.new(options: Options)
 	-- Mostra um inventário. held: espaço da barra que está na mão.
 	function self.render(nextBag: Rules.Bag, heldSlot: number)
 		bag, held = nextBag, heldSlot
+		local rows = if bag.vip and not bag.backpack then ORDER_NO_BACKPACK else ORDER
+		if rows ~= lines then
+			lines = rows
+			layout()
+		end
 		for slot, cell in cells do
 			local stack = Rules.get(bag, slot)
 			local id = if stack then stack.id else ""

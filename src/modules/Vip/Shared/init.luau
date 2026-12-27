@@ -3,7 +3,7 @@
 --
 -- O VIP é o grupo `vip` das permissões, com data para acabar: vale em todas as cidades, e cada
 -- módulo decide o que ele dá pelo grupo ou por uma permissão com default "vip" (a fila e a cidade
--- VIP no Cities, a linha a mais no Inventory, a etiqueta no Chat e no Tags).
+-- VIP no Cities, a linha a mais no Inventory, a etiqueta no Chat e no Tags, o salário extra no Salary).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -20,6 +20,7 @@ local manifest: Types.Manifest = {
 	Config = {
 		days = 30,
 		warnDays = 3,
+		salary = 2000,
 	},
 	ConfigRules = {
 		days = { description = "Quantos dias uma compra de VIP soma", min = 1, max = 365, integer = true },
@@ -27,6 +28,12 @@ local manifest: Types.Manifest = {
 			description = "Quantos dias antes de acabar o jogador recebe o aviso (0 = sem aviso)",
 			min = 0,
 			max = 30,
+			integer = true,
+		},
+		salary = {
+			description = "Salário extra do VIP, no banco, a cada nível ganho jogando (1 hora ativa)",
+			min = 1,
+			max = 1000000,
 			integer = true,
 		},
 	},

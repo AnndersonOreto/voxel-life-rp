@@ -527,6 +527,8 @@ ctx.purchases.available("vip") -- o produto já existe nesta experiência?
 - Nunca entregue nada pelo `PromptProductPurchaseFinished`: ele não prova que a compra foi paga.
 - Nos testes, `ctx.purchases.buy(player, "vip")` compra de mentira.
 
+**Salário por hora:** o módulo [Salary](Salary) paga no banco quando o jogador sobe de nível jogando. Hoje é só o extra do VIP (`Vip.salary(player)`, config `salary` do Vip).
+
 **Dar algo a quem é VIP:** prefira uma permissão com `default = "vip"` no manifesto e `ctx.perms.has(player, nó)`. O VIP é o grupo `vip` com data para acabar; `ctx.perms.changed` avisa quando ele entra ou sai. Para grupos com data: `ctx.perms.expiresAt`, `expiresAtAsync` e `extendAsync`.
 
 ## Dinheiro (`Eco`)
