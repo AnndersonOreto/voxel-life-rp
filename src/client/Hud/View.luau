@@ -8,7 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local Icons = require(script.Parent.Icons)
+local Icons = require(ReplicatedStorage.Shared.Icons)
 local Rules = require(ReplicatedStorage.Shared.Core.Hud)
 local Slot = require(ReplicatedStorage.Shared.Slot)
 local Style = require(ReplicatedStorage.Shared.Style)
@@ -21,7 +21,9 @@ local SOFT = Color3.fromRGB(195, 202, 219)
 local PANEL = 0.38 -- transparência dos fundos
 local HELD = Color3.fromRGB(120, 134, 148) -- item na mão
 local DISC = 0.18 -- e das bolinhas dos ícones
-local PHONE = Vector2.new(216, 400)
+local PHONE = Vector2.new(286, 560) -- o aparelho
+local PHONE_LOW = 430 -- a altura dele no celular deitado: menos conteúdo, letras maiores
+local PHONE_SHARE = 0.55 -- PC: quanto da altura da tela ele ocupa
 local FILL_TIME = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local PHONE_TIME = TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 local BLINK = TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
@@ -42,7 +44,6 @@ export type Options = {
 	buttons: { [string]: TextButton }, -- toque nos botões redondos (idem)
 	onItem: (index: number) -> (),
 	onCash: () -> (),
-	onHome: () -> (),
 }
 
 local function make(className: string, props: { [string]: any }, parent: Instance?): any
@@ -191,6 +192,7 @@ function View.new(options: Options)
 	local setCrowded: (crowded: boolean) -> () = function() end
 	local setCovered: () -> () = function() end
 	local covered = false -- a janela de um módulo está na frente
+	local phoneUp = false -- no toque, o telefone aberto esconde a barra de itens
 
 	-- Os efeitos com tempo, em cima das barras: ícone e relógio, lado a lado.
 	local function effects(parent: Instance, layout: Rules.Layout)
@@ -570,7 +572,7 @@ function View.new(options: Options)
 		end
 		updates.itens = function(view: any)
 			hasItems = view ~= nil
-			row.Visible = hasItems and not covered
+			row.Visible = hasItems and not covered and not (touch and phoneUp)
 			if view == nil then
 				return
 			end
@@ -595,7 +597,7 @@ function View.new(options: Options)
 			end
 		end
 		setCovered = function()
-			row.Visible = hasItems and not covered
+			row.Visible = hasItems and not covered and not (touch and phoneUp)
 		end
 		return row
 	end
@@ -689,45 +691,38 @@ function View.new(options: Options)
 	end
 
 	-- O aparelho. O conteúdo é do módulo do celular.
-	local function phone(parent: Instance, layout: Rules.Layout, touch: boolean, height: number)
-		local size = if touch then math.min(0.68, (height - 16) / PHONE.Y) else 1
-		local shut = UDim2.new(1, -layout.margin, 1, PHONE.Y * size + 40)
+	local function phone(parent: Instance, layout: Rules.Layout, touch: boolean, area: Vector2)
+		local tall = if touch and area.X > area.Y then PHONE_LOW else PHONE.Y
+		local size = if touch
+			then math.min(1, (area.Y - 16) / tall, (area.X - 16) / PHONE.X)
+			else area.Y * PHONE_SHARE / tall
+		local shut = UDim2.new(1, -layout.margin, 1, tall * size + 40)
 		local open = UDim2.new(1, -layout.margin, 1, if touch then -8 else -layout.margin)
 		local body = box({
 			Name = "celular",
 			AnchorPoint = Vector2.new(1, 1),
 			Position = shut,
-			Size = UDim2.fromOffset(PHONE.X, PHONE.Y),
-			BackgroundColor3 = Color3.fromRGB(11, 13, 21),
+			Size = UDim2.fromOffset(PHONE.X, tall),
+			BackgroundColor3 = WHITE,
 			BackgroundTransparency = 0,
 			Active = true, -- o toque não passa para o jogo
 			Visible = false,
 			ZIndex = 10,
 		}, parent)
 		make("UIScale", { Scale = size }, body)
-		Style.corner(body, UDim.new(0, 30))
-		make("UIStroke", { Color = Color3.fromRGB(48, 54, 72), Thickness = 1.5 }, body)
+		Style.corner(body, UDim.new(0, 44))
+		local metal = Style.Phone.metal
+		make("UIGradient", {
+			Rotation = 30,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, metal[1]),
+				ColorSequenceKeypoint.new(0.18, metal[2]),
+				ColorSequenceKeypoint.new(0.8, metal[3]),
+				ColorSequenceKeypoint.new(1, metal[4]),
+			}),
+		}, body)
 		local canvas = options.frames.celular
 		canvas.Parent = body
-		-- A barrinha de baixo guarda o telefone, como nos aparelhos de verdade.
-		local home: TextButton = make("TextButton", {
-			Name = "Guardar",
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -6),
-			Size = UDim2.fromOffset(120, 26),
-			BackgroundTransparency = 1,
-			Text = "",
-			ZIndex = 3,
-		}, body)
-		local bar = box({
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -8),
-			Size = UDim2.fromOffset(70, 4),
-			BackgroundColor3 = WHITE,
-			BackgroundTransparency = 0.1,
-		}, home)
-		Style.corner(bar, ROUND)
-		home.Activated:Connect(options.onHome)
 		local token = 0
 		return function(show: boolean, animate: boolean)
 			token += 1
@@ -747,7 +742,7 @@ function View.new(options: Options)
 				end)
 			end
 		end,
-			PHONE.Y * size
+			tall * size
 	end
 
 	-- Botões redondos do toque, em volta do pulo do Roblox.
@@ -942,7 +937,7 @@ function View.new(options: Options)
 		end
 
 		-- Canto de baixo à direita: arma, veículo e o telefone.
-		local phoneSet, phoneHeight = phone(main, layout, touch, size.Y)
+		local phoneSet, phoneHeight = phone(main, layout, touch, size)
 		local stack = box({
 			Name = "CantoDeBaixo",
 			AnchorPoint = Vector2.new(1, 1),
@@ -1037,9 +1032,9 @@ function View.new(options: Options)
 			arrange()
 		end
 		setPhone = function(open: boolean, animate: boolean)
-			phoneOpen = open
+			phoneOpen, phoneUp = open, open
 			phoneSet(open, animate)
-			arrange()
+			setCovered()
 		end
 		setCrowded = function(value: boolean)
 			crowded = value

@@ -309,15 +309,6 @@ hello.hud.wanted.sub = The police are after you
 hello.hud.job.desempregado = Unemployed
 hello.hud.job.taxista = Taxi driver
 hello.hud.gun = Pistol
-hello.hud.app.mensagens = Messages
-hello.hud.app.contatos = Contacts
-hello.hud.app.banco = Bank
-hello.hud.app.mapa = Map
-hello.hud.app.veiculos = Vehicles
-hello.hud.app.servicos = Services
-hello.hud.app.perfil = Profile
-hello.hud.app.fitness = Fitness
-hello.hud.app.fotos = Photos
 
 # ---------------------------------------------------------------- Time
 time.perm.view = See the city time (/time)
@@ -823,6 +814,8 @@ level.afk.tag = Away
 level.afk.yes = {name} is away. Idle for {idle}.
 level.afk.no = {name} is active. Last action {idle} ago.
 level.mine = Level {level}, with {xp}/{needed} XP. {minutes} active min left until the next one.
+level.phone = Level {level}
+level.phone.xp = {xp}/{needed} XP
 level.set = {name} is now level {level}.
 level.added = Levels added to {name}: {count}.
 level.playtime = Your active time: {city} in this city and {all} in all of them.
@@ -860,6 +853,9 @@ chat.tag.moderador = Moderator
 chat.tag.coordenador = Coordinator
 chat.tag.administrador = Admin
 chat.tag.dono = Owner
+chat.phone.job = Job
+chat.phone.rank = Role
+chat.phone.none = None
 chat.tag.vip = VIP
 chat.tag.faction = Faction
 chat.tag.staff = Staff
@@ -991,6 +987,16 @@ vitals.err.loading = Your data is still loading. Try again in a moment.
 vitals.err.notHere = {name} isn't in this city.
 vitals.err.save = Couldn't change {name}'s data right now. Try again.
 
+vitals.app = Fitness
+vitals.app.life = Health
+vitals.app.stamina = Stamina
+vitals.app.food = Hunger
+vitals.app.drink = Thirst
+vitals.app.gym = Gym
+vitals.app.gym.level = Level {level}
+vitals.app.gym.bonus = +{life} health and +{stamina} stamina
+vitals.app.rest = Workout rest
+
 # ---------------------------------------------------------------- Sprint
 sprint.perm.use = See the sprint help and change the camera
 sprint.cmd.sprint = Explains how to sprint
@@ -1005,6 +1011,7 @@ steps.perm.use = Change the footstep volume
 steps.cmd.steps = Shows the footstep volume
 steps.cmd.volume = Changes the footstep volume, only for you
 steps.help = Footstep volume: {volume}. To change it, use /steps volume and a number from 0 to 100 (50 is normal).
+steps.phone = Footsteps
 steps.volume.set = Footstep volume: {volume}.
 steps.volume.off = You will not hear footsteps anymore.
 steps.err.loading = Your data is still loading. Try again in a moment.
@@ -1066,6 +1073,27 @@ eco.top.empty = There is nobody on the list yet.
 eco.done.withdraw = You withdrew {amount}.
 eco.done.deposit = You deposited {amount}.
 eco.death = You lost *{amount}* from your wallet. You have {left} left. The money in the bank is safe.
+eco.app = Bank
+eco.app.balance = Balance
+eco.app.wallet = Wallet {amount}
+eco.app.more = See more
+eco.app.empty = No activity yet.
+eco.app.near = Nearest ATM
+eco.app.near.at = {place} · {meters} m
+eco.app.near.none = Searching...
+eco.place.other = ATM
+eco.place.banco = Bank
+eco.place.caixa_da_praia = Beach ATM
+eco.place.caixa_do_residencial = Residential ATM
+eco.place.caixa_industrial = Industrial ATM
+eco.place.delegacia = Police Station
+eco.place.estacao_centro = Central Station
+eco.place.hospital = Hospital
+eco.place.hotel = Hotel
+eco.place.jornal = Newspaper
+eco.place.mercado = Market
+eco.place.posto_1 = Gas station
+eco.place.terminal = Airport
 eco.entry.start = Starting money
 eco.entry.withdraw = Withdrawal
 eco.entry.deposit = Deposit
@@ -1223,6 +1251,17 @@ vip.err.staff = That could not be done right now, and nothing changed. Try again
 
 salary.entry.vip = VIP salary
 salary.paid.vip = VIP salary: +{amount} in the bank.
+
+# ---------------------------------------------------------------- Phone
+phone.app.profile = Profile
+phone.app.settings = Settings
+phone.profile.marital = Marital status
+phone.profile.single = Single
+phone.settings.sound = Game volume
+phone.settings.language = Language
+phone.settings.notify = Notifications
+phone.settings.notifySound = Notification sound
+phone.notice.now = now
 
 # ---------------------------------------------------------------- Cash
 cash.name = Cash

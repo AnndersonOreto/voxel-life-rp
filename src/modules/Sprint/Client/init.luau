@@ -89,6 +89,14 @@ function Sprint.start(ctx: Types.Context)
 		end
 	end)
 
+	-- Com o celular do jogo aberto, só se anda.
+	task.spawn(function()
+		local busy = me:WaitForChild(CoreSimulation.CONTEXT_NAME):WaitForChild("SprintBusyAction") :: InputAction
+		ctx.phone.toggled:Connect(function(open: boolean)
+			busy:Fire(open)
+		end)
+	end)
+
 	-- O botão do celular entra na ação que o servidor criou para este jogador.
 	task.spawn(function()
 		local context = me:WaitForChild(CoreSimulation.CONTEXT_NAME)

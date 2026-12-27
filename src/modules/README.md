@@ -475,10 +475,10 @@ fome.release() -- devolve
 | `efeitos` | `{ list = { { icon, text } } }`: o que vale por um tempo, acima das barras. É do módulo Vitals (o descanso do treino) |
 | `nivel` | `{ xp, level }`, em texto (`"3/6"`, `"12"`). É do módulo Level |
 | `profissao`, `staff` | `{ text }`, já traduzido. `profissao` é só o nome da profissão |
-| `itens` | `{ items = { [1..9] = { icon, amount? } }, selected?, onSelect? }`: `icon` é um emoji ou o nome de um ícone de [Icons.luau](../client/Hud/Icons.luau); no lugar dele, `draw` é uma função que desenha dentro do quadro. É do módulo Inventory |
+| `itens` | `{ items = { [1..9] = { icon, amount? } }, selected?, onSelect? }`: `icon` é um emoji ou o nome de um ícone de [Icons.luau](../shared/Icons.luau); no lugar dele, `draw` é uma função que desenha dentro do quadro. É do módulo Inventory |
 | `arma` | `{ name, icon?, ammo?, reserve? }` |
 | `veiculo` | `{ speed, fuel?, condition? }`, os dois últimos de 0 a 100 |
-| `celular` | `{}` mostra a tecla X (ou o botão no toque). A tela vai em `slot.content` (216×400); `open`, `close`, `isOpen` e o sinal `toggled` |
+| `celular` | É do módulo Phone. Para pôr um app no celular, veja [Celular](#celular-ctxphone) |
 | `correr`, `inventario` | `{}` mostra o botão perto do pulo, só no toque. O botão está em `slot.button`, para o `UIButton` de um `InputBinding` |
 
 **Avisos**, no cliente ou no servidor, em três lugares: `baixo` (o que fazer agora), `esquerda` (explicação) e `centro` (grande, para o que importa muito; some em 4 s se não disser outro tempo):
@@ -507,6 +507,37 @@ Teclas já em uso: **H** esconde e mostra a HUD, **X** (seta para cima no contro
 **Tecla de um módulo:** use [Keys](../shared/Core/Keys.luau) (`Keys.context`, `Keys.bind` e `Keys.mount`) e não `action.Pressed`. Com Server Authority, o Roblox repete o `Pressed` de um toque só; o `Keys` chama uma vez por toque e ignora enquanto o jogador digita. Não ponha o contexto debaixo do jogador: o Roblox manda essas ações ao servidor, que não as conhece e enche o log de "Unknown action nil".
 
 O Hello tem um exemplo com todos os encaixes: `/hudexemplo pe|correndo|procurado|dirigindo|fome|off` ([HudExample.luau](Hello/Client/HudExample.luau)).
+
+## Celular (`ctx.phone`)
+
+O aparelho é da HUD, e a tela dele é do módulo [Phone](Phone). Cada módulo registra o próprio app, no cliente; módulo desligado não deixa ícone.
+
+```lua
+ctx.phone.app({
+	id = "taxi",
+	name = "taxi.app", -- chave de texto
+	icon = "pino", -- um desenho de src/shared/Icons.luau
+	colors = { Color3, Color3 }, -- o degradê do ícone (guarde em Style.Phone)
+	order = 50, -- posição na tela inicial
+	draw = function(page)
+		page.title(ctx.text("taxi.app"))
+		local card = page.card()
+		local set = page.row(card, "Corridas", "3") -- set("4") troca o valor
+		page.every(1, function() ... end) -- roda agora e a cada segundo, até a página fechar
+	end,
+})
+-- Uma parte dentro do app de outro módulo (ex.: o som de passos, nos Ajustes):
+ctx.phone.section({ app = "ajustes", group = "som", order = 20, draw = function(page, card) ... end })
+```
+
+- **As peças** da página estão em [Kit.luau](Phone/Client/Kit.luau): `title`, `card`, `row`, `item`, `note`, `bar`, `rings`, `link`, `slider`, `choice`, `switch`, `text`, `every` e `connect`. Use só elas: os apps ficam com a mesma cara e tudo se desliga quando a página fecha.
+- `group` junta partes no mesmo cartão. Grupos de hoje: `topo`, `nivel` e `dados` no `perfil`; `som`, `idioma` e `avisos` nos `ajustes`.
+- `ctx.phone.refresh("taxi")` redesenha o app se ele estiver aberto, sem perder a rolagem. `isOpen()` e o sinal `toggled` dizem se o celular está aberto.
+- **Notificação:** no servidor, `ctx.phone.notify(player, "taxi.called", { name = "Ana" })`. Aparece no alto da tela, no idioma do jogador, mesmo com o celular guardado, e tocar nela abre o app do módulo. Os avisos dos comandos da staff também passam por lá, além do chat.
+- **Os dados continuam no servidor.** O app só mostra e pede, como qualquer tela.
+- **Idioma:** `ctx.setLanguage(player, "en")` no servidor, `ctx.setLanguage("en")` no cliente. O Phone guarda a escolha para todas as cidades.
+
+**Som:** todo som do jogo passa pelo volume geral do celular ([Audio.luau](../shared/Core/Audio.luau)): `sound.SoundGroup = Audio.group()` num `Sound`, ou `Audio.wire(player)` num `AudioPlayer`.
 
 ## Compras com Robux e VIP
 

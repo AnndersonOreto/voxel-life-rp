@@ -169,6 +169,76 @@ Style.Vip = {
 	buttonOff = { rgb(112, 116, 126), rgb(92, 96, 106), rgb(62, 65, 74), rgb(190, 194, 204) },
 }
 
+-- O celular do jogo: um smartphone claro (escolha do dono em 27/12).
+Style.Phone = {
+	metal = { rgb(91, 96, 107), rgb(27, 29, 35), rgb(12, 13, 16), rgb(75, 79, 89) }, -- carcaça
+	island = rgb(0, 0, 0), -- o recorte da câmera
+	page = rgb(238, 240, 244), -- fundo dos apps
+	card = rgb(255, 255, 255),
+	dark = rgb(23, 24, 29), -- cartão escuro
+	ink = rgb(20, 22, 28),
+	muted = rgb(108, 114, 128),
+	line = rgb(230, 232, 238),
+	track = rgb(217, 220, 228), -- fundo dos controles
+	blue = rgb(31, 124, 240),
+	blueDark = rgb(21, 101, 224),
+	good = rgb(22, 153, 74),
+	bad = rgb(232, 36, 63),
+	switch = rgb(52, 199, 89),
+	vip = rgb(184, 134, 11),
+	shadow = rgb(0, 0, 0),
+	-- ícones dos apps: em cima e embaixo
+	profile = { rgb(58, 160, 255), rgb(21, 101, 224) },
+	fitness = { rgb(255, 106, 136), rgb(232, 36, 63) },
+	bank = { rgb(180, 92, 255), rgb(122, 31, 209) },
+	settings = { rgb(169, 176, 187), rgb(106, 114, 128) },
+	system = { rgb(64, 72, 96), rgb(26, 30, 44) }, -- avisos sem app
+	-- anéis do Fitness
+	life = rgb(255, 59, 92),
+	stamina = rgb(33, 165, 255),
+	food = rgb(255, 154, 46),
+	drink = rgb(20, 201, 160),
+	-- papel de parede: a cidade em blocos, conforme a hora do jogo. sky: de cima para baixo.
+	wallpaper = {
+		dia = {
+			sky = { rgb(63, 155, 232), rgb(143, 203, 245), rgb(213, 237, 250) },
+			sun = rgb(255, 243, 176),
+			cloud = rgb(226, 241, 252),
+			mountain = rgb(122, 135, 145),
+			snow = rgb(238, 243, 246),
+			buildings = { rgb(207, 213, 214), rgb(150, 97, 79), rgb(224, 177, 90), rgb(95, 127, 153) },
+			window = rgb(51, 83, 107),
+			ground = rgb(90, 127, 51),
+			tree = rgb(79, 143, 42),
+			trunk = rgb(90, 58, 28),
+		},
+		tarde = {
+			sky = { rgb(74, 59, 125), rgb(168, 86, 140), rgb(244, 154, 108) },
+			sun = rgb(255, 227, 154),
+			cloud = rgb(196, 120, 150),
+			mountain = rgb(91, 63, 120),
+			snow = rgb(233, 183, 185),
+			buildings = { rgb(53, 38, 79), rgb(67, 44, 88), rgb(44, 33, 69), rgb(60, 41, 84) },
+			window = rgb(255, 211, 107),
+			ground = rgb(36, 26, 56),
+			tree = rgb(59, 43, 80),
+			trunk = rgb(30, 20, 44),
+		},
+		noite = {
+			sky = { rgb(11, 16, 48), rgb(28, 35, 80), rgb(51, 58, 112) },
+			sun = rgb(232, 236, 255),
+			cloud = rgb(38, 46, 92),
+			mountain = rgb(27, 32, 64),
+			snow = rgb(74, 82, 128),
+			buildings = { rgb(16, 20, 44), rgb(22, 27, 56), rgb(12, 16, 36), rgb(19, 24, 50) },
+			window = rgb(255, 211, 107),
+			ground = rgb(10, 13, 30),
+			tree = rgb(18, 26, 38),
+			trunk = rgb(8, 10, 22),
+		},
+	},
+}
+
 -- Pontos de interação: a cor do círculo e do destaque diz o tipo do ponto.
 Style.Point = {
 	trabalho = rgb(255, 196, 40),

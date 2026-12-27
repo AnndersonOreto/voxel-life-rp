@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
+local Audio = require(ReplicatedStorage.Shared.Core.Audio)
 local Rules = require(ReplicatedStorage.Modules.Fall.Rules)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
@@ -29,6 +30,7 @@ local function playImpact(root: Instance, layers: { Layer })
 		sound.Name = "Queda"
 		sound.SoundId = layer.asset
 		sound.Volume = layer.volume
+		sound.SoundGroup = Audio.group()
 		sound.PlaybackSpeed = pitch
 		sound.RollOffMinDistance, sound.RollOffMaxDistance = 10, HEAR_STUDS
 		sound.Parent = root

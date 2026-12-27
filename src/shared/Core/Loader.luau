@@ -83,6 +83,9 @@ export type Options = {
 	-- A HUD: no servidor, os avisos (src/server/Hud); no cliente, os encaixes e os avisos
 	-- (src/client/Hud). Sem ela, ctx.hud fica nil.
 	hud: any?,
+	-- O celular: no servidor, as notificações (Core.Notices); no cliente, os apps (Core.Phone). Sem
+	-- ele, ctx.phone fica nil.
+	phone: any?,
 	-- Servidor: as compras com Robux (src/server/Purchases). Sem ela, ctx.purchases fica nil.
 	purchases: any?,
 	-- Chamado depois do init de todos e antes do start (ex.: ler os pontos do mapa).
@@ -437,6 +440,15 @@ function Loader.run(options: Options): Registry
 					elseif side == "Client" then options.interact
 					else nil,
 				hud = if options.hud then options.hud.forModule(name) else nil,
+				phone = if options.phone then options.phone.forModule(name) else nil,
+				setLanguage = function(...: any)
+					local control: any = registry and (if side == "Server" then registry.lang else registry.clientLang)
+					if control and side == "Server" then
+						control.set(...)
+					elseif control then
+						control.request(...)
+					end
+				end,
 				purchases = if side == "Server" and options.purchases then options.purchases.forModule(name) else nil,
 			}
 			contexts[name] = ctx

@@ -444,6 +444,13 @@ function Eco.init(ctx: Types.Context)
 		local ok, key, args = Eco.request(player, kind, amount)
 		return { ok = ok, message = ctx.text(key, args, player) }
 	end)
+	ctx.net:handle("Machines", function(): { Rules.Machine }
+		local list = {}
+		for _, point in ctx.markers.get("caixa_eletronico") do
+			table.insert(list, { place = Rules.placeOf(point.id), position = point.position })
+		end
+		return list
+	end)
 	registerCommands(ctx.commands)
 	local function now(): number
 		return Eco.services.now()

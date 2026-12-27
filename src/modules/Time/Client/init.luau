@@ -124,7 +124,8 @@ function Time.init(ctx: Types.Context)
 	context = ctx
 end
 
-function Time.start(_ctx: Types.Context)
+function Time.start(ctx: Types.Context)
+	ctx.phone.clock(Time.hour)
 	-- Com streaming, as partes de um poste podem chegar depois dele: acompanha cada um.
 	local watching: { [Instance]: RBXScriptConnection } = {}
 	local function watch(lamp: Instance)

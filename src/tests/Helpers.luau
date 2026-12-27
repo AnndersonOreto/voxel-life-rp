@@ -99,6 +99,11 @@ function Helpers.makeContext(manifest: Types.Manifest, overrides: { [string]: an
 		chat = Helpers.fakeChat(),
 		interact = Helpers.fakeInteract(),
 		hud = Helpers.fakeHud(),
+		phone = Helpers.fakePhone(),
+		setLanguage = function(player: any, language: string)
+			player.Language = language
+			texts.languageChanged:Fire(player, language)
+		end,
 		purchases = Helpers.fakePurchases(),
 	}
 	local writable: any = ctx
@@ -528,6 +533,15 @@ function Helpers.fakeInteract(): any
 		return interact.specs[kind].choose(player, point(kind, fields), optionId)
 	end
 	return interact
+end
+
+-- Notificações falsas do celular (servidor): phone.sent lista { player, chave, args }.
+function Helpers.fakePhone(): any
+	local phone = { sent = {} :: { any } }
+	function phone.notify(player: any, key: string, args: any)
+		table.insert(phone.sent, { player, key, args })
+	end
+	return phone
 end
 
 -- Avisos falsos da HUD (servidor): hud.labels lista { player, lugar, chave, args, extra } e

@@ -239,6 +239,8 @@ local manifest: Types.Manifest = {
 		-- Usou um caixa: o tipo do ponto.
 		Open = { kind = "event", from = "server", args = { "string" } },
 		-- "withdraw" ou "deposit" e o valor (0 = tudo). Responde { ok, message }.
+		-- Os caixas eletrônicos do mapa, para o app do banco: { { place, position } }.
+		Machines = { kind = "function", args = {}, rateLimit = { limit = 4, per = 10 } },
 		Move = { kind = "function", args = { "string", "integer" }, rateLimit = { limit = 8, per = 4 } },
 	},
 }

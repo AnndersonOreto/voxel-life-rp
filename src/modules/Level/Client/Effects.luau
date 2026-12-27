@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
+local Audio = require(ReplicatedStorage.Shared.Core.Audio)
 local Style = require(ReplicatedStorage.Shared.Style)
 
 local Effects = {}
@@ -23,19 +24,13 @@ function Effects.load()
 	if #players > 0 then
 		return
 	end
-	local output = Instance.new("AudioDeviceOutput")
-	output.Name = "SaidaDoNivel"
-	output.Parent = SoundService
 	for index, note in NOTES do
 		local player = Instance.new("AudioPlayer")
 		player.Name = `Nivel_{index}`
 		player.Asset = NOTE
 		player.Volume = VOLUME
 		player.PlaybackSpeed = note.speed
-		local wire = Instance.new("Wire")
-		wire.SourceInstance = player
-		wire.TargetInstance = output
-		wire.Parent = player
+		Audio.wire(player)
 		player.Parent = SoundService
 		players[index] = player
 	end

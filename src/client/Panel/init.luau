@@ -140,7 +140,7 @@ function Panel.start(log: Logger)
 		Name = "VoxelPanelButton",
 		ResetOnSpawn = false,
 		ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets,
-		DisplayOrder = 40,
+		DisplayOrder = 27, -- embaixo da notificação do celular
 		Enabled = false,
 		Parent = playerGui,
 	})
@@ -840,6 +840,8 @@ function Panel.start(log: Logger)
 	end
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(rebuild)
 	changedRemote.OnClientEvent:Connect(refresh)
+	-- Os textos do painel vêm prontos do servidor: trocou o idioma, pede de novo.
+	Players.LocalPlayer:GetAttributeChangedSignal("Language"):Connect(refresh)
 	refresh()
 end
 

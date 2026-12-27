@@ -65,11 +65,11 @@ end
 
 local frames: { [string]: CanvasGroup } = {
 	mapa = content("Mapa", Style.Corner),
-	celular = content("Tela", UDim.new(0, 23)),
+	celular = content("Tela", UDim.new(0, 38)),
 }
 frames.celular.AnchorPoint = Vector2.new(0.5, 0.5)
 frames.celular.Position = UDim2.fromScale(0.5, 0.5)
-frames.celular.Size = UDim2.new(1, -16, 1, -16)
+frames.celular.Size = UDim2.new(1, -14, 1, -14)
 
 local buttons: { [string]: TextButton } = {}
 for _, name in { "correr", "inventario", "celular" } do
@@ -297,9 +297,6 @@ function Hud.start(log: Types.Logger, menuChanged: Signal.Signal)
 			if pick then
 				pick(1)
 			end
-		end,
-		onHome = function()
-			setPhone(false)
 		end,
 	})
 	local gui: ScreenGui = view.gui

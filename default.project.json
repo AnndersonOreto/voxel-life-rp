@@ -64,6 +64,9 @@
         "Outfit": {
           "$path": "src/modules/Outfit/Shared"
         },
+        "Phone": {
+          "$path": "src/modules/Phone/Shared"
+        },
         "Punish": {
           "$path": "src/modules/Punish/Shared"
         },
@@ -142,6 +145,9 @@
         },
         "Outfit": {
           "$path": "src/modules/Outfit/Server"
+        },
+        "Phone": {
+          "$path": "src/modules/Phone/Server"
         },
         "Punish": {
           "$path": "src/modules/Punish/Server"
@@ -227,6 +233,9 @@
           },
           "Level": {
             "$path": "src/modules/Level/Client"
+          },
+          "Phone": {
+            "$path": "src/modules/Phone/Client"
           },
           "Punish": {
             "$path": "src/modules/Punish/Client"

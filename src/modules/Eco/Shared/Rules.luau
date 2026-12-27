@@ -18,6 +18,45 @@ Rules.STAFF_SHOWN = 15 -- linhas do /eco history
 Rules.TREASURY_TAG = "TelaDoTesouro"
 Rules.TREASURY_VALUE = "Valor"
 
+-- Os prédios com caixa eletrônico, com o nome no texto eco.place.<nome>.
+Rules.PLACES = {
+	banco = true,
+	caixa_da_praia = true,
+	caixa_do_residencial = true,
+	caixa_industrial = true,
+	delegacia = true,
+	estacao_centro = true,
+	hospital = true,
+	hotel = true,
+	jornal = true,
+	mercado = true,
+	posto_1 = true,
+	terminal = true,
+}
+
+-- O nome do lugar de um caixa pelo id do ponto ("estacao-centro-atm-2"), ou nil se ele foi posto à
+-- mão pela staff.
+function Rules.placeOf(id: string): string?
+	local building = string.match(id, "^(.+)%-atm%-%d+$")
+	local place = building and string.gsub(building, "%-", "_")
+	return if place and Rules.PLACES[place] then place else nil
+end
+
+export type Machine = { place: string?, position: Vector3 }
+
+-- O caixa mais perto e a distância em studs.
+function Rules.nearest(machines: { Machine }, here: Vector3): (Machine?, number)
+	local best: Machine? = nil
+	local distance = math.huge
+	for _, machine in machines do
+		local far = (machine.position - here).Magnitude
+		if far < distance then
+			best, distance = machine, far
+		end
+	end
+	return best, distance
+end
+
 Rules.BANK = "bank"
 Rules.WALLET = "wallet"
 

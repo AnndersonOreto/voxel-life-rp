@@ -22,17 +22,6 @@ local MAP_SCALE = 0.55 -- pixels por stud
 local MAP_SECONDS = 0.5
 local CORNER = 42 -- studs: até onde vai uma esquina
 local ROAD = Color3.fromRGB(92, 100, 120)
-local APPS = {
-	{ "💬", "mensagens", "4bcf6a" },
-	{ "👥", "contatos", "8a93a8" },
-	{ "🏦", "banco", "2f9e63" },
-	{ "🗺️", "mapa", "e8ebf2" },
-	{ "🚗", "veiculos", "4c8dff" },
-	{ "🛠️", "servicos", "ff9f43" },
-	{ "👤", "perfil", "6c5ce7" },
-	{ "💪", "fitness", "ff6b81" },
-	{ "📸", "fotos", "d9569b" },
-}
 
 local function make(className: string, props: { [string]: any }, parent: Instance?): any
 	local instance: any = Instance.new(className)
@@ -119,68 +108,6 @@ local function drawMap(canvas: CanvasGroup): (position: Vector3, heading: number
 	end
 end
 
-local function drawPhone(ctx: Types.Context, canvas: CanvasGroup)
-	-- Num quadro à parte: um UIGradient direto no CanvasGroup pinta também o que está dentro.
-	local wall = make("Frame", {
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BorderSizePixel = 0,
-		Size = UDim2.fromScale(1, 1),
-		ZIndex = 0,
-	}, canvas)
-	make("UIGradient", {
-		Rotation = 70,
-		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromHex("3b2f63")),
-			ColorSequenceKeypoint.new(0.55, Color3.fromHex("7b4c8b")),
-			ColorSequenceKeypoint.new(1, Color3.fromHex("e58c8a")),
-		}),
-	}, wall)
-	make("TextLabel", {
-		BackgroundTransparency = 1,
-		FontFace = Style.FontBold,
-		Position = UDim2.fromOffset(16, 10),
-		Size = UDim2.fromOffset(80, 16),
-		Text = "15:24",
-		TextColor3 = Color3.new(1, 1, 1),
-		TextSize = 12,
-		TextXAlignment = Enum.TextXAlignment.Left,
-	}, canvas)
-	local grid = make("Frame", {
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(12, 46),
-		Size = UDim2.new(1, -24, 1, -80),
-	}, canvas)
-	make("UIGridLayout", {
-		CellPadding = UDim2.fromOffset(4, 12),
-		CellSize = UDim2.fromOffset(56, 66),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, grid)
-	for index, app in APPS do
-		local cell = make("Frame", { BackgroundTransparency = 1, LayoutOrder = index }, grid)
-		local tile = make("TextLabel", {
-			AnchorPoint = Vector2.new(0.5, 0),
-			BackgroundColor3 = Color3.fromHex(app[3]),
-			FontFace = Style.Font,
-			Position = UDim2.fromScale(0.5, 0),
-			Size = UDim2.fromOffset(48, 48),
-			Text = app[1],
-			TextColor3 = Color3.new(1, 1, 1),
-			TextSize = 25,
-		}, cell)
-		Style.corner(tile, UDim.new(0, 13))
-		make("TextLabel", {
-			AnchorPoint = Vector2.new(0.5, 1),
-			BackgroundTransparency = 1,
-			FontFace = Style.Font,
-			Position = UDim2.fromScale(0.5, 1),
-			Size = UDim2.new(1, 8, 0, 14),
-			Text = ctx.text(`hello.hud.app.{app[2]}`),
-			TextColor3 = Color3.new(1, 1, 1),
-			TextSize = 9,
-		}, cell)
-	end
-end
-
 -- Devolve a função que troca a cena.
 function HudExample.new(ctx: Types.Context): (scene: string) -> ()
 	local slots: { [string]: any } = {}
@@ -206,11 +133,11 @@ function HudExample.new(ctx: Types.Context): (scene: string) -> ()
 			loop:Disconnect()
 			loop = nil
 		end
-		for name, target in slots do
+		for _, target in slots do
 			if target then
 				if target.content then
 					target.content:ClearAllChildren()
-					Style.corner(target.content, if name == "mapa" then Style.Corner else UDim.new(0, 23))
+					Style.corner(target.content, Style.Corner)
 				end
 				target.release()
 			end
@@ -239,10 +166,6 @@ function HudExample.new(ctx: Types.Context): (scene: string) -> ()
 		put("procurado", if wanted then { stars = 3 } else nil)
 		put("correr", {})
 		put("inventario", {})
-		put("celular", {})
-		if slots.celular then
-			drawPhone(ctx, slots.celular.content)
-		end
 
 		local items: { [number]: any } = {
 			{ icon = "🥪", amount = 2 },

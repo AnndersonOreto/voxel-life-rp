@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 
+local Audio = require(ReplicatedStorage.Shared.Core.Audio)
 local Floors = require(ReplicatedStorage.Modules.Steps.Floors)
 local Sounds = require(script.Sounds)
 local Stride = require(ReplicatedStorage.Modules.Steps.Stride)
@@ -42,6 +43,7 @@ local me = Players.LocalPlayer
 local config: any
 local tracks: { [Model]: Track } = {}
 local heard: { Track } = {}
+local chosen = 50 -- o volume escolhido pelo jogador, de 0 a 100
 local behind = 0 -- studs da câmera até o meu personagem
 local ground = RaycastParams.new() -- só o que segura o pé, sem personagens
 local water = RaycastParams.new() -- só a água do terreno
@@ -238,22 +240,66 @@ local function hush(player: Player)
 	end
 end
 
+local function setVolume(volume: number)
+	chosen = volume
+	group.Volume = volume / 50 -- 50 é o normal
+end
+
+-- Dois passos de amostra, na calçada.
+local function sample()
+	for index = 0, 1 do
+		task.delay(index * 0.32, function()
+			local layer = Sounds.LIST.calcada[1]
+			local take = layer.takes[index % #layer.takes + 1]
+			local sound = Instance.new("Sound")
+			sound.Name = "Amostra"
+			sound.SoundId = `rbxassetid://{take.asset}`
+			sound.SoundGroup = group
+			sound.PlaybackRegionsEnabled = true
+			sound.PlaybackRegion = NumberRange.new(take.from, take.to)
+			sound.PlaybackSpeed = layer.pitch
+			sound.Volume = take.volume
+			sound.Parent = SoundService
+			sound.TimePosition = take.from
+			sound:Play()
+			task.delay(1.5, sound.Destroy, sound)
+		end)
+	end
+end
+
 function Steps.init(ctx: Types.Context)
 	config = ctx.config
 	group = Instance.new("SoundGroup")
 	group.Name = "Passos"
 	group.Volume = 1
-	group.Parent = SoundService
+	group.Parent = Audio.group()
 	muted = Instance.new("SoundGroup")
 	muted.Name = "PassosDoRoblox"
 	muted.Volume = if config.enabled then 0 else 1
-	muted.Parent = SoundService
+	muted.Parent = Audio.group()
 	ctx.configChanged:Connect(function()
 		muted.Volume = if config.enabled then 0 else 1
 	end)
 	ctx.net:on("Volume", function(volume: number)
-		group.Volume = volume / 50 -- 50 é o normal
+		setVolume(volume)
+		ctx.phone.refresh("ajustes")
 	end)
+	ctx.phone.section({
+		app = "ajustes",
+		group = "som",
+		order = 20,
+		draw = function(page: any, card: any)
+			page.slider(card, {
+				name = ctx.text("steps.phone"),
+				value = chosen,
+				changed = setVolume,
+				done = function(volume: number)
+					ctx.net:fire("Save", volume)
+					sample()
+				end,
+			})
+		end,
+	})
 end
 
 function Steps.start(_ctx: Types.Context)

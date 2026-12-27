@@ -108,6 +108,32 @@ return function(t: any)
 		end)
 	end)
 
+	t.describe("Eco: caixas eletrônicos no celular", function()
+		t.test("o nome do lugar sai do id do ponto, e todos têm texto", function()
+			expect.equal(Rules.placeOf("estacao-centro-atm-2"), "estacao_centro")
+			expect.equal(Rules.placeOf("caixa-da-praia-atm-1"), "caixa_da_praia")
+			expect.equal(Rules.placeOf("caixa_eletronico_12"), nil)
+			expect.equal(Rules.placeOf("castelo-atm-1"), nil)
+			local ctx = Helpers.makeContext(manifest)
+			for place in Rules.PLACES do
+				for _, language in { "pt-br", "en" } do
+					expect.notEqual(ctx.text(`eco.place.{place}`, nil, language), `eco.place.{place}`)
+				end
+			end
+		end)
+
+		t.test("acha o mais perto", function()
+			local list = {
+				{ place = "banco", position = Vector3.new(100, 0, 0) },
+				{ place = "hotel", position = Vector3.new(0, 0, 30) },
+			}
+			local best, studs = Rules.nearest(list, Vector3.zero)
+			expect.equal(best and best.place, "hotel")
+			expect.equal(studs, 30)
+			expect.equal(Rules.nearest({}, Vector3.zero), nil)
+		end)
+	end)
+
 	t.describe("Eco: servidor", function()
 		local function setup()
 			local Eco = Helpers.requireFresh(script.Parent)

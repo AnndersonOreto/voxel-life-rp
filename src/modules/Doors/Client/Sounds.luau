@@ -2,7 +2,10 @@
 -- Os sons das portas, do acervo gratuito do Roblox (Pro Sound Effects). Tocam só neste
 -- cliente, no lugar da porta, e somem com a distância.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+
+local Audio = require(ReplicatedStorage.Shared.Core.Audio)
 
 local Sounds = {}
 
@@ -51,7 +54,7 @@ function Sounds.play(kind: string, moment: string, position: Vector3, door: any)
 	emitter.Parent = part
 	local player = Instance.new("AudioPlayer")
 	player.Asset = `rbxassetid://{id}`
-	player.Volume = pair.volume
+	player.Volume = pair.volume * Audio.level
 	player.Parent = part
 	local wire = Instance.new("Wire")
 	wire.SourceInstance = player

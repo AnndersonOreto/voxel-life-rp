@@ -144,6 +144,8 @@ export type Context = {
 	language: (target: any?) -> string,
 	-- Dispara quando um idioma muda. Servidor: (player, idioma). Cliente: (idioma).
 	languageChanged: any, -- Signal.Signal
+	-- Troca o idioma. Servidor: (player, idioma). Cliente: (idioma), o do próprio jogador.
+	setLanguage: (...any) -> (),
 	-- Servidor: permissões. has(player, nó), limit(player, chave), rankAsync(player ou userId),
 	-- outranksAsync(quem age, alvo), defineRole(nome, def), setRole(player, nome, ligado) e changed.
 	-- Grupo com data para acabar (ex.: vip): expiresAt(player, grupo), expiresAtAsync(userId, grupo) e
@@ -186,6 +188,9 @@ export type Context = {
 	-- seconds }) e clear(lugar). Servidor: label(player ou nil, lugar, chave, args, { sub,
 	-- seconds }) e clear(player ou nil, lugar). Veja src/client/Hud e src/server/Hud.
 	hud: any?,
+	-- O celular. Cliente: app({...}), section({...}), refresh(app) e notify(texto, app). Servidor:
+	-- notify(player, chave, args). Veja src/shared/Core/Phone e Notices.
+	phone: any?,
 	-- Servidor: compras com Robux. product(chave, { name, grant(player, recibo) -> entregou? }) diz
 	-- quem entrega um produto de src/shared/Products.luau, e available(chave), se ele já existe
 	-- nesta experiência. Veja src/server/Purchases. nil no cliente.

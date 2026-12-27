@@ -1,5 +1,5 @@
 --!strict
--- Ícones flat da HUD, desenhados em linhas (Path2D) e formas simples: ficam nítidos em
+-- Ícones flat da HUD e do celular, desenhados em linhas (Path2D) e formas simples: ficam nítidos em
 -- qualquer tamanho e não precisam de imagem enviada ao Roblox. O desenho é numa grade de
 -- 24 x 24. A arte final (VOX-105) pode trocar tudo por imagens só aqui.
 
@@ -166,6 +166,36 @@ local DRAWINGS: { [string]: { Shape } } = {
 	},
 	-- O arco colorido em volta da bolinha do dinheiro.
 	arco = { { kind = "line", width = 1.9, points = arc(12, 12, 11, -90, 0) } },
+	-- Os apps e as linhas do celular.
+	perfil = {
+		{ kind = "rect", rect = { 7.5, 3, 9, 9, 4.5 } },
+		{ kind = "rect", rect = { 3, 13.5, 18, 7.5, 7 } },
+		{ kind = "rect", rect = { 3, 17.5, 18, 3.5, 0.6 } },
+	},
+	ajustes = {
+		{ kind = "line", width = 4.6, points = { { 12, 1.6 }, { 12, 22.4 } } },
+		{ kind = "line", width = 4.6, points = { { 1.6, 12 }, { 22.4, 12 } } },
+		{ kind = "line", width = 4.6, points = { { 4.65, 4.65 }, { 19.35, 19.35 } } },
+		{ kind = "line", width = 4.6, points = { { 19.35, 4.65 }, { 4.65, 19.35 } } },
+		{ kind = "rect", rect = { 4.4, 4.4, 15.2, 15.2, 7.6 } },
+		{ kind = "rect", ink = true, rect = { 8.2, 8.2, 7.6, 7.6, 3.8 } },
+	},
+	pino = {
+		{ kind = "rect", rect = { 4.5, 1.5, 15, 15, 7.5 } },
+		{ kind = "fill", round = 0.6, points = { { 6, 13 }, { 18, 13 }, { 12, 22.5 } } },
+		{ kind = "rect", ink = true, rect = { 9, 6, 6, 6, 3 } },
+	},
+	sinal = {
+		{ kind = "rect", rect = { 2, 16, 3.5, 5, 0.6 } },
+		{ kind = "rect", rect = { 7.5, 12, 3.5, 9, 0.6 } },
+		{ kind = "rect", rect = { 13, 8, 3.5, 13, 0.6 } },
+		{ kind = "rect", rect = { 18.5, 3, 3.5, 18, 0.6 } },
+	},
+	sino = {
+		{ kind = "rect", rect = { 5.4, 3, 13.2, 14, 6 } },
+		{ kind = "rect", rect = { 3, 14.4, 18, 3.6, 1.6 } },
+		{ kind = "rect", rect = { 9.4, 19, 5.2, 3, 1.4 } },
+	},
 	seta = {
 		{ kind = "fill", round = 0.5, points = { { 12, 4 }, { 18, 19 }, { 12, 15.6 }, { 6, 19 } } },
 		{ kind = "line", width = 4, points = { { 12, 9 }, { 12, 15 } } },
@@ -223,7 +253,9 @@ end
 export type Icon = { frame: Frame, color: (Color3) -> () }
 
 -- Desenha um ícone que ocupa a peça toda. color troca a cor depois.
-function Icons.draw(parent: Instance, name: string, color: Color3): Icon
+-- hole: a cor dos recortes (o que está atrás do ícone).
+function Icons.draw(parent: Instance, name: string, color: Color3, hole: Color3?): Icon
+	local inkColor = hole or Style.Colors.hud
 	local frame = Instance.new("Frame")
 	frame.Name = name
 	frame.BackgroundTransparency = 1
@@ -241,7 +273,7 @@ function Icons.draw(parent: Instance, name: string, color: Color3): Icon
 		local path = Instance.new("Path2D")
 		path.Closed = closed
 		path.ZIndex = order
-		path.Color3 = if ink then Style.Colors.hud else color
+		path.Color3 = if ink then inkColor else color
 		path:SetControlPoints(controls(points, scale, center))
 		path.Parent = frame
 		table.insert(strokes, { path = path, width = width })
@@ -257,7 +289,7 @@ function Icons.draw(parent: Instance, name: string, color: Color3): Icon
 			local piece = Instance.new("Frame")
 			piece.BorderSizePixel = 0
 			piece.ZIndex = order
-			piece.BackgroundColor3 = if ink then Style.Colors.hud else color
+			piece.BackgroundColor3 = if ink then inkColor else color
 			piece.Position = UDim2.fromScale(x / GRID, y / GRID)
 			piece.Size = UDim2.fromScale(w / GRID, h / GRID)
 			piece.Parent = frame

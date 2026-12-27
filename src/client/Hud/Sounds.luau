@@ -1,7 +1,10 @@
 --!strict
 -- Os sons da HUD, do acervo gratuito do Roblox. Tocam só para este jogador.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+
+local Audio = require(ReplicatedStorage.Shared.Core.Audio)
 
 local Sounds = {}
 
@@ -18,17 +21,9 @@ local ASSETS: { [string]: { Sound } } = {
 	},
 }
 
-local output: AudioDeviceOutput? = nil
 local players: { [string]: { AudioPlayer } } = {}
 
 local function build(name: string): { AudioPlayer }
-	local device = output
-	if device == nil then
-		device = Instance.new("AudioDeviceOutput")
-		device.Name = "SaidaDaHud"
-		device.Parent = SoundService
-		output = device
-	end
 	local list = {}
 	for _, sound in ASSETS[name] do
 		local player = Instance.new("AudioPlayer")
@@ -36,10 +31,7 @@ local function build(name: string): { AudioPlayer }
 		player.Asset = `rbxassetid://{sound.asset}`
 		player.Volume = sound.volume
 		player.PlaybackSpeed = sound.speed
-		local wire = Instance.new("Wire")
-		wire.SourceInstance = player
-		wire.TargetInstance = device
-		wire.Parent = player
+		Audio.wire(player)
 		player.Parent = SoundService
 		table.insert(list, player)
 	end

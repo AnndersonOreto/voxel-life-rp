@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Audio = require(ReplicatedStorage.Shared.Core.Audio)
 local CommandsClient = require(ReplicatedStorage.Shared.Core.Commands.Client)
 local GameInfo = require(ReplicatedStorage.Shared.GameInfo)
 local Hud = require(script.Hud)
@@ -12,12 +13,16 @@ local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local ModuleSwitches = require(ReplicatedStorage.Shared.ModuleSwitches)
 local Notices = require(ReplicatedStorage.Shared.Core.Notices)
 local Panel = require(script.Panel)
+local Phone = require(ReplicatedStorage.Shared.Core.Phone)
 local Style = require(ReplicatedStorage.Shared.Style)
 
 print(`[{GameInfo.name}] cliente iniciado (v{GameInfo.version})`)
 
 -- Fonte do jogo também no chat.
 Style.applyChat(game:GetService("TextChatService"))
+
+-- O volume geral, que o jogador ajusta no celular.
+Audio.start()
 
 -- Avisos do servidor (vendas, pagamentos e punições feitos enquanto o jogador estava fora).
 task.spawn(Notices.client, Logger.new("Notices"))
@@ -36,6 +41,7 @@ local registry = Loader.run({
 	commands = CommandsClient.api,
 	interact = Interaction.api,
 	hud = Hud.api,
+	phone = Phone,
 })
 
 -- A HUD: barras, dinheiro, avisos, itens e o telefone. H esconde e mostra.

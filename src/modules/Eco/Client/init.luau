@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local App = require(script.App)
 local Keys = require(ReplicatedStorage.Shared.Core.Keys)
 local Rules = require(ReplicatedStorage.Modules.Eco.Rules)
 local Text = require(ReplicatedStorage.Shared.Core.Text)
@@ -84,8 +85,12 @@ function Eco.start(ctx: Types.Context)
 			if window.isOpen() then
 				window.render(now)
 			end
+			ctx.phone.refresh("banco")
 		end
 	end
+	App.register(ctx, function(): Rules.Money?
+		return state
+	end)
 
 	-- Onde o jogador está, ou nil se ele está morto ou sem personagem.
 	local function standing(): Vector3?

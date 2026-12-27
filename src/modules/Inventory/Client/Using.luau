@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Audio = require(ReplicatedStorage.Shared.Core.Audio)
 local Hands = require(ReplicatedStorage.Modules.Inventory.Hands)
 local Shape = require(ReplicatedStorage.Modules.Inventory.Shape)
 
@@ -48,6 +49,7 @@ local function begin(character: Model, way: Hands.Way): Active?
 	local sound = Instance.new("Sound")
 	sound.SoundId = `rbxassetid://{way.sound}`
 	sound.Volume = way.volume
+	sound.SoundGroup = Audio.group()
 	sound.Looped = true
 	sound.RollOffMinDistance, sound.RollOffMaxDistance = 8, 45
 	sound.Parent = target

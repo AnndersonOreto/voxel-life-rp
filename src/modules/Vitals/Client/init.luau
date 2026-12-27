@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local App = require(script.App)
 local Rules = require(ReplicatedStorage.Modules.Vitals.Rules)
 local Stamina = require(ReplicatedStorage.Modules.Vitals.Stamina)
 local Text = require(ReplicatedStorage.Shared.Core.Text)
@@ -80,6 +81,7 @@ function Vitals.start(ctx: Types.Context)
 	me:GetAttributeChangedSignal(Rules.DRINK):Connect(show)
 	me:GetAttributeChangedSignal(Rules.REST):Connect(countRest)
 	ctx.configChanged:Connect(show)
+	App.register(ctx)
 	show()
 	countRest()
 end

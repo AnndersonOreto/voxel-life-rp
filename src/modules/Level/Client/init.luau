@@ -38,6 +38,28 @@ function Level.start(ctx: Types.Context)
 	me:GetAttributeChangedSignal(Rules.LEVEL):Connect(show)
 	me:GetAttributeChangedSignal(Rules.XP):Connect(show)
 	ctx.configChanged:Connect(show)
+	ctx.phone.section({
+		app = "perfil",
+		group = "nivel",
+		order = 10,
+		draw = function(page: any, card: any)
+			local set = page.row(card, "", "", { strong = true, color = page.colors.blueDark, height = 40 })
+			local fill = page.bar(card)
+			local function update()
+				local xp, needed = me:GetAttribute(Rules.XP) or 0, ctx.config.xpPerLevel
+				local level = ctx.text("level.phone", { level = me:GetAttribute(Rules.LEVEL) or 0 })
+				if me:GetAttribute(Rules.AFK) == true then
+					level = `{level} · {ctx.text("level.afk.tag")}`
+				end
+				set(ctx.text("level.phone.xp", { xp = xp, needed = needed }), nil, level)
+				fill(xp / needed)
+			end
+			update()
+			for _, name in { Rules.LEVEL, Rules.XP, Rules.AFK } do
+				page.connect(me:GetAttributeChangedSignal(name), update)
+			end
+		end,
+	})
 	show()
 	task.spawn(Effects.load)
 end

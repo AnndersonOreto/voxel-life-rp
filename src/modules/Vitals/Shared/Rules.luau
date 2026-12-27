@@ -14,6 +14,10 @@ Rules.DRINK = "Sede"
 -- Até quando (os.time) dura o descanso do treino, 0 sem descanso, e se já foi cortado.
 Rules.REST = "Descanso"
 Rules.REST_CUT = "DescansoCortado"
+-- Os bônus da Academia, na vida e na stamina, e o nível nela (VOX-50).
+Rules.LIFE_BONUS = "BonusVida"
+Rules.STAMINA_BONUS = "BonusStamina"
+Rules.GYM = "NivelAcademia"
 
 Rules.BASE = 100
 Rules.MAX_BONUS = 100

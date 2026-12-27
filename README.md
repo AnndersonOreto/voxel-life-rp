@@ -119,7 +119,7 @@ O jogo fala **português (pt-BR)** e **inglês (en)**. Nenhum texto que o jogado
 
 - [src/shared/Lang/pt_br.txt](src/shared/Lang/pt_br.txt) e [src/shared/Lang/en_us.txt](src/shared/Lang/en_us.txt), uma seção por módulo, no formato `chave = texto` (linhas com `#` são comentários).
 - **Mudou um texto?** Vale na próxima publicação do jogo (o Rojo leva os arquivos para o Studio como `ReplicatedStorage.Shared.Lang`).
-- **Idioma de cada jogador:** ao entrar, o do idioma da conta do Roblox (português vira pt-BR; qualquer outro, inglês). O jogador troca no app de Configurações do celular, e os textos mudam na hora.
+- **Idioma de cada jogador:** ao entrar, o do idioma da conta do Roblox (português vira pt-BR; qualquer outro, inglês). O jogador troca no app Ajustes do celular, os textos mudam na hora e a escolha vale em todas as cidades.
 - **Variáveis:** `{nome}` é trocado pelo valor; os dois arquivos usam as mesmas `{variáveis}` na mesma chave.
 - **Plural:** duas chaves, `<chave>.one` e `<chave>.other` (e `.zero`, se quiser). Quebra de linha dentro do texto: `\n`.
 - **Testes:** o teste de contrato barra chave faltando em um dos arquivos, variável diferente, plural incompleto, chave repetida ou de módulo que não existe.
@@ -439,10 +439,21 @@ O módulo [Steps](src/modules/Steps) troca o som de passos do Roblox por um som 
 
 - O som sai quando o pé encosta no chão na animação: andar, correr e mancar já têm o ritmo certo. Pousar de um pulo também faz som.
 - **Os outros:** ouvidos a até 30 studs andando e 50 correndo. Staff invisível não faz som.
-- **Volume:** `/passos volume` e um número de 0 a 100 (50 é o normal). Vale só para quem digitou e fica salvo.
+- **Volume:** `/passos volume` e um número de 0 a 100 (50 é o normal). É o mesmo controle do app Ajustes do celular. Vale só para quem mudou e fica salvo em todas as cidades.
 - **Qual piso é qual** (`Shared/Floors.luau`): o material decide; nas peças lisas, o nome da peça. Para mudar um piso à mão no Studio, ponha o atributo `Passo` (texto) na peça ou no modelo dela, com o tipo: `grama`, `terra`, `areia`, `asfalto`, `calcada`, `madeira`, `metal`, `interno`, `pedra`, `agua` ou `tapete`.
 - **Os sons** ficam em `Client/Sounds.luau`, com o nome de cada gravação. São todos do acervo gratuito do Roblox (Pro Sound Effects).
 - Distâncias e o liga e desliga (`enabled`) ficam no `Config` do módulo (chave `Steps`).
+
+## Celular
+
+O módulo [Phone](src/modules/Phone) é o celular do jogo: **X** no PC, seta para cima no controle, ou o botão no toque.
+
+- **Apps:** Perfil (nome, VIP, nível e XP, profissão, cargo, estado civil), Fitness (vida, stamina, fome, sede, Academia e descanso do treino), Banco (saldo, carteira, extrato e o caixa eletrônico mais perto) e Ajustes (som geral, som de passos, idioma e notificações).
+- Com ele aberto dá para andar, mas não correr. Ele fecha sozinho quando o jogador leva dano.
+- **Notificações** aparecem no alto da tela mesmo com ele guardado; o tempo na tela é `noticeSeconds` (chave `Phone`).
+- O relógio é o do jogo; a data é a de verdade. O papel de parede muda com a hora.
+- **Ajustes** valem em todas as cidades e no Lobby.
+- Como pôr um app novo: [src/modules/README.md](src/modules/README.md#celular-ctxphone).
 
 ## Nível, XP e ausência
 

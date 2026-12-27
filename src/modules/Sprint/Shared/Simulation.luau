@@ -20,6 +20,8 @@ Simulation.Actions = {
 	{ Name = "SprintAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.LeftShift } },
 	-- Ligar e desligar: controle e o botão do celular (Client).
 	{ Name = "SprintToggleAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.ButtonL3 } },
+	-- O cliente liga enquanto o celular do jogo está aberto: com ele na mão, só se anda.
+	{ Name = "SprintBusyAction", Type = Enum.InputActionType.Bool, Keys = {} },
 }
 
 local function pressed(context: Instance, name: string): boolean
@@ -41,6 +43,7 @@ function Simulation.SimulatePlayer(_player: Player, humanoid: Humanoid, root: Ba
 	local was = root:GetAttribute(Rules.RUNNING) == true
 	local mine = isAt(humanoid.WalkSpeed, if was then root:GetAttribute(Rules.SPEED) else Rules.WALK_SPEED)
 
+	local busy = pressed(context, "SprintBusyAction")
 	local tap = pressed(context, "SprintToggleAction")
 	local state = Rules.step({
 		running = was,
@@ -52,7 +55,7 @@ function Simulation.SimulatePlayer(_player: Player, humanoid: Humanoid, root: Ba
 		held = pressed(context, "SprintAction"),
 		tapped = tap and root:GetAttribute(Rules.TAPPED) ~= true,
 		moving = humanoid.MoveDirection.Magnitude > 0.1,
-		free = mine and not root.Anchored and not humanoid.Sit and humanoid.Health > 0,
+		free = mine and not busy and not root.Anchored and not humanoid.Sit and humanoid.Health > 0,
 	}, tuning.minimum)
 
 	if state.running ~= was then

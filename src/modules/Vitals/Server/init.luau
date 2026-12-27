@@ -177,6 +177,8 @@ local function refresh(player: any, section: Rules.Section)
 		{
 			[Rules.FOOD] = section.food,
 			[Rules.DRINK] = section.drink,
+			[Rules.LIFE_BONUS] = section.lifeBonus,
+			[Rules.STAMINA_BONUS] = section.staminaBonus,
 		}
 	do
 		-- Para baixo: abaixo de 20 já mostra 19, junto com a barra vermelha.

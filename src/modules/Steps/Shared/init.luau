@@ -44,11 +44,13 @@ local manifest: Types.Manifest = {
 
 	Remotes = {
 		Volume = { kind = "event", from = "server", args = { "number" } },
+		-- O jogador soltou o controle do volume no celular.
+		Save = { kind = "event", from = "client", args = { "integer" }, rateLimit = { limit = 6, per = 3 } },
 	},
 
 	DataSchema = {
 		version = 1,
-		player = { volume = 50 }, -- de 0 a 100; 50 é o normal
+		global = { volume = 50 }, -- de 0 a 100; 50 é o normal. Vale em todas as cidades
 	},
 }
 

@@ -341,6 +341,22 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `changeSeconds` | Segundos segurando o botão para trocar de roupa no vestiário (de 0 a 10; só vale no próximo início do servidor) | `1` |
 | `standardBody` | Todos com o mesmo tamanho e formato de corpo (vale quando o personagem nasce) | `true` |
 
+## Phone
+
+- **Chave:** `Phone`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Phone. noticeSeconds: Quantos segundos cada notificação do celular fica na tela (de 2 a 20). Padrão: 5
+
+```json
+{
+  "noticeSeconds": 5
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `noticeSeconds` | Quantos segundos cada notificação do celular fica na tela (de 2 a 20) | `5` |
+
 ## Punish
 
 - **Chave:** `Punish`

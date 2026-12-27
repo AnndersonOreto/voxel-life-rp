@@ -13,6 +13,7 @@ local TextChatService = game:GetService("TextChatService")
 
 local Commands = require(ReplicatedStorage.Shared.Core.Commands)
 local CommandsClient = require(ReplicatedStorage.Shared.Core.Commands.Client)
+local Jobs = require(ReplicatedStorage.Shared.Jobs)
 local Marks = require(ReplicatedStorage.Modules.Chat.Marks)
 local Rules = require(ReplicatedStorage.Modules.Chat.Rules)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
@@ -214,7 +215,33 @@ function Chat.init(ctx: Types.Context)
 	end)
 end
 
+-- Profissão e cargo, no Perfil do celular.
+local function profileRows(ctx: Types.Context)
+	local me = Players.LocalPlayer
+	ctx.phone.section({
+		app = "perfil",
+		group = "dados",
+		order = 20,
+		draw = function(page: any, card: any)
+			local job = page.row(card, ctx.text("chat.phone.job"), "")
+			local rank = page.row(card, ctx.text("chat.phone.rank"), "")
+			local function update()
+				local mine: { [string]: string } = {}
+				for _, mark in Marks.of(me, "job staff") do
+					mine[mark.kind] = mark.text or ctx.text(mark.key :: string)
+				end
+				job(mine.job or ctx.text(`core.job.{Jobs.NONE}`))
+				rank(mine.staff or ctx.text("chat.phone.none"))
+			end
+			update()
+			page.connect(me:GetAttributeChangedSignal("ChatJob"), update)
+			page.connect(me:GetAttributeChangedSignal("ChatStaff"), update)
+		end,
+	})
+end
+
 function Chat.start(ctx: Types.Context)
+	profileRows(ctx)
 	styleWindow(ctx)
 	styleBubbles(ctx)
 	task.spawn(forwardCommands, ctx)

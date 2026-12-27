@@ -112,6 +112,17 @@ local hud = Hud.new({
 	end,
 })
 
+-- Os avisos ao jogador (vendas, pagamentos e punições, também os de quando ele estava fora) e as
+-- notificações do celular.
+local notices = Notices.new({
+	log = Logger.new("Notices"),
+	text = function(player: any, key: string, args: any): string
+		local language = Localization.languageOf(player)
+		return registry.localizer:format(language, key, Text.withMoney(language, args))
+	end,
+})
+notices.watch(data.noticed)
+
 -- Módulos ligados/desligados por /module enable|disable (valem a partir deste início).
 local overrides = ModuleOverrides.new()
 overrides.loadAsync()
@@ -135,6 +146,7 @@ registry = Loader.run({
 	markers = markers,
 	interact = interact,
 	hud = hud,
+	phone = notices,
 	purchases = purchases,
 	-- Os pontos são lidos depois que todos declararam os seus tipos, antes do start.
 	beforeStart = markers.start,
@@ -174,12 +186,6 @@ anticheat.flagged:Connect(function(player: any, entry: any)
 		})
 	end
 end)
-
--- Avisos ao jogador (vendas, pagamentos e punições feitos enquanto ele estava fora).
-Notices.server(data.noticed, function(player: any, key: string, args: any): string
-	local language = Localization.languageOf(player)
-	return registry.localizer:format(language, key, Text.withMoney(language, args))
-end, Logger.new("Notices"))
 
 permissions.start()
 chat.start()

@@ -313,15 +313,6 @@ hello.hud.wanted.sub = A polícia está atrás de você
 hello.hud.job.desempregado = Desempregado
 hello.hud.job.taxista = Taxista
 hello.hud.gun = Pistola
-hello.hud.app.mensagens = Mensagens
-hello.hud.app.contatos = Contatos
-hello.hud.app.banco = Banco
-hello.hud.app.mapa = Mapa
-hello.hud.app.veiculos = Veículos
-hello.hud.app.servicos = Serviços
-hello.hud.app.perfil = Perfil
-hello.hud.app.fitness = Fitness
-hello.hud.app.fotos = Fotos
 
 # ---------------------------------------------------------------- Time
 time.perm.view = Ver a hora da cidade (/time)
@@ -827,6 +818,8 @@ level.afk.tag = Ausente
 level.afk.yes = {name} está ausente. Parado há {idle}.
 level.afk.no = {name} está ativo. Última ação há {idle}.
 level.mine = Nível {level}, com {xp}/{needed} XP. Faltam {minutes} min ativos para o próximo.
+level.phone = Nível {level}
+level.phone.xp = {xp}/{needed} XP
 level.set = {name} agora está no nível {level}.
 level.added = Níveis somados a {name}: {count}.
 level.playtime = Seu tempo ativo: {city} nesta cidade e {all} em todas.
@@ -864,6 +857,9 @@ chat.tag.moderador = Moderador
 chat.tag.coordenador = Coordenador
 chat.tag.administrador = Admin
 chat.tag.dono = Dono
+chat.phone.job = Profissão
+chat.phone.rank = Cargo
+chat.phone.none = Nenhum
 chat.tag.vip = VIP
 chat.tag.faction = Facção
 chat.tag.staff = Staff
@@ -995,6 +991,16 @@ vitals.err.loading = Seus dados ainda estão carregando. Tente de novo em instan
 vitals.err.notHere = {name} não está nesta cidade.
 vitals.err.save = Não deu para mudar os dados de {name} agora. Tente de novo.
 
+vitals.app = Fitness
+vitals.app.life = Vida
+vitals.app.stamina = Stamina
+vitals.app.food = Fome
+vitals.app.drink = Sede
+vitals.app.gym = Academia
+vitals.app.gym.level = Nível {level}
+vitals.app.gym.bonus = +{life} de vida e +{stamina} de stamina
+vitals.app.rest = Descanso do treino
+
 # ---------------------------------------------------------------- Sprint
 sprint.perm.use = Ver a ajuda da corrida e mudar a câmera
 sprint.cmd.sprint = Explica como correr
@@ -1009,6 +1015,7 @@ steps.perm.use = Mudar o volume dos passos
 steps.cmd.steps = Mostra o volume dos passos
 steps.cmd.volume = Muda o volume dos passos, só para você
 steps.help = Volume dos passos: {volume}. Para mudar, use /passos volume e um número de 0 a 100 (50 é o normal).
+steps.phone = Som de passos
 steps.volume.set = Volume dos passos: {volume}.
 steps.volume.off = Você não vai mais ouvir os passos.
 steps.err.loading = Seus dados ainda estão carregando. Tente de novo em instantes.
@@ -1070,6 +1077,27 @@ eco.top.empty = Ainda não há ninguém na lista.
 eco.done.withdraw = Você sacou {amount}.
 eco.done.deposit = Você depositou {amount}.
 eco.death = Você perdeu *{amount}* da carteira. Sobraram {left}. O dinheiro do banco está seguro.
+eco.app = Banco
+eco.app.balance = Saldo
+eco.app.wallet = Carteira {amount}
+eco.app.more = Ver mais
+eco.app.empty = Nenhuma movimentação ainda.
+eco.app.near = Caixa mais próximo
+eco.app.near.at = {place} · {meters} m
+eco.app.near.none = Procurando...
+eco.place.other = Caixa eletrônico
+eco.place.banco = Banco
+eco.place.caixa_da_praia = Caixa da Praia
+eco.place.caixa_do_residencial = Caixa do Residencial
+eco.place.caixa_industrial = Caixa Industrial
+eco.place.delegacia = Delegacia
+eco.place.estacao_centro = Estação Centro
+eco.place.hospital = Hospital
+eco.place.hotel = Hotel
+eco.place.jornal = Jornal
+eco.place.mercado = Mercado
+eco.place.posto_1 = Posto de gasolina
+eco.place.terminal = Aeroporto
 eco.entry.start = Dinheiro inicial
 eco.entry.withdraw = Saque
 eco.entry.deposit = Depósito
@@ -1227,6 +1255,17 @@ vip.err.staff = Não deu para fazer isso agora, e nada mudou. Tente de novo em i
 
 salary.entry.vip = Salário VIP
 salary.paid.vip = Salário VIP: +{amount} no banco.
+
+# ---------------------------------------------------------------- Phone
+phone.app.profile = Perfil
+phone.app.settings = Ajustes
+phone.profile.marital = Estado civil
+phone.profile.single = Solteiro(a)
+phone.settings.sound = Som geral
+phone.settings.language = Idioma
+phone.settings.notify = Notificações
+phone.settings.notifySound = Som das notificações
+phone.notice.now = agora
 
 # ---------------------------------------------------------------- Cash
 cash.name = Cash

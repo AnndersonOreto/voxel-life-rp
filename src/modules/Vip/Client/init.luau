@@ -26,10 +26,45 @@ local stateAt = 0
 local open: () -> () = function() end
 local changed: () -> () = function() end
 
+-- "VIP · 60 dias", embaixo do nome no Perfil do celular.
+local function profileBadge(ctx: Types.Context)
+	ctx.phone.section({
+		app = "perfil",
+		group = "topo",
+		order = 1,
+		draw = function(page: any, parent: any)
+			local left = state and state.left
+			if left and left > 0 then
+				left -= os.time() - stateAt
+				if left <= 0 then
+					return -- venceu agora
+				end
+			end
+			if left == nil then
+				return
+			end
+			local time = ctx.text("vip.left.forever")
+			if left > 0 then
+				local key, count = Rules.left(left)
+				time = ctx.plural(key, count)
+			end
+			page.text(parent, `VIP · {time}`, 12, {
+				LayoutOrder = 9,
+				TextColor3 = page.colors.vip,
+				TextXAlignment = Enum.TextXAlignment.Center,
+			})
+		end,
+	})
+end
+
 function Vip.init(ctx: Types.Context)
+	if ctx.place ~= "lobby" then
+		profileBadge(ctx)
+	end
 	ctx.net:on("State", function(sent: any)
 		state, stateAt = sent, os.time()
 		changed()
+		ctx.phone.refresh("perfil")
 	end)
 	ctx.net:on("Open", function(sent: any)
 		state, stateAt = sent, os.time()
