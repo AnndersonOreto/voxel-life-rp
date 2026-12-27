@@ -9,7 +9,7 @@
 -- Para os outros módulos (ponha "Inventory" em dependencies):
 --   Inventory.define(id, item)             -- no init: registra um item (veja Shared/Items)
 --   Inventory.onUse(id, function(player, stack) return true end)
---        -- o que o item faz. true gasta um; false, "chave" não gasta e avisa o motivo. Pode
+--        -- o que o item faz. true gasta um; false, "chave", valores? não gasta e diz por quê. Pode
 --        -- demorar (task.wait): o item sai antes e volta se não foi gasto
 --   Inventory.onUse(id, fn, { seconds, how = "comer" ou "beber", check })
 --        -- leva seconds com o item na mão e a animação how; só no fim chama fn. Trocar de
@@ -41,11 +41,13 @@ local Inventory = {}
 Inventory.Changed = Signal.new()
 Inventory.SelectedChanged = Signal.new()
 
-type Use = (player: any, stack: Rules.Stack) -> (boolean, string?)
+-- Quando recusa: a chave de texto do motivo e os valores dela.
+type Args = { [string]: any }
+type Use = (player: any, stack: Rules.Stack) -> (boolean, string?, Args?)
 export type UseOptions = {
 	seconds: () -> number,
 	how: string, -- a animação, em Client/Using
-	check: ((player: any, stack: Rules.Stack) -> (boolean, string?))?,
+	check: Use?,
 }
 
 local VIP_GROUP = "vip"
@@ -475,16 +477,16 @@ end
 
 -- Pedidos do cliente --------------------------------------------------------------------
 
-local function refuse(player: any, reason: string?)
+local function refuse(player: any, reason: string?, args: Args?)
 	if reason then
-		context.hud.label(player, "baixo", reason, nil, { seconds = 2 })
+		context.hud.label(player, "baixo", reason, args, { seconds = 2 })
 	end
 end
 
 local function finish(player: any, bag: Rules.Bag, slot: number, stack: Rules.Stack, action: Use)
 	-- Sai antes: um uso que demora não pode deixar largar ou trocar o item no meio dele.
 	local taken = Rules.remove(bag, slot, 1) :: Rules.Stack
-	local ok, spent, reason = pcall(action, player, Rules.copy(stack))
+	local ok, spent, reason, args = pcall(action, player, Rules.copy(stack))
 	if not (ok and spent) then
 		local now = bagOf(player) -- nil: saiu do jogo no meio
 		local left = if now then Rules.putBack(now, slot, taken, maxOf) else 0
@@ -501,7 +503,7 @@ local function finish(player: any, bag: Rules.Bag, slot: number, stack: Rules.St
 			item = context.text((catalog[stack.id] or Items.UNKNOWN).name, nil, player),
 		}, { seconds = 2 })
 	else
-		refuse(player, reason)
+		refuse(player, reason, args)
 	end
 end
 
@@ -525,9 +527,9 @@ local function use(player: any, slot: number)
 		return
 	end
 	if options.check then
-		local ok, reason = options.check(player, Rules.copy(stack))
+		local ok, reason, args = options.check(player, Rules.copy(stack))
 		if not ok then
-			refuse(player, reason)
+			refuse(player, reason, args)
 			return
 		end
 	end

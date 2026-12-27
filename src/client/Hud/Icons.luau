@@ -81,6 +81,17 @@ local DRAWINGS: { [string]: { Shape } } = {
 		},
 		{ kind = "line", width = 4, points = { { 7.5, 12 }, { 16, 11.6 } } },
 	},
+	-- Uma lata com um raio.
+	energetico = {
+		{ kind = "rect", rect = { 7, 1.4, 10, 21.2, 2 } },
+		{ kind = "rect", rect = { 5.4, 3.6, 13.2, 16.8, 1.8 } },
+		{
+			kind = "line",
+			width = 2.2,
+			ink = true,
+			points = { { 13.4, 6.4 }, { 9.8, 12.4 }, { 14.2, 11.8 }, { 10.6, 17.8 } },
+		},
+	},
 	estrela = { { kind = "fill", round = 0.9, points = star() } },
 	cash = {
 		{ kind = "rect", rect = { 2.6, 2.6, 18.8, 18.8, 9.4 } },

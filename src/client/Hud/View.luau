@@ -41,6 +41,7 @@ export type Options = {
 	frames: { [string]: CanvasGroup }, -- conteúdo do mapa e do celular (sobrevive às trocas de tela)
 	buttons: { [string]: TextButton }, -- toque nos botões redondos (idem)
 	onItem: (index: number) -> (),
+	onCash: () -> (),
 	onHome: () -> (),
 }
 
@@ -191,7 +192,62 @@ function View.new(options: Options)
 	local setCovered: () -> () = function() end
 	local covered = false -- a janela de um módulo está na frente
 
+	-- Os efeitos com tempo, em cima das barras: ícone e relógio, lado a lado.
+	local function effects(parent: Instance, layout: Rules.Layout)
+		local row = box({
+			Name = "efeitos",
+			LayoutOrder = 0,
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromOffset(0, layout.circle),
+			Visible = false,
+		}, parent)
+		list(row, 10, { FillDirection = Enum.FillDirection.Horizontal })
+		local drawn = ""
+		local clocks: { TextLabel } = {}
+		updates.efeitos = function(view: any)
+			local wanted = if view then view.list else {}
+			row.Visible = #wanted > 0
+			local names = {}
+			for index, one in wanted do
+				names[index] = one.icon
+			end
+			local signature = table.concat(names, " ")
+			if signature ~= drawn then
+				drawn = signature
+				table.clear(clocks)
+				for _, child in row:GetChildren() do
+					if child:IsA("Frame") then
+						child:Destroy()
+					end
+				end
+				for index, one in wanted do
+					local chip = box({
+						Name = one.icon,
+						LayoutOrder = index,
+						AutomaticSize = Enum.AutomaticSize.X,
+						Size = UDim2.fromScale(0, 1),
+					}, row)
+					list(chip, 5, {
+						FillDirection = Enum.FillDirection.Horizontal,
+						VerticalAlignment = Enum.VerticalAlignment.Center,
+					})
+					local holder = box({
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.fromScale(0.5, 0.5),
+						Size = UDim2.fromScale(0.72, 0.72),
+					}, disc(layout.circle, { LayoutOrder = 1 }, chip))
+					Icons.show(holder, one.icon, Style.Colors.cash)
+					clocks[index] = text({ LayoutOrder = 2, TextSize = layout.job }, chip, 1.5)
+				end
+			end
+			for index, one in wanted do
+				clocks[index].Text = one.text
+			end
+		end
+	end
+
 	local function bars(parent: Instance, layout: Rules.Layout)
+		effects(parent, layout)
 		for order, name in Rules.BARS do
 			local color = Rules.BAR_COLORS[name]
 			local row = box({
@@ -324,11 +380,43 @@ function View.new(options: Options)
 		return row, amount
 	end
 
-	local function money(parent: Instance, layout: Rules.Layout, name: string, color: Color3, order: number)
-		local row, amount = counter(parent, layout, name, color, order)
-		row.Visible = false
+	-- onClick: a linha toda aceita o toque, com um "+" na frente do número.
+	local function money(
+		parent: Instance,
+		layout: Rules.Layout,
+		name: string,
+		color: Color3,
+		order: number,
+		onClick: (() -> ())?
+	)
+		local shown: Frame, amount: TextLabel
+		if onClick then
+			shown = box({
+				Name = name,
+				LayoutOrder = order,
+				AutomaticSize = Enum.AutomaticSize.X,
+				Size = UDim2.fromOffset(0, layout.ring),
+			}, parent)
+			local row
+			row, amount = counter(shown, layout, name, color, 1)
+			text({ LayoutOrder = 0, TextColor3 = color, TextSize = layout.money, Text = "+" }, row, 2)
+			local area: TextButton = make("TextButton", {
+				Name = "Toque",
+				AnchorPoint = Vector2.new(0, 0.5),
+				BackgroundTransparency = 1,
+				Position = UDim2.fromScale(0, 0.5),
+				Selectable = false,
+				Size = UDim2.new(1, 0, 1, 8), -- mais alta que a linha, para o dedo
+				Text = "",
+				ZIndex = 5,
+			}, shown)
+			area.Activated:Connect(onClick)
+		else
+			shown, amount = counter(parent, layout, name, color, order)
+		end
+		shown.Visible = false
 		updates[name] = function(view: any)
-			row.Visible = view ~= nil
+			shown.Visible = view ~= nil
 			if view then
 				amount.Text = tostring(view.text or view.amount or 0)
 			end
@@ -373,7 +461,7 @@ function View.new(options: Options)
 				star.color(if index > Rules.STARS - count then WHITE else Color3.fromRGB(62, 68, 84))
 			end
 		end
-		money(column, layout, "cash", Style.Colors.cash, 2)
+		money(column, layout, "cash", Style.Colors.cash, 2, options.onCash)
 		money(column, layout, "banco", Style.Colors.bank, 3)
 		money(column, layout, "dinheiro", Style.Colors.money, 4)
 

@@ -13,7 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Ground = require(script.Ground)
-local Icon = require(script.Icon)
+local Icon = require(ReplicatedStorage.Modules.Inventory.Icon)
 local Items = require(ReplicatedStorage.Modules.Inventory.Items)
 local Keys = require(ReplicatedStorage.Shared.Core.Keys)
 local Rules = require(ReplicatedStorage.Modules.Inventory.Rules)

@@ -1,5 +1,6 @@
 --!strict
--- O ícone de um item: o próprio desenho dele, visto de frente e um pouco de cima.
+-- O ícone de um item: o próprio desenho dele, visto de frente e um pouco de cima. Só no cliente;
+-- outros módulos também usam (a loja de Cash).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,7 +14,8 @@ local FROM = Vector3.new(-0.55, 0.5, -1).Unit
 local ROUND = 0.82 -- cilindro e bola não chegam aos cantos da caixa deles
 local MARGIN = 1.35 -- folga em volta
 
-function Icon.draw(parent: Instance, item: Items.Item): ViewportFrame
+-- from: de onde a câmera olha, para um desenho que pede outro ângulo.
+function Icon.draw(parent: Instance, item: Items.Item, from: Vector3?): ViewportFrame
 	local frame = Instance.new("ViewportFrame")
 	frame.Name = "Item"
 	frame.BackgroundTransparency = 1
@@ -24,7 +26,7 @@ function Icon.draw(parent: Instance, item: Items.Item): ViewportFrame
 	local model = Shape.build(item)
 	model.Parent = frame
 	-- A câmera chega perto até o desenho ocupar o quadro, meça ele quanto medir.
-	local view = CFrame.lookAt(FROM, Vector3.zero)
+	local view = CFrame.lookAt(if from then from.Unit else FROM, Vector3.zero)
 	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then

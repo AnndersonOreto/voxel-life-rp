@@ -7,13 +7,26 @@ local ServerStorage = game:GetService("ServerStorage")
 return function(t)
 	local expect = t.expect
 	local Helpers = require(ServerStorage.Tests.Helpers)
+	local Goods = require(ReplicatedStorage.Modules.Cash.Goods)
+	local Items = require(ReplicatedStorage.Modules.Inventory.Items)
 	local Rules = require(ReplicatedStorage.Modules.Cash.Rules)
 	local manifest = require(ReplicatedStorage.Modules.Cash) :: any
 
 	local function setup(saved: any?)
 		local Cash = Helpers.requireFresh(script.Parent)
 		local ana = Helpers.fakePlayer({ UserId = 1, Name = "Ana" })
-		local world = { now = 1000, life = 40, boosts = {} :: { number }, stored = saved, fails = false }
+		local world = {
+			now = 1000,
+			life = 40,
+			boosts = {} :: { number },
+			stored = saved,
+			fails = false,
+			room = 1,
+			bag = {} :: { [string]: number },
+			defined = {} :: { [string]: any },
+			uses = {} :: { [string]: any },
+			checks = {} :: { [string]: any },
+		}
 		local vitals = {
 			setStaminaBoost = function(_: any, times: number)
 				table.insert(world.boosts, times)
@@ -26,9 +39,26 @@ return function(t)
 				return true
 			end,
 		}
+		local inventory = {
+			room = function(): number
+				return world.room
+			end,
+			give = function(_: any, id: string, amount: number): number
+				world.bag[id] = (world.bag[id] or 0) + amount
+				return 0
+			end,
+			define = function(id: string, item: any)
+				expect.equal(Items.check(id, item), nil)
+				world.defined[id] = item
+			end,
+			onUse = function(id: string, use: any, options: any)
+				world.uses[id] = use
+				world.checks[id] = options and options.check
+			end,
+		}
 		local ctx: any = Helpers.makeContext(manifest, {
-			getModule = function()
-				return vitals
+			getModule = function(name: string)
+				return if name == "Inventory" then inventory else vitals
 			end,
 		})
 		Cash.services = {
@@ -107,22 +137,48 @@ return function(t)
 		expect.equal(ctx.purchases.buy(ana, "cash_100"), false)
 	end)
 
-	t.test("energético: cobra, soma o tempo até o máximo, conta só jogando e acaba", function()
+	t.test("comprar cobra e põe no inventário, sem usar; cheio, não cobra", function()
 		local Cash, ctx, ana, world = setup()
 		local section = ctx.data.global(ana)
-		section.cash = 200
-		expect.deepEqual({ Cash.buy(ana, "energetico", 25) }, { true, "cash.bought.energetico", { minutes = 15 } })
-		expect.equal(section.cash, 175)
-		expect.equal(section.history[1].n, -25)
+		section.cash = 100
+		expect.deepEqual({ Cash.buy(ana, "energetico", 25) }, { true, "cash.bought" })
+		expect.deepEqual({ Cash.buy(ana, "kit_premium", 30) }, { true, "cash.bought" })
+		expect.deepEqual(world.bag, { energetico = 1, kit_premium = 1 })
+		expect.equal(section.cash, 45)
+		expect.equal(section.history[1].n, -30)
+		expect.equal(next(section.effects), nil)
+		expect.equal(world.life, 40)
+		world.room = 0
+		expect.deepEqual({ Cash.buy(ana, "energetico", 25) }, { false, "cash.err.full" })
+		expect.equal(section.cash, 45)
+		expect.equal(world.bag.energetico, 1)
+	end)
+
+	t.test("todo item da loja existe no inventário e faz alguma coisa", function()
+		local _, _, _, world = setup()
+		for _, item in Rules.ITEMS do
+			expect.truthy(world.defined[item.id])
+			expect.truthy(world.uses[item.id])
+		end
+		for _, pack in Rules.PACKS do
+			expect.equal(Items.check(pack.key, Goods.packs[pack.key]), nil)
+		end
+	end)
+
+	t.test("energético: soma o tempo até o máximo, conta só jogando e acaba", function()
+		local Cash, ctx, ana, world = setup()
+		local section = ctx.data.global(ana)
+		local drink = world.uses.energetico
+		expect.truthy((drink(ana)))
 		expect.equal(section.effects.energetico, 900)
 		expect.deepEqual(world.boosts, { 2 })
 		for _ = 1, 3 do
-			expect.truthy((Cash.buy(ana, "energetico", 25)))
+			expect.truthy((drink(ana)))
 		end
-		local ok, key = Cash.buy(ana, "energetico", 25)
-		expect.falsy(ok)
-		expect.equal(key, "cash.err.energeticoMax")
-		expect.equal(section.cash, 100)
+		for _, try in { drink, world.checks.energetico } do
+			expect.deepEqual({ try(ana) }, { false, "cash.err.energeticoMax", { minutes = 60 } })
+		end
+		expect.equal(section.effects.energetico, 3600)
 		world.now += 86400 -- fora do jogo o tempo não passa
 		Cash.tick(ana, 3000)
 		expect.equal(section.effects.energetico, 600)
@@ -132,25 +188,19 @@ return function(t)
 		expect.equal(ctx.hud.labels[1][3], "cash.ended.energetico")
 	end)
 
-	t.test("kit premium: cura tudo, espera 10 minutos e não cobra de quem está com a vida cheia", function()
-		local Cash, ctx, ana, world = setup()
-		local section = ctx.data.global(ana)
-		section.cash = 100
-		expect.truthy((Cash.buy(ana, "kit_premium", 30)))
+	t.test("kit premium: cura tudo, espera 10 minutos e não gasta com a vida cheia", function()
+		local _, _, ana, world = setup()
+		local use = world.uses.kit_premium
+		expect.truthy((use(ana)))
 		expect.equal(world.life, 100)
-		expect.equal(section.cash, 70)
 		world.now += 599
 		world.life = 10
-		local ok, key, args = Cash.buy(ana, "kit_premium", 30)
-		expect.falsy(ok)
-		expect.equal(key, "cash.err.kitWait")
-		expect.equal(args.time, "0:01")
+		expect.deepEqual({ use(ana) }, { false, "cash.err.kitWait", { time = "0:01" } })
 		world.now += 1
 		world.life = 100
-		expect.deepEqual({ Cash.buy(ana, "kit_premium", 30) }, { false, "cash.err.kitFull" })
-		expect.equal(section.cash, 70)
+		expect.deepEqual({ use(ana) }, { false, "cash.err.kitFull" })
 		world.life = 10
-		expect.truthy((Cash.buy(ana, "kit_premium", 30)))
+		expect.truthy((use(ana)))
 	end)
 
 	t.test("recusa sem saldo, item que não existe, preço antigo e dados carregando", function()

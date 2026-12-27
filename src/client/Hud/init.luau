@@ -45,7 +45,7 @@ local REAPPLY_SECONDS = 0.1
 
 local owners: { [string]: string } = {}
 local values: { [string]: any } = {}
-local clicks: { [string]: (index: number) -> () } = {}
+local clicks: { [string]: (index: number) -> () } = {} -- itens e cash
 local labels = Rules.labels()
 local fallbackLife: Rules.Bar? = nil
 local phoneOpen = false
@@ -175,6 +175,8 @@ Hud.api = {
 					end
 					if name == "itens" then
 						clicks.itens = if value then value.onSelect else nil
+					elseif name == "cash" then
+						clicks.cash = if value then value.onClick else nil
 					end
 					draw(name)
 				end
@@ -288,6 +290,12 @@ function Hud.start(log: Types.Logger, menuChanged: Signal.Signal)
 			local pick = clicks.itens
 			if pick then
 				pick(index)
+			end
+		end,
+		onCash = function()
+			local pick = clicks.cash
+			if pick then
+				pick(1)
 			end
 		end,
 		onHome = function()

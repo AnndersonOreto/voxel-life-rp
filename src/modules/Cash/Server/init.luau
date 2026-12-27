@@ -2,12 +2,13 @@
 -- Runtime do Cash no servidor: dono do saldo, da loja e do tempo dos efeitos.
 --
 -- Uma compra na loja confere tudo e só então cobra e entrega, sem esperar nada no meio. O que se
--- compra vale na hora: não vira item do inventário, para não se perder na morte nem passar para
--- outro jogador.
+-- compra vai para o inventário (decisão do dono em 27/12) e se comporta como qualquer item: usa
+-- quando quiser, perde ao morrer e dá para largar no chão.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Goods = require(ReplicatedStorage.Modules.Cash.Goods)
 local Rules = require(ReplicatedStorage.Modules.Cash.Rules)
 local Switches = require(script.Switches)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
@@ -29,60 +30,18 @@ Cash.services = {
 
 local context: Types.Context
 local vitals: any
+local inventory: any
 local switches: any
 
--- O que cada item faz. check: a chave de texto de por que não dá para comprar agora, ou nil.
--- use: entrega; não pode falhar depois do check, a não ser devolvendo false (aí não cobra).
-type Effect = {
-	check: (player: any, section: Rules.Section) -> (string?, { [string]: any }?),
-	use: (player: any, section: Rules.Section) -> boolean,
-}
-
+-- Quanto falta para o jogador usar outro kit, em segundos.
 local function kitWait(section: Rules.Section): number
 	return Rules.wait(section.used.kit_premium, Cash.services.now(), context.config.kitWaitMinutes)
 end
-
-local EFFECTS: { [string]: Effect } = {
-	energetico = {
-		check = function(_, section)
-			local config = context.config
-			local after = (section.effects.energetico or 0) + config.energeticoMinutes * 60
-			if after > math.max(config.energeticoMaxMinutes, config.energeticoMinutes) * 60 then
-				return "cash.err.energeticoMax", { minutes = config.energeticoMaxMinutes }
-			end
-			return nil, nil
-		end,
-		use = function(player, section)
-			section.effects.energetico = (section.effects.energetico or 0) + context.config.energeticoMinutes * 60
-			vitals.setStaminaBoost(player, context.config.energeticoTimes)
-			return true
-		end,
-	},
-	kit_premium = {
-		check = function(_, section)
-			local wait = kitWait(section)
-			if wait > 0 then
-				return "cash.err.kitWait", { time = Rules.clock(wait) }
-			end
-			return nil, nil
-		end,
-		use = function(player, section)
-			if not vitals.heal(player, math.huge) then
-				return false
-			end
-			section.used.kit_premium = Cash.services.now()
-			return true
-		end,
-	},
-}
--- Por que o use devolveu false.
-local REFUSED = { kit_premium = "cash.err.kitFull" }
 
 local function stateOf(section: Rules.Section): any
 	return {
 		cash = section.cash,
 		effects = table.clone(section.effects),
-		waits = { kit_premium = kitWait(section) },
 		off = switches.list(),
 	}
 end
@@ -106,10 +65,11 @@ function Cash.get(player: any): number?
 	return if section then section.cash else nil
 end
 
--- Compra um item. price: o que o jogador viu na tela. Devolve (deu certo, chave de texto, valores).
+-- Compra um item, que vai para o inventário. price: o que o jogador viu na tela. Devolve
+-- (deu certo, chave de texto, valores).
 function Cash.buy(player: any, id: string, price: number): (boolean, string, { [string]: any }?)
-	local item, effect = Rules.item(id), EFFECTS[id]
-	if item == nil or effect == nil then
+	local item = Rules.item(id)
+	if item == nil then
 		return false, "cash.err.item", nil
 	end
 	local section = context.data.global(player)
@@ -123,18 +83,70 @@ function Cash.buy(player: any, id: string, price: number): (boolean, string, { [
 		return false, "cash.err.price", nil
 	elseif section.cash < now then
 		return false, "cash.err.poor", { missing = now - section.cash }
-	end
-	local problem, args = effect.check(player, section)
-	if problem then
-		return false, problem, args
-	end
-	if not effect.use(player, section) then
-		return false, REFUSED[id] or "cash.err.item", nil
+	elseif inventory.room(player, id) < 1 then
+		return false, "cash.err.full", nil
 	end
 	Rules.apply(section, { n = -now, at = Cash.services.now(), key = `cash.item.{id}` })
+	inventory.give(player, id, 1)
 	context.data.saveNow(player)
 	send(player, section)
-	return true, `cash.bought.{id}`, { minutes = context.config.energeticoMinutes }
+	return true, "cash.bought", nil
+end
+
+-- O que os itens fazem ----------------------------------------------------------------------
+
+-- Dá para tomar um energético agora?
+local function canDrink(player: any): (boolean, string?, { [string]: any }?)
+	local section, config = context.data.global(player), context.config
+	if section == nil then
+		return false, "cash.err.loading", nil
+	end
+	local after = (section.effects.energetico or 0) + config.energeticoMinutes * 60
+	if after > math.max(config.energeticoMaxMinutes, config.energeticoMinutes) * 60 then
+		return false, "cash.err.energeticoMax", { minutes = config.energeticoMaxMinutes }
+	end
+	return true, nil, nil
+end
+
+local function drink(player: any): (boolean, string?, { [string]: any }?)
+	local ok, reason, args = canDrink(player)
+	if not ok then
+		return false, reason, args
+	end
+	local section = context.data.global(player)
+	section.effects.energetico = (section.effects.energetico or 0) + context.config.energeticoMinutes * 60
+	vitals.setStaminaBoost(player, context.config.energeticoTimes)
+	send(player, section)
+	return true, nil, nil
+end
+
+local function useKit(player: any): (boolean, string?, { [string]: any }?)
+	local section = context.data.global(player)
+	if section == nil then
+		return false, "cash.err.loading", nil
+	end
+	local wait = kitWait(section)
+	if wait > 0 then
+		return false, "cash.err.kitWait", { time = Rules.clock(wait) }
+	elseif not vitals.heal(player, math.huge) then
+		return false, "cash.err.kitFull", nil
+	end
+	section.used.kit_premium = Cash.services.now()
+	return true, nil, nil
+end
+
+local function registerItems()
+	for id, item in Goods.items do
+		inventory.define(id, item)
+	end
+	inventory.onUse("energetico", drink, {
+		how = "beber",
+		seconds = function(): number
+			return context.config.energeticoSeconds
+		end,
+		check = canDrink,
+	})
+	inventory.onUse("kit_premium", useKit)
 end
 
 -- Desconta o tempo de jogo dos efeitos de quem está aqui.
@@ -304,6 +316,7 @@ end
 function Cash.init(ctx: Types.Context)
 	context = ctx
 	vitals = ctx.getModule("Vitals")
+	inventory = ctx.getModule("Inventory")
 	switches = Switches.new(Cash.services.store)
 
 	ctx.data.onMessage(function(player: any, section: any, body: any): string?
@@ -340,6 +353,7 @@ function Cash.init(ctx: Types.Context)
 		local ok, key, args = Cash.buy(player, id, price)
 		return { ok = ok, message = ctx.text(key, args, player) }
 	end)
+	registerItems()
 	registerCommands(ctx.commands)
 
 	if ctx.panel then

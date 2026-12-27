@@ -471,7 +471,8 @@ fome.release() -- devolve
 | `vida`, `fome`, `sede`, `sprint` | `{ value, max?, mark?, alert? }`: `max` é 100 se faltar, e a barra termina sempre no mesmo lugar; `mark` põe um risco num valor (100 com bônus da Academia, 50 com fome). Sem módulo, `vida` mostra a do personagem |
 | `mapa` | `{ heading, distance? }`: graus do norte e o texto da distância. O desenho vai em `slot.content` |
 | `procurado` | `{ stars }`, de 0 a 5 |
-| `cash`, `banco`, `dinheiro` | `{ text }`, já formatado. `banco` (saldo) e `dinheiro` (carteira) são do módulo Eco |
+| `cash`, `banco`, `dinheiro` | `{ text }`, já formatado. `banco` (saldo) e `dinheiro` (carteira) são do módulo Eco. `cash` aceita `onClick`: aparece um "+" e a linha vira botão (é do módulo Cash) |
+| `efeitos` | `{ list = { { icon, text } } }`: os efeitos com tempo, acima das barras. É do módulo Cash |
 | `nivel` | `{ xp, level }`, em texto (`"3/6"`, `"12"`). É do módulo Level |
 | `profissao`, `staff` | `{ text }`, já traduzido. `profissao` é só o nome da profissão |
 | `itens` | `{ items = { [1..9] = { icon, amount? } }, selected?, onSelect? }`: `icon` é um emoji ou o nome de um ícone de [Icons.luau](../client/Hud/Icons.luau); no lugar dele, `draw` é uma função que desenha dentro do quadro. É do módulo Inventory |
@@ -583,7 +584,7 @@ inventory.onUse("vara", function(player, stack) return false end)
 inventory.onUse("pastel", comeu, {
 	how = "comer", -- ou "beber" (Inventory/Shared/Hands.luau)
 	seconds = function() return ctx.config.eatSeconds end,
-	check = function(player, stack) return true end, -- opcional: false, "chave" recusa antes
+	check = function(player, stack) return true end, -- opcional: false, "chave", { args } recusa antes
 })
 
 inventory.room(player, "peixe") -- quantos ainda cabem: confira antes de cobrar
@@ -601,6 +602,21 @@ inventory.Changed:Connect(function(player) end)
 - `illegal = true` marca o que a polícia apreende.
 - `data` (último valor de `give`) guarda algo só daquele item, como a munição; itens com `data` não empilham.
 - Os itens já registrados estão em [Items.luau](Inventory/Shared/Items.luau).
+- O desenho de um item em outra janela: `Icon.draw(quadro, item)` ([Icon.luau](Inventory/Shared/Icon.luau)).
+
+## Cash e loja (`Cash`)
+
+O Cash é comprado com Robux, vale em todas as cidades, não passa de um jogador para outro e nunca vira dinheiro. Em `dependencies`, `"Cash"`:
+
+```lua
+local cash = ctx.getModule("Cash")
+cash.get(player) -- o saldo, ou nil enquanto carrega
+```
+
+- **Os pacotes** são produtos de desenvolvedor (`cash_100`... em [Products.luau](../shared/Products.luau)); o recibo soma o Cash uma vez só.
+- **Os itens** vão para o inventário. Um item novo entra em [Rules.luau](Cash/Shared/Rules.luau) (ordem e preço), em [Goods.luau](Cash/Shared/Goods.luau) (o desenho e a pilha), nos textos `cash.item.<id>` e, no servidor, no que acontece ao usar.
+- **Efeito com tempo:** conta só o tempo jogado, fica salvo e aparece na HUD.
+- `/cashshop item enable|disable <item>` vale na hora, em todas as cidades. Desligar não tira o item de quem já comprou.
 
 ## Vida, stamina, fome e sede (`Vitals`)
 

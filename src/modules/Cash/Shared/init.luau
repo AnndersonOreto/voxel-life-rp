@@ -17,21 +17,24 @@ local ITEM = { name = "item", type = "choice", label = "cash.arg.item", options 
 local manifest: Types.Manifest = {
 	name = "Cash",
 	version = "1.0.0",
-	dependencies = { "Vitals" }, -- a stamina do energético e a cura do kit
+	-- Os itens da loja vão para o inventário; a stamina do energético e a cura do kit são da Vitals.
+	dependencies = { "Inventory", "Vitals" },
 
 	Config = {
 		energeticoPrice = 25,
 		energeticoMinutes = 15,
 		energeticoMaxMinutes = 60,
 		energeticoTimes = 2,
+		energeticoSeconds = 2,
 		kitPrice = 30,
 		kitWaitMinutes = 10,
 	},
 	ConfigRules = {
 		energeticoPrice = { description = "Preço do Energético, em Cash", min = 1, max = 100000, integer = true },
 		energeticoMinutes = { description = "Minutos de jogo que um Energético dura", min = 1, max = 1440 },
+		energeticoSeconds = { description = "Segundos para tomar um Energético", min = 0, max = 10 },
 		energeticoMaxMinutes = {
-			description = "Até quantos minutos dá para juntar comprando vários Energéticos",
+			description = "Até quantos minutos dá para juntar tomando vários Energéticos",
 			min = 1,
 			max = 1440,
 		},
@@ -124,7 +127,7 @@ local manifest: Types.Manifest = {
 	},
 
 	Remotes = {
-		-- { cash, effects = { item -> segundos }, waits = { item -> segundos }, off = { item -> true } }
+		-- { cash, effects = { item -> segundos }, off = { item -> true } }
 		State = { kind = "event", from = "server", args = { "table" } },
 		-- /store
 		Open = { kind = "event", from = "server" },

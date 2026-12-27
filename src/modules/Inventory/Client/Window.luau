@@ -17,7 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Backdrop = require(ReplicatedStorage.Shared.Backdrop)
-local Icon = require(script.Parent.Icon)
+local Icon = require(ReplicatedStorage.Modules.Inventory.Icon)
 local Items = require(ReplicatedStorage.Modules.Inventory.Items)
 local Rules = require(ReplicatedStorage.Modules.Inventory.Rules)
 local Slot = require(ReplicatedStorage.Shared.Slot)
