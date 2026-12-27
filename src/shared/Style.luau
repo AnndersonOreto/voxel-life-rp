@@ -105,6 +105,48 @@ Style.World = {
 	vidroEscuro = rgb(52, 74, 92), -- janela vista de fora, em prédio sem interior
 }
 
+-- Tela do banco: a frente de um caixa eletrônico roxo e dourado (escolha do dono em 26/12).
+Style.Atm = {
+	body = rgb(102, 48, 191), -- corpo da máquina
+	bodyEdge = rgb(58, 22, 118), -- as laterais, na sombra
+	bodyDark = rgb(51, 18, 106), -- sombra embaixo das peças
+	bodyLight = rgb(132, 80, 218), -- linha clara embaixo do visor
+	gold = rgb(237, 197, 92), -- placa do título
+	goldDark = rgb(208, 155, 49),
+	goldEdge = rgb(168, 119, 32),
+	goldLight = rgb(250, 221, 146),
+	title = rgb(75, 29, 146),
+	close = rgb(185, 58, 53),
+	closeEdge = rgb(140, 38, 35),
+	bezel = rgb(28, 11, 60), -- moldura do visor
+	bezelDark = rgb(17, 6, 42),
+	screen = rgb(90, 42, 166), -- visor
+	screenDark = rgb(42, 17, 88),
+	screenText = rgb(220, 203, 247),
+	screenGood = rgb(140, 240, 150),
+	screenBad = rgb(255, 146, 146),
+	steel = rgb(211, 213, 218), -- chapa dos botões
+	steelDark = rgb(166, 169, 178),
+	steelLight = rgb(236, 238, 241),
+	input = rgb(36, 16, 71), -- campo de digitar
+	inputDark = rgb(21, 7, 48),
+	inputText = rgb(196, 174, 234),
+	slot = rgb(18, 6, 43), -- fenda do extrato
+	paper = rgb(255, 253, 246), -- extrato
+	paperShade = rgb(207, 202, 187),
+	paperLine = rgb(181, 176, 162),
+	ink = rgb(42, 42, 42),
+	inkSoft = rgb(125, 120, 108),
+	inkGood = rgb(31, 122, 58),
+	inkBad = rgb(181, 48, 43),
+	-- teclas: em cima, embaixo, borda, base e letra
+	key = { rgb(253, 253, 254), rgb(220, 222, 228), rgb(155, 159, 170), rgb(117, 122, 134), rgb(36, 27, 51) },
+	keyOn = { rgb(255, 224, 138), rgb(240, 186, 62), rgb(189, 135, 32), rgb(117, 122, 134), rgb(67, 33, 10) },
+	keyOff = { rgb(163, 166, 175), rgb(163, 166, 175), rgb(137, 141, 151), rgb(124, 128, 139), rgb(116, 120, 131) },
+	keyOk = { rgb(63, 159, 79), rgb(63, 159, 79), rgb(42, 114, 55), rgb(117, 122, 134), rgb(255, 255, 255) },
+	keyOkOff = { rgb(143, 174, 150), rgb(143, 174, 150), rgb(122, 150, 129), rgb(124, 128, 139), rgb(230, 238, 232) },
+}
+
 -- Pontos de interação: a cor do círculo e do destaque diz o tipo do ponto.
 Style.Point = {
 	trabalho = rgb(255, 196, 40),

@@ -346,7 +346,7 @@ O módulo [Inventory](src/modules/Inventory) guarda os itens de cada jogador, po
 O módulo [Eco](src/modules/Eco) guarda o dinheiro de cada jogador em duas contas, por cidade e temporada: o **banco**, seguro, e a **carteira**, para pagar em mãos. A HUD mostra a carteira.
 
 - **Começo:** $500 no banco e a carteira vazia, uma vez por cidade e temporada.
-- **Caixas eletrônicos** (17 no mapa) **e os 5 caixas do Banco:** a mesma tela, com saldo, valores prontos, campo para digitar e as últimas 12 movimentações. Sem taxa e sem limite.
+- **Caixas eletrônicos** (17 no mapa) **e os 5 caixas do Banco:** a mesma tela, com saldo, valores prontos, campo para digitar e as últimas 12 movimentações. É a frente de uma máquina roxa e dourada, com teclas de metal e o extrato impresso (cores em `Style.Atm`). Sem taxa e sem limite.
 - **Morrer:** perde metade da carteira, com um aviso. O banco não muda.
 - **Jogador:** `/balance` (`/saldo`), `/withdraw <valor>` (`/sacar`) e `/deposit <valor>` (`/depositar`), os dois últimos só perto de um caixa. **Staff:** `/eco top` (administrador), os 10 mais ricos da cidade, também quem está fora.
 - **Segurança:** só o servidor muda os valores, sempre inteiros e nunca negativos. Cada movimentação vira uma linha do extrato (as últimas 50 ficam salvas).
