@@ -422,9 +422,10 @@ function Window.new(options: Options)
 		owner.Text, days.Text = view.name, view.days
 		tillName.Visible, till.Visible = view.till ~= nil, view.till ~= nil
 		tillName.Text, till.Text = options.text("vip.card.till"), view.till or ""
+		local args = { amount = view.salary }
 		for index, perk in PERKS do
-			rows[index].name.Text = options.text(`vip.perk.{perk}`, { amount = view.salary })
-			rows[index].detail.Text = options.text(`vip.perk.{perk}.sub`)
+			rows[index].name.Text = options.text(`vip.perk.{perk}`, args)
+			rows[index].detail.Text = options.text(`vip.perk.{perk}.sub`, args)
 		end
 		-- U+E002 é o símbolo do Robux nas fontes do Roblox.
 		buyText.Text = view.buy .. (if view.price then `  {utf8.char(0xE002)} {view.price}` else "")
