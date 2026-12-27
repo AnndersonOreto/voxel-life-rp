@@ -97,6 +97,16 @@ local function apply(state: State, body: any, catalog: Resolver.Catalog, now: nu
 			return "todo jogador já está no default"
 		end
 		state.groups[body.group] = if body.duration then now + body.duration else 0
+	elseif op == "group.extend" then
+		-- Soma (ou tira) segundos do fim. Sem fim continua sem fim.
+		if catalog[body.group] == nil or type(body.seconds) ~= "number" then
+			return `mudança inválida no grupo {tostring(body.group)}`
+		end
+		local current = state.groups[body.group]
+		if current ~= 0 then
+			local expires = math.max(current or now, now) + body.seconds
+			state.groups[body.group] = if expires > now then expires else nil
+		end
 	elseif op == "group.remove" then
 		state.groups[body.group] = nil
 	elseif op == "node.set" then
@@ -346,6 +356,48 @@ function Permissions.new(options: Options)
 			end
 			set[name] = if on then true else nil
 			invalidate(player)
+		end
+
+		local function timed(group: string)
+			if
+				catalog[group] == nil
+				or catalog[group].role
+				or group == Groups.DEFAULT
+				or table.find(Groups.STAFF, group)
+			then
+				error(`{moduleName}: o grupo {group} não pode ser dado por tempo por um módulo`, 3)
+			end
+		end
+
+		-- Quando acaba um grupo de quem está aqui: nil = não tem, 0 = sem fim, ou o os.time do fim.
+		function api.expiresAt(player: any, group: string): number?
+			local state = stateOf(player)
+			local expires = state and state.groups[group]
+			return if expires and Resolver.active(expires, clock()) then expires else nil
+		end
+
+		-- O mesmo para qualquer jogador, contando o que ainda espera ele entrar, e se ele está no
+		-- jogo agora. Erro se o banco falhar.
+		function api.expiresAtAsync(userId: number, group: string): (number?, boolean)
+			local section, pending, online = storage.peekAsync("global", userId)
+			local state: State = section or emptyState()
+			for _, body in pending do
+				apply(state, body, catalog, clock())
+			end
+			local expires = state.groups[group]
+			return if expires and Resolver.active(expires, clock()) then expires else nil, online
+		end
+
+		-- Soma segundos a um grupo que não é da staff (ex.: vip), mesmo de quem está fora; negativo
+		-- tira, e nil tira o grupo. sendOptions: { id, notice } de ctx.data.sendAsync. Para quem está
+		-- aqui, vale na hora, sem esperar.
+		function api.extendAsync(userId: number, group: string, amount: number?, sendOptions: any?): (boolean, string?)
+			timed(group)
+			local body = if amount
+				then { op = "group.extend", group = group, seconds = math.floor(amount) } :: any
+				else { op = "group.remove", group = group }
+			local ok, problem = storage.sendAsync("global", userId, body, sendOptions)
+			return ok, problem
 		end
 
 		api.changed = self.changed

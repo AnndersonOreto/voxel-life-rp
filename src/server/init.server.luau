@@ -30,6 +30,8 @@ local ModuleOverrides = require(script.ModuleOverrides)
 local Notices = require(ReplicatedStorage.Shared.Core.Notices)
 local Panel = require(script.Panel)
 local Permissions = require(script.Permissions)
+local PurchaseCommands = require(script.Purchases.Commands)
+local Purchases = require(script.Purchases)
 local Text = require(ReplicatedStorage.Shared.Core.Text)
 
 print(`[{GameInfo.name}] servidor iniciado (v{GameInfo.version})`)
@@ -66,6 +68,10 @@ local audit = Audit.new({
 	city = city and city.id,
 	config = configSource.read(Audit.SETTINGS.name),
 })
+
+-- Compras com Robux. Liga antes dos módulos: um recibo sem ninguém para receber se perderia.
+local purchases = Purchases.new({ data = data, audit = audit })
+purchases.bind()
 
 -- Painel de admin: abas com os comandos de staff de cada um, lista e ficha de jogadores.
 local registry: any = nil
@@ -129,6 +135,7 @@ registry = Loader.run({
 	markers = markers,
 	interact = interact,
 	hud = hud,
+	purchases = purchases,
 	-- Os pontos são lidos depois que todos declararam os seus tipos, antes do start.
 	beforeStart = markers.start,
 })
@@ -153,6 +160,7 @@ end
 commands.executed:Connect(audit.recordCommand)
 AuditCommands.install(commands, permissions, audit, { registry = registry })
 MarkerCommands.install(commands, permissions, markers, { guard = anticheat.forModule(MarkerCommands.MODULE) })
+PurchaseCommands.install(commands, permissions, purchases)
 panel.install()
 
 -- Alertas do anti-trapaça no chat de quem tem ac.notify (na 1ª vez e a cada 10 repetições).
@@ -184,6 +192,8 @@ data.start({
 		return registry.localizer:format(Localization.languageOf(player), key)
 	end,
 })
+
+purchases.open()
 
 -- No Studio, com o atributo RunOnPlay marcado em ServerStorage.Tests, roda os testes a cada Play.
 if RunService:IsStudio() then

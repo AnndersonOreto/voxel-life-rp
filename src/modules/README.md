@@ -89,7 +89,8 @@ DataSchema = {
 - **Só o que dá para salvar:** texto, número, booleano, buffer e tabelas (lista sem buracos ou dicionário com chaves de texto). Vector3, CFrame, Instance e funções são recusados no carregamento.
 - **No servidor:** `ctx.data.player(p)`, `ctx.data.global(p)` e `ctx.data.city()` devolvem **a seção do módulo** (uma tabela; mude direto nela) ou `nil` se ainda não carregou. Cada módulo só enxerga e escreve na sua seção.
 - **Esperar os dados:** `ctx.data.onPlayerReady(fn)`, `ctx.data.waitForPlayer(p, segundos)`, `ctx.data.onCityReady(fn)` e `ctx.data.isReady(p)`.
-- **Gravar já:** `ctx.data.saveNow(p)` depois de algo importante (como uma compra com Robux).
+- **Gravar já:** `ctx.data.saveNow(p)` depois de algo importante.
+- **Gravar e ter certeza:** `ctx.data.savedAsync(p, "global", function(stored) return ... end)` grava e espera até a seção gravada no banco passar na conferência. É o que protege as compras com Robux.
 - **Campo novo:** basta pôr no `DataSchema` com o valor padrão; quem já tinha perfil recebe o padrão ao entrar.
 - **Mudou o formato:** suba `version` e escreva a migração. Se ela der erro, o módulo fica sem os dados daquele perfil (nada é perdido) e o console mostra o motivo.
 - **Testes:** `Helpers.makeContext` traz um `ctx.data` falso em memória (`Helpers.fakeData`), com `unready(p)` para simular dados que ainda não carregaram. Para operações: `data.online[userId] = player` faz o jogador receber na hora; `data.sent` lista o que foi mandado.
@@ -505,6 +506,28 @@ Teclas já em uso: **H** esconde e mostra a HUD, **X** (seta para cima no contro
 **Tecla de um módulo:** use [Keys](../shared/Core/Keys.luau) (`Keys.context`, `Keys.bind` e `Keys.mount`) e não `action.Pressed`. Com Server Authority, o Roblox repete o `Pressed` de um toque só; o `Keys` chama uma vez por toque e ignora enquanto o jogador digita. Não ponha o contexto debaixo do jogador: o Roblox manda essas ações ao servidor, que não as conhece e enche o log de "Unknown action nil".
 
 O Hello tem um exemplo com todos os encaixes: `/hudexemplo pe|correndo|procurado|dirigindo|fome|off` ([HudExample.luau](Hello/Client/HudExample.luau)).
+
+## Compras com Robux e VIP
+
+O núcleo recebe todos os recibos do Roblox ([src/server/Purchases](../server/Purchases/init.luau)). O módulo só diz como entregar o produto, no `init`:
+
+```lua
+ctx.purchases.product("vip", {
+	name = "vip.product", -- chave de texto, usada no /purchases
+	grant = function(player, receipt)
+		-- Mude os dados do jogador aqui, sem esperar (task.wait), e devolva true se entregou.
+		return true
+	end,
+})
+ctx.purchases.available("vip") -- o produto já existe nesta experiência?
+```
+
+- Os IDs ficam em [src/shared/Products.luau](../shared/Products.luau), um por experiência (DEV e oficial). O preço mora no Roblox.
+- O Roblox só ouve "entregue" depois que a entrega e o número da compra foram gravados juntos. Se o servidor cair no meio, a compra volta e é entregue uma vez só.
+- Nunca entregue nada pelo `PromptProductPurchaseFinished`: ele não prova que a compra foi paga.
+- Nos testes, `ctx.purchases.buy(player, "vip")` compra de mentira.
+
+**Dar algo a quem é VIP:** prefira uma permissão com `default = "vip"` no manifesto e `ctx.perms.has(player, nó)`. O VIP é o grupo `vip` com data para acabar; `ctx.perms.changed` avisa quando ele entra ou sai. Para grupos com data: `ctx.perms.expiresAt`, `expiresAtAsync` e `extendAsync`.
 
 ## Dinheiro (`Eco`)
 

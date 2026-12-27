@@ -3,7 +3,7 @@
 --
 --   local market = FakeMarketplaceService.new()
 --   market:grantGamePass(userId, VIP_PASS_ID)        -- o jogador "tem" o passe
---   market.ProcessReceipt = Monetization.processReceipt
+--   market.ProcessReceipt = Monetization.processReceipt   -- ou market:BindReceiptHandler(tipo, fn)
 --   local decision = market:simulatePurchase(userId, CASH_100_ID)
 --   market:redeliver(receipt)                          -- o Roblox reenviando o mesmo recibo
 --   market.prompts                                     -- o que o jogo pediu para mostrar
@@ -26,6 +26,7 @@ function FakeMarketplaceService.new()
 
 	local market = {
 		ProcessReceipt = nil :: ((Receipt) -> Enum.ProductPurchaseDecision)?,
+		handler = nil :: ((Receipt) -> any)?, -- o que foi ligado por BindReceiptHandler
 		prompts = {} :: { { kind: string, userId: number, id: number } },
 		receipts = {} :: { Receipt },
 	}
@@ -52,6 +53,18 @@ function FakeMarketplaceService.new()
 		return table.clone(info)
 	end
 
+	-- O jeito novo do Roblox: responde com Enum.ReceiptDecision, e vale antes do ProcessReceipt.
+	function market.BindReceiptHandler(_: any, _receiptType: any, handler: (Receipt) -> any)
+		assert(market.handler == nil, "MarketplaceService falso: já existe quem receba os recibos")
+		market.handler = handler
+	end
+
+	local function deliver(receipt: Receipt): any
+		local handler: any = market.handler or market.ProcessReceipt
+		assert(handler, "MarketplaceService falso: ninguém recebe os recibos")
+		return handler(table.clone(receipt))
+	end
+
 	function market.PromptProductPurchase(_: any, player: any, productId: number)
 		table.insert(market.prompts, { kind = "product", userId = player.UserId, id = productId })
 	end
@@ -60,14 +73,8 @@ function FakeMarketplaceService.new()
 		table.insert(market.prompts, { kind = "gamePass", userId = player.UserId, id = passId })
 	end
 
-	-- Simula o Roblox confirmando uma compra: chama ProcessReceipt e devolve a decisão e o recibo.
-	function market.simulatePurchase(
-		_: any,
-		userId: number,
-		productId: number,
-		price: number?
-	): (Enum.ProductPurchaseDecision, Receipt)
-		assert(market.ProcessReceipt, "MarketplaceService falso: ProcessReceipt não foi definido")
+	-- Simula o Roblox confirmando uma compra: chama quem recebe os recibos e devolve a decisão e o recibo.
+	function market.simulatePurchase(_: any, userId: number, productId: number, price: number?): (any, Receipt)
 		nextPurchase += 1
 		local receipt: Receipt = {
 			PlayerId = userId,
@@ -78,13 +85,12 @@ function FakeMarketplaceService.new()
 			PlaceIdWherePurchased = game.PlaceId,
 		}
 		table.insert(market.receipts, receipt)
-		return (market.ProcessReceipt :: any)(table.clone(receipt)), receipt
+		return deliver(receipt), receipt
 	end
 
 	-- Reenvia um recibo já entregue (o Roblox faz isso até receber PurchaseGranted).
-	function market.redeliver(_: any, receipt: Receipt): Enum.ProductPurchaseDecision
-		assert(market.ProcessReceipt, "MarketplaceService falso: ProcessReceipt não foi definido")
-		return (market.ProcessReceipt :: any)(table.clone(receipt))
+	function market.redeliver(_: any, receipt: Receipt): any
+		return deliver(receipt)
 	end
 
 	return market

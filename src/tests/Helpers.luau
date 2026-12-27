@@ -99,6 +99,7 @@ function Helpers.makeContext(manifest: Types.Manifest, overrides: { [string]: an
 		chat = Helpers.fakeChat(),
 		interact = Helpers.fakeInteract(),
 		hud = Helpers.fakeHud(),
+		purchases = Helpers.fakePurchases(),
 	}
 	local writable: any = ctx
 	for key, value in overrides or {} do
@@ -358,6 +359,35 @@ function Helpers.fakePerms(): any
 		end
 		return Resolver.outranks(actorWeight, actorOwner, targetWeight, targetOwner)
 	end
+	-- Grupos com fim: perms.expires[userId][grupo] = os.time do fim (0 = sem fim), no relógio
+	-- perms.now. perms.extended lista { userId, grupo, segundos, opções }.
+	perms.now = 0
+	perms.expires = {} :: { [number]: { [string]: number? } }
+	perms.extended = {} :: { any }
+	function perms.expiresAt(player: any, group: string): number?
+		local expires = perms.expires[player.UserId] and perms.expires[player.UserId][group]
+		return if expires and (expires == 0 or expires > perms.now) then expires else nil
+	end
+	perms.online = {} :: { [number]: boolean }
+	function perms.expiresAtAsync(userId: number, group: string): (number?, boolean)
+		assert(not perms.peekFails, "banco de dados fora (teste)")
+		return perms.expiresAt({ UserId = userId }, group), perms.online[userId] == true
+	end
+	function perms.extendAsync(userId: number, group: string, seconds: number?, options: any?): (boolean, string?)
+		if perms.sendFails then
+			return false, "banco de dados fora (teste)"
+		end
+		table.insert(perms.extended, { userId, group, seconds, options })
+		local groups = perms.expires[userId] or {}
+		perms.expires[userId] = groups
+		if seconds == nil then
+			groups[group] = nil
+		elseif groups[group] ~= 0 then
+			local expires = math.max(groups[group] or perms.now, perms.now) + seconds
+			groups[group] = if expires > perms.now then expires else nil
+		end
+		return true, nil
+	end
 	function perms.setRole(player: any, name: string, on: boolean)
 		perms.roles[player] = perms.roles[player] or {}
 		perms.roles[player][name] = if on then true else nil
@@ -513,7 +543,28 @@ function Helpers.fakeHud(): any
 	return hud
 end
 
--- Um jogador falso, para testar handlers sem um jogador de verdade.
+-- Compras falsas para ctx.purchases: o teste "compra" com purchases.buy(player, "vip"), que
+-- devolve o que o grant do módulo respondeu.
+function Helpers.fakePurchases(): any
+	local purchases = { products = {} :: { [string]: any }, missing = {} :: { [string]: boolean }, count = 0 }
+	function purchases.product(key: string, product: any)
+		purchases.products[key] = product
+	end
+	function purchases.available(key: string): boolean
+		return not purchases.missing[key]
+	end
+	function purchases.buy(player: any, key: string): any
+		purchases.count += 1
+		return purchases.products[key].grant(player, {
+			PurchaseId = `compra-{purchases.count}`,
+			PlayerId = player.UserId,
+			ProductId = 1,
+			CurrencySpent = 1,
+		})
+	end
+	return purchases
+end
+
 -- Um jogador falso. Language e LocaleId decidem o idioma (padrão: pt-br).
 function Helpers.fakePlayer(fields: { [string]: any }?): any
 	local player = { Name = "Testador", DisplayName = "Testador", UserId = 1, LocaleId = "pt-br" }

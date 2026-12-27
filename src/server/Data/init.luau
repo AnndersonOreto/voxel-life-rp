@@ -834,6 +834,35 @@ function DataService.new(options: Options?)
 			end
 		end
 
+		-- Grava e espera até a seção gravada no banco passar em check(seção). É a prova de que a
+		-- mudança não se perde (compra com Robux). false: não gravou dentro do tempo.
+		function api.savedAsync(player: any, scope: Scope, check: (stored: any) -> boolean, timeout: number?): boolean
+			declared(scope)
+			local session = self.sessions[player]
+			local profile = session and session.profiles[scope]
+			if profile == nil then
+				return false
+			end
+			local function saved(): boolean
+				local root = profile.LastSavedData
+				local stored = root and root.modules and root.modules[name]
+				return stored ~= nil and check(stored)
+			end
+			local limit = os.clock() + (timeout or 60)
+			if not saved() and profile:IsActive() then
+				profile:Save()
+			end
+			while not saved() do
+				local left = limit - os.clock()
+				if left <= 0 then
+					return false
+				end
+				-- Se o jogador sair agora, a última gravação também conta.
+				waitSignal(profile.OnAfterSave, math.min(left, 5))
+			end
+			return true
+		end
+
 		return table.freeze(api)
 	end
 

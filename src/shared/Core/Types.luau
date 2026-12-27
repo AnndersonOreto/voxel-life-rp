@@ -145,7 +145,9 @@ export type Context = {
 	-- Dispara quando um idioma muda. Servidor: (player, idioma). Cliente: (idioma).
 	languageChanged: any, -- Signal.Signal
 	-- Servidor: permissões. has(player, nó), limit(player, chave), rankAsync(player ou userId),
-	-- outranksAsync(quem age, alvo), defineRole(nome, def), setRole(player, nome, ligado) e changed. Veja src/server/Permissions.
+	-- outranksAsync(quem age, alvo), defineRole(nome, def), setRole(player, nome, ligado) e changed.
+	-- Grupo com data para acabar (ex.: vip): expiresAt(player, grupo), expiresAtAsync(userId, grupo) e
+	-- extendAsync(userId, grupo, segundos, { id, notice }). Veja src/server/Permissions.
 	-- nil no cliente.
 	perms: any?,
 	-- Servidor: guardas contra trapaça. near(player, alvo, distância), cooldown(player, chave,
@@ -184,8 +186,13 @@ export type Context = {
 	-- seconds }) e clear(lugar). Servidor: label(player ou nil, lugar, chave, args, { sub,
 	-- seconds }) e clear(player ou nil, lugar). Veja src/client/Hud e src/server/Hud.
 	hud: any?,
+	-- Servidor: compras com Robux. product(chave, { name, grant(player, recibo) -> entregou? }) diz
+	-- quem entrega um produto de src/shared/Products.luau, e available(chave), se ele já existe
+	-- nesta experiência. Veja src/server/Purchases. nil no cliente.
+	purchases: any?,
 	-- Servidor: dados salvos do módulo (só a seção dele, conforme o DataSchema).
 	-- player(p), global(p), city(), onPlayerReady(fn), onCityReady(fn), saveNow(p),
+	-- savedAsync(p, escopo, conferir) (grava e espera a prova),
 	-- sendAsync/transactAsync (operações) e peekAsync (ler o perfil de outro jogador)...
 	-- Veja src/server/Data. nil no cliente e nos servidores sem serviço de dados.
 	data: any?,
