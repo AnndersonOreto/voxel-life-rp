@@ -26,7 +26,9 @@ local FRESH_SECONDS = 30 -- antes disso, voltar ao app não pergunta de novo ao 
 local CELL, GAP = 89, 2 -- as fotos em três colunas
 
 type Draft = {
-	capture: any, -- nil: sem foto, vai a cena
+	photo: boolean, -- falso: só texto
+	share: boolean, -- pode mandar imagem? Se não, a foto vira a cena
+	capture: any, -- nil: sem imagem, vai a cena
 	view: Rules.View?,
 	period: string,
 	place: string?,
@@ -38,7 +40,7 @@ type Draft = {
 
 local context: Types.Context
 local me = Players.LocalPlayer
-local step: string? = nil -- nil: o feed; "pessoa", "foto" ou "nova"
+local step: string? = nil -- nil: o feed; "pessoa", "foto" (uma publicação) ou "nova"
 local back: string? = nil -- para onde a foto aberta volta
 local feed: { Rules.Shown }? = nil
 local feedAt = -math.huge
@@ -182,8 +184,8 @@ end
 -- Uma publicação de ponta a ponta da tela.
 local function drawPost(page: any, post: Rules.Shown)
 	local kit = page.kit
-	local height = 46 + Rules.HEIGHT + 34
-	local frame: Frame = page.wide(height)
+	local written = Rules.onlyText(post)
+	local frame: Frame = page.wide(if written then 46 else 46 + Rules.HEIGHT + 34)
 	frame.Name = `Foto{post.id}`
 	local head = kit.box({ Size = UDim2.new(1, 0, 0, 46) }, frame)
 	kit.face(head, post.userId, 30).Position = UDim2.new(0, 12, 0.5, 0)
@@ -210,9 +212,14 @@ local function drawPost(page: any, post: Rules.Shown)
 	end)
 	menu.Name, menu.Position, menu.Size = "Mais", UDim2.new(1, -46, 0, 0), UDim2.new(0, 46, 1, 0)
 
-	Photo.draw(kit, frame, Rules.WIDTH, Rules.HEIGHT, post).Position = UDim2.fromOffset(0, 46)
-
-	local foot = kit.box({ Position = UDim2.fromOffset(0, 46 + Rules.HEIGHT), Size = UDim2.new(1, 0, 0, 34) }, frame)
+	local foot: Frame
+	if written then
+		page.note(page.list, post.caption or "", { color = C.ink, size = 15, wide = true })
+		foot = page.wide(34)
+	else
+		Photo.draw(kit, frame, Rules.WIDTH, Rules.HEIGHT, post).Position = UDim2.fromOffset(0, 46)
+		foot = kit.box({ Position = UDim2.fromOffset(0, 46 + Rules.HEIGHT), Size = UDim2.new(1, 0, 0, 34) }, frame)
+	end
 	local heart = kit.box({ Position = UDim2.fromOffset(13, 9), Size = UDim2.fromOffset(20, 20) }, foot)
 	local count = kit.text(foot, "", 13, { Position = UDim2.fromOffset(41, 10), Size = UDim2.fromOffset(120, 18) })
 	local function show()
@@ -227,7 +234,7 @@ local function drawPost(page: any, post: Rules.Shown)
 	end)
 	button.Name, button.Size = "Curtir", UDim2.new(0, 90, 1, 0)
 
-	if post.caption then
+	if post.caption and not written then
 		local text = `<b>{CommandsClient.escape(post.name)}</b> {CommandsClient.escape(post.caption)}`
 		page.note(page.list, text, { color = C.ink, rich = true, size = 12.5, wide = true })
 	end
@@ -242,9 +249,32 @@ local function periodNow(): string
 end
 
 -- A câmera precisa da tela toda: o celular vai para o bolso e volta com a foto.
-local function shoot()
+local function shoot(own: Draft)
+	context.hud.cover(Camera.close)
+	Camera.open(function(capture: any, view: Rules.View?)
+		context.hud.cover(nil)
+		if draft ~= own then
+			return
+		end
+		if capture then
+			own.photo, own.asset, own.problem = true, nil, nil
+			own.capture = if own.share then capture else nil
+			own.view = if own.share then view else nil
+			own.period = periodNow()
+			local place = invoke("Where")
+			own.place = if type(place) == "string" then place else nil
+		end
+		context.phone.open(APP)
+		go("nova")
+	end)
+end
+
+local function compose()
 	if sending then
 		notify(context.text("voxgram.sending"))
+		return
+	elseif draft then
+		go("nova")
 		return
 	end
 	task.spawn(function()
@@ -253,30 +283,25 @@ local function shoot()
 			notify(if type(status) == "table" then status.message else context.text("voxgram.err.read"))
 			return
 		end
-		context.hud.cover(Camera.close)
-		Camera.open(function(capture: any, view: Rules.View?)
-			context.hud.cover(nil)
-			if capture == nil then
-				return
-			end
-			local place = invoke("Where")
-			draft = {
-				capture = if status.share then capture else nil,
-				view = if status.share then view else nil,
-				period = periodNow(),
-				place = if type(place) == "string" then place else nil,
-				caption = "",
-				showPlace = true,
-			}
-			context.phone.open(APP)
-			go("nova")
-		end)
+		local place = invoke("Where")
+		draft = {
+			photo = false,
+			share = status.share == true,
+			period = periodNow(),
+			place = if type(place) == "string" then place else nil,
+			caption = "",
+			showPlace = true,
+		}
+		go("nova")
 	end)
 end
 
 local function publish()
 	local own = draft
 	if own == nil or sending then
+		return
+	elseif not own.photo and string.match(own.caption, "%S") == nil then
+		notify(context.text("voxgram.err.empty"))
 		return
 	end
 	sending, own.problem = true, nil
@@ -298,7 +323,7 @@ local function publish()
 			view = if own.asset then own.view else nil,
 			caption = own.caption,
 			showPlace = own.showPlace,
-			period = own.period,
+			period = if own.photo then own.period else nil,
 		})
 		sending = false
 		if type(reply) == "table" and reply.ok then
@@ -320,7 +345,7 @@ end
 
 local function drawFeed(page: any)
 	page.title(context.text("voxgram.app"), {
-		{ icon = "mais", colors = C.voxgram, run = shoot },
+		{ icon = "mais", colors = C.voxgram, run = compose },
 		{
 			face = me.UserId,
 			run = function()
@@ -337,7 +362,7 @@ local function drawFeed(page: any)
 		local key = if list == nil then "voxgram.loading" else "voxgram.none"
 		page.note(page.list, context.text(key), { size = 13, wide = true })
 		if list then
-			page.button(context.text("voxgram.new"), C.voxgram, shoot)
+			page.button(context.text("voxgram.new"), C.voxgram, compose)
 		end
 		return
 	end
@@ -409,19 +434,21 @@ local function drawNew(page: any, own: Draft)
 		go(nil)
 	end)
 	page.title(context.text("voxgram.new.title"))
-	local width = Rules.WIDTH - 32
-	local height = math.round(width * Rules.HEIGHT / Rules.WIDTH)
-	local holder: CanvasGroup = kit.make("CanvasGroup", { -- arredonda a foto também
-		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(width, height),
-	}, page.block())
-	Style.corner(holder, UDim.new(0, 18))
-	Photo.draw(kit, holder, width, height, {
-		userId = me.UserId,
-		period = own.period,
-		view = own.view,
-		capture = own.capture,
-	})
+	if own.photo then
+		local width = Rules.WIDTH - 32
+		local height = math.round(width * Rules.HEIGHT / Rules.WIDTH)
+		local holder: CanvasGroup = kit.make("CanvasGroup", { -- arredonda a foto também
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(width, height),
+		}, page.block())
+		Style.corner(holder, UDim.new(0, 18))
+		Photo.draw(kit, holder, width, height, {
+			userId = me.UserId,
+			period = own.period,
+			view = own.view,
+			capture = own.capture,
+		})
+	end
 
 	local card = page.card()
 	local slot = page.slot(card, 72)
@@ -440,7 +467,7 @@ local function drawNew(page: any, own: Draft)
 		FontFace = Style.Font,
 		Name = "Legenda",
 		PlaceholderColor3 = C.muted,
-		PlaceholderText = context.text("voxgram.caption"),
+		PlaceholderText = context.text(if own.photo then "voxgram.caption" else "voxgram.write"),
 		Position = UDim2.fromOffset(0, 8),
 		Size = UDim2.new(1, 0, 1, -28),
 		Text = own.caption,
@@ -466,6 +493,18 @@ local function drawNew(page: any, own: Draft)
 	field:GetPropertyChangedSignal("Text"):Connect(typed)
 	typed()
 
+	if not sending then
+		local options = page.card()
+		page.link(options, context.text(if own.photo then "voxgram.again" else "voxgram.add"), C.voxgram[1], function()
+			shoot(own)
+		end)
+		if own.photo then
+			page.link(options, context.text("voxgram.remove"), C.muted, function()
+				own.photo, own.capture, own.view, own.asset, own.problem = false, nil, nil, nil, nil
+				redraw()
+			end)
+		end
+	end
 	if own.place then
 		page.switch(page.card(), {
 			name = context.text("voxgram.showPlace"),
@@ -488,7 +527,7 @@ local function drawNew(page: any, own: Draft)
 				redraw()
 			end)
 		end
-	else
+	elseif own.photo then
 		local key = if own.capture then "voxgram.review" else "voxgram.scene"
 		page.note(page.list, context.text(key), { center = true, size = 11, wide = true })
 	end

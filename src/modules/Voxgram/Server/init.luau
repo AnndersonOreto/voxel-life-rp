@@ -203,6 +203,10 @@ local function publish(player: any, section: any, sent: any): Reply
 	if caption == nil then
 		return fail(player, "voxgram.err.caption", { max = Rules.CAPTION })
 	end
+	local period = if table.find(Rules.PERIODS, sent.period) then sent.period else nil
+	if caption == "" and sent.asset == nil and period == nil then
+		return fail(player, "voxgram.err.empty")
+	end
 	local asset, view = nil, nil
 	if sent.asset ~= nil then
 		asset, view = sent.asset, Rules.view(sent.view)
@@ -239,7 +243,7 @@ local function publish(player: any, section: any, sent: any): Reply
 		l = 0,
 		c = if caption ~= "" then caption else nil,
 		p = if sent.showPlace == true then where[player] else nil,
-		s = if table.find(Rules.PERIODS, sent.period) then sent.period else nil,
+		s = if asset then period or Rules.PERIODS[1] else period, -- com foto, sempre tem a cena
 		a = asset,
 		v = view,
 	}

@@ -22,7 +22,7 @@ export type Post = {
 	l: number, -- curtidas
 	c: string?, -- legenda, já filtrada
 	p: string?, -- lugar
-	s: string?, -- dia, tarde ou noite (para a cena)
+	s: string?, -- dia, tarde ou noite (para a cena); sem isto e sem imagem, é só texto
 	a: number?, -- imagem
 	v: View?,
 }
@@ -41,6 +41,11 @@ export type Shown = {
 	asset: number?,
 	view: View?,
 }
+
+-- Uma publicação sem foto nem cena.
+function Rules.onlyText(post: any): boolean
+	return post.asset == nil and post.period == nil
+end
 
 -- A legenda pronta para o filtro ("" sem legenda), ou nil se não serve.
 function Rules.caption(value: any): string?

@@ -62,6 +62,18 @@ function Photo.draw(kit: any, parent: Instance, width: number, height: number, p
 		Name = "Imagem",
 		Size = UDim2.fromOffset(width, height),
 	}, parent)
+	if Rules.onlyText(post) and post.capture == nil then -- um quadradinho com o começo do texto
+		frame.BackgroundColor3 = Style.Phone.page
+		kit.text(frame, post.caption or "", 11, {
+			FontFace = Style.Font,
+			Position = UDim2.fromOffset(8, 7),
+			Size = UDim2.new(1, -16, 1, -14),
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Top,
+		})
+		return frame
+	end
 	local view: Rules.View? = post.view
 	if view == nil or (post.asset == nil and post.capture == nil) then
 		scene(kit, frame, post.userId, post.period)

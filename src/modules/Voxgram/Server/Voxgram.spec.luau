@@ -144,6 +144,24 @@ return function(t: any)
 			expect.truthy(world.store.data.User_1)
 		end)
 
+		t.test("só texto, sem foto nem cena", function()
+			local world = setup()
+			expect.truthy(world.post(1, { caption = "Alguém vende um carro?", period = false }).ok)
+			local post = world.Voxgram.feed(world.players[2]).posts[1]
+			expect.equal(post.caption, "Alguém vende um carro?")
+			expect.truthy(Rules.onlyText(post))
+			-- Vazia não vai.
+			expect.falsy(world.post(2, { caption = "  ", period = false }).ok)
+			expect.equal(#world.store.data.feed, 1)
+		end)
+
+		t.test("quem não pode ver a foto vê a cena, e não uma publicação só de texto", function()
+			local world = setup()
+			world.noPhotos[2] = true
+			world.post(1, { asset = 77, view = VIEW, period = false })
+			expect.falsy(Rules.onlyText(world.Voxgram.feed(world.players[2]).posts[1]))
+		end)
+
 		t.test("sem mostrar o lugar, ele nem é gravado", function()
 			local world = setup()
 			world.Voxgram.where(world.players[1])
