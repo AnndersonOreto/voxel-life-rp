@@ -219,6 +219,8 @@ function CommandService.new(options: Options)
 		function api.notify(permission: string, key: string, args: { [string]: any }?)
 			self.notify(permission, key, args)
 		end
+		-- O jogador de um nome ou ID digitado numa tela, como no <jogador> dos comandos.
+		api.resolveAsync = resolver.resolveAsync
 		return table.freeze(api)
 	end
 

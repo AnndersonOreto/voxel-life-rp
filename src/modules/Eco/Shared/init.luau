@@ -238,9 +238,13 @@ local manifest: Types.Manifest = {
 		State = { kind = "event", from = "server", args = { "table" } },
 		-- Usou um caixa: o tipo do ponto.
 		Open = { kind = "event", from = "server", args = { "string" } },
-		-- "withdraw" ou "deposit" e o valor (0 = tudo). Responde { ok, message }.
+		-- App do banco. Find: o nome digitado vira { userId, name } ou { message }. Pay: transfere para
+		-- este ID este valor, com as regras do /pay, e responde { ok, message }.
+		Find = { kind = "function", args = { "string" }, rateLimit = { limit = 6, per = 10 } },
+		Pay = { kind = "function", args = { "integer", "integer" }, rateLimit = { limit = 4, per = 4 } },
 		-- Os caixas eletrônicos do mapa, para o app do banco: { { place, position } }.
 		Machines = { kind = "function", args = {}, rateLimit = { limit = 4, per = 10 } },
+		-- "withdraw" ou "deposit" e o valor (0 = tudo). Responde { ok, message }.
 		Move = { kind = "function", args = { "string", "integer" }, rateLimit = { limit = 8, per = 4 } },
 	},
 }

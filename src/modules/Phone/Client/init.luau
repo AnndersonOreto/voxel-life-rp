@@ -14,12 +14,14 @@ local Apps = require(script.Apps)
 local Audio = require(ReplicatedStorage.Shared.Core.Audio)
 local Core = require(ReplicatedStorage.Shared.Core.Phone)
 local GameInfo = require(ReplicatedStorage.Shared.GameInfo)
+local Hand = require(script.Hand)
 local Home = require(script.Home)
 local Icons = require(ReplicatedStorage.Shared.Icons)
 local Keys = require(ReplicatedStorage.Shared.Core.Keys)
 local Kit = require(script.Kit)
 local Rules = require(ReplicatedStorage.Modules.Phone.Rules)
 local Style = require(ReplicatedStorage.Shared.Style)
+local Tap = require(script.Tap)
 local Toast = require(script.Toast)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 local Wallpaper = require(script.Wallpaper)
@@ -184,6 +186,8 @@ function Phone.start(ctx: Types.Context)
 				end
 			end, at)
 			page = own
+			own.entered = enter -- veio de fora do app, e não de um redesenho
+			own.height = height
 			root = own.root
 			tint(C.ink, C.ink)
 			local groups = Core.groups(app.id)
@@ -238,9 +242,15 @@ function Phone.start(ctx: Types.Context)
 			slot.close()
 		end
 	end
-	homeButton.Activated:Connect(back)
+	Kit.press(homeButton, back)
 	local keys = Keys.context("VoxelCelular", { Enabled = false })
-	Keys.bind(keys, "Voltar", { Enum.KeyCode.ButtonB }, back)
+	Keys.bind(keys, "Voltar", { Enum.KeyCode.ButtonB }, function()
+		if page and page.up then
+			page.up()
+		else
+			back()
+		end
+	end)
 	Keys.mount(keys)
 
 	local token = 0
@@ -333,6 +343,8 @@ function Phone.start(ctx: Types.Context)
 		}, settings.notifySound)
 	end)
 	task.spawn(Toast.load)
+	task.spawn(Tap.load)
+	Hand.start(ctx)
 
 	slot.set({})
 end

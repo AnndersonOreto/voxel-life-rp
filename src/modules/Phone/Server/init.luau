@@ -1,5 +1,6 @@
 --!strict
--- Runtime do Phone no servidor: guarda as configurações do jogador, que valem em todas as cidades.
+-- Runtime do Phone no servidor: guarda as configurações do jogador, que valem em todas as cidades, e
+-- conta aos outros quem está com o celular na mão.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -8,6 +9,13 @@ local Text = require(ReplicatedStorage.Shared.Core.Text)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Phone = {}
+
+-- O que mexe no Roblox de verdade (os testes trocam).
+Phone.services = {
+	hold = function(player: any, on: boolean)
+		player:SetAttribute(Rules.HOLDING, on)
+	end,
+}
 
 function Phone.init(ctx: Types.Context)
 	ctx.data.onPlayerReady(function(player: any)
@@ -30,6 +38,9 @@ function Phone.init(ctx: Types.Context)
 		if section then
 			section.language = language
 		end
+	end)
+	ctx.net:on("Hold", function(player: any, on: boolean)
+		Phone.services.hold(player, on)
 	end)
 	ctx.net:on("Set", function(player: any, name: string, value: any)
 		local section = ctx.data.global(player)

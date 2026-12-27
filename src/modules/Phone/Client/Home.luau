@@ -53,7 +53,7 @@ function Home.build(canvas: Instance, height: number, name: (key: string) -> str
 			TextColor3 = WHITE,
 			TextXAlignment = Enum.TextXAlignment.Center,
 		})
-		button.Activated:Connect(function()
+		Kit.press(button, function()
 			open(app.id)
 		end)
 		first = first or button

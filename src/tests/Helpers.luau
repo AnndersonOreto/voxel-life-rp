@@ -412,6 +412,15 @@ function Helpers.fakeCommands(): any
 	function commands.notify(permission: string, key: string, args: { [string]: any }?)
 		table.insert(commands.notified, { permission, key, args or {} })
 	end
+	-- people = { [texto] = { userId, name, player? } }: quem resolveAsync acha.
+	commands.people = {} :: { [string]: any }
+	function commands.resolveAsync(text: string): (any, string?, any)
+		local found = commands.people[text]
+		if found then
+			return found, nil, nil
+		end
+		return nil, "core.cmd.err.player", { value = text }
+	end
 	-- extra entra no call (ex.: { city = "geral-2" } como se viesse de -c).
 	function commands.run(player: any, path: string, args: { [string]: any }?, extra: { [string]: any }?): { any }
 		local handler = commands.handlers[path]

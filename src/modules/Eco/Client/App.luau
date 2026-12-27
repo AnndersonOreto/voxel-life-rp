@@ -1,6 +1,6 @@
 --!strict
--- O app Banco do celular: saldo, carteira, extrato e o caixa eletrônico mais perto. Só mostra: sacar
--- e depositar é no caixa ou na agência.
+-- O app Banco do celular: saldo, transferência, extrato e o caixa eletrônico mais perto. Sacar e
+-- depositar é no caixa ou na agência.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Rules = require(ReplicatedStorage.Modules.Eco.Rules)
 local Style = require(ReplicatedStorage.Shared.Style)
 local Text = require(ReplicatedStorage.Shared.Core.Text)
+local Transfer = require(script.Parent.Transfer)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local App = {}
@@ -18,8 +19,10 @@ local METERS = 0.28 -- um stud
 local NEAR_SECONDS = 0.5
 local KEEP_SECONDS = 120 -- os caixas quase nunca mudam de lugar
 
-function App.register(ctx: Types.Context, state: () -> Rules.Money?)
+-- Devolve a função que atualiza o app quando o dinheiro muda.
+function App.register(ctx: Types.Context, state: () -> Rules.Money?): () -> ()
 	local me = Players.LocalPlayer
+	local transfer = Transfer.new(ctx, state)
 	local all = false
 	local machines: { Rules.Machine } = {}
 	local askedAt = -math.huge
@@ -44,6 +47,7 @@ function App.register(ctx: Types.Context, state: () -> Rules.Money?)
 	ctx.phone.toggled:Connect(function(open: boolean)
 		if not open then
 			all = false
+			transfer.reset()
 		end
 	end)
 	ctx.phone.app({
@@ -53,6 +57,12 @@ function App.register(ctx: Types.Context, state: () -> Rules.Money?)
 		colors = C.bank,
 		order = 30,
 		draw = function(page: any)
+			if page.entered then
+				transfer.reset()
+			end
+			if transfer.draw(page) then
+				return
+			end
 			local now: Rules.Money = state() or { bank = 0, wallet = 0, history = {} }
 			local language = ctx.language()
 			page.title(ctx.text("eco.app"))
@@ -69,10 +79,10 @@ function App.register(ctx: Types.Context, state: () -> Rules.Money?)
 				LayoutOrder = 2,
 				TextColor3 = C.card,
 			})
-			page.row(top, ctx.text("eco.app.wallet", { amount = Text.money(language, now.wallet) }), "Voxel Bank", {
-				dark = true,
-				height = 30,
-			})
+			page.row(top, "", "Voxel Bank", { dark = true, height = 30 })
+			page.button(ctx.text("eco.app.transfer"), C.bank, function()
+				transfer.open(page)
+			end)
 
 			local list = page.card()
 			if #now.history == 0 then
@@ -118,6 +128,11 @@ function App.register(ctx: Types.Context, state: () -> Rules.Money?)
 			end)
 		end,
 	})
+	return function()
+		if not transfer.typing() then
+			ctx.phone.refresh("banco")
+		end
+	end
 end
 
 return App

@@ -11,11 +11,13 @@
 -- As medidas são as do aparelho (272 de largura); ele inteiro cresce com um UIScale.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Icons = require(ReplicatedStorage.Shared.Icons)
 local Style = require(ReplicatedStorage.Shared.Style)
+local Tap = require(script.Parent.Tap)
 
 local Kit = {}
 
@@ -70,8 +72,45 @@ function Kit.text(parent: Instance?, value: string, size: number, props: { [stri
 end
 local text = Kit.text
 
+-- Mantém a altura de um texto que quebra em linhas. O AutomaticSize erra a conta dentro de uma
+-- tela com UIScale (o fim do texto some), então a medida é feita aqui. width: a largura do texto
+-- nas medidas do aparelho; below: a folga embaixo.
+function Kit.grow(label: TextLabel, width: number, below: number?)
+	local function fit()
+		local wanted = label.Text
+		local lines = 0
+		if wanted ~= "" then
+			local params = Instance.new("GetTextBoundsParams")
+			params.Font = label.FontFace
+			params.Size = label.TextSize
+			params.Text = wanted
+			params.Width = width * 0.95 -- a letra arredondada pela escala pode sair um pouco mais larga
+			local ok, bounds = pcall(TextService.GetTextBoundsAsync, TextService, params)
+			if label.Text ~= wanted then
+				return -- mudou enquanto media: a medida nova já está a caminho
+			end
+			lines = if ok then bounds.Y else label.TextSize * 1.3
+		end
+		label.Size = UDim2.new(label.Size.X, UDim.new(0, math.ceil(lines) + 2 + (below or 0)))
+	end
+	label.TextWrapped = true
+	label.TextYAlignment = Enum.TextYAlignment.Top
+	label:GetPropertyChangedSignal("Text"):Connect(function()
+		task.spawn(fit)
+	end)
+	task.spawn(fit)
+end
+
 function Kit.gradient(parent: Instance, colors: { Color3 }, rotation: number?)
 	make("UIGradient", { Color = ColorSequence.new(colors[1], colors[2]), Rotation = rotation or 90 }, parent)
+end
+
+-- Um botão do celular: o clique e o que ele faz.
+function Kit.press(button: GuiButton, run: () -> ())
+	button.Activated:Connect(function()
+		Tap.play()
+		run()
+	end)
 end
 
 -- O ícone de um app: quadrado em degradê com o desenho branco.
@@ -388,19 +427,21 @@ function Kit.page(canvas: Instance, pageName: string, refresh: () -> (), scrollT
 		end
 	end
 
-	-- Texto corrido, que quebra em linhas.
-	function page.note(card: Instance, value: string): (string) -> ()
-		local label = text(card, value, 12, {
-			AutomaticSize = Enum.AutomaticSize.Y,
+	-- Texto corrido, que quebra em linhas. options: color, size, center, order e wide (fora
+	-- de um cartão).
+	-- Devolve a função que troca o texto (e a cor).
+	function page.note(card: Instance, value: string, options: any): (string, Color3?) -> ()
+		local o = options or {}
+		local label = text(card, value, o.size or 12, {
 			FontFace = Style.Font,
-			LayoutOrder = order(),
-			Size = UDim2.fromScale(1, 0),
-			TextColor3 = C.muted,
-			TextWrapped = true,
+			LayoutOrder = o.order or order(),
+			TextColor3 = o.color or C.muted,
+			TextXAlignment = if o.center then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left,
 		})
-		make("UIPadding", { PaddingBottom = UDim.new(0, 10) }, label)
-		return function(now: string)
+		Kit.grow(label, Kit.WIDTH - SIDE * 2 - (if o.wide then 0 else 28), 10)
+		return function(now: string, color: Color3?)
 			label.Text = now
+			label.TextColor3 = color or label.TextColor3
 		end
 	end
 
@@ -449,7 +490,160 @@ function Kit.page(canvas: Instance, pageName: string, refresh: () -> (), scrollT
 			TextColor3 = color,
 			TextSize = 13,
 		}, page.slot(card, 38))
-		button.Activated:Connect(run)
+		Kit.press(button, run)
+	end
+
+	-- Volta à tela anterior do mesmo app. O B do controle faz o mesmo (page.up).
+	function page.back(name: string, color: Color3, run: () -> ())
+		page.up = run
+		local slot = box({ LayoutOrder = order(), Size = UDim2.new(1, 0, 0, 20) }, list)
+		local button: TextButton = make("TextButton", {
+			AutoLocalize = false,
+			BackgroundTransparency = 1,
+			FontFace = Style.FontBold,
+			Name = "Voltar",
+			Position = UDim2.fromOffset(0, -6),
+			Size = UDim2.new(0, 120, 1, 12),
+			Text = `‹ {name}`,
+			TextColor3 = color,
+			TextSize = 14,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, slot)
+		Kit.press(button, run)
+	end
+
+	-- Botão cheio, da largura da página. Devolve a função que troca o texto e se dá para apertar.
+	function page.button(name: string, colors: { Color3 }, run: () -> ()): (name: string, on: boolean) -> ()
+		local back = box({
+			BackgroundColor3 = WHITE,
+			BackgroundTransparency = 0,
+			LayoutOrder = order(),
+			Name = "Botao",
+			Size = UDim2.new(1, 0, 0, 44),
+		}, list)
+		Style.corner(back, UDim.new(0, 14))
+		Kit.gradient(back, colors, 40)
+		local label = text(back, name, 14.5, {
+			Position = UDim2.fromOffset(10, 0),
+			Size = UDim2.new(1, -20, 1, 0),
+			TextColor3 = WHITE,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			TextXAlignment = Enum.TextXAlignment.Center,
+		})
+		local button: TextButton = make(
+			"TextButton",
+			{ BackgroundTransparency = 1, Name = "Apertar", Size = UDim2.fromScale(1, 1), Text = "", ZIndex = 3 },
+			back
+		)
+		Kit.press(button, run)
+		return function(now: string, on: boolean)
+			label.Text = now
+			button.Interactable = on
+			back.BackgroundTransparency = if on then 0 else 0.55
+		end
+	end
+
+	-- Campo de texto num cartão. options: hint, value e changed(texto).
+	function page.field(card: Instance, options: any): TextBox
+		local field: TextBox = make("TextBox", {
+			AutoLocalize = false,
+			BackgroundTransparency = 1,
+			ClearTextOnFocus = false,
+			FontFace = Style.Font,
+			PlaceholderColor3 = C.muted,
+			PlaceholderText = options.hint,
+			Size = UDim2.fromScale(1, 1),
+			Text = options.value,
+			TextColor3 = C.ink,
+			TextSize = 14,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, page.slot(card, 38))
+		field:GetPropertyChangedSignal("Text"):Connect(function()
+			options.changed(field.Text)
+		end)
+		return field
+	end
+
+	-- Uma pessoa: foto, nome e um texto menor. run: a linha vira um botão.
+	function page.person(card: Instance, person: any, run: (() -> ())?)
+		local slot = page.slot(card, 52)
+		local photo = make("ImageLabel", {
+			AnchorPoint = Vector2.new(0, 0.5),
+			BackgroundColor3 = C.track,
+			Image = `rbxthumb://type=AvatarHeadShot&id={math.max(1, person.userId)}&w=48&h=48`,
+			Position = UDim2.fromScale(0, 0.5),
+			Size = UDim2.fromOffset(36, 36),
+		}, slot)
+		Style.corner(photo, ROUND)
+		text(slot, person.name, 13.5, {
+			Position = UDim2.fromOffset(46, 9),
+			Size = UDim2.new(1, -60, 0, 18),
+			TextTruncate = Enum.TextTruncate.AtEnd,
+		})
+		text(slot, person.note, 11.5, {
+			FontFace = Style.Font,
+			Position = UDim2.fromOffset(46, 27),
+			Size = UDim2.new(1, -60, 0, 16),
+			TextColor3 = C.muted,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+		})
+		if run then
+			text(slot, "›", 20, {
+				FontFace = Style.Font,
+				Size = UDim2.fromScale(1, 1),
+				TextColor3 = C.muted,
+				TextXAlignment = Enum.TextXAlignment.Right,
+			})
+			local button: TextButton = make(
+				"TextButton",
+				{ BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "", ZIndex = 3 },
+				slot
+			)
+			Kit.press(button, run)
+		end
+	end
+
+	-- Teclado de números. pick recebe "0" a "9", "00" ou "" (apagar). low: 3 fileiras de 4 teclas,
+	-- para o aparelho deitado, em vez de 4 de 3.
+	function page.keypad(height: number, pick: (key: string) -> (), low: boolean?)
+		local names = if low
+			then { "1", "2", "3", "", "4", "5", "6", "00", "7", "8", "9", "0" }
+			else { "1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", "" }
+		local columns = if low then 4 else 3
+		local lines = #names / columns
+		local gap = 6
+		local frame = box({
+			LayoutOrder = order(),
+			Name = "Teclado",
+			Size = UDim2.new(1, 0, 0, height * lines + gap * (lines - 1)),
+		}, list)
+		for index, name in names do
+			local column, line = (index - 1) % columns, (index - 1) // columns
+			local button: TextButton = make("TextButton", {
+				AutoLocalize = false,
+				BackgroundColor3 = if name == "" then C.track else C.card,
+				FontFace = Style.FontBold,
+				Name = if name == "" then "Apagar" else `Tecla{name}`,
+				Position = UDim2.new(column / columns, column * gap / columns, 0, line * (height + gap)),
+				Size = UDim2.new(1 / columns, gap / columns - gap, 0, height),
+				Text = name,
+				TextColor3 = C.ink,
+				TextSize = 18,
+			}, frame)
+			Style.corner(button, UDim.new(0, 11))
+			if name == "" then
+				local holder = box({
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromScale(0.5, 0.5),
+					Size = UDim2.fromOffset(20, 20),
+				}, button)
+				Icons.draw(holder, "apagar", C.ink, C.track)
+			end
+			Kit.press(button, function()
+				pick(name)
+			end)
+		end
 	end
 
 	-- options: name, value, changed(valor), a cada movimento, e done(valor), ao soltar. De 0 a 100.
@@ -567,7 +761,7 @@ function Kit.page(canvas: Instance, pageName: string, refresh: () -> (), scrollT
 				TextSize = 12.5,
 			}, back)
 			Style.corner(button, UDim.new(0, 9))
-			button.Activated:Connect(function()
+			Kit.press(button, function()
 				if not on then
 					options.pick(one[1])
 				end
@@ -603,7 +797,7 @@ function Kit.page(canvas: Instance, pageName: string, refresh: () -> (), scrollT
 			{ BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "", ZIndex = 3 },
 			slot
 		)
-		hit.Activated:Connect(function()
+		Kit.press(hit, function()
 			on = not on
 			local place, color = goal()
 			TweenService:Create(knob, QUICK, { Position = place }):Play()

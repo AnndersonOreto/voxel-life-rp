@@ -294,6 +294,38 @@ return function(t: any)
 			expect.equal(run("pay", toBia, 600).key, "eco.paid")
 		end)
 
+		t.test("pelo celular: as mesmas regras do /pay, com o limite por hora e o histórico", function()
+			local Eco, ctx, ana, bia, toBia = pair()
+			local function pay(userId: number, amount: number): any
+				ctx.guard.now += 60
+				return ctx.net.handlers.Pay(ana, userId, amount)
+			end
+			local logs = {}
+			ctx.audit = {
+				record = function(event: string, fields: any)
+					table.insert(logs, `{event} {fields.target.name} {fields.amount} {fields.detail}`)
+				end,
+			}
+			ctx.commands.people = { ["2"] = toBia, Bia = toBia, ["1"] = { userId = 1, name = "Ana", player = ana } }
+			expect.falsy(pay(2, 300).ok) -- sem a permissão
+			ctx.perms.grant(ana, "eco.use")
+			expect.deepEqual(ctx.net.handlers.Find(ana, "Bia"), { userId = 2, name = "Bia" })
+			expect.truthy(ctx.net.handlers.Find(ana, "Zeca").message)
+			expect.truthy(ctx.net.handlers.Find(ana, "1").message) -- ela mesma
+			local done = pay(2, 1000)
+			expect.truthy(done.ok)
+			expect.contains(done.message, "Bia")
+			expect.equal(Eco.get(bia).bank, 1500)
+			expect.falsy(pay(2, 600).ok) -- passaria de $1.500 na hora
+			expect.falsy(pay(2, -5).ok)
+			expect.falsy(pay(1, 5).ok)
+			expect.falsy(pay(99, 5).ok)
+			expect.falsy(ctx.net.handlers.Pay(ana, 2, 5).ok) -- rápido demais
+			expect.equal(Eco.get(ana).bank, 1000)
+			expect.equal(Eco.get(bia).bank, 1500)
+			expect.deepEqual(logs, { "eco.pay Bia 1000 celular" }) -- só o que deu certo
+		end)
+
 		t.test("em mãos: da carteira, só de perto, e fora do limite até a config ligar", function()
 			local Eco, ctx, ana, bia, toBia, run, _, where = pair()
 			expect.equal(run("hand", toBia, 50).key, "eco.err.wallet")

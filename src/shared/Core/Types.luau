@@ -169,7 +169,9 @@ export type Context = {
 	-- filtro. Veja src/server/Chat. nil no cliente.
 	chat: any?,
 	-- Servidor: comandos "/" do módulo. on("caminho", fn(call)) e notify(permissão, chave, args)
-	-- (aviso no chat de todos neste servidor com a permissão). Veja src/server/Commands.
+	-- (aviso no chat de todos neste servidor com a permissão). resolveAsync(texto) acha um jogador
+	-- pelo nome ou ID, também fora do jogo: { userId, name, player? }, ou nil, a chave do erro e os
+	-- argumentos. Veja src/server/Commands.
 	-- Cliente: suggestAsync(texto), a dica do que falta escrever num comando, e line(texto,
 	-- tipo), uma linha do sistema no chat.
 	commands: any?,

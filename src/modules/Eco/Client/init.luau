@@ -21,6 +21,7 @@ local CHECK_SECONDS = 0.25
 local state: Rules.Money? = nil
 local place: Vector3? = nil -- onde o jogador estava ao abrir a tela
 local refresh: () -> () = function() end
+local refreshApp: () -> () = function() end
 local open: (kind: string) -> () = function() end
 
 function Eco.init(ctx: Types.Context)
@@ -85,10 +86,10 @@ function Eco.start(ctx: Types.Context)
 			if window.isOpen() then
 				window.render(now)
 			end
-			ctx.phone.refresh("banco")
+			refreshApp()
 		end
 	end
-	App.register(ctx, function(): Rules.Money?
+	refreshApp = App.register(ctx, function(): Rules.Money?
 		return state
 	end)
 

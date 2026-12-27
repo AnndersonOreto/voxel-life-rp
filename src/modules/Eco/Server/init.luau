@@ -303,6 +303,27 @@ function Eco.payAsync(player: any, target: any, amount: number, way: string): (b
 	return true, if later then "eco.paid.later" else spec.done, { name = target.name, amount = money(player, amount) }
 end
 
+-- Pelo app do banco: o mesmo /pay, com o alvo pelo ID.
+local function payFromPhone(player: any, userId: number, amount: number): { ok: boolean, message: string }
+	local function answer(ok: boolean, key: string, args: { [string]: any }?)
+		return { ok = ok, message = context.text(key, args, player) }
+	end
+	if not context.perms.has(player, "eco.use") then
+		return answer(false, "core.cmd.err.noPermission")
+	elseif not context.guard.cooldown(player, "eco.pay", Eco.PAY_SECONDS) then
+		return answer(false, "eco.err.wait")
+	end
+	local target, problem, args = context.commands.resolveAsync(tostring(userId))
+	if target == nil then
+		return answer(false, problem, args)
+	end
+	local ok, key, more = Eco.payAsync(player, target, amount, "pay")
+	if ok then
+		context.audit.record("eco.pay", { player = player, target = target, amount = amount, detail = "celular" })
+	end
+	return answer(ok, key, more)
+end
+
 -- O dinheiro de qualquer jogador, para a staff ler (uma cópia): { bank, wallet, history, frozen },
 -- já com o que ainda espera ele entrar, e se ele está no jogo. other: em outra cidade. nil: nunca
 -- jogou nela; false: não deu para ler.
@@ -443,6 +464,16 @@ function Eco.init(ctx: Types.Context)
 	ctx.net:handle("Move", function(player: any, kind: string, amount: number)
 		local ok, key, args = Eco.request(player, kind, amount)
 		return { ok = ok, message = ctx.text(key, args, player) }
+	end)
+	ctx.net:handle("Pay", payFromPhone)
+	ctx.net:handle("Find", function(player: any, name: string)
+		local target, problem, args = ctx.commands.resolveAsync(string.sub(name, 1, 40))
+		if target == nil then
+			return { message = ctx.text(problem, args, player) }
+		elseif target.userId == player.UserId then
+			return { message = ctx.text("eco.err.self", nil, player) }
+		end
+		return { userId = target.userId, name = target.name }
 	end)
 	ctx.net:handle("Machines", function(): { Rules.Machine }
 		local list = {}

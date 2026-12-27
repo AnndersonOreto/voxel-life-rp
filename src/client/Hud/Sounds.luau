@@ -10,15 +10,9 @@ local Sounds = {}
 
 type Sound = { asset: number, volume: number, speed: number }
 local ASSETS: { [string]: { Sound } } = {
-	-- O telefone sobe (e desce) do canto: um sopro curto e o toque na carcaça.
-	abrir = {
-		{ asset = 15674975792, volume = 0.35, speed = 1.15 },
-		{ asset = 9113749897, volume = 0.3, speed = 1 },
-	},
-	fechar = {
-		{ asset = 15674975792, volume = 0.25, speed = 0.9 },
-		{ asset = 9113749897, volume = 0.2, speed = 0.85 },
-	},
+	-- O telefone liga e desliga: a chave de um aparelho, um clique só (mais grave ao desligar).
+	abrir = { { asset = 9117029050, volume = 0.6, speed = 1.1 } },
+	fechar = { { asset = 9117028855, volume = 0.5, speed = 0.85 } },
 }
 
 local players: { [string]: { AudioPlayer } } = {}

@@ -10,6 +10,9 @@ Rules.DEFAULTS = {
 	notifySound = true, -- e o som delas
 }
 
+-- Atributo no Player: está com o celular aberto, e os outros o veem na mão dele.
+Rules.HOLDING = "Celular"
+
 -- O valor pronto para gravar, ou nil se o cliente mandou algo que não vale.
 function Rules.clean(name: string, value: any): any
 	local default = (Rules.DEFAULTS :: any)[name]

@@ -40,6 +40,8 @@ local manifest: Types.Manifest = {
 		State = { kind = "event", from = "server", args = { "table" } },
 		-- O jogador mudou uma: o nome e o valor.
 		Set = { kind = "event", from = "client", args = { "string", "any" }, rateLimit = { limit = 12, per = 4 } },
+		-- Abriu ou guardou o celular.
+		Hold = { kind = "event", from = "client", args = { "boolean" }, rateLimit = { limit = 20, per = 4 } },
 	},
 }
 

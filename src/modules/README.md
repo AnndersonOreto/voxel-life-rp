@@ -285,6 +285,7 @@ O Roblox aceita um só `ShouldDeliverCallback` por canal, então quem olha o cha
 - **Avisar a staff:** `ctx.commands.notify("modulo.permissao", "modulo.texto", args)` manda uma linha no chat de todos deste servidor com a permissão. Para as outras cidades, publique pelo MessagingService e chame o `notify` ao receber.
 - **Etiquetas e facção:** com `Chat` em `dependencies`, `ctx.getModule("Chat").setJob(player, "medico")` põe a profissão antes do nome (ids e cores em `src/shared/Jobs.luau`) e `setFaction(player, id)` diz quem se ouve no `/f` (`nil` tira). O cargo e o VIP vêm sozinhos dos grupos. O chat e a tag em cima da cabeça mudam na hora. Uma etiqueta nova entra em `Chat/Shared/Marks.luau` e no `tagOrder`.
 - **Conversa entre jogadores** só pelos canais do Chat, nunca por remote ou MessagingService: é regra do Roblox. Aviso de mão única da staff ou do sistema pode.
+- **Achar um jogador pelo nome fora de um comando:** `ctx.commands.resolveAsync(texto)`, no servidor, aceita o mesmo que um argumento `player` (nome, apelido ou ID, mesmo fora do jogo) e devolve o alvo, ou `nil`, a chave do erro e os argumentos.
 - **Linha do sistema no cliente:** `ctx.commands.line(texto, "info" | "ok" | "error" | "warn")`.
 - **Testes:** `Helpers.makeContext` traz um `ctx.chat` falso: `ctx.chat.say(player, "oi")` e `ctx.chat.delivers(senderId, recipientId, mensagem?)`.
 
@@ -530,7 +531,10 @@ ctx.phone.app({
 ctx.phone.section({ app = "ajustes", group = "som", order = 20, draw = function(page, card) ... end })
 ```
 
-- **As peças** da página estão em [Kit.luau](Phone/Client/Kit.luau): `title`, `card`, `row`, `item`, `note`, `bar`, `rings`, `link`, `slider`, `choice`, `switch`, `text`, `every` e `connect`. Use só elas: os apps ficam com a mesma cara e tudo se desliga quando a página fecha.
+- **As peças** da página estão em [Kit.luau](Phone/Client/Kit.luau): `title`, `card`, `row`, `item`, `note`, `bar`, `rings`, `link`, `slider`, `choice`, `switch`, `text`, `button`, `field`, `person`, `keypad`, `back`, `every` e `connect`. Use só elas: os apps ficam com a mesma cara e tudo se desliga quando a página fecha.
+- **Texto longo:** `page.note(card, texto, { color, size, center })`. Não use `AutomaticSize` com quebra de linha: ele erra a altura dentro do aparelho e corta o fim.
+- **App com mais de uma etapa:** guarde a etapa fora do `draw`, desenhe conforme ela e chame `page.refresh()` ao trocar. `page.back(nome, cor, fn)` põe o "voltar" no alto, que também vale para o B do controle. Exemplo: [Transfer.luau](Eco/Client/Transfer.luau).
+- Botão feito à mão usa `Kit.press(botao, fn)`, que toca o clique do aparelho.
 - `group` junta partes no mesmo cartão. Grupos de hoje: `topo`, `nivel` e `dados` no `perfil`; `som`, `idioma` e `avisos` nos `ajustes`.
 - `ctx.phone.refresh("taxi")` redesenha o app se ele estiver aberto, sem perder a rolagem. `isOpen()` e o sinal `toggled` dizem se o celular está aberto.
 - **Notificação:** no servidor, `ctx.phone.notify(player, "taxi.called", { name = "Ana" })`. Aparece no alto da tela, no idioma do jogador, mesmo com o celular guardado, e tocar nela abre o app do módulo. Os avisos dos comandos da staff também passam por lá, além do chat.

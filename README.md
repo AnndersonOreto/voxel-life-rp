@@ -448,7 +448,9 @@ O módulo [Steps](src/modules/Steps) troca o som de passos do Roblox por um som 
 
 O módulo [Phone](src/modules/Phone) é o celular do jogo: **X** no PC, seta para cima no controle, ou o botão no toque.
 
-- **Apps:** Perfil (nome, VIP, nível e XP, profissão, cargo, estado civil), Fitness (vida, stamina, fome, sede, Academia e descanso do treino), Banco (saldo, carteira, extrato e o caixa eletrônico mais perto) e Ajustes (som geral, som de passos, idioma e notificações).
+- **Apps:** Perfil (nome, VIP, nível e XP, profissão, cargo, estado civil), Fitness (vida, stamina, fome, sede, Academia e descanso do treino), Banco (saldo, transferência, extrato e o caixa eletrônico mais perto) e Ajustes (som geral, som de passos, idioma e notificações).
+- **Transferir pelo Banco:** escolha alguém da lista (os mais perto primeiro) ou digite o nome, ponha o valor e envie. São as mesmas regras do `/pay`: chega a quem está fora do jogo, com o limite por hora, e fica no `/logs`.
+- **Na mão:** com ele aberto, o personagem segura um celular e olha para a tela. Todos por perto veem.
 - Com ele aberto dá para andar, mas não correr. Ele fecha sozinho quando o jogador leva dano.
 - **Notificações** aparecem no alto da tela mesmo com ele guardado; o tempo na tela é `noticeSeconds` (chave `Phone`).
 - O relógio é o do jogo; a data é a de verdade. O papel de parede muda com a hora.

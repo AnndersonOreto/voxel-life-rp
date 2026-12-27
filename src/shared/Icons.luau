@@ -196,6 +196,12 @@ local DRAWINGS: { [string]: { Shape } } = {
 		{ kind = "rect", rect = { 3, 14.4, 18, 3.6, 1.6 } },
 		{ kind = "rect", rect = { 9.4, 19, 5.2, 3, 1.4 } },
 	},
+	apagar = {
+		{ kind = "fill", round = 1.2, points = { { 1.5, 12 }, { 8, 4.5 }, { 22, 4.5 }, { 22, 19.5 }, { 8, 19.5 } } },
+		{ kind = "line", ink = true, width = 1.9, points = { { 11.5, 9 }, { 17.5, 15 } } },
+		{ kind = "line", ink = true, width = 1.9, points = { { 17.5, 9 }, { 11.5, 15 } } },
+	},
+	certo = { { kind = "line", width = 3.4, points = { { 4, 12.6 }, { 9.6, 18.2 }, { 20, 6.4 } } } },
 	seta = {
 		{ kind = "fill", round = 0.5, points = { { 12, 4 }, { 18, 19 }, { 12, 15.6 }, { 6, 19 } } },
 		{ kind = "line", width = 4, points = { { 12, 9 }, { 12, 15 } } },
