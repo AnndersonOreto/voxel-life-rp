@@ -10,9 +10,9 @@ local Sounds = {}
 
 type Sound = { asset: number, volume: number, speed: number }
 local ASSETS: { [string]: { Sound } } = {
-	-- Pegar e guardar o celular: o mesmo som, escolhido pelo dono, mais grave ao guardar.
-	abrir = { { asset = 7743999789, volume = 0.45, speed = 1 } },
-	fechar = { { asset = 7743999789, volume = 0.45, speed = 0.7 } },
+	-- Pegar e guardar o celular: o mesmo som, escolhido pelo dono, um pouco mais grave ao guardar.
+	abrir = { { asset = 127183292018512, volume = 0.6, speed = 1 } },
+	fechar = { { asset = 127183292018512, volume = 0.6, speed = 0.88 } },
 }
 
 local players: { [string]: { AudioPlayer } } = {}
