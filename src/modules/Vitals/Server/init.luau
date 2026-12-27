@@ -8,7 +8,9 @@
 --   Vitals.feed(player, food, drink) -- mata a fome e a sede
 --   Vitals.spendStamina(player, n)   -- true se tinha tudo isso e gastou
 --   Vitals.setBonus(player, "vida" ou "stamina", 0 a 100) -- Academia; fica salvo
---   Vitals.setStaminaBoost(player, 2) -- recupera 2x mais rápido; 1 volta ao normal. Não fica salvo
+--   Vitals.startRest(player, seconds) -- Academia, depois do treino: o descanso até o próximo
+--   Vitals.rest(player)              -- segundos que faltam e se já foi cortado; nil: carregando
+--   Vitals.halveRest(player)         -- Energético: corta pela metade, uma vez por descanso
 -- Dano: Humanoid:TakeDamage. Qualquer perda de vida pausa a regeneração por combatSeconds.
 
 local Players = game:GetService("Players")
@@ -69,7 +71,6 @@ type State = {
 	lifeCarry: number,
 	hungry: boolean,
 	thirsty: boolean,
-	boost: number, -- quantas vezes mais rápido a stamina recupera
 	shown: { [string]: number },
 }
 
@@ -86,7 +87,6 @@ local function stateOf(player: any): State
 			lifeCarry = 0,
 			hungry = false,
 			thirsty = false,
-			boost = 1,
 			shown = {},
 		}
 		states[player] = state
@@ -135,7 +135,6 @@ local function syncStamina(player: any, section: Rules.Section, change: number?)
 	local root = Vitals.services.root(player)
 	local now = Vitals.services.time()
 	if root and stateOf(player).ready then
-		Stamina.boost(root, now, stateOf(player).boost)
 		local current = Stamina.limits(root, now, max, to)
 		if current == nil then
 			-- Personagem novo: recebe a stamina salva.
@@ -187,6 +186,20 @@ local function refresh(player: any, section: Rules.Section)
 			Vitals.services.publish(player, name, whole)
 		end
 	end
+
+	-- Uma vez por mudança: quem conta os segundos é a tela.
+	local rest = if section.restUntil > Vitals.services.date() then section.restUntil else 0
+	if state.shown[Rules.REST] ~= rest then
+		state.shown[Rules.REST] = rest
+		Vitals.services.publish(player, Rules.REST_CUT, section.restCut)
+		Vitals.services.publish(player, Rules.REST, rest)
+	end
+end
+
+local function setRest(player: any, section: Rules.Section, seconds: number, cut: boolean)
+	section.restUntil = Vitals.services.date() + math.ceil(seconds)
+	section.restCut = cut
+	refresh(player, section)
 end
 
 -- API -----------------------------------------------------------------------------------
@@ -262,12 +275,29 @@ function Vitals.setBonus(player: any, kind: string, value: number)
 	end
 end
 
-function Vitals.setStaminaBoost(player: any, times: number)
-	stateOf(player).boost = times
+function Vitals.startRest(player: any, seconds: number)
 	local section = context.data.player(player)
 	if section then
-		syncStamina(player, section)
+		setRest(player, section, seconds, false)
 	end
+end
+
+function Vitals.rest(player: any): (number?, boolean)
+	local section = context.data.player(player)
+	if section == nil then
+		return nil, false
+	end
+	local left = math.max(0, section.restUntil - Vitals.services.date())
+	return left, left > 0 and section.restCut
+end
+
+function Vitals.halveRest(player: any): boolean
+	local left, cut = Vitals.rest(player)
+	if left == nil or left <= 0 or cut then
+		return false
+	end
+	setRest(player, context.data.player(player), left / 2, true)
+	return true
 end
 
 -- O que acontece com o personagem --------------------------------------------------------
@@ -393,6 +423,9 @@ local function apply(player: any, section: any, body: any): any
 	if body.bonus then
 		setBonus(player, section, body.bonus, body.value)
 		return true
+	elseif body.rest then
+		setRest(player, section, body.rest, false)
+		return true
 	end
 	catchUp(section) -- senão o tempo fora do jogo seria descontado do valor novo
 	if body.kind == "fome" then
@@ -449,10 +482,11 @@ local function registerCommands(commands: any)
 	end)
 	local function change(call: any, body: any, key: string)
 		local target = call.args.target
+		local kind = call.args.kind
 		local args = {
 			name = target.name,
-			kind = context.text("vitals.kind." .. call.args.kind, nil, call.player),
-			value = call.args.value,
+			kind = if kind then context.text("vitals.kind." .. kind, nil, call.player) else nil,
+			value = call.args.value or call.args.minutes,
 		}
 		local ok, problem = context.data.sendAsync("player", target.userId, body)
 		if not ok then
@@ -467,6 +501,9 @@ local function registerCommands(commands: any)
 	end)
 	commands.on("vitals bonus", function(call)
 		change(call, { bonus = call.args.kind, value = call.args.value }, "vitals.bonus")
+	end)
+	commands.on("vitals rest", function(call)
+		change(call, { rest = call.args.minutes * 60 }, "vitals.rest")
 	end)
 end
 

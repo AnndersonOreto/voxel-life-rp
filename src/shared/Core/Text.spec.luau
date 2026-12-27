@@ -108,6 +108,13 @@ return function(t)
 		expect.equal(Text.withMoney("en", nil), nil)
 	end)
 
+	t.test("clock conta minutos e, acima de uma hora, horas", function()
+		expect.equal(Text.clock(754), "12:34")
+		expect.equal(Text.clock(0.2), "0:01")
+		expect.equal(Text.clock(-5), "0:00")
+		expect.equal(Text.clock(3661), "1:01:01")
+	end)
+
 	t.test("keys junta as chaves dos idiomas", function()
 		expect.deepEqual(Text.keys({ ["pt-br"] = { b = "B", a = "A" }, en = { c = "C", a = "A" } }), { "a", "b", "c" })
 	end)

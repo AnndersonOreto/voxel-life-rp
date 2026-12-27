@@ -1,5 +1,5 @@
 --!strict
--- Testes do Cash (VOX-42): pacotes, compras na loja, tempo dos efeitos, liga/desliga e staff.
+-- Testes do Cash (VOX-42): pacotes, compras na loja, o que os itens fazem, liga/desliga e staff.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -18,7 +18,8 @@ return function(t)
 		local world = {
 			now = 1000,
 			life = 40,
-			boosts = {} :: { number },
+			rest = 0 :: number?,
+			cut = false,
 			stored = saved,
 			fails = false,
 			room = 1,
@@ -28,8 +29,12 @@ return function(t)
 			checks = {} :: { [string]: any },
 		}
 		local vitals = {
-			setStaminaBoost = function(_: any, times: number)
-				table.insert(world.boosts, times)
+			rest = function(): (number?, boolean)
+				return world.rest, world.cut
+			end,
+			halveRest = function(): boolean
+				world.rest, world.cut = (world.rest :: number) / 2, true
+				return true
 			end,
 			heal = function(_: any, amount: number): boolean
 				if world.life >= 100 then
@@ -95,7 +100,7 @@ return function(t)
 
 	t.describe("contas", function()
 		t.test("nunca fica negativo nem passa do teto, e guarda as últimas movimentações", function()
-			local section = { cash = 10, history = {}, effects = {}, used = {} } :: any
+			local section = { cash = 10, history = {}, used = {} } :: any
 			expect.falsy(Rules.apply(section, { n = -11, at = 1, key = "x" }))
 			expect.falsy(Rules.apply(section, { n = Rules.MAX, at = 1, key = "x" }))
 			expect.equal(#section.history, 0)
@@ -109,10 +114,7 @@ return function(t)
 			expect.equal(section.history[1].at, 60)
 		end)
 
-		t.test("relógio e espera", function()
-			expect.equal(Rules.clock(754), "12:34")
-			expect.equal(Rules.clock(0.2), "0:01")
-			expect.equal(Rules.clock(3661), "1:01:01")
+		t.test("espera", function()
 			expect.equal(Rules.wait(nil, 50, 10), 0)
 			expect.equal(Rules.wait(100, 160, 10), 540)
 			expect.equal(Rules.wait(100, 9999, 10), 0)
@@ -146,7 +148,6 @@ return function(t)
 		expect.deepEqual(world.bag, { energetico = 1, kit_premium = 1 })
 		expect.equal(section.cash, 45)
 		expect.equal(section.history[1].n, -30)
-		expect.equal(next(section.effects), nil)
 		expect.equal(world.life, 40)
 		world.room = 0
 		expect.deepEqual({ Cash.buy(ana, "energetico", 25) }, { false, "cash.err.full" })
@@ -165,27 +166,23 @@ return function(t)
 		end
 	end)
 
-	t.test("energético: soma o tempo até o máximo, conta só jogando e acaba", function()
-		local Cash, ctx, ana, world = setup()
-		local section = ctx.data.global(ana)
-		local drink = world.uses.energetico
+	t.test("energético: só no descanso do treino, e uma vez em cada um", function()
+		local _, _, ana, world = setup()
+		local drink, check = world.uses.energetico, world.checks.energetico
+		for _, try in { drink, check } do
+			expect.deepEqual({ try(ana) }, { false, "cash.err.noRest" })
+		end
+		world.rest = 600
+		expect.truthy((check(ana)))
+		expect.equal(world.rest, 600) -- conferir não corta
 		expect.truthy((drink(ana)))
-		expect.equal(section.effects.energetico, 900)
-		expect.deepEqual(world.boosts, { 2 })
-		for _ = 1, 3 do
-			expect.truthy((drink(ana)))
+		expect.equal(world.rest, 300)
+		for _, try in { drink, check } do
+			expect.deepEqual({ try(ana) }, { false, "cash.err.restCut" })
 		end
-		for _, try in { drink, world.checks.energetico } do
-			expect.deepEqual({ try(ana) }, { false, "cash.err.energeticoMax", { minutes = 60 } })
-		end
-		expect.equal(section.effects.energetico, 3600)
-		world.now += 86400 -- fora do jogo o tempo não passa
-		Cash.tick(ana, 3000)
-		expect.equal(section.effects.energetico, 600)
-		Cash.tick(ana, 600)
-		expect.equal(section.effects.energetico, nil)
-		expect.equal(world.boosts[#world.boosts], 1)
-		expect.equal(ctx.hud.labels[1][3], "cash.ended.energetico")
+		expect.equal(world.rest, 300)
+		world.rest = nil
+		expect.deepEqual({ drink(ana) }, { false, "cash.err.loading" })
 	end)
 
 	t.test("kit premium: cura tudo, espera 10 minutos e não gasta com a vida cheia", function()
@@ -212,17 +209,6 @@ return function(t)
 		expect.equal(ctx.data.global(ana).cash, 24)
 		ctx.data.unready(ana)
 		expect.equal(select(2, Cash.buy(ana, "energetico", 25)), "cash.err.loading")
-	end)
-
-	t.test("quem volta com energético continua com o efeito", function()
-		local Cash, ctx, ana, world = setup()
-		ctx.data.global(ana).effects.energetico = 120
-		Cash.start(ctx)
-		ctx.data.ready:Fire(ana)
-		expect.equal(world.boosts[1], 2)
-		local fired = ctx.net.fired[#ctx.net.fired]
-		expect.equal(fired[1], "State")
-		expect.equal(fired[3].effects.energetico, 120)
 	end)
 
 	t.test("/cashshop item disable tira da loja em todas as cidades e enable devolve", function()
@@ -253,7 +239,7 @@ return function(t)
 		expect.equal(Cash.get(ana), 30)
 		-- Bia nunca jogou, depois jogou e está fora.
 		expect.equal(run(ana, "cash give", { target = target(bia), amount = 5 })[1].key, "cash.err.stranger")
-		ctx.data.stored.global[2] = { cash = 10, history = {}, effects = {}, used = {} }
+		ctx.data.stored.global[2] = { cash = 10, history = {}, used = {} }
 		local replies = run(ana, "cash give", { target = target(bia), amount = 5 })
 		expect.equal(replies[1].args.amount, 15)
 		expect.equal(replies[2].key, "cash.staff.later")

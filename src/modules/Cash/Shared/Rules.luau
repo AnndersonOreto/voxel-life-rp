@@ -1,5 +1,5 @@
 --!strict
--- Contas do Cash, sem serviços: o saldo, os pacotes, os itens da loja e o tempo dos efeitos.
+-- Contas do Cash, sem serviços: o saldo, os pacotes, os itens da loja e as esperas.
 
 local Rules = {}
 
@@ -29,7 +29,6 @@ export type Entry = { at: number, key: string, args: { [string]: any }?, n: numb
 export type Section = {
 	cash: number,
 	history: { Entry },
-	effects: { [string]: number }, -- item -> segundos de jogo que faltam
 	used: { [string]: number }, -- item -> quando foi usado (os.time)
 }
 -- upTo: tira até onde der.
@@ -82,15 +81,6 @@ end
 -- Quanto falta para usar de novo, em segundos (0 = já pode).
 function Rules.wait(usedAt: number?, now: number, minutes: number): number
 	return if usedAt then math.max(0, usedAt + minutes * 60 - now) else 0
-end
-
--- 754 -> "12:34"; acima de uma hora, "1:02:34".
-function Rules.clock(seconds: number): string
-	local whole = math.max(0, math.ceil(seconds))
-	local hours, minutes, rest = whole // 3600, whole % 3600 // 60, whole % 60
-	return if hours > 0
-		then string.format("%d:%02d:%02d", hours, minutes, rest)
-		else string.format("%d:%02d", minutes, rest)
 end
 
 return Rules

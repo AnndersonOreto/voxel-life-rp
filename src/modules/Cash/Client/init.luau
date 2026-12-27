@@ -1,6 +1,6 @@
 --!strict
--- Runtime do Cash no cliente: o saldo e o tempo do Energético na HUD, e a janela da loja. O preço
--- dos pacotes vem do Roblox; quem cobra, entrega e soma é o servidor.
+-- Runtime do Cash no cliente: o saldo na HUD e a janela da loja. O preço dos pacotes vem do
+-- Roblox; quem cobra, entrega e soma é o servidor.
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -19,16 +19,15 @@ local Cash = {}
 local DELIVERY_SECONDS = 30
 local NOTE_SECONDS = 4
 
-type State = { cash: number, effects: { [string]: number }, off: { [string]: boolean } }
+type State = { cash: number, off: { [string]: boolean } }
 
 local state: State? = nil
-local stateAt = 0
 local changed: () -> () = function() end
 local open: () -> () = function() end
 
 function Cash.init(ctx: Types.Context)
 	ctx.net:on("State", function(sent: any)
-		state, stateAt = sent, os.clock()
+		state = sent
 		changed()
 	end)
 	ctx.net:on("Open", function()
@@ -38,7 +37,7 @@ end
 
 function Cash.start(ctx: Types.Context)
 	local me = Players.LocalPlayer
-	local cashSlot, effectSlot = ctx.hud.slot("cash"), ctx.hud.slot("efeitos")
+	local cashSlot = ctx.hud.slot("cash")
 	local prices: { [string]: number } = {} -- pacote -> Robux
 	-- O pacote sendo comprado. paid: pagou, esperando o servidor.
 	local buying: { key: string, paid: boolean }? = nil
@@ -48,26 +47,6 @@ function Cash.start(ctx: Types.Context)
 
 	local function number(amount: number): string
 		return Text.number(ctx.language(), amount)
-	end
-
-	-- Devolve true enquanto algum efeito corre.
-	local function drawEffects(): boolean
-		local list = {}
-		for _, item in Rules.ITEMS do
-			local left = if state then state.effects[item.id] else nil
-			if left then
-				left -= os.clock() - stateAt
-				if left > 0 then
-					table.insert(list, { icon = item.id, text = Rules.clock(left) })
-				end
-			end
-		end
-		if #list > 0 then
-			effectSlot.set({ list = list })
-		else
-			effectSlot.clear()
-		end
-		return #list > 0
 	end
 
 	local function render()
@@ -82,12 +61,10 @@ function Cash.start(ctx: Types.Context)
 			local off = now.off[item.id] == true
 			items[index] = {
 				name = ctx.text(`cash.item.{item.id}`),
-				info = ctx.text(`cash.item.{item.id}.info`, {
-					times = config.energeticoTimes,
-					minutes = if item.id == "energetico" then config.energeticoMinutes else config.kitWaitMinutes,
-				}),
-				buy = ctx.text(if off then "cash.window.off" else "cash.window.buy"),
-				price = if off then "" else number(price),
+				info = ctx.text(`cash.item.{item.id}.info`, { minutes = config.kitWaitMinutes }),
+				buy = if off
+					then ctx.text("cash.window.off")
+					else ctx.text("cash.window.buy", { price = number(price) }),
 				-- Sem saldo o botão fica apagado, mas o toque ainda diz quanto falta.
 				lit = not off and now.cash >= price,
 				active = not off,
@@ -215,7 +192,6 @@ function Cash.start(ctx: Types.Context)
 		readPrices()
 	end
 
-	local ticking = false
 	local lastCash: number? = nil
 	changed = function()
 		local now = state
@@ -227,20 +203,11 @@ function Cash.start(ctx: Types.Context)
 			buying = nil
 		end
 		cashSlot.set({
-			text = number(now.cash),
+			text = ctx.text("cash.hud", { amount = number(now.cash) }),
 			onClick = function()
 				open()
 			end,
 		})
-		if drawEffects() and not ticking then
-			ticking = true
-			task.spawn(function()
-				repeat
-					task.wait(1)
-				until not drawEffects()
-				ticking = false
-			end)
-		end
 		render()
 	end
 

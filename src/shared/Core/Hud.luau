@@ -42,7 +42,7 @@ Hud.SLOTS = {
 	"vida",
 	"fome",
 	"sede",
-	"efeitos", -- o que está valendo por um tempo (ex.: Energético)
+	"efeitos", -- o que está valendo por um tempo (ex.: o descanso do treino)
 	"mapa",
 	"procurado",
 	"cash",

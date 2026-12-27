@@ -117,6 +117,16 @@ local manifest: Types.Manifest = {
 					},
 					log = true,
 				},
+				rest = {
+					description = "vitals.cmd.rest",
+					icon = "🏋️",
+					permission = "vitals.edit",
+					args = {
+						TARGET,
+						{ name = "minutes", type = "integer", label = "vitals.arg.minutes", min = 0, max = 60 },
+					},
+					log = true,
+				},
 			},
 		},
 	},
@@ -132,6 +142,8 @@ local manifest: Types.Manifest = {
 			lifeBonus = 0,
 			staminaBonus = 0,
 			seenAt = 0,
+			restUntil = 0,
+			restCut = false,
 		},
 	},
 }

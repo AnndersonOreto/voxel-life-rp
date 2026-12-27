@@ -32,15 +32,12 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 
 - **Chave:** `Cash`
 - **Tipo:** JSON
-- **Descrição** (copie para o campo de descrição): Módulo Cash. energeticoMaxMinutes: Até quantos minutos dá para juntar tomando vários Energéticos (de 1 a 1440). Padrão: 60 | energeticoMinutes: Minutos de jogo que um Energético dura (de 1 a 1440). Padrão: 15 | energeticoPrice: Preço do Energético, em Cash (inteiro; de 1 a 100000). Padrão: 25 | energeticoSeconds: Segundos para tomar um Energético (de 0 a 10). Padrão: 2 | energeticoTimes: Quantas vezes mais rápido a stamina recupera com o Energético (de 1 a 10). Padrão: 2 | kitPrice: Preço do Kit médico premium, em Cash (inteiro; de 1 a 100000). Padrão: 30 | kitWaitMinutes: Minutos de espera entre um Kit médico premium e outro (de 0 a 1440). Padrão: 10
+- **Descrição** (copie para o campo de descrição): Módulo Cash. energeticoPrice: Preço do Energético, em Cash (inteiro; de 1 a 100000). Padrão: 25 | energeticoSeconds: Segundos para tomar um Energético (de 0 a 10). Padrão: 2 | kitPrice: Preço do Kit médico premium, em Cash (inteiro; de 1 a 100000). Padrão: 30 | kitWaitMinutes: Minutos de espera entre um Kit médico premium e outro (de 0 a 1440). Padrão: 10
 
 ```json
 {
-  "energeticoMaxMinutes": 60,
-  "energeticoMinutes": 15,
   "energeticoPrice": 25,
   "energeticoSeconds": 2,
-  "energeticoTimes": 2,
   "kitPrice": 30,
   "kitWaitMinutes": 10
 }
@@ -48,11 +45,8 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 
 | Campo | O que faz | Padrão |
 | --- | --- | --- |
-| `energeticoMaxMinutes` | Até quantos minutos dá para juntar tomando vários Energéticos (de 1 a 1440) | `60` |
-| `energeticoMinutes` | Minutos de jogo que um Energético dura (de 1 a 1440) | `15` |
 | `energeticoPrice` | Preço do Energético, em Cash (inteiro; de 1 a 100000) | `25` |
 | `energeticoSeconds` | Segundos para tomar um Energético (de 0 a 10) | `2` |
-| `energeticoTimes` | Quantas vezes mais rápido a stamina recupera com o Energético (de 1 a 10) | `2` |
 | `kitPrice` | Preço do Kit médico premium, em Cash (inteiro; de 1 a 100000) | `30` |
 | `kitWaitMinutes` | Minutos de espera entre um Kit médico premium e outro (de 0 a 1440) | `10` |
 

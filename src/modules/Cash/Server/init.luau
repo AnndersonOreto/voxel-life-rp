@@ -1,5 +1,5 @@
 --!strict
--- Runtime do Cash no servidor: dono do saldo, da loja e do tempo dos efeitos.
+-- Runtime do Cash no servidor: dono do saldo, da loja e do que os itens dela fazem.
 --
 -- Uma compra na loja confere tudo e só então cobra e entrega, sem esperar nada no meio. O que se
 -- compra vai para o inventário (decisão do dono em 27/12) e se comporta como qualquer item: usa
@@ -11,13 +11,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Goods = require(ReplicatedStorage.Modules.Cash.Goods)
 local Rules = require(ReplicatedStorage.Modules.Cash.Rules)
 local Switches = require(script.Switches)
+local Text = require(ReplicatedStorage.Shared.Core.Text)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Cash = {}
 
-local TICK_SECONDS = 1
 local SWITCH_SECONDS = 60 -- de quanto em quanto tempo olha o que o dono desligou em outra cidade
-local NOTICE_SECONDS = 6
 
 -- O que mexe no Roblox de verdade (os testes trocam).
 Cash.services = {
@@ -41,7 +40,6 @@ end
 local function stateOf(section: Rules.Section): any
 	return {
 		cash = section.cash,
-		effects = table.clone(section.effects),
 		off = switches.list(),
 	}
 end
@@ -95,29 +93,25 @@ end
 
 -- O que os itens fazem ----------------------------------------------------------------------
 
--- Dá para tomar um energético agora?
-local function canDrink(player: any): (boolean, string?, { [string]: any }?)
-	local section, config = context.data.global(player), context.config
-	if section == nil then
-		return false, "cash.err.loading", nil
+-- Dá para tomar um energético agora? Só no descanso do treino, e uma vez em cada um.
+local function canDrink(player: any): (boolean, string?)
+	local left, cut = vitals.rest(player)
+	if left == nil then
+		return false, "cash.err.loading"
+	elseif left <= 0 then
+		return false, "cash.err.noRest"
+	elseif cut then
+		return false, "cash.err.restCut"
 	end
-	local after = (section.effects.energetico or 0) + config.energeticoMinutes * 60
-	if after > math.max(config.energeticoMaxMinutes, config.energeticoMinutes) * 60 then
-		return false, "cash.err.energeticoMax", { minutes = config.energeticoMaxMinutes }
-	end
-	return true, nil, nil
+	return true, nil
 end
 
-local function drink(player: any): (boolean, string?, { [string]: any }?)
-	local ok, reason, args = canDrink(player)
+local function drink(player: any): (boolean, string?)
+	local ok, reason = canDrink(player)
 	if not ok then
-		return false, reason, args
+		return false, reason
 	end
-	local section = context.data.global(player)
-	section.effects.energetico = (section.effects.energetico or 0) + context.config.energeticoMinutes * 60
-	vitals.setStaminaBoost(player, context.config.energeticoTimes)
-	send(player, section)
-	return true, nil, nil
+	return vitals.halveRest(player), nil
 end
 
 local function useKit(player: any): (boolean, string?, { [string]: any }?)
@@ -127,7 +121,7 @@ local function useKit(player: any): (boolean, string?, { [string]: any }?)
 	end
 	local wait = kitWait(section)
 	if wait > 0 then
-		return false, "cash.err.kitWait", { time = Rules.clock(wait) }
+		return false, "cash.err.kitWait", { time = Text.clock(wait) }
 	elseif not vitals.heal(player, math.huge) then
 		return false, "cash.err.kitFull", nil
 	end
@@ -149,36 +143,9 @@ local function registerItems()
 	inventory.onUse("kit_premium", useKit)
 end
 
--- Desconta o tempo de jogo dos efeitos de quem está aqui.
-function Cash.tick(player: any, seconds: number)
-	local section = context.data.global(player)
-	if section == nil or next(section.effects) == nil then
-		return
-	end
-	local ended = false
-	for id, left in table.clone(section.effects) do
-		if left > seconds then
-			section.effects[id] = left - seconds
-		else
-			section.effects[id] = nil
-			ended = true
-			if id == "energetico" then
-				vitals.setStaminaBoost(player, 1)
-			end
-			context.hud.label(player, "baixo", `cash.ended.{id}`, nil, { seconds = NOTICE_SECONDS })
-		end
-	end
-	if ended then
-		send(player, section)
-	end
-end
-
 local function ready(player: any)
 	local section = context.data.global(player)
 	if section then
-		if section.effects.energetico then
-			vitals.setStaminaBoost(player, context.config.energeticoTimes)
-		end
 		send(player, section)
 	end
 end
@@ -379,27 +346,10 @@ end
 
 function Cash.start(ctx: Types.Context)
 	ctx.data.onPlayerReady(ready)
-	-- Mudou o tempo de espera ou a força do energético: vale na hora.
-	ctx.configChanged:Connect(function()
-		for _, player in Cash.services.players() do
-			ready(player)
-		end
-	end)
 	task.spawn(function()
 		while true do
 			Cash.refreshAsync()
 			task.wait(SWITCH_SECONDS)
-		end
-	end)
-	task.spawn(function()
-		local last = os.clock()
-		while true do
-			task.wait(TICK_SECONDS)
-			local now = os.clock()
-			for _, player in Cash.services.players() do
-				Cash.tick(player, now - last)
-			end
-			last = now
 		end
 	end)
 end

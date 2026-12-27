@@ -14,7 +14,6 @@ Stamina.AT = "StaminaEm" -- ...neste time()
 Stamina.RATE = "StaminaRitmo" -- por segundo: negativo gasta, positivo recupera
 Stamina.MAX = "StaminaMax"
 Stamina.LIMIT = "StaminaTeto" -- até onde recupera (com sede, a metade)
-Stamina.BOOST = "StaminaVezes" -- quantas vezes mais rápido recupera (energético)
 
 -- Segundos para encher 100. Os dois lados copiam da configuração ao começar e quando muda.
 Stamina.fillSeconds = 10
@@ -43,7 +42,7 @@ end
 function Stamina.set(root: any, now: number, value: number, rate: number?)
 	root:SetAttribute(Stamina.VALUE, value)
 	root:SetAttribute(Stamina.AT, now)
-	root:SetAttribute(Stamina.RATE, rate or Rules.BASE / Stamina.fillSeconds * (root:GetAttribute(Stamina.BOOST) or 1))
+	root:SetAttribute(Stamina.RATE, rate or Rules.BASE / Stamina.fillSeconds)
 end
 
 -- Só o servidor: o máximo e o teto, quando mudam. Devolve o valor de agora.
@@ -56,18 +55,6 @@ function Stamina.limits(root: any, now: number, max: number, limit: number): num
 		root:SetAttribute(Stamina.LIMIT, limit)
 	end
 	return value
-end
-
--- Só o servidor: quantas vezes mais rápido recupera. Quem está recuperando agora já muda de ritmo.
-function Stamina.boost(root: any, now: number, times: number)
-	if (root:GetAttribute(Stamina.BOOST) or 1) == times then
-		return
-	end
-	local value, rate = Stamina.read(root, now), root:GetAttribute(Stamina.RATE)
-	root:SetAttribute(Stamina.BOOST, times)
-	if value and rate > 0 then
-		Stamina.set(root, now, value)
-	end
 end
 
 return Stamina

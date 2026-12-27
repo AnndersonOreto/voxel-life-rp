@@ -380,7 +380,7 @@ function View.new(options: Options)
 		return row, amount
 	end
 
-	-- onClick: a linha toda aceita o toque, com um "+" na frente do número.
+	-- onClick: a linha toda aceita o toque.
 	local function money(
 		parent: Instance,
 		layout: Rules.Layout,
@@ -397,9 +397,7 @@ function View.new(options: Options)
 				AutomaticSize = Enum.AutomaticSize.X,
 				Size = UDim2.fromOffset(0, layout.ring),
 			}, parent)
-			local row
-			row, amount = counter(shown, layout, name, color, 1)
-			text({ LayoutOrder = 0, TextColor3 = color, TextSize = layout.money, Text = "+" }, row, 2)
+			_, amount = counter(shown, layout, name, color, 1)
 			local area: TextButton = make("TextButton", {
 				Name = "Toque",
 				AnchorPoint = Vector2.new(0, 0.5),

@@ -17,32 +17,18 @@ local ITEM = { name = "item", type = "choice", label = "cash.arg.item", options 
 local manifest: Types.Manifest = {
 	name = "Cash",
 	version = "1.0.0",
-	-- Os itens da loja vão para o inventário; a stamina do energético e a cura do kit são da Vitals.
+	-- Os itens da loja vão para o inventário; o descanso do treino e a cura do kit são da Vitals.
 	dependencies = { "Inventory", "Vitals" },
 
 	Config = {
 		energeticoPrice = 25,
-		energeticoMinutes = 15,
-		energeticoMaxMinutes = 60,
-		energeticoTimes = 2,
 		energeticoSeconds = 2,
 		kitPrice = 30,
 		kitWaitMinutes = 10,
 	},
 	ConfigRules = {
 		energeticoPrice = { description = "Preço do Energético, em Cash", min = 1, max = 100000, integer = true },
-		energeticoMinutes = { description = "Minutos de jogo que um Energético dura", min = 1, max = 1440 },
 		energeticoSeconds = { description = "Segundos para tomar um Energético", min = 0, max = 10 },
-		energeticoMaxMinutes = {
-			description = "Até quantos minutos dá para juntar tomando vários Energéticos",
-			min = 1,
-			max = 1440,
-		},
-		energeticoTimes = {
-			description = "Quantas vezes mais rápido a stamina recupera com o Energético",
-			min = 1,
-			max = 10,
-		},
 		kitPrice = { description = "Preço do Kit médico premium, em Cash", min = 1, max = 100000, integer = true },
 		kitWaitMinutes = {
 			description = "Minutos de espera entre um Kit médico premium e outro",
@@ -123,11 +109,11 @@ local manifest: Types.Manifest = {
 	DataSchema = {
 		version = 1,
 		-- O formato está em Rules.Section.
-		global = { cash = 0, history = {}, effects = {}, used = {} },
+		global = { cash = 0, history = {}, used = {} },
 	},
 
 	Remotes = {
-		-- { cash, effects = { item -> segundos }, off = { item -> true } }
+		-- { cash, off = { item -> true } }
 		State = { kind = "event", from = "server", args = { "table" } },
 		-- /store
 		Open = { kind = "event", from = "server" },

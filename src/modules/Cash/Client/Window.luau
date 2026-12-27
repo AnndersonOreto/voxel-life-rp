@@ -102,7 +102,7 @@ local TALL: Sizes = {
 	foot = 34,
 }
 
-export type Item = { name: string, info: string, buy: string, price: string, lit: boolean, active: boolean }
+export type Item = { name: string, info: string, buy: string, lit: boolean, active: boolean }
 export type Pack = { name: string, price: string, active: boolean }
 export type View = { title: string, cash: string, items: { Item }, packs: { Pack } }
 
@@ -152,7 +152,7 @@ local function outline(frame: GuiObject): (on: boolean) -> ()
 	return paint
 end
 
-type ItemParts = { name: TextLabel, info: TextLabel, button: TextButton, buy: TextLabel, price: TextLabel }
+type ItemParts = { name: TextLabel, info: TextLabel, button: TextButton, buy: TextLabel }
 type PackParts = { button: TextButton, name: TextLabel, price: TextLabel }
 
 function Window.new(options: Options)
@@ -301,21 +301,12 @@ function Window.new(options: Options)
 			PaddingLeft = UDim.new(0, s.buy),
 			PaddingRight = UDim.new(0, s.buy),
 		}, button)
-		make("UIListLayout", {
-			FillDirection = Enum.FillDirection.Horizontal,
-			Padding = UDim.new(0, math.floor(s.buy * 0.6)),
-			SortOrder = Enum.SortOrder.LayoutOrder,
+		local buy = label({
+			AutomaticSize = Enum.AutomaticSize.X,
+			Name = "Preco",
+			Size = UDim2.fromScale(0, 1),
+			TextSize = s.buy,
 		}, button)
-		local function word(order: number, font: Font): TextLabel
-			return label({
-				AutomaticSize = Enum.AutomaticSize.X,
-				FontFace = font,
-				LayoutOrder = order,
-				Size = UDim2.fromScale(0, 1),
-				TextSize = s.buy,
-			}, button)
-		end
-		local buy, price = word(1, Style.FontBold), word(2, Style.FontBlack)
 		button.Activated:Connect(function()
 			options.onItem(index)
 		end)
@@ -331,7 +322,7 @@ function Window.new(options: Options)
 		button.SelectionLost:Connect(function()
 			light(false)
 		end)
-		items[index] = { name = name, info = info, button = button, buy = buy, price = price }
+		items[index] = { name = name, info = info, button = button, buy = buy }
 	end
 
 	local function buildPack(s: Sizes, index: number, position: Vector2, width: number)
@@ -428,12 +419,10 @@ function Window.new(options: Options)
 		for index, one in view.items do
 			local parts = items[index]
 			parts.name.Text, parts.info.Text = one.name, one.info
-			parts.buy.Text, parts.price.Text = one.buy, one.price
-			parts.price.Visible = one.price ~= ""
+			parts.buy.Text = one.buy
 			parts.button.BackgroundColor3 = if one.lit then GOLD else WHITE
 			parts.button.BackgroundTransparency = if one.lit then 0 else 0.82
-			local color = if one.lit then INK else Style.Colors.muted
-			parts.buy.TextColor3, parts.price.TextColor3 = color, color
+			parts.buy.TextColor3 = if one.lit then INK else Style.Colors.muted
 			parts.button.Interactable = one.active
 		end
 		for index, one in view.packs do

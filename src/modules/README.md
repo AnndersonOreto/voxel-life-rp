@@ -471,8 +471,8 @@ fome.release() -- devolve
 | `vida`, `fome`, `sede`, `sprint` | `{ value, max?, mark?, alert? }`: `max` é 100 se faltar, e a barra termina sempre no mesmo lugar; `mark` põe um risco num valor (100 com bônus da Academia, 50 com fome). Sem módulo, `vida` mostra a do personagem |
 | `mapa` | `{ heading, distance? }`: graus do norte e o texto da distância. O desenho vai em `slot.content` |
 | `procurado` | `{ stars }`, de 0 a 5 |
-| `cash`, `banco`, `dinheiro` | `{ text }`, já formatado. `banco` (saldo) e `dinheiro` (carteira) são do módulo Eco. `cash` aceita `onClick`: aparece um "+" e a linha vira botão (é do módulo Cash) |
-| `efeitos` | `{ list = { { icon, text } } }`: os efeitos com tempo, acima das barras. É do módulo Cash |
+| `cash`, `banco`, `dinheiro` | `{ text }`, já formatado. `banco` (saldo) e `dinheiro` (carteira) são do módulo Eco. `cash` aceita `onClick`, e a linha vira botão (é do módulo Cash) |
+| `efeitos` | `{ list = { { icon, text } } }`: o que vale por um tempo, acima das barras. É do módulo Vitals (o descanso do treino) |
 | `nivel` | `{ xp, level }`, em texto (`"3/6"`, `"12"`). É do módulo Level |
 | `profissao`, `staff` | `{ text }`, já traduzido. `profissao` é só o nome da profissão |
 | `itens` | `{ items = { [1..9] = { icon, amount? } }, selected?, onSelect? }`: `icon` é um emoji ou o nome de um ícone de [Icons.luau](../client/Hud/Icons.luau); no lugar dele, `draw` é uma função que desenha dentro do quadro. É do módulo Inventory |
@@ -615,7 +615,7 @@ cash.get(player) -- o saldo, ou nil enquanto carrega
 
 - **Os pacotes** são produtos de desenvolvedor (`cash_100`... em [Products.luau](../shared/Products.luau)); o recibo soma o Cash uma vez só.
 - **Os itens** vão para o inventário. Um item novo entra em [Rules.luau](Cash/Shared/Rules.luau) (ordem e preço), em [Goods.luau](Cash/Shared/Goods.luau) (o desenho e a pilha), nos textos `cash.item.<id>` e, no servidor, no que acontece ao usar.
-- **Efeito com tempo:** conta só o tempo jogado, fica salvo e aparece na HUD.
+- **O Energético** corta pela metade o que falta do descanso do treino, uma vez por descanso (`vitals.halveRest`).
 - `/cashshop item enable|disable <item>` vale na hora nesta cidade e em até 60 s nas outras. Desligar não tira o item de quem já comprou.
 
 ## Vida, stamina, fome e sede (`Vitals`)
@@ -629,9 +629,12 @@ vitals.heal(player, 25) -- cura até o máximo, mesmo com fome; false se já est
 vitals.feed(player, 40, 0) -- mata a fome e a sede
 vitals.spendStamina(player, 10) -- true se tinha tudo isso e gastou
 vitals.setBonus(player, "vida", 100) -- ou "stamina"; 0 a 100, fica salvo (Academia)
-vitals.setStaminaBoost(player, 2) -- a stamina recupera 2x mais rápido; 1 volta ao normal (não fica salvo)
+vitals.startRest(player, 600) -- depois do treino: 10 min de descanso, com o relógio na HUD (Academia)
+vitals.rest(player) -- segundos que faltam (0: pode treinar) e se já foi cortado; nil enquanto carrega
+vitals.halveRest(player) -- corta pela metade o que falta, uma vez por descanso; true se cortou
 ```
 
+- O descanso conta também fora do jogo. Para testar: `/vitals rest <jogador> <minutos>` (0 tira).
 - Para dar dano, use `Humanoid:TakeDamage`. Qualquer perda de vida pausa a regeneração.
 - Levar o jogador de um lugar para outro (`PivotTo`) não conta como queda: o módulo Fall percebe o salto de posição.
 - Não mude `Humanoid.MaxHealth`: o Vitals é o dono dele.

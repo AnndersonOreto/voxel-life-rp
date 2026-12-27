@@ -44,29 +44,6 @@ return function(t)
 			expect.equal(Stamina.compute(70, 10, 100, -1), 70)
 		end)
 
-		t.test("energético: recupera mais rápido, sem mexer em quem está gastando", function()
-			local values: { [string]: any } = {}
-			local root = {
-				GetAttribute = function(_: any, name: string): any
-					return values[name]
-				end,
-				SetAttribute = function(_: any, name: string, value: any)
-					values[name] = value
-				end,
-			}
-			values[Stamina.LIMIT] = 100
-			Stamina.set(root, 0, 0)
-			Stamina.boost(root, 2, 2)
-			expect.near(Stamina.read(root, 2) :: number, 200 / Stamina.fillSeconds, 0.001)
-			expect.near(Stamina.read(root, 4) :: number, 600 / Stamina.fillSeconds, 0.001)
-			Stamina.set(root, 4, 50, -5)
-			Stamina.boost(root, 5, 1)
-			expect.equal(values[Stamina.RATE], -5)
-			expect.equal(Stamina.read(root, 6), 40)
-			Stamina.set(root, 6, 40)
-			expect.equal(values[Stamina.RATE], 100 / Stamina.fillSeconds)
-		end)
-
 		t.test("risco da barra", function()
 			expect.equal(Rules.mark(100, false, 50), nil)
 			expect.equal(Rules.mark(100, true, 50), 50)
@@ -182,6 +159,29 @@ return function(t)
 			expect.deepEqual({ world.life, world.max }, { 100, 200 })
 			wait(200)
 			expect.equal(world.life, 200)
+		end)
+
+		t.test("descanso do treino: conta no relógio e só corta pela metade uma vez", function()
+			local Vitals, player, _, world, section = setup()
+			expect.deepEqual({ Vitals.rest(player) }, { 0, false })
+			expect.falsy(Vitals.halveRest(player)) -- sem descanso, nada a cortar
+			Vitals.startRest(player, 600)
+			expect.equal(world.shown[Rules.REST], world.date + 600)
+			expect.truthy(Vitals.halveRest(player))
+			expect.deepEqual({ Vitals.rest(player) }, { 300, true })
+			expect.equal(world.shown[Rules.REST_CUT], true)
+			expect.falsy(Vitals.halveRest(player))
+			expect.equal((Vitals.rest(player)), 300)
+			world.date += 300 -- também passa fora do jogo
+			Vitals.tick(player, 1)
+			expect.deepEqual({ Vitals.rest(player) }, { 0, false })
+			expect.equal(world.shown[Rules.REST], 0)
+			-- Outro treino, outro descanso: o corte vale de novo, sobre o que falta.
+			Vitals.startRest(player, 600)
+			expect.equal(section.restCut, false)
+			world.date += 200
+			expect.truthy(Vitals.halveRest(player))
+			expect.equal((Vitals.rest(player)), 200)
 		end)
 
 		t.test("a sede faz o mesmo com a stamina, e a fome não mexe nela", function()

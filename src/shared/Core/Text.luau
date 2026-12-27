@@ -150,6 +150,15 @@ function Text.number(language: string, amount: number): string
 	return (if amount < 0 then "-" else "") .. grouped
 end
 
+-- Contagem de tempo: 754 -> "12:34"; acima de uma hora, "1:02:34".
+function Text.clock(seconds: number): string
+	local whole = math.max(0, math.ceil(seconds))
+	local hours, minutes, rest = whole // 3600, whole % 3600 // 60, whole % 60
+	return if hours > 0
+		then string.format("%d:%02d:%02d", hours, minutes, rest)
+		else string.format("%d:%02d", minutes, rest)
+end
+
 -- Dinheiro do jogo: $1.500 em português, $1,500 em inglês.
 function Text.money(language: string, amount: number): string
 	return (if amount < 0 then "-$" else "$") .. Text.number(language, math.abs(amount))

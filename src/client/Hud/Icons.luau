@@ -92,6 +92,14 @@ local DRAWINGS: { [string]: { Shape } } = {
 			points = { { 13.4, 6.4 }, { 9.8, 12.4 }, { 14.2, 11.8 }, { 10.6, 17.8 } },
 		},
 	},
+	-- Um halter: o descanso do treino.
+	treino = {
+		{ kind = "rect", rect = { 1.4, 10.4, 21.2, 3.2, 1.6 } },
+		{ kind = "rect", rect = { 3.2, 6.8, 3.6, 10.4, 1.4 } },
+		{ kind = "rect", rect = { 6.8, 4.2, 4, 15.6, 1.6 } },
+		{ kind = "rect", rect = { 13.2, 4.2, 4, 15.6, 1.6 } },
+		{ kind = "rect", rect = { 17.2, 6.8, 3.6, 10.4, 1.4 } },
+	},
 	estrela = { { kind = "fill", round = 0.9, points = star() } },
 	cash = {
 		{ kind = "rect", rect = { 2.6, 2.6, 18.8, 18.8, 9.4 } },

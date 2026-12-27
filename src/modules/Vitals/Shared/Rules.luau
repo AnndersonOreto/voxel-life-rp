@@ -11,6 +11,9 @@ local Rules = {}
 -- HumanoidRootPart (Stamina).
 Rules.FOOD = "Fome"
 Rules.DRINK = "Sede"
+-- Até quando (os.time) dura o descanso do treino, 0 sem descanso, e se já foi cortado.
+Rules.REST = "Descanso"
+Rules.REST_CUT = "DescansoCortado"
 
 Rules.BASE = 100
 Rules.MAX_BONUS = 100
@@ -23,6 +26,8 @@ export type Section = {
 	lifeBonus: number,
 	staminaBonus: number,
 	seenAt: number, -- última vez que a fome e a sede foram contadas (os.time)
+	restUntil: number, -- quando pode treinar de novo na Academia (os.time)
+	restCut: boolean, -- o Energético já foi usado neste descanso
 }
 
 -- (máximo, até onde regenera). lacking: com fome (vida) ou com sede (stamina).
