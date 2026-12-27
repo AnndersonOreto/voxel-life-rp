@@ -218,7 +218,12 @@ function InputBar.start(ctx: Types.Context)
 		wake()
 		updateHint()
 	end)
-	TextChatService.MessageReceived:Connect(wake)
+	TextChatService.MessageReceived:Connect(function(message: TextChatMessage)
+		-- As conversas do celular não aparecem no chat.
+		if message.TextChannel == nil or not Rules.isPhone(message.TextChannel.Name) then
+			wake()
+		end
+	end)
 	bar:GetPropertyChangedSignal("AbsolutePosition"):Connect(layout)
 	bar:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	if window then

@@ -192,6 +192,14 @@ Style.Phone = {
 	fitness = { rgb(255, 106, 136), rgb(232, 36, 63) },
 	bank = { rgb(180, 92, 255), rgb(122, 31, 209) },
 	settings = { rgb(169, 176, 187), rgb(106, 114, 128) },
+	contacts = { rgb(255, 192, 74), rgb(240, 138, 0) },
+	messages = { rgb(98, 224, 124), rgb(18, 163, 71) },
+	voxgram = { rgb(255, 79, 163), rgb(255, 138, 60) },
+	request = rgb(255, 246, 226), -- cartão de um pedido de amizade
+	soft = rgb(223, 245, 230), -- fundo claro do botão de mensagem
+	like = rgb(255, 48, 92),
+	online = rgb(52, 199, 89),
+	badge = rgb(255, 59, 48),
 	system = { rgb(64, 72, 96), rgb(26, 30, 44) }, -- avisos sem app
 	-- anéis do Fitness
 	life = rgb(255, 59, 92),

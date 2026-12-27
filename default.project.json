@@ -40,6 +40,9 @@
         "Cities": {
           "$path": "src/modules/Cities/Shared"
         },
+        "Contacts": {
+          "$path": "src/modules/Contacts/Shared"
+        },
         "Doors": {
           "$path": "src/modules/Doors/Shared"
         },
@@ -60,6 +63,9 @@
         },
         "Level": {
           "$path": "src/modules/Level/Shared"
+        },
+        "Messages": {
+          "$path": "src/modules/Messages/Shared"
         },
         "Outfit": {
           "$path": "src/modules/Outfit/Shared"
@@ -96,6 +102,9 @@
         },
         "Vitals": {
           "$path": "src/modules/Vitals/Shared"
+        },
+        "Voxgram": {
+          "$path": "src/modules/Voxgram/Shared"
         }
       },
       "Packages": {
@@ -122,6 +131,9 @@
         "Cities": {
           "$path": "src/modules/Cities/Server"
         },
+        "Contacts": {
+          "$path": "src/modules/Contacts/Server"
+        },
         "Doors": {
           "$path": "src/modules/Doors/Server"
         },
@@ -142,6 +154,9 @@
         },
         "Level": {
           "$path": "src/modules/Level/Server"
+        },
+        "Messages": {
+          "$path": "src/modules/Messages/Server"
         },
         "Outfit": {
           "$path": "src/modules/Outfit/Server"
@@ -178,6 +193,9 @@
         },
         "Vitals": {
           "$path": "src/modules/Vitals/Server"
+        },
+        "Voxgram": {
+          "$path": "src/modules/Voxgram/Server"
         }
       },
       "ServerPackages": {
@@ -213,6 +231,9 @@
           "Cities": {
             "$path": "src/modules/Cities/Client"
           },
+          "Contacts": {
+            "$path": "src/modules/Contacts/Client"
+          },
           "Doors": {
             "$path": "src/modules/Doors/Client"
           },
@@ -233,6 +254,9 @@
           },
           "Level": {
             "$path": "src/modules/Level/Client"
+          },
+          "Messages": {
+            "$path": "src/modules/Messages/Client"
           },
           "Phone": {
             "$path": "src/modules/Phone/Client"
@@ -260,6 +284,9 @@
           },
           "Vitals": {
             "$path": "src/modules/Vitals/Client"
+          },
+          "Voxgram": {
+            "$path": "src/modules/Voxgram/Client"
           }
         }
       }

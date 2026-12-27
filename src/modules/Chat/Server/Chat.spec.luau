@@ -169,6 +169,13 @@ return function(t)
 			expect.equal(#lines(list[1]), 1)
 			expect.contains(lines(list[1])[1], "/cs")
 		end)
+
+		t.test("conversa do celular passa a qualquer distância, menos de quem está no /ignore", function()
+			local _, ctx, _, list, _, heard = setup()
+			expect.equal(heard("VoxelCelular_1"), "1 2 3")
+			ctx.commands.run(list[2], "ignore", { target = { userId = 1, name = "Ana" } })
+			expect.equal(heard("VoxelCelular_1"), "1 3")
+		end)
 	end)
 
 	t.describe("comandos", function()

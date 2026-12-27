@@ -202,6 +202,67 @@ local DRAWINGS: { [string]: { Shape } } = {
 		{ kind = "line", ink = true, width = 1.9, points = { { 17.5, 9 }, { 11.5, 15 } } },
 	},
 	certo = { { kind = "line", width = 3.4, points = { { 4, 12.6 }, { 9.6, 18.2 }, { 20, 6.4 } } } },
+	contatos = {
+		{ kind = "rect", rect = { 3, 2, 15.6, 20, 2.6 } },
+		{ kind = "rect", rect = { 19.6, 4.6, 2, 4, 1 } },
+		{ kind = "rect", rect = { 19.6, 10, 2, 4, 1 } },
+		{ kind = "rect", rect = { 19.6, 15.4, 2, 4, 1 } },
+		{ kind = "rect", ink = true, rect = { 8, 6, 5.6, 5.6, 2.8 } },
+		{ kind = "rect", ink = true, rect = { 5.8, 13.2, 10, 4.6, 2.3 } },
+	},
+	mensagem = {
+		{ kind = "rect", rect = { 1.6, 2.6, 20.8, 15.8, 7.9 } },
+		{ kind = "fill", round = 0.8, points = { { 4.4, 13 }, { 11, 17.4 }, { 3.4, 21.6 } } },
+	},
+	camera = {
+		{ kind = "rect", rect = { 7.4, 3, 9.2, 6, 1.8 } },
+		{ kind = "rect", rect = { 1.6, 5.8, 20.8, 14.8, 2.8 } },
+		{ kind = "rect", ink = true, rect = { 7.2, 8.4, 9.6, 9.6, 4.8 } },
+		{ kind = "rect", rect = { 9.3, 10.5, 5.4, 5.4, 2.7 } },
+	},
+	mais = {
+		{ kind = "rect", rect = { 10.2, 3, 3.6, 18, 1.8 } },
+		{ kind = "rect", rect = { 3, 10.2, 18, 3.6, 1.8 } },
+	},
+	enviar = {
+		{ kind = "fill", round = 0.8, points = { { 2.4, 3.4 }, { 22, 12 }, { 2.4, 20.6 }, { 5.4, 12 } } },
+		{ kind = "line", width = 1.7, ink = true, points = { { 5.6, 12 }, { 13, 12 } } },
+	},
+	lupa = {
+		{ kind = "line", width = 2.8, points = arc(10, 10, 6.4, -90, 270) },
+		{ kind = "line", width = 3.4, points = { { 15, 15 }, { 20.6, 20.6 } } },
+	},
+	fechar = {
+		{ kind = "line", width = 3, points = { { 5, 5 }, { 19, 19 } } },
+		{ kind = "line", width = 3, points = { { 19, 5 }, { 5, 19 } } },
+	},
+	pontos = {
+		{ kind = "rect", rect = { 2, 9.8, 4.4, 4.4, 2.2 } },
+		{ kind = "rect", rect = { 9.8, 9.8, 4.4, 4.4, 2.2 } },
+		{ kind = "rect", rect = { 17.6, 9.8, 4.4, 4.4, 2.2 } },
+	},
+	-- O contorno do coração; cheio é o "vida".
+	curtir = {
+		{
+			kind = "line",
+			width = 2.2,
+			points = {
+				{ 12, 20 },
+				{ 4, 12, 1.4, 1.4, -2, -2.1 },
+				{ 7.4, 4.4, -2.7, 0, 1.6, 0 },
+				{ 12, 6.9 },
+				{ 16.6, 4.4, -1.6, 0, 2.7, 0 },
+				{ 20, 12, 2, -2.1, -1.4, 1.4 },
+				{ 12, 20 },
+			},
+		},
+	},
+	virar = {
+		{ kind = "line", width = 2.4, points = arc(12, 12, 7.6, 200, 340) },
+		{ kind = "line", width = 2.4, points = arc(12, 12, 7.6, 20, 160) },
+		{ kind = "fill", round = 0.3, points = { { 22.4, 6.4 }, { 21, 13 }, { 15.6, 9 } } },
+		{ kind = "fill", round = 0.3, points = { { 1.6, 17.6 }, { 3, 11 }, { 8.4, 15 } } },
+	},
 	seta = {
 		{ kind = "fill", round = 0.5, points = { { 12, 4 }, { 18, 19 }, { 12, 15.6 }, { 6, 19 } } },
 		{ kind = "line", width = 4, points = { { 12, 9 }, { 12, 15 } } },

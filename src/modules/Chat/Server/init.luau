@@ -142,6 +142,13 @@ local function accepted(sender: any, message: any): boolean
 	return judged[id]
 end
 
+-- Este jogador ignora o outro (/ignore)?
+function Chat.ignores(userId: number, otherId: number): boolean
+	local player = playerOf(userId)
+	local section = player and context.data.global(player)
+	return section ~= nil and section.ignored[tostring(otherId)] ~= nil
+end
+
 -- false = quem recebe não vê a mensagem.
 function Chat.delivers(senderId: number, recipientId: number, message: any): boolean
 	local channel = message.TextChannel and message.TextChannel.Name or ""
@@ -151,7 +158,8 @@ function Chat.delivers(senderId: number, recipientId: number, message: any): boo
 	local kind = Rules.kindOfChannel(channel)
 	local sender = playerOf(senderId)
 	if kind == nil or sender == nil then
-		return true
+		-- As conversas do celular são do módulo Messages. Quem está no /ignore não fala por lá também.
+		return not (Rules.isPhone(channel) and Chat.ignores(recipientId, senderId))
 	end
 	if not accepted(sender, message) then
 		return false
@@ -166,8 +174,7 @@ function Chat.delivers(senderId: number, recipientId: number, message: any): boo
 	if kind.name == "staff" then
 		return context.perms.has(sender, "chat.staff") and context.perms.has(recipient, "chat.staff")
 	end
-	local section = context.data.global(recipient)
-	if section and section.ignored[tostring(senderId)] then
+	if Chat.ignores(recipientId, senderId) then
 		return false
 	end
 	if kind.name == "faction" then

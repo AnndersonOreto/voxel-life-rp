@@ -2,6 +2,8 @@
 -- Regras do chat, sem nada do Roblox (fáceis de testar): os canais, quem ouve cada um, o
 -- apelido e a dica do que falta escrever num comando.
 
+local Phone = require(game:GetService("ReplicatedStorage").Shared.Core.Phone)
+
 local Rules = {}
 
 -- Um canal do chat.
@@ -47,6 +49,11 @@ end
 -- pelo telefone).
 function Rules.isPrivate(channel: string): boolean
 	return string.match(channel, "^RBXWhisper") ~= nil or string.match(channel, "^RBXTeam") ~= nil
+end
+
+-- As conversas do celular (módulo Messages) aparecem no aparelho, e não na janela do chat.
+function Rules.isPhone(channel: string): boolean
+	return string.sub(channel, 1, #Phone.CHANNEL) == Phone.CHANNEL
 end
 
 -- Quem está em `to` ouve o que foi dito em `from`?

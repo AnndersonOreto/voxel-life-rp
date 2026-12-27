@@ -50,6 +50,33 @@ return function(t: any)
 			expect.equal(#Phone.groups("perfil"), 0)
 		end)
 
+		t.test("bolinhas: só avisa quando o número muda", function()
+			local Phone = fresh()
+			local count = 0
+			Phone.badged:Connect(function()
+				count += 1
+			end)
+			local api = Phone.forModule("Messages")
+			api.badge("mensagens", 2)
+			api.badge("mensagens", 2)
+			expect.equal(Phone.badges.mensagens, 2)
+			api.badge("mensagens", 0)
+			expect.falsy((Phone.badges.mensagens or 0) > 0)
+			expect.equal(count, 2)
+		end)
+
+		t.test("um módulo abre um app e guarda o aparelho", function()
+			local Phone = fresh()
+			local seen = {}
+			Phone.asked:Connect(function(id: string?)
+				table.insert(seen, id or "fechar")
+			end)
+			local api = Phone.forModule("Messages")
+			api.open("mensagens")
+			api.close()
+			expect.deepEqual(seen, { "mensagens", "fechar" })
+		end)
+
 		t.test("abrir e fechar avisa uma vez só", function()
 			local Phone = fresh()
 			local seen = {}

@@ -531,13 +531,16 @@ ctx.phone.app({
 ctx.phone.section({ app = "ajustes", group = "som", order = 20, draw = function(page, card) ... end })
 ```
 
-- **As peças** da página estão em [Kit.luau](Phone/Client/Kit.luau): `title`, `card`, `row`, `item`, `note`, `bar`, `rings`, `link`, `slider`, `choice`, `switch`, `text`, `button`, `field`, `person`, `keypad`, `back`, `every` e `connect`. Use só elas: os apps ficam com a mesma cara e tudo se desliga quando a página fecha.
+- **As peças** da página estão em [Kit.luau](Phone/Client/Kit.luau): `title`, `card`, `row`, `item`, `note`, `bar`, `rings`, `link`, `slider`, `choice`, `switch`, `text`, `button`, `field`, `person`, `keypad`, `label`, `block`, `wide`, `sheet` (o menu que sobe), `thread` (a conversa), `back`, `every` e `connect`. Use só elas: os apps ficam com a mesma cara e tudo se desliga quando a página fecha.
 - **Texto longo:** `page.note(card, texto, { color, size, center })`. Não use `AutomaticSize` com quebra de linha: ele erra a altura dentro do aparelho e corta o fim.
 - **App com mais de uma etapa:** guarde a etapa fora do `draw`, desenhe conforme ela e chame `page.refresh()` ao trocar. `page.back(nome, cor, fn)` põe o "voltar" no alto, que também vale para o B do controle. Exemplo: [Transfer.luau](Eco/Client/Transfer.luau).
 - Botão feito à mão usa `Kit.press(botao, fn)`, que toca o clique do aparelho.
 - `group` junta partes no mesmo cartão. Grupos de hoje: `topo`, `nivel` e `dados` no `perfil`; `som`, `idioma` e `avisos` nos `ajustes`.
-- `ctx.phone.refresh("taxi")` redesenha o app se ele estiver aberto, sem perder a rolagem. `isOpen()` e o sinal `toggled` dizem se o celular está aberto.
+- `ctx.phone.refresh("taxi")` redesenha o app se ele estiver aberto, sem perder a rolagem. App com várias telas chama `page.at(etapa)` no começo do `draw` (`nil` na principal): a tela nova começa do alto, e a principal volta para onde estava. `page.mark()` devolve a função que apaga o que veio depois dela, para uma busca não perder o que foi digitado. `isOpen()` e o sinal `toggled` dizem se o celular está aberto.
 - **Notificação:** no servidor, `ctx.phone.notify(player, "taxi.called", { name = "Ana" })`. Aparece no alto da tela, no idioma do jogador, mesmo com o celular guardado, e tocar nela abre o app do módulo. Os avisos dos comandos da staff também passam por lá, além do chat.
+- **No cliente:** `ctx.phone.notify(texto, "taxi")` mostra uma notificação feita ali mesmo, `ctx.phone.badge("taxi", 3)` põe a bolinha com o número no ícone (0 tira), e `ctx.phone.open("taxi")` e `close()` abrem e guardam o aparelho.
+- **Contatos e mensagens:** com `"Contacts"` em `dependencies`, o servidor pergunta `ctx.getModule("Contacts").isFriend(player, userId)` e `blocked(player, userId)`, e o cliente lista as pessoas com `Contacts.lists(page, busca, fn)`. Só aparece quem está na mesma cidade. As conversas são canais do `TextChatService` cujo nome começa com `Phone.CHANNEL`: o chat da rua ignora esses canais.
+- **Texto escrito por jogador** que outro vai ler fora do chat (nome de grupo, legenda) passa por `Chat.filter` no servidor antes de ser guardado.
 - **Os dados continuam no servidor.** O app só mostra e pede, como qualquer tela.
 - **Idioma:** `ctx.setLanguage(player, "en")` no servidor, `ctx.setLanguage("en")` no cliente. O Phone guarda a escolha para todas as cidades.
 

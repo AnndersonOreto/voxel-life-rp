@@ -7,7 +7,9 @@
 --       draw = function(page) page.title(ctx.text("eco.app")) ... end })
 --   ctx.phone.section({ app = "ajustes", group = "som", order = 20, draw = function(page, card) ... end })
 --   ctx.phone.refresh("banco")            -- redesenha o app, se ele estiver aberto
---   ctx.phone.notify("texto", "banco")    -- notificação no alto da tela
+--   ctx.phone.notify("texto", "banco", fn)  -- notificação no alto da tela; tocar chama fn e abre o app
+--   ctx.phone.badge("mensagens", 3)       -- a bolinha vermelha no ícone (0 tira)
+--   ctx.phone.open("mensagens")           -- abre o celular nesse app; ctx.phone.close() guarda
 --
 -- As peças que o draw recebe (page) estão em src/modules/Phone/Client/Kit.luau.
 
@@ -33,11 +35,18 @@ export type Section = {
 	draw: (page: any, card: any) -> (),
 }
 
-export type Notice = { text: string, app: string?, module: string? }
+export type Notice = { text: string, app: string?, module: string?, run: (() -> ())? }
+
+-- Começo do nome dos canais de conversa do celular (TextChannel). O Chat não mostra essas mensagens
+-- na janela nem em balão.
+Phone.CHANNEL = "VoxelCelular_"
 
 Phone.changed = Signal.new() -- (id do app, ou nil para todos)
 Phone.noticed = Signal.new() -- (Notice)
 Phone.toggled = Signal.new() -- (aberto)
+Phone.badged = Signal.new() -- () mudou alguma bolinha
+Phone.asked = Signal.new() -- (id do app para abrir, ou nil para guardar o aparelho)
+Phone.badges = {} :: { [string]: number }
 Phone.isOpen = false
 Phone.clock = nil :: (() -> number)? -- a hora do jogo (0 a 24), do módulo Time
 
@@ -123,8 +132,21 @@ function Phone.forModule(moduleName: string): any
 		refresh = function(id: string)
 			Phone.changed:Fire(id)
 		end,
-		notify = function(text: string, app: string?)
-			Phone.noticed:Fire({ text = text, app = app, module = moduleName })
+		notify = function(text: string, app: string?, run: (() -> ())?)
+			Phone.noticed:Fire({ text = text, app = app, module = moduleName, run = run })
+		end,
+		badge = function(id: string, count: number)
+			local now = if count > 0 then count else nil
+			if Phone.badges[id] ~= now then
+				Phone.badges[id] = now
+				Phone.badged:Fire()
+			end
+		end,
+		open = function(id: string)
+			Phone.asked:Fire(id)
+		end,
+		close = function()
+			Phone.asked:Fire(nil)
 		end,
 		-- Só o módulo Time.
 		clock = function(hour: () -> number)

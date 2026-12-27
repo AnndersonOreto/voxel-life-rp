@@ -167,7 +167,10 @@ function Phone.start(ctx: Types.Context)
 			return
 		end
 		height = canvas.AbsoluteSize.Y / scale
-		local at = if page and current == id then page.scrolled() else nil
+		local last: any = nil
+		if page and current == id then
+			last = { at = page.scrolled(), step = page.step, home = page.homeAt }
+		end
 		wipe()
 		local app = Core.find(id)
 		current = if app then id else nil
@@ -184,7 +187,7 @@ function Phone.start(ctx: Types.Context)
 				if current == app.id then
 					show(app.id, false)
 				end
-			end, at)
+			end, last)
 			page = own
 			own.entered = enter -- veio de fora do app, e não de um redesenho
 			own.height = height
@@ -283,6 +286,27 @@ function Phone.start(ctx: Types.Context)
 			show(current, false)
 		end
 	end)
+	Core.badged:Connect(function()
+		if home then
+			home.badges()
+		end
+	end)
+	-- Um módulo pediu para abrir num app, ou para guardar o aparelho.
+	local function openAt(id: string)
+		if slot.isOpen() then
+			show(id, true)
+		else
+			current = id
+			slot.open()
+		end
+	end
+	Core.asked:Connect(function(id: string?)
+		if id then
+			openAt(id)
+		else
+			slot.close()
+		end
+	end)
 	ctx.languageChanged:Connect(function()
 		if Core.isOpen then
 			show(current, false)
@@ -332,11 +356,9 @@ function Phone.start(ctx: Types.Context)
 			colors = if app then app.colors else C.system,
 			open = if app
 				then function()
-					current = app.id
-					if slot.isOpen() then
-						show(app.id, true)
-					else
-						slot.open()
+					openAt(app.id)
+					if notice.run then
+						notice.run()
 					end
 				end
 				else nil,

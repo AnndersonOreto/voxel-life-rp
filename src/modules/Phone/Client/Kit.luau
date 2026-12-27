@@ -18,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 local Icons = require(ReplicatedStorage.Shared.Icons)
 local Style = require(ReplicatedStorage.Shared.Style)
 local Tap = require(script.Parent.Tap)
+local Thread = require(script.Parent.Thread)
 
 local Kit = {}
 
@@ -82,6 +83,7 @@ function Kit.grow(label: TextLabel, width: number, below: number?)
 		if wanted ~= "" then
 			local params = Instance.new("GetTextBoundsParams")
 			params.Font = label.FontFace
+			params.RichText = label.RichText
 			params.Size = label.TextSize
 			params.Text = wanted
 			params.Width = width * 0.95 -- a letra arredondada pela escala pode sair um pouco mais larga
@@ -193,8 +195,135 @@ local function ring(parent: Instance, color: Color3, radius: number, width: numb
 	end
 end
 
--- Uma página vazia dentro da tela do aparelho. scrollTo: onde a página estava rolada.
-function Kit.page(canvas: Instance, pageName: string, refresh: () -> (), scrollTo: number?): any
+-- O tamanho de um texto que quebra em linhas, nas medidas do aparelho. Espera pelo Roblox.
+function Kit.measureAsync(value: string, size: number, width: number, font: Font?): Vector2
+	local params = Instance.new("GetTextBoundsParams")
+	params.Font = font or Style.Font
+	params.Size = size
+	params.Text = value
+	params.Width = width * 0.95
+	local ok, bounds = pcall(TextService.GetTextBoundsAsync, TextService, params)
+	if not ok then
+		return Vector2.new(width, size * 1.3)
+	end
+	return Vector2.new(math.min(width, math.ceil(bounds.X * 1.05) + 1), math.ceil(bounds.Y) + 1)
+end
+
+-- Botão invisível por cima da peça toda.
+function Kit.hit(parent: Instance, run: () -> ()): TextButton
+	local button: TextButton = make("TextButton", {
+		BackgroundTransparency = 1,
+		Name = "Apertar",
+		Size = UDim2.fromScale(1, 1),
+		Text = "",
+		ZIndex = 3,
+	}, parent)
+	Kit.press(button, run)
+	return button
+end
+
+-- A foto redonda de um jogador. online: a bolinha verde.
+function Kit.face(parent: Instance, userId: number, size: number, online: boolean?): ImageLabel
+	local pixels = if size > 60 then 150 else 100
+	local photo: ImageLabel = make("ImageLabel", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundColor3 = C.track,
+		Image = `rbxthumb://type=AvatarHeadShot&id={math.max(1, userId)}&w={pixels}&h={pixels}`,
+		Name = "Foto",
+		Position = UDim2.fromScale(0, 0.5),
+		Size = UDim2.fromOffset(size, size),
+	}, parent)
+	Style.corner(photo, ROUND)
+	if online then
+		local dot = box({
+			AnchorPoint = Vector2.new(1, 1),
+			BackgroundColor3 = C.online,
+			BackgroundTransparency = 0,
+			Position = UDim2.new(1, 1, 1, 1),
+			Size = UDim2.fromOffset(11, 11),
+		}, photo)
+		Style.corner(dot, ROUND)
+		make("UIStroke", { Color = C.card, Thickness = 2 }, dot)
+	end
+	return photo
+end
+
+-- Botão redondo só com um desenho. colors: o degradê, ou uma cor só, do fundo.
+function Kit.round(
+	parent: Instance,
+	icon: string,
+	size: number,
+	colors: { Color3 },
+	ink: Color3,
+	run: () -> ()
+): TextButton
+	local button: TextButton = make("TextButton", {
+		AutoButtonColor = false,
+		BackgroundColor3 = if colors[2] then WHITE else colors[1],
+		Name = icon,
+		Size = UDim2.fromOffset(size, size),
+		Text = "",
+	}, parent)
+	Style.corner(button, ROUND)
+	if colors[2] then
+		Kit.gradient(button, colors, 45)
+	end
+	local holder = box({
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(0.5, 0.5),
+	}, button)
+	Icons.draw(holder, icon, ink, colors[1])
+	Kit.press(button, run)
+	return button
+end
+
+-- Botão em pílula, da largura do texto. action: text, colors, color? (da letra) e run.
+function Kit.pill(parent: Instance, action: any): { button: TextButton, width: number }
+	local width = math.ceil(utf8.len(action.text) :: number * 7) + 22
+	local button: TextButton = make("TextButton", {
+		AutoButtonColor = false,
+		BackgroundColor3 = if action.colors[2] then WHITE else action.colors[1],
+		Name = action.name or "Pilula",
+		Size = UDim2.fromOffset(width, 28),
+		Text = "",
+	}, parent)
+	Style.corner(button, ROUND)
+	if action.colors[2] then
+		Kit.gradient(button, action.colors, 40)
+	end
+	text(button, action.text, 11.5, {
+		Size = UDim2.fromScale(1, 1),
+		TextColor3 = action.color or WHITE,
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
+	Kit.press(button, action.run)
+	return { button = button, width = width }
+end
+
+-- A bolinha com um número (mensagens por ler).
+function Kit.count(parent: Instance, value: number, color: Color3, size: number): TextLabel
+	local shown = if value > 99 then "99+" else tostring(value)
+	local label = text(parent, shown, size * 0.62, {
+		BackgroundColor3 = color,
+		BackgroundTransparency = 0,
+		Name = "Contador",
+		Size = UDim2.fromOffset(math.max(size, #shown * size * 0.42 + size * 0.5), size),
+		TextColor3 = WHITE,
+		TextXAlignment = Enum.TextXAlignment.Center,
+	})
+	Style.corner(label, ROUND)
+	return label
+end
+
+-- Uma página vazia dentro da tela do aparelho. last: a mesma página antes de ser redesenhada, para
+-- continuar rolada onde estava.
+function Kit.page(
+	canvas: Instance,
+	pageName: string,
+	refresh: () -> (),
+	last: { at: number, step: string?, home: number? }?
+): any
 	local connections: { any } = {}
 	local open = true
 	local count = 0
@@ -231,13 +360,20 @@ function Kit.page(canvas: Instance, pageName: string, refresh: () -> (), scrollT
 		Size = UDim2.new(1, -SIDE * 2, 0, 0),
 		ZIndex = 2,
 	}, scroll)
-	local layout: UIListLayout =
-		make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, list)
-	local wanted = scrollTo
+	local layout: UIListLayout = make("UIListLayout", {
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		Padding = UDim.new(0, 10),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, list)
+	local wanted = if last then last.at else nil
+	local covered = 0 -- quanto o teclado do celular de verdade cobre da página
 	local function fit()
 		local scale = root.AbsoluteSize.X / Kit.WIDTH
 		if scale > 0 then
-			scroll.CanvasSize = UDim2.fromOffset(0, TOP + BOTTOM + layout.AbsoluteContentSize.Y / scale)
+			local height = layout.AbsoluteContentSize.Y / scale
+			-- Com altura 0, um cartão que nasce fora da tela às vezes não era desenhado ao aparecer.
+			list.Size = UDim2.new(1, -SIDE * 2, 0, height)
+			scroll.CanvasSize = UDim2.fromOffset(0, TOP + BOTTOM + height + covered)
 			if wanted then
 				scroll.CanvasPosition = Vector2.new(0, wanted)
 			end
@@ -246,11 +382,34 @@ function Kit.page(canvas: Instance, pageName: string, refresh: () -> (), scrollT
 	table.insert(connections, layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit))
 	table.insert(connections, root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit))
 	fit()
+	-- O campo em que se escreve rola para cima do teclado.
+	local function lift()
+		local field = UserInputService:GetFocusedTextBox()
+		local scale = root.AbsoluteSize.X / Kit.WIDTH
+		covered = 0
+		if scale > 0 and field and field:IsDescendantOf(scroll) and UserInputService.OnScreenKeyboardVisible then
+			local top = UserInputService.OnScreenKeyboardPosition.Y
+			covered = math.max(0, (root.AbsolutePosition.Y + root.AbsoluteSize.Y - top) / scale)
+			fit()
+			local under = field.AbsolutePosition.Y + field.AbsoluteSize.Y + 12 * scale - top
+			if covered > 0 and under > 0 then
+				scroll.CanvasPosition += Vector2.new(0, under)
+			end
+		else
+			fit()
+		end
+	end
+	for _, property in { "OnScreenKeyboardVisible", "OnScreenKeyboardPosition" } do
+		table.insert(connections, UserInputService:GetPropertyChangedSignal(property):Connect(lift))
+	end
+	table.insert(connections, UserInputService.TextBoxFocused:Connect(lift))
+	table.insert(connections, UserInputService.TextBoxFocusReleased:Connect(lift))
 	task.delay(0.2, function()
 		wanted = nil -- daqui em diante quem rola é o jogador
 	end)
 
-	local page: any = { root = root, list = list, colors = C }
+	-- kit: para o app desenhar algo que não está entre as peças daqui.
+	local page: any = { root = root, list = list, colors = C, kit = Kit }
 
 	function page.close()
 		open = false
@@ -263,6 +422,16 @@ function Kit.page(canvas: Instance, pageName: string, refresh: () -> (), scrollT
 		return scroll.CanvasPosition.Y
 	end
 	page.refresh = refresh
+
+	-- O app com várias telas diz em qual está (nil é a principal). Uma tela nova começa do alto, e a
+	-- principal volta para onde estava.
+	page.homeAt = if last == nil then nil elseif last.step == nil then last.at else last.home
+	function page.at(step: string?)
+		page.step = step
+		if last and last.step ~= step then
+			wanted = if step == nil then last.home else nil
+		end
+	end
 
 	function page.connect(signal: any, run: (...any) -> ())
 		table.insert(connections, signal:Connect(run))
@@ -282,8 +451,118 @@ function Kit.page(canvas: Instance, pageName: string, refresh: () -> (), scrollT
 
 	page.text = text
 
-	function page.title(value: string)
-		text(list, value, 27, { FontFace = Style.FontBlack, LayoutOrder = order() })
+	-- actions: botões redondos à direita, { icon, colors, run } ou { face = userId, run }.
+	function page.title(value: string, actions: any)
+		local label = text(list, value, 27, { FontFace = Style.FontBlack, LayoutOrder = order() })
+		for index, action in actions or {} do
+			local x = -(index - 1) * 38
+			if action.face then
+				local photo = Kit.face(label, action.face, 30)
+				photo.AnchorPoint = Vector2.new(1, 0.5)
+				photo.Position = UDim2.new(1, x, 0.5, 0)
+				Kit.hit(photo, action.run)
+			else
+				local button = Kit.round(label, action.icon, 30, action.colors, WHITE, action.run)
+				button.AnchorPoint = Vector2.new(1, 0.5)
+				button.Position = UDim2.new(1, x, 0.5, 0)
+			end
+		end
+	end
+
+	-- Devolve a função que apaga tudo o que a página ganhou depois daqui, para escrever de novo só
+	-- essa parte (uma busca, sem perder o que foi digitado).
+	function page.mark(): () -> ()
+		local at = count
+		return function()
+			for _, item in list:GetChildren() do
+				if item:IsA("GuiObject") and item.LayoutOrder > at then
+					item:Destroy()
+				end
+			end
+		end
+	end
+
+	-- O nome de uma parte da página, em letra pequena.
+	function page.label(value: string)
+		text(list, value, 11.5, {
+			LayoutOrder = order(),
+			Size = UDim2.new(1, -8, 0, 15),
+			TextColor3 = C.muted,
+		})
+	end
+
+	-- Troca o fundo da página toda.
+	function page.paint(color: Color3)
+		root.BackgroundColor3, band.BackgroundColor3 = color, color
+	end
+
+	-- Uma faixa de ponta a ponta da tela.
+	function page.wide(height: number): Frame
+		return box({ LayoutOrder = order(), Size = UDim2.new(1, SIDE * 2, 0, height) }, list)
+	end
+
+	-- Uma lista de escolhas que sobe de baixo. items: { text, color?, run }.
+	function page.sheet(items: { any }, cancel: string)
+		local cover: TextButton = make("TextButton", {
+			AutoButtonColor = false,
+			BackgroundColor3 = C.shadow,
+			BackgroundTransparency = 1,
+			Name = "Escolhas",
+			Size = UDim2.fromScale(1, 1),
+			Text = "",
+			ZIndex = 8,
+		}, root)
+		local up = page.up
+		local function close()
+			page.up = up
+			cover:Destroy()
+		end
+		page.up = close
+		Kit.press(cover, close)
+		local rows = #items
+		local height = rows * 44 + 52
+		local panel = box({ Position = UDim2.new(0, 10, 1, 0), Size = UDim2.new(1, -20, 0, height) }, cover)
+		local function group(y: number, lines: number): Frame
+			local card = box({
+				BackgroundColor3 = C.card,
+				BackgroundTransparency = 0,
+				Position = UDim2.fromOffset(0, y),
+				Size = UDim2.new(1, 0, 0, lines * 44),
+			}, panel)
+			Style.corner(card, UDim.new(0, 16))
+			return card
+		end
+		local function entry(card: Frame, index: number, value: string, color: Color3, run: () -> ())
+			local slot = box({
+				Position = UDim2.fromOffset(0, (index - 1) * 44),
+				Size = UDim2.new(1, 0, 0, 44),
+			}, card)
+			if index > 1 then
+				box({ BackgroundColor3 = C.line, BackgroundTransparency = 0, Size = UDim2.new(1, 0, 0, 1) }, slot)
+			end
+			text(slot, value, 14, {
+				Size = UDim2.fromScale(1, 1),
+				TextColor3 = color,
+				TextXAlignment = Enum.TextXAlignment.Center,
+			})
+			Kit.hit(slot, function()
+				close()
+				run()
+			end).Name = `Escolha{index}`
+		end
+		local top = group(0, rows)
+		for index, item in items do
+			entry(top, index, item.text, item.color or C.ink, item.run)
+		end
+		entry(group(rows * 44 + 8, 1), 1, cancel, C.muted, function() end)
+		TweenService:Create(cover, QUICK, { BackgroundTransparency = 0.6 }):Play()
+		TweenService:Create(panel, QUICK, { Position = UDim2.new(0, 10, 1, -height - 24) }):Play()
+	end
+
+	-- Uma conversa: cabeçalho fixo, balões e o campo de escrever (veja Thread.luau).
+	function page.thread(options: any): any
+		scroll.Visible = false
+		return Thread.build(Kit, page, connections, options)
 	end
 
 	-- Faixa colorida no alto, por trás do conteúdo.
@@ -427,14 +706,15 @@ function Kit.page(canvas: Instance, pageName: string, refresh: () -> (), scrollT
 		end
 	end
 
-	-- Texto corrido, que quebra em linhas. options: color, size, center, order e wide (fora
-	-- de um cartão).
+	-- Texto corrido, que quebra em linhas. options: color, size, center, order, rich (com marcas de
+	-- RichText) e wide (fora de um cartão).
 	-- Devolve a função que troca o texto (e a cor).
 	function page.note(card: Instance, value: string, options: any): (string, Color3?) -> ()
 		local o = options or {}
 		local label = text(card, value, o.size or 12, {
 			FontFace = Style.Font,
 			LayoutOrder = o.order or order(),
+			RichText = o.rich == true,
 			TextColor3 = o.color or C.muted,
 			TextXAlignment = if o.center then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left,
 		})
@@ -543,8 +823,15 @@ function Kit.page(canvas: Instance, pageName: string, refresh: () -> (), scrollT
 		end
 	end
 
-	-- Campo de texto num cartão. options: hint, value e changed(texto).
+	-- Campo de texto num cartão. options: hint, value, icon e changed(texto).
 	function page.field(card: Instance, options: any): TextBox
+		local slot = page.slot(card, 38)
+		local left = 0
+		if options.icon then
+			left = 26
+			local holder = box({ Position = UDim2.new(0, 0, 0.5, -8), Size = UDim2.fromOffset(16, 16) }, slot)
+			Icons.draw(holder, options.icon, C.muted, C.card)
+		end
 		local field: TextBox = make("TextBox", {
 			AutoLocalize = false,
 			BackgroundTransparency = 1,
@@ -552,55 +839,91 @@ function Kit.page(canvas: Instance, pageName: string, refresh: () -> (), scrollT
 			FontFace = Style.Font,
 			PlaceholderColor3 = C.muted,
 			PlaceholderText = options.hint,
-			Size = UDim2.fromScale(1, 1),
+			Position = UDim2.fromOffset(left, 0),
+			Size = UDim2.new(1, -left, 1, 0),
 			Text = options.value,
 			TextColor3 = C.ink,
 			TextSize = 14,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			TextXAlignment = Enum.TextXAlignment.Left,
-		}, page.slot(card, 38))
+		}, slot)
 		field:GetPropertyChangedSignal("Text"):Connect(function()
 			options.changed(field.Text)
 		end)
 		return field
 	end
 
-	-- Uma pessoa: foto, nome e um texto menor. run: a linha vira um botão.
+	-- Uma pessoa: { userId, name, note, online?, second? (outra foto, num grupo), strong? (o texto
+	-- menor em preto), side? (texto à direita), count?, actions? }. run: a linha vira um botão.
+	-- actions, da direita para a esquerda: { icon, back, color, run } (botão redondo), { text, colors,
+	-- color?, run } (pílula) ou { icon, color } (só o desenho).
 	function page.person(card: Instance, person: any, run: (() -> ())?)
 		local slot = page.slot(card, 52)
-		local photo = make("ImageLabel", {
-			AnchorPoint = Vector2.new(0, 0.5),
-			BackgroundColor3 = C.track,
-			Image = `rbxthumb://type=AvatarHeadShot&id={math.max(1, person.userId)}&w=48&h=48`,
-			Position = UDim2.fromScale(0, 0.5),
-			Size = UDim2.fromOffset(36, 36),
-		}, slot)
-		Style.corner(photo, ROUND)
-		text(slot, person.name, 13.5, {
-			Position = UDim2.fromOffset(46, 9),
-			Size = UDim2.new(1, -60, 0, 18),
-			TextTruncate = Enum.TextTruncate.AtEnd,
-		})
-		text(slot, person.note, 11.5, {
-			FontFace = Style.Font,
-			Position = UDim2.fromOffset(46, 27),
-			Size = UDim2.new(1, -60, 0, 16),
-			TextColor3 = C.muted,
-			TextTruncate = Enum.TextTruncate.AtEnd,
-		})
-		if run then
+		local x = 46
+		if person.second then
+			local back = Kit.face(slot, person.second, 26)
+			back.Position = UDim2.new(0, 0, 0.5, -6)
+			local front = Kit.face(slot, person.userId, 26)
+			front.Position = UDim2.new(0, 11, 0.5, 6)
+			front.ZIndex = 2
+			make("UIStroke", { Color = C.card, Thickness = 2 }, front)
+		else
+			Kit.face(slot, person.userId, 36, person.online)
+		end
+		local right = 0
+		local function put(item: GuiObject, width: number)
+			item.AnchorPoint = Vector2.new(1, 0.5)
+			item.Position = UDim2.new(1, -right, 0.5, 0)
+			item.ZIndex = 4
+			right += width + 6
+		end
+		for _, action in person.actions or {} do
+			if action.text then
+				local width = Kit.pill(slot, action)
+				put(width.button, width.width)
+			elseif action.run then
+				local button = Kit.round(slot, action.icon, 30, { action.back }, action.color, action.run)
+				put(button, 30)
+			else
+				local holder = box({ Size = UDim2.fromOffset(18, 18) }, slot)
+				Icons.draw(holder, action.icon, action.color, C.card)
+				put(holder, 22)
+			end
+		end
+		if (person.count or 0) > 0 then
+			local label = Kit.count(slot, person.count, C.messages[2], 20)
+			put(label, label.Size.X.Offset)
+		elseif person.side then
+			text(slot, person.side, 11.5, {
+				FontFace = Style.Font,
+				Size = UDim2.fromScale(1, 1),
+				TextColor3 = C.muted,
+				TextXAlignment = Enum.TextXAlignment.Right,
+			})
+			right += 42
+		elseif run and right == 0 then
 			text(slot, "›", 20, {
 				FontFace = Style.Font,
 				Size = UDim2.fromScale(1, 1),
 				TextColor3 = C.muted,
 				TextXAlignment = Enum.TextXAlignment.Right,
 			})
-			local button: TextButton = make(
-				"TextButton",
-				{ BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "", ZIndex = 3 },
-				slot
-			)
-			Kit.press(button, run)
+			right = 14
+		end
+		text(slot, person.name, 13.5, {
+			Position = UDim2.fromOffset(x, 9),
+			Size = UDim2.new(1, -x - right, 0, 18),
+			TextTruncate = Enum.TextTruncate.AtEnd,
+		})
+		text(slot, person.note, 11.5, {
+			FontFace = Style.Font,
+			Position = UDim2.fromOffset(x, 27),
+			Size = UDim2.new(1, -x - right, 0, 16),
+			TextColor3 = if person.strong then C.ink else C.muted,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+		})
+		if run then
+			Kit.hit(slot, run)
 		end
 	end
 
@@ -769,11 +1092,24 @@ function Kit.page(canvas: Instance, pageName: string, refresh: () -> (), scrollT
 		end
 	end
 
-	-- options: name, value e changed(ligado).
+	-- options: name, note (embaixo do nome), value e changed(ligado).
 	function page.switch(card: Instance, options: any)
 		local on = options.value == true
 		local slot = page.slot(card, 46)
-		text(slot, options.name, 13.5, { FontFace = Style.Font, Size = UDim2.new(1, -52, 1, 0) })
+		text(slot, options.name, 13.5, {
+			FontFace = Style.Font,
+			Position = UDim2.fromOffset(0, if options.note then 5 else 0),
+			Size = if options.note then UDim2.new(1, -52, 0, 18) else UDim2.new(1, -52, 1, 0),
+		})
+		if options.note then
+			text(slot, options.note, 11, {
+				FontFace = Style.Font,
+				Position = UDim2.fromOffset(0, 24),
+				Size = UDim2.new(1, -52, 0, 15),
+				TextColor3 = C.muted,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+			})
+		end
 		local back = box({
 			AnchorPoint = Vector2.new(1, 0.5),
 			BackgroundTransparency = 0,

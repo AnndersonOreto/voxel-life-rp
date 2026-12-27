@@ -55,7 +55,7 @@ function App.register(ctx: Types.Context, state: () -> Rules.Money?): () -> ()
 		name = "eco.app",
 		icon = "banco",
 		colors = C.bank,
-		order = 30,
+		order = 8,
 		draw = function(page: any)
 			if page.entered then
 				transfer.reset()

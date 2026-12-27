@@ -81,12 +81,23 @@ local function kindOf(message: TextChatMessage): (Rules.Kind?, Player?)
 	return Rules.kindOfChannel(channel.Name), Players:GetPlayerByUserId(source.UserId)
 end
 
+-- Mensagem do celular: quem mostra é o aparelho. O Roblox não deixa tirar da janela, só encolher a
+-- linha até sumir.
+local function isPhone(message: TextChatMessage): boolean
+	return message.TextChannel ~= nil and Rules.isPhone(message.TextChannel.Name)
+end
+
 local function styleWindow(ctx: Types.Context)
 	local window = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
 	if window == nil then
 		return
 	end
 	TextChatService.OnChatWindowAdded = function(message: TextChatMessage): ChatWindowMessageProperties?
+		if isPhone(message) then
+			local hidden = window:DeriveNewMessageProperties()
+			hidden.PrefixText, hidden.Text, hidden.TextSize = " ", " ", 1
+			return hidden
+		end
 		local kind, player = kindOf(message)
 		if kind == nil or player == nil then
 			return nil
@@ -124,12 +135,13 @@ local function styleBubbles(ctx: Types.Context)
 
 	TextChatService.OnBubbleAdded = function(message: TextChatMessage): BubbleChatMessageProperties?
 		local kind = kindOf(message)
-		if kind == nil or kind.name == "say" then
+		local phone = isPhone(message)
+		if not phone and (kind == nil or kind.name == "say") then
 			return nil
 		end
 		local properties = Instance.new("BubbleChatMessageProperties")
-		if not kind.bubble then
-			-- Conversa de facção e de staff não aparece em cima da cabeça. O Roblox não deixa
+		if phone or kind == nil or not kind.bubble then
+			-- Conversa de facção, de staff e do celular não aparece em cima da cabeça. O Roblox não deixa
 			-- cancelar o balão, só apagar.
 			properties.BackgroundTransparency = 1
 			properties.TailVisible = false

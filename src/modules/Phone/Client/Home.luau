@@ -1,6 +1,6 @@
 --!strict
--- A tela inicial do celular: papel de parede, data, hora do jogo e os apps. Os quatro primeiros
--- ficam na faixa de baixo; os outros, em cima dela.
+-- A tela inicial do celular: papel de parede, data, hora do jogo e os apps, numa faixa de vidro
+-- embaixo, quatro por linha. A bolinha vermelha é o ctx.phone.badge do app.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,11 +11,16 @@ local Wallpaper = require(script.Parent.Wallpaper)
 
 local Home = {}
 
-local DOCK = 4
-local TILE, CELL = 50, 62
+local COLUMNS = 4
+local TILE, CELL, LINE = 50, 61, 77
 local WHITE = Color3.new(1, 1, 1)
 
-export type Home = { root: Frame, clock: (time: string, date: string, period: string) -> (), first: GuiObject? }
+export type Home = {
+	root: Frame,
+	clock: (time: string, date: string, period: string) -> (),
+	badges: () -> (), -- escreve as bolinhas de novo
+	first: GuiObject?,
+}
 
 function Home.build(canvas: Instance, height: number, name: (key: string) -> string, open: (id: string) -> ()): Home
 	local root = Kit.box({ Name = "Inicio", Size = UDim2.fromScale(1, 1) }, canvas)
@@ -36,6 +41,7 @@ function Home.build(canvas: Instance, height: number, name: (key: string) -> str
 	})
 
 	local first: GuiObject? = nil
+	local tiles: { [string]: Frame } = {}
 	local function icon(app: Phone.App, parent: Instance, position: UDim2)
 		local button: TextButton = Kit.make("TextButton", {
 			BackgroundTransparency = 1,
@@ -48,9 +54,13 @@ function Home.build(canvas: Instance, height: number, name: (key: string) -> str
 		local tile = Kit.tile(button, app.icon, app.colors, TILE)
 		tile.AnchorPoint = Vector2.new(0.5, 0)
 		tile.Position = UDim2.fromScale(0.5, 0)
-		Kit.text(button, name(app.name), 11, {
-			Position = UDim2.fromOffset(0, TILE + 4),
+		tiles[app.id] = tile
+		Kit.text(button, name(app.name), 10.5, {
+			Position = UDim2.fromOffset(-2, TILE + 4),
+			Size = UDim2.new(1, 4, 0, 13),
 			TextColor3 = WHITE,
+			TextStrokeColor3 = Color3.new(0, 0, 0),
+			TextStrokeTransparency = 0.55, -- os prédios claros do fundo apagavam o nome
 			TextXAlignment = Enum.TextXAlignment.Center,
 		})
 		Kit.press(button, function()
@@ -59,28 +69,41 @@ function Home.build(canvas: Instance, height: number, name: (key: string) -> str
 		first = first or button
 	end
 
+	local apps = Phone.apps()
 	local dock = Kit.box({
 		AnchorPoint = Vector2.new(0.5, 1),
 		BackgroundColor3 = WHITE,
 		BackgroundTransparency = 0.65,
 		Name = "Faixa",
 		Position = UDim2.new(0.5, 0, 1, -20),
-		Size = UDim2.new(1, -22, 0, TILE + 41),
+		Size = UDim2.new(1, -22, 0, math.ceil(#apps / COLUMNS) * LINE + 16),
 		ZIndex = 2,
 	}, root)
 	Style.corner(dock, UDim.new(0, 28))
-	for index, app in Phone.apps() do
-		if index <= DOCK then
-			icon(app, dock, UDim2.fromOffset((index - 1) * CELL, 12))
-		else
-			local place = index - DOCK - 1
-			local column, line = place % 4, place // 4
-			icon(app, root, UDim2.new(0, 12 + column * CELL, 1, -192 - line * (TILE + 30)))
+	for index, app in apps do
+		local column, line = (index - 1) % COLUMNS, (index - 1) // COLUMNS
+		icon(app, dock, UDim2.fromOffset(2 + column * CELL, 13 + line * LINE))
+	end
+	local function badges()
+		for id, tile in tiles do
+			local old = tile:FindFirstChild("Contador")
+			if old then
+				old:Destroy()
+			end
+			local count = Phone.badges[id]
+			if count then
+				local label = Kit.count(tile, count, Style.Phone.badge, 18)
+				label.AnchorPoint = Vector2.new(1, 0)
+				label.Position = UDim2.new(1, 6, 0, -6)
+				label.ZIndex = 5
+			end
 		end
 	end
+	badges()
 
 	return {
 		root = root,
+		badges = badges,
 		clock = function(time: string, day: string, period: string)
 			clock.Text, date.Text = time, day
 			paint(period)
