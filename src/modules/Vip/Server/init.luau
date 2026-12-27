@@ -1,5 +1,6 @@
 --!strict
--- Runtime do Vip no servidor: soma os dias comprados, avisa antes de acabar e responde ao /vip.
+-- Runtime do Vip no servidor: soma os dias comprados, avisa antes de acabar e abre a
+-- janela do /vip.
 --
 -- Para os outros módulos: Vip.is(player). Para dar algo ao VIP, prefira uma permissão com
 -- default = "vip" no manifesto.
@@ -37,6 +38,15 @@ local function counted(key: string, count: number): string
 	return `{key}.{if count == 1 then "one" else "other"}`
 end
 
+-- O que a janela mostra.
+local function stateOf(player: any): any
+	local expires = context.perms.expiresAt(player, Rules.GROUP)
+	return {
+		left = if expires and expires > 0 then math.max(expires - Vip.services.now(), 1) else expires,
+		days = context.config.days,
+	}
+end
+
 -- Vê se falta algum aviso (acabou, ou falta pouco) para quem está aqui.
 function Vip.review(player: any)
 	local section = context.data.global(player)
@@ -58,14 +68,15 @@ function Vip.review(player: any)
 end
 
 local function grant(player: any, receipt: any): boolean
-	local seconds = context.config.days * Rules.DAY
-	local ok, problem =
-		context.perms.extendAsync(player.UserId, Rules.GROUP, seconds, { id = `compra:{receipt.PurchaseId}` })
+	local days = context.config.days
+	local ok, problem = context.perms.extendAsync(player.UserId, Rules.GROUP, days * Rules.DAY, {
+		id = `compra:{receipt.PurchaseId}`,
+		notice = { key = counted("vip.notice.bought", days), args = { days = days } },
+	})
 	if not ok then
 		context.log:error("o VIP comprado por %s não foi somado: %s", player.Name, tostring(problem))
 		return false
 	end
-	context.hud.label(player, "centro", "vip.bought", { days = context.config.days }, { sub = "vip.bought.sub" })
 	return true
 end
 
@@ -177,14 +188,7 @@ function Vip.init(ctx: Types.Context)
 	ctx.purchases.product("vip", { name = "vip.product", grant = grant })
 
 	ctx.commands.on("vip", function(call: any)
-		local expires = ctx.perms.expiresAt(call.player, Rules.GROUP)
-		if expires == nil then
-			call.reply("vip.status.none")
-		elseif expires == 0 then
-			call.reply("vip.status.forever")
-		else
-			call.reply("vip.status.active", { left = leftText(call.player, expires - Vip.services.now()) })
-		end
+		ctx.net:fire("Open", call.player, stateOf(call.player))
 	end)
 	ctx.commands.on("vip give", giveAsync)
 	ctx.commands.on("vip take", takeAsync)
@@ -196,7 +200,10 @@ end
 
 function Vip.start(ctx: Types.Context)
 	ctx.data.onPlayerReady(Vip.review)
-	ctx.perms.changed:Connect(Vip.review)
+	ctx.perms.changed:Connect(function(player: any)
+		Vip.review(player)
+		ctx.net:fire("State", player, stateOf(player))
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(CHECK_SECONDS)

@@ -345,7 +345,7 @@ O módulo [Inventory](src/modules/Inventory) guarda os itens de cada jogador, po
 
 O módulo [Vip](src/modules/Vip) cuida do VIP de 30 dias, que vale em todas as cidades. Comprar de novo soma mais 30 dias.
 
-- **`/vip`** mostra quanto falta.
+- **`/vip`** abre a janela: quanto falta, o que o VIP dá e a compra. O preço vem do Roblox.
 - **Staff (administrador):** `/vip give <jogador> <dias>` soma dias, `/vip take <jogador> [dias]` tira (sem os dias, tira tudo) e `/purchases <jogador>` lista as compras com Robux. Valem também para quem está fora do jogo.
 - **Avisos no chat:** 3 dias antes de acabar e quando acaba.
 - **O que o VIP dá hoje:** a frente da fila, a cidade VIP, a linha a mais no inventário e a etiqueta `[VIP]`.

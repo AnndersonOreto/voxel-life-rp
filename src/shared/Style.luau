@@ -148,6 +148,27 @@ Style.Atm = {
 	keyOkOff = { rgb(143, 174, 150), rgb(143, 174, 150), rgb(122, 150, 129), rgb(124, 128, 139), rgb(230, 238, 232) },
 }
 
+-- Janela do VIP: um cartão de metal preto e dourado (escolha do dono em 27/12).
+Style.Vip = {
+	metal = { rgb(29, 30, 35), rgb(12, 13, 17), rgb(38, 41, 50), rgb(23, 24, 29) }, -- o brilho passa no meio
+	rim = rgb(210, 162, 74), -- borda dourada
+	rimDark = rgb(93, 66, 22),
+	edge = rgb(109, 77, 24), -- grossura do cartão
+	gold = { rgb(255, 231, 166), rgb(233, 189, 89), rgb(168, 116, 32), rgb(240, 202, 110) }, -- letra e chip
+	chipLine = rgb(125, 87, 23),
+	brand = rgb(226, 187, 104),
+	name = rgb(243, 220, 163),
+	soft = rgb(201, 165, 92),
+	icon = rgb(239, 195, 100),
+	hole = rgb(20, 23, 29), -- os furos dos ícones
+	muted = rgb(185, 192, 205),
+	close = rgb(255, 97, 97),
+	hover = rgb(255, 246, 224),
+	-- botão: em cima, embaixo, base e letra
+	button = { rgb(255, 223, 140), rgb(227, 174, 68), rgb(142, 100, 32), rgb(43, 28, 4) },
+	buttonOff = { rgb(112, 116, 126), rgb(92, 96, 106), rgb(62, 65, 74), rgb(190, 194, 204) },
+}
+
 -- Pontos de interação: a cor do círculo e do destaque diz o tipo do ponto.
 Style.Point = {
 	trabalho = rgb(255, 196, 40),

@@ -231,6 +231,9 @@
           "Time": {
             "$path": "src/modules/Time/Client"
           },
+          "Vip": {
+            "$path": "src/modules/Vip/Client"
+          },
           "Vitals": {
             "$path": "src/modules/Vitals/Client"
           }

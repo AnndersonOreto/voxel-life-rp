@@ -79,6 +79,13 @@ local manifest: Types.Manifest = {
 		-- warned: o fim para o qual já foi avisado que falta pouco. 0 = nenhum.
 		global = { expires = 0, warned = 0 },
 	},
+
+	Remotes = {
+		-- { left, days }: quantos segundos faltam (nil = não é VIP, 0 = sem fim) e quantos dias uma
+		-- compra soma. State: mudou; Open: abra a janela.
+		State = { kind = "event", from = "server", args = { "table" } },
+		Open = { kind = "event", from = "server", args = { "table" } },
+	},
 }
 
 return manifest

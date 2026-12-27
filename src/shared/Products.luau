@@ -8,7 +8,7 @@ local Products = {}
 export type Key = "vip"
 
 Products.IDS = {
-	[10789906154] = { vip = 0 }, -- DEV
+	[10789906154] = { vip = 3753540465 }, -- DEV
 	[10775558128] = { vip = 0 }, -- oficial
 } :: { [number]: { [string]: number } }
 

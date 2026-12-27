@@ -51,7 +51,7 @@ return function(t)
 		expect.equal(ctx.purchases.buy(ana, "vip"), true)
 		expect.equal(ctx.perms.expires[1].vip, NOW + 30 * DAY)
 		expect.truthy(Vip.is(ana))
-		expect.equal(ctx.hud.labels[1][3], "vip.bought")
+		expect.equal(ctx.perms.extended[1][4].notice.key, "vip.notice.bought.other")
 		ctx.perms.now += 7 * DAY
 		ctx.purchases.buy(ana, "vip")
 		expect.equal(ctx.perms.expires[1].vip, NOW + 60 * DAY)
@@ -103,15 +103,16 @@ return function(t)
 		expect.deepEqual(notices(ctx), {})
 	end)
 
-	t.test("/vip mostra quanto falta", function()
+	t.test("/vip abre a janela com o que falta, e ela muda quando o VIP muda", function()
 		local _, ctx, ana = setup()
-		expect.equal(ctx.commands.run(ana, "vip")[1].key, "vip.status.none")
+		ctx.commands.run(ana, "vip")
+		expect.deepEqual(ctx.net.fired[1], { "Open", ana, { days = 30 } })
 		ctx.perms.expires[1] = { vip = NOW + 23 * DAY }
-		local reply = ctx.commands.run(ana, "vip")[1]
-		expect.equal(reply.key, "vip.status.active")
-		expect.equal(reply.args.left, "23 dias")
+		ctx.commands.run(ana, "vip")
+		expect.deepEqual(ctx.net.fired[2][3], { left = 23 * DAY, days = 30 })
 		ctx.perms.expires[1] = { vip = 0 }
-		expect.equal(ctx.commands.run(ana, "vip")[1].key, "vip.status.forever")
+		ctx.perms.changed:Fire(ana)
+		expect.deepEqual(ctx.net.fired[3], { "State", ana, { left = 0, days = 30 } })
 	end)
 
 	t.test("/vip give soma, avisa o jogador e serve para quem está fora", function()
