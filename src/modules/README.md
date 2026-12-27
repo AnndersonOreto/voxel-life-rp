@@ -469,7 +469,7 @@ fome.release() -- devolve
 | `vida`, `fome`, `sede`, `sprint` | `{ value, max?, mark?, alert? }`: `max` é 100 se faltar, e a barra termina sempre no mesmo lugar; `mark` põe um risco num valor (100 com bônus da Academia, 50 com fome). Sem módulo, `vida` mostra a do personagem |
 | `mapa` | `{ heading, distance? }`: graus do norte e o texto da distância. O desenho vai em `slot.content` |
 | `procurado` | `{ stars }`, de 0 a 5 |
-| `cash`, `dinheiro` | `{ text }`, já formatado |
+| `cash`, `banco`, `dinheiro` | `{ text }`, já formatado. `banco` (saldo) e `dinheiro` (carteira) são do módulo Eco |
 | `nivel` | `{ xp, level }`, em texto (`"3/6"`, `"12"`). É do módulo Level |
 | `profissao`, `staff` | `{ text }`, já traduzido. `profissao` é só o nome da profissão |
 | `itens` | `{ items = { [1..9] = { icon, amount? } }, selected?, onSelect? }`: `icon` é um emoji ou o nome de um ícone de [Icons.luau](../client/Hud/Icons.luau); no lugar dele, `draw` é uma função que desenha dentro do quadro. É do módulo Inventory |

@@ -91,6 +91,12 @@ local DRAWINGS: { [string]: { Shape } } = {
 		{ kind = "rect", ink = true, rect = { 12.6, 9.2, 10, 5.8, 2.9 } },
 		{ kind = "rect", rect = { 14, 10.5, 8.2, 3.2, 1.6 } },
 	},
+	-- O cartão do banco: a tarja e o número.
+	banco = {
+		{ kind = "rect", rect = { 1.8, 4.6, 20.4, 14.8, 2.4 } },
+		{ kind = "rect", ink = true, rect = { 1.8, 8.2, 20.4, 3.2, 0 } },
+		{ kind = "rect", ink = true, rect = { 4.8, 14.4, 6, 2, 1 } },
+	},
 	celular = {
 		{ kind = "rect", rect = { 5.6, 1.6, 12.8, 20.8, 2.6 } },
 		{ kind = "rect", ink = true, rect = { 7.6, 4.6, 8.8, 12.6, 0.6 } },

@@ -324,8 +324,19 @@ function View.new(options: Options)
 		return row, amount
 	end
 
-	local function money(parent: Instance, layout: Rules.Layout, name: string, color: Color3, order: number)
+	-- numberColor: a cor do número (sem ela, branco).
+	local function money(
+		parent: Instance,
+		layout: Rules.Layout,
+		name: string,
+		color: Color3,
+		order: number,
+		numberColor: Color3?
+	)
 		local row, amount = counter(parent, layout, name, color, order)
+		if numberColor then
+			amount.TextColor3 = numberColor
+		end
 		row.Visible = false
 		updates[name] = function(view: any)
 			row.Visible = view ~= nil
@@ -374,12 +385,13 @@ function View.new(options: Options)
 			end
 		end
 		money(column, layout, "cash", Style.Colors.cash, 2)
-		money(column, layout, "dinheiro", Style.Colors.money, 3)
+		money(column, layout, "banco", Style.Colors.bank, 3, Style.Colors.bank)
+		money(column, layout, "dinheiro", Style.Colors.money, 4)
 
 		-- XP e nível lado a lado, embaixo do dinheiro.
 		local progress = box({
 			Name = "nivel",
-			LayoutOrder = 4,
+			LayoutOrder = 5,
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.fromOffset(0, layout.ring),
 			Visible = false,
@@ -397,13 +409,13 @@ function View.new(options: Options)
 
 		local job = text({
 			Name = "profissao",
-			LayoutOrder = 5,
+			LayoutOrder = 6,
 			TextSize = layout.job,
 			Visible = false,
 		}, column, 2)
 		local staff = text({
 			Name = "staff",
-			LayoutOrder = 6,
+			LayoutOrder = 7,
 			FontFace = Style.Font,
 			TextSize = layout.job,
 			TextColor3 = Style.Colors.warn,

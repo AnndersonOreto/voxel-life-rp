@@ -46,6 +46,7 @@ Style.Colors = {
 	-- moedas e cargos
 	money = rgb(97, 212, 108), -- dinheiro do jogo (61D46C)
 	cash = rgb(255, 198, 25), -- Cash (comprado com Robux, FFC619)
+	bank = rgb(212, 120, 255), -- saldo do banco (D478FF)
 	vida = rgb(255, 156, 180), -- barra de vida e destaque dos avisos (FF9CB4)
 	fome = rgb(255, 176, 102), -- barra de fome (FFB066)
 	sede = rgb(124, 255, 220), -- barra de sede (7CFFDC)

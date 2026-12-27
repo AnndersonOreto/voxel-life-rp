@@ -45,6 +45,7 @@ Hud.SLOTS = {
 	"mapa",
 	"procurado",
 	"cash",
+	"banco",
 	"dinheiro",
 	"nivel",
 	"profissao",

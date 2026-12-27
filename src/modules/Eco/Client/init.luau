@@ -1,5 +1,5 @@
 --!strict
--- Runtime do Eco no cliente: a carteira na HUD e a tela do caixa eletrônico e do atendente.
+-- Runtime do Eco no cliente: o banco e a carteira na HUD e a tela do caixa eletrônico e do atendente.
 -- O servidor diz quanto há e confere cada pedido.
 
 local Players = game:GetService("Players")
@@ -33,7 +33,7 @@ end
 
 function Eco.start(ctx: Types.Context)
 	local me = Players.LocalPlayer
-	local slot = ctx.hud.slot("dinheiro")
+	local bankSlot, walletSlot = ctx.hud.slot("banco"), ctx.hud.slot("dinheiro")
 	local window: any
 	local keys = Keys.context("VoxelCaixa", { Enabled = false })
 
@@ -78,7 +78,8 @@ function Eco.start(ctx: Types.Context)
 	refresh = function()
 		local now = state
 		if now then
-			slot.set({ text = money(now.wallet) })
+			bankSlot.set({ text = money(now.bank) })
+			walletSlot.set({ text = money(now.wallet) })
 			if window.isOpen() then
 				window.render(now)
 			end

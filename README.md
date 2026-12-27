@@ -208,7 +208,7 @@ Tudo o que a staff faz no jogo passa por comandos `/` no chat ([src/server/Comma
 | Fundos das telas | `window` (26, 30, 44), `header` (36, 42, 60), `card` (42, 50, 72), `input` (18, 21, 32) |
 | Textos | `text` (245, 247, 252), `muted` (165, 173, 192) |
 | Ações | `primary` azul (64, 150, 255), `ok` verde (80, 200, 95), `warn` laranja (255, 170, 40), `error` vermelho (240, 85, 85), `off` cinza (88, 96, 114) |
-| Moedas e cargos | `money` (97, 212, 108), `cash` amarelo (255, 198, 25), `vip` dourado (255, 205, 50), `staff` (255, 95, 95) |
+| Moedas e cargos | `money` (97, 212, 108), `bank` roxo (212, 120, 255), `cash` amarelo (255, 198, 25), `vip` dourado (255, 205, 50), `staff` (255, 95, 95) |
 | Mundo construído (`Style.World`) | `branco`, `cinzaClaro`, `cinza`, `preto`, `marrom`, `vermelho`, `laranja`, `amarelo`, `lima`, `verde`, `ciano`, `azulClaro`, `azul`, `roxo`, `magenta`, `rosa`; blocos `quartzo`, `pedra`, `tijolo`, `terracota`, `arenito`, `carvalho`, `abeto`, `betula`; `vidro` |
 | Cantos | 12 px (`Style.corner`), 8 px nos pequenos; contorno escuro de 2 px (`Style.stroke`) |
 | Texto | título 26, subtítulo 20, corpo 17, pequeno 14 |
@@ -343,7 +343,7 @@ O módulo [Inventory](src/modules/Inventory) guarda os itens de cada jogador, po
 
 ## Dinheiro: banco e carteira
 
-O módulo [Eco](src/modules/Eco) guarda o dinheiro de cada jogador em duas contas, por cidade e temporada: o **banco**, seguro, e a **carteira**, para pagar em mãos. A HUD mostra a carteira.
+O módulo [Eco](src/modules/Eco) guarda o dinheiro de cada jogador em duas contas, por cidade e temporada: o **banco**, seguro, e a **carteira**, para pagar em mãos. A HUD mostra os dois: o banco em roxo, com um cartão, e a carteira em verde.
 
 - **Começo:** $500 no banco e a carteira vazia, uma vez por cidade e temporada.
 - **Caixas eletrônicos** (17 no mapa) **e os 5 caixas do Banco:** a mesma tela, com saldo, valores prontos, campo para digitar e as últimas 12 movimentações. É a frente de uma máquina roxa e dourada, com teclas de metal e o extrato impresso (cores em `Style.Atm`). Sem taxa e sem limite.
