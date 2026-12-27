@@ -123,7 +123,7 @@ return function(t)
 		w.perms.grants[staff] = { ["eco.give"] = true }
 		w.api.on("eco give", function() end)
 		w.service.runAsync(staff, "/eco give Staff")
-		expect.equal(w.replies[1].text, "core.cmd.err.missing arg=amount")
+		expect.equal(w.replies[1].text, "core.cmd.err.missing arg=core.cmd.type.number")
 		expect.contains(w.replies[2].text, "/eco give <core.cmd.type.player> <core.cmd.type.number>")
 	end)
 

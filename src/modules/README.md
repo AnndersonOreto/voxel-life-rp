@@ -121,7 +121,7 @@ local ok, problem = ctx.data.transactAsync({
 ```
 
 - **Ordem dos passos:** ponha primeiro o que pode ser recusado e é de quem está aqui (o saldo do comprador). Um passo de quem está offline só é aplicado quando ele entra, então não pode ser recusado na hora: dar dinheiro, sim; tirar dinheiro de quem está offline, só se puder ficar negativo.
-- **Avisos:** o jogador vê no chat, na hora ou quando entrar, no idioma dele. A chave vai nos arquivos de idioma do módulo.
+- **Avisos:** o jogador vê no chat, na hora ou quando entrar, no idioma dele. A chave vai nos arquivos de idioma do módulo. Para dinheiro, mande `{ money = 500 }` na variável: vira `$500` no formato do idioma dele.
 - **Levar o jogador a outro servidor:** `ctx.data.releaseAsync(player)` grava e solta todos os dados dele e espera a gravação; `ctx.data.releaseCityAsync()` faz o mesmo com o perfil da cidade. Só para quem vai teleportar (é o que o restart das cidades usa): depois disso, nenhum módulo vê mais esses dados neste servidor.
 - **Ler o perfil de outro jogador (só leitura):** `local section, pending, online = ctx.data.peekAsync("global", userId)` devolve uma cópia da seção do módulo (online aqui ou offline), os corpos das operações que ainda esperam na fila dele e se ele está com o perfil aberto em algum servidor agora. Use para mostrar (ex.: `/history`); para mudar, mande uma operação.
 - **Transação que não pôde ser desfeita** aparece no console como erro e em `registry.data.unfinished()` para a staff.
@@ -517,6 +517,7 @@ if Eco.take(player, "wallet", 60, "loja.entry.buy", { item = "Refeição" }) the
 	-- cobrou: entregue o item aqui
 end
 Eco.move(player, "bank", 100) -- do banco para a carteira; "wallet": o contrário
+Eco.payAsync(player, { userId = id, name = nome }, 100, "pay") -- transferência entre jogadores, com as regras do /pay
 Eco.Changed:Connect(function(player) end)
 ```
 

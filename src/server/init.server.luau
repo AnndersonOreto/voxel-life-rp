@@ -169,7 +169,8 @@ end)
 
 -- Avisos ao jogador (vendas, pagamentos e punições feitos enquanto ele estava fora).
 Notices.server(data.noticed, function(player: any, key: string, args: any): string
-	return registry.localizer:format(Localization.languageOf(player), key, args)
+	local language = Localization.languageOf(player)
+	return registry.localizer:format(language, key, Text.withMoney(language, args))
 end, Logger.new("Notices"))
 
 permissions.start()

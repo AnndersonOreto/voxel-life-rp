@@ -52,7 +52,8 @@ export type Node = {
 	chatOnly: boolean?,
 }
 
-export type Problem = { key: string, args: { [string]: any }? }
+-- missing: o argumento que faltou (quem responde troca {arg} pelo nome dele no idioma).
+export type Problem = { key: string, args: { [string]: any }?, missing: ArgSpec? }
 
 export type Parsed = {
 	root: string,
@@ -169,7 +170,7 @@ function Commands.parse(roots: { [string]: Node }, text: string): (Parsed?, Prob
 				if spec.optional then
 					break
 				end
-				return nil, { key = "core.cmd.err.missing", args = { arg = spec.name } }, names, chain
+				return nil, { key = "core.cmd.err.missing", args = { arg = spec.name }, missing = spec }, names, chain
 			end
 			local raw = token
 			if spec.type == "text" then

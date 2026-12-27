@@ -150,6 +150,21 @@ function Text.money(language: string, amount: number): string
 	return (if amount < 0 then "-$" else "$") .. grouped
 end
 
+-- Troca cada variável { money = 1500 } pelo valor no formato do idioma. Para avisos que ficam
+-- guardados até o jogador entrar, quando ainda não se sabe o idioma dele.
+function Text.withMoney(language: string, args: any): any
+	if type(args) ~= "table" then
+		return args
+	end
+	local ready = table.clone(args)
+	for name, value in args do
+		if type(value) == "table" and type(value.money) == "number" then
+			ready[name] = Text.money(language, value.money)
+		end
+	end
+	return ready
+end
+
 -- Todas as chaves do catálogo, em ordem.
 function Text.keys(catalog: Catalog): { string }
 	local seen: { [string]: boolean } = {}

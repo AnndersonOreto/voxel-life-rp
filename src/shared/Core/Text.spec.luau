@@ -101,6 +101,13 @@ return function(t)
 		end)
 	end)
 
+	t.test("withMoney formata o dinheiro no idioma de quem lê", function()
+		local args = { name = "Ana", amount = { money = 1500 } }
+		expect.deepEqual(Text.withMoney("pt-br", args), { name = "Ana", amount = "$1.500" })
+		expect.deepEqual(Text.withMoney("en", args), { name = "Ana", amount = "$1,500" })
+		expect.equal(Text.withMoney("en", nil), nil)
+	end)
+
 	t.test("keys junta as chaves dos idiomas", function()
 		expect.deepEqual(Text.keys({ ["pt-br"] = { b = "B", a = "A" }, en = { c = "C", a = "A" } }), { "a", "b", "c" })
 	end)

@@ -11,6 +11,8 @@ Rules.SHOWN = 12 -- linhas na tela do caixa
 Rules.TOP = 50 -- ricos guardados
 Rules.TOP_SHOWN = 10
 Rules.QUICK = { 50, 100, 500 }
+Rules.HOUR = 3600 -- janela do limite de transferência
+Rules.STAFF_SHOWN = 15 -- linhas do /eco history
 
 Rules.BANK = "bank"
 Rules.WALLET = "wallet"
@@ -19,6 +21,19 @@ Rules.WALLET = "wallet"
 -- entre banco e carteira, o valor, com move = true.
 export type Entry = { at: number, key: string, args: { [string]: any }?, n: number, move: boolean? }
 export type Money = { bank: number, wallet: number, history: { Entry } }
+-- O que já foi transferido, somado por minuto, do mais velho para o mais novo.
+export type Sent = { at: number, n: number }
+-- Uma operação de transferência, na ponta de quem paga (n < 0) ou de quem recebe. counted: conta
+-- no limite por hora. undo: devolve a quem pagou.
+export type Operation = {
+	account: string,
+	n: number,
+	at: number,
+	key: string,
+	args: { [string]: any }?,
+	counted: boolean?,
+	undo: boolean?,
+}
 export type Rich = { id: number, name: string, total: number }
 
 function Rules.valid(amount: any): boolean
@@ -54,6 +69,55 @@ function Rules.move(money: Money, from: string, amount: number, entry: Entry): b
 	accounts[to] += amount
 	record(money, entry)
 	return true
+end
+
+-- Quanto o jogador transferiu na última hora. Esquece o que já passou.
+function Rules.sentInHour(sent: { Sent }, now: number): number
+	while sent[1] and now - sent[1].at >= Rules.HOUR do
+		table.remove(sent, 1)
+	end
+	local total = 0
+	for _, item in sent do
+		total += item.n
+	end
+	return total
+end
+
+-- Anota uma transferência. No mesmo minuto vira um item só, com a hora da mais nova.
+local function addSent(sent: { Sent }, now: number, amount: number)
+	local last = sent[#sent]
+	if last and now // 60 == last.at // 60 then
+		last.at = now
+		last.n += amount
+	else
+		table.insert(sent, { at = now, n = amount })
+	end
+end
+
+-- Uma transferência não chegou: ela deixa de contar.
+local function removeSent(sent: { Sent }, amount: number)
+	for index = #sent, 1, -1 do
+		local part = math.min(amount, sent[index].n)
+		sent[index].n -= part
+		amount -= part
+		if sent[index].n == 0 then
+			table.remove(sent, index)
+		end
+	end
+end
+
+-- Aplica uma operação de transferência. Devolve nil, ou por que não deu.
+function Rules.apply(money: Money & { sent: { Sent } }, operation: Operation): string?
+	local entry: Entry = { at = operation.at, key = operation.key, args = operation.args, n = operation.n }
+	if not Rules.change(money, operation.account, operation.n, entry) then
+		return "sem saldo ou acima do teto"
+	end
+	if operation.counted and operation.undo then
+		removeSent(money.sent, operation.n)
+	elseif operation.counted then
+		addSent(money.sent, operation.at, -operation.n)
+	end
+	return nil
 end
 
 -- Quanto se perde da carteira ao morrer (os centavos ficam com o jogador).

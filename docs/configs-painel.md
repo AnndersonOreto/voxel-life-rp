@@ -141,21 +141,27 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 
 - **Chave:** `Eco`
 - **Tipo:** JSON
-- **Descrição** (copie para o campo de descrição): Módulo Eco. deathLoss: Quanto da carteira se perde ao morrer, em % (de 0 a 100). Padrão: 50 | reach: Até quantos studs de um caixa dá para sacar e depositar (de 5 a 60). Padrão: 14 | startingBank: Dinheiro no banco de quem entra na cidade pela primeira vez na temporada (inteiro; de 0 a 1000000). Padrão: 500
+- **Descrição** (copie para o campo de descrição): Módulo Eco. deathLoss: Quanto da carteira se perde ao morrer, em % (de 0 a 100). Padrão: 50 | handLimit: O pagamento em mãos também conta no limite por hora. Padrão: false | handReach: Até quantos studs dá para pagar em mãos (de 3 a 60). Padrão: 12 | reach: Até quantos studs de um caixa dá para sacar e depositar (de 5 a 60). Padrão: 14 | startingBank: Dinheiro no banco de quem entra na cidade pela primeira vez na temporada (inteiro; de 0 a 1000000). Padrão: 500 | transferLimit: Quanto cada jogador pode transferir com /pay por hora (inteiro; de 0 a 1000000000). Padrão: 1500
 
 ```json
 {
   "deathLoss": 50,
+  "handLimit": false,
+  "handReach": 12,
   "reach": 14,
-  "startingBank": 500
+  "startingBank": 500,
+  "transferLimit": 1500
 }
 ```
 
 | Campo | O que faz | Padrão |
 | --- | --- | --- |
 | `deathLoss` | Quanto da carteira se perde ao morrer, em % (de 0 a 100) | `50` |
+| `handLimit` | O pagamento em mãos também conta no limite por hora | `false` |
+| `handReach` | Até quantos studs dá para pagar em mãos (de 3 a 60) | `12` |
 | `reach` | Até quantos studs de um caixa dá para sacar e depositar (de 5 a 60) | `14` |
 | `startingBank` | Dinheiro no banco de quem entra na cidade pela primeira vez na temporada (inteiro; de 0 a 1000000) | `500` |
+| `transferLimit` | Quanto cada jogador pode transferir com /pay por hora (inteiro; de 0 a 1000000000) | `1500` |
 
 ## Elevator
 

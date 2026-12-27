@@ -258,7 +258,8 @@ function CommandService.new(options: Options)
 				send(player, textFor(player, "core.cmd.err.unknown", { command = (names :: { string })[1] }), "error")
 				return false
 			end
-			send(player, textFor(player, reported.key, reported.args), "error")
+			local reasons = if reported.missing then { arg = label(player)(reported.missing) } else reported.args
+			send(player, textFor(player, reported.key, reasons), "error")
 			if names and chain then
 				send(
 					player,

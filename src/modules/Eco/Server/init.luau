@@ -1,11 +1,13 @@
 --!strict
--- Runtime do Eco no servidor: a conta do banco, a carteira, os caixas e a perda ao morrer.
+-- Runtime do Eco no servidor: a conta do banco, a carteira, os caixas, a perda ao morrer e as
+-- transferências entre jogadores.
 --
 -- Para os outros módulos (amount é sempre um inteiro maior que zero):
 --   Eco.get(player)                               -- { bank, wallet }, ou nil: ainda carregando
 --   Eco.add(player, "bank", 500, "loja.reason")   -- entrou dinheiro; false: não deu
 --   Eco.take(player, "wallet", 60, "loja.reason", { item = "..." }) -- false: não tem o bastante
 --   Eco.move(player, "bank", 100)                 -- do banco para a carteira ("wallet": o contrário)
+--   Eco.payAsync(player, { userId, name, player? }, 100, "pay") -- transferência entre jogadores
 --   Eco.Changed:Connect(fn(player))
 -- "loja.reason" é a chave do texto que aparece no extrato. Cobre primeiro e entregue depois, só
 -- se take devolver true.
@@ -21,6 +23,7 @@ local Types = require(ReplicatedStorage.Shared.Core.Types)
 local Eco = {}
 
 Eco.Changed = Signal.new()
+Eco.PAY_SECONDS = 2 -- entre um pagamento e outro do mesmo jogador
 
 local KINDS = { "caixa_eletronico", "atendente" }
 
@@ -162,7 +165,175 @@ function Eco.request(player: any, kind: string, amount: number): (boolean, strin
 	return true, `eco.done.{kind}`, { amount = money(player, value) }
 end
 
+-- Transferências ----------------------------------------------------------------------
+
+-- As duas formas de pagar: de banco para banco (chega também a quem está fora) e em mãos.
+local WAYS = {
+	pay = {
+		account = Rules.BANK,
+		out = "eco.entry.paid",
+		into = "eco.entry.received",
+		done = "eco.paid",
+		notice = "eco.notice.received",
+	},
+	hand = {
+		account = Rules.WALLET,
+		out = "eco.entry.handed",
+		into = "eco.entry.got",
+		done = "eco.handed",
+		notice = "eco.notice.got",
+	},
+}
+
+-- Por que o jogador não pode pagar isto agora: a chave do texto e os argumentos, ou nil.
+local function refusal(player: any, target: any, amount: number, way: string): (string?, { [string]: any }?)
+	local section = context.data.player(player)
+	local account = WAYS[way].account
+	if target.userId == player.UserId then
+		return "eco.err.self", nil
+	elseif section == nil or not section.started then
+		return "eco.err.loading", nil
+	elseif not Rules.valid(amount) then
+		return "eco.err.amount", nil
+	elseif amount > section[account] then
+		return `eco.err.{account}`, { amount = money(player, section[account]) }
+	end
+	if way == "hand" then
+		local here = Eco.services.position(player)
+		local there = if target.player then Eco.services.position(target.player) else nil
+		if here == nil or there == nil or (there - here).Magnitude > context.config.handReach then
+			return "eco.err.apart", { name = target.name }
+		elseif Eco.get(target.player) == nil then
+			return "eco.err.targetLoading", { name = target.name }
+		end
+	end
+	if way == "pay" or context.config.handLimit then
+		local limit = context.config.transferLimit
+		local now = Eco.services.now()
+		local sent = Rules.sentInHour(section.sent, now)
+		if sent + amount > limit then
+			local args: { [string]: any } = { limit = money(player, limit) }
+			if sent == 0 then
+				return "eco.err.limit", args
+			end
+			args.left = money(player, math.max(0, limit - sent))
+			args.minutes = math.ceil((section.sent[1].at + Rules.HOUR - now) / 60)
+			return "eco.err.limitUsed", args
+		end
+	end
+	return nil, nil
+end
+
+-- Passa dinheiro de um jogador para outro. way: "pay" (banco) ou "hand" (carteira, só de perto).
+-- target = { userId, name, player? }. Pode esperar o banco de dados. Devolve se deu certo, a
+-- chave do texto e os argumentos dela.
+function Eco.payAsync(player: any, target: any, amount: number, way: string): (boolean, string, { [string]: any }?)
+	local key, args = refusal(player, target, amount, way)
+	if key then
+		return false, key, args
+	end
+	local loaded = target.player ~= nil and Eco.get(target.player) ~= nil
+	local later = false
+	if not loaded then
+		-- Só para quem já jogou nesta cidade: um nome errado não pode sumir com o dinheiro.
+		local ok, section, _, online = pcall(context.data.peekAsync, "player", target.userId)
+		if not ok then
+			context.log:warn("não deu para ler a conta de %s: %s", target.name, tostring(section))
+			return false, "eco.err.transfer"
+		elseif section == nil then
+			return false, "eco.err.stranger", { name = target.name }
+		end
+		later = not online
+		-- A leitura demorou: o saldo e o limite podem ter mudado.
+		key, args = refusal(player, target, amount, way)
+		if key then
+			return false, key, args
+		end
+	end
+	local spec = WAYS[way]
+	local now = Eco.services.now()
+	local counted = way == "pay" or context.config.handLimit
+	local function operation(n: number, entry: string, name: string): Rules.Operation
+		return { account = spec.account, n = n, at = now, key = entry, args = { name = name } }
+	end
+	local out = operation(-amount, spec.out, target.name)
+	local undo = operation(amount, "eco.entry.refund", target.name)
+	out.counted, undo.counted, undo.undo = counted, counted, true
+	-- Primeiro sai de quem paga, que está aqui; se não chegar ao outro, volta.
+	local ok, problem = context.data.transactAsync({
+		{ scope = "player", userId = player.UserId, body = out, undo = undo },
+		{
+			scope = "player",
+			userId = target.userId,
+			body = operation(amount, spec.into, player.Name),
+			notice = { key = spec.notice, args = { name = player.Name, amount = { money = amount } } },
+		},
+	})
+	if not ok then
+		context.log:warn("%s não conseguiu pagar %s: %s", player.Name, target.name, tostring(problem))
+		return false, "eco.err.transfer"
+	end
+	return true, if later then "eco.paid.later" else spec.done, { name = target.name, amount = money(player, amount) }
+end
+
+-- O dinheiro de qualquer jogador, para a staff ler: { bank, wallet, history }, já com o que ainda
+-- espera ele entrar. nil: nunca jogou aqui; false: não deu para ler.
+local function accountAsync(target: any): any
+	local ok, section, pending = pcall(context.data.peekAsync, "player", target.userId)
+	if not ok then
+		context.log:warn("não deu para ler a conta de %s: %s", target.name, tostring(section))
+		return false
+	elseif section == nil then
+		return nil
+	end
+	for _, operation in pending do
+		Rules.apply(section, operation)
+	end
+	return section
+end
+
 local function registerCommands(commands: any)
+	for way in WAYS do
+		commands.on(way, function(call)
+			if not context.guard.cooldown(call.player, "eco.pay", Eco.PAY_SECONDS) then
+				call.fail("eco.err.wait")
+				return
+			end
+			local ok, key, args = Eco.payAsync(call.player, call.args.target, call.args.amount, way)
+			if ok then
+				call.ok(key, args)
+			else
+				call.fail(key, args)
+			end
+		end)
+	end
+	commands.on("eco history", function(call)
+		local target = call.args.target
+		local account = accountAsync(target)
+		if account == false then
+			call.fail("eco.err.lookup", { name = target.name })
+			return
+		elseif account == nil then
+			call.fail("eco.err.stranger", { name = target.name })
+			return
+		end
+		call.reply("eco.history", {
+			name = target.name,
+			bank = money(call.player, account.bank),
+			wallet = money(call.player, account.wallet),
+		})
+		if #account.history == 0 then
+			call.reply("eco.history.empty")
+		end
+		for index = 1, math.min(#account.history, Rules.STAFF_SHOWN) do
+			local entry = account.history[index]
+			call.reply("eco.history.line", {
+				date = os.date("!%d/%m %H:%M", entry.at),
+				what = context.text(entry.key, entry.args, call.player),
+				amount = money(call.player, entry.n),
+			})
+		end
+	end)
 	commands.on("balance", function(call)
 		local have = Eco.get(call.player)
 		if have == nil then
@@ -197,6 +368,18 @@ end
 
 function Eco.init(ctx: Types.Context)
 	context = ctx
+	-- Dinheiro de uma transferência: na hora, ou quando os dados de quem estava fora abrem.
+	ctx.data.onMessage(function(player: any, section: any, operation: any): any
+		local problem = Rules.apply(section, operation)
+		if problem then
+			return problem
+		end
+		-- Ainda abrindo: o onPlayerReady avisa logo depois.
+		if ctx.data.player(player) then
+			changed(player, section)
+		end
+		return true
+	end)
 	ctx.data.onPlayerReady(function(player: any)
 		local section = ctx.data.player(player)
 		if section == nil then

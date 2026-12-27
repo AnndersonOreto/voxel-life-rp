@@ -348,9 +348,13 @@ O módulo [Eco](src/modules/Eco) guarda o dinheiro de cada jogador em duas conta
 - **Começo:** $500 no banco e a carteira vazia, uma vez por cidade e temporada.
 - **Caixas eletrônicos** (17 no mapa) **e os 5 caixas do Banco:** a mesma tela, com saldo, valores prontos, campo para digitar e as últimas 12 movimentações. É a frente de uma máquina roxa e dourada, com teclas de metal e o extrato impresso (cores em `Style.Atm`). Sem taxa e sem limite.
 - **Morrer:** perde metade da carteira, com um aviso. O banco não muda.
-- **Jogador:** `/balance` (`/saldo`), `/withdraw <valor>` (`/sacar`) e `/deposit <valor>` (`/depositar`), os dois últimos só perto de um caixa. **Staff:** `/eco top` (administrador), os 10 mais ricos da cidade, também quem está fora.
+- **Jogador:** `/balance` (`/saldo`), `/withdraw <valor>` (`/sacar`) e `/deposit <valor>` (`/depositar`), os dois últimos só perto de um caixa.
+- **Transferir:** `/pay <jogador> <valor>` (`/pagar`, `/transferir`) passa de banco para banco, de qualquer lugar e mesmo com o outro fora do jogo, que recebe ao entrar. Só para quem já jogou na cidade. O limite é de $1.500 por hora para cada jogador, contando os últimos 60 minutos; dinheiro de empresa e salário não contam.
+- **Pagar em mãos:** `/hand <jogador> <valor>` (`/entregar`) passa de carteira para carteira, só de perto (12 studs) e sem limite por hora. `handLimit` na chave `Eco` faz ele contar no mesmo limite.
+- **Aviso e extrato:** quem recebe vê um aviso no chat, na hora ou ao entrar, e os dois têm a linha no extrato. Se o dinheiro não chega, ele volta para quem pagou.
+- **Staff:** `/eco top` (administrador), os 10 mais ricos da cidade, também quem está fora; `/eco history <jogador>` (coordenador), o dinheiro e as últimas 15 movimentações de qualquer jogador. Os pagamentos também ficam no `/logs`.
 - **Segurança:** só o servidor muda os valores, sempre inteiros e nunca negativos. Cada movimentação vira uma linha do extrato (as últimas 50 ficam salvas).
-- **Ajustes** na chave `Eco`: dinheiro inicial, porcentagem perdida ao morrer e distância do caixa.
+- **Ajustes** na chave `Eco`: dinheiro inicial, porcentagem perdida ao morrer, distância do caixa, limite de transferência e pagamento em mãos.
 - **Para outros módulos:** `Eco.add`, `Eco.take` e `Eco.move`. Veja [src/modules/README.md](src/modules/README.md#dinheiro-eco).
 
 ## Vida, stamina, fome e sede

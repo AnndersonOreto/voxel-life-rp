@@ -432,10 +432,12 @@ function Window.new(options: Options)
 				LayoutOrder = index,
 				Size = UDim2.new(1, -10, 0, ROW),
 			}, list)
+			-- O motivo usa o espaço que o valor deixa: cabe o nome de quem pagou ou recebeu.
+			local amount = (if entry.n > 0 and not entry.move then "+" else "") .. options.money(entry.n)
 			label({
 				Name = "Motivo",
 				Position = UDim2.fromOffset(0, 4),
-				Size = UDim2.new(1, -104, 0, 18),
+				Size = UDim2.new(1, -12 - 10 * #amount, 0, 18),
 				Text = options.text(entry.key, entry.args),
 				TextTruncate = Enum.TextTruncate.AtEnd,
 			}, row)
@@ -453,7 +455,7 @@ function Window.new(options: Options)
 				FontFace = Style.FontBold,
 				Position = UDim2.fromScale(1, 0),
 				Size = UDim2.new(0, 100, 1, 0),
-				Text = (if entry.n > 0 and not entry.move then "+" else "") .. options.money(entry.n),
+				Text = amount,
 				TextColor3 = if entry.move then C.ink elseif entry.n > 0 then C.inkGood else C.inkBad,
 				TextSize = 16,
 				TextXAlignment = Enum.TextXAlignment.Right,
