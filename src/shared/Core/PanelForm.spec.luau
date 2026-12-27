@@ -30,9 +30,21 @@ return function(t)
 		expect.equal(text, nil)
 		expect.equal(problem, "required")
 		expect.equal(field, "valor")
-		local _, gap, gapField = PanelForm.buildCommand(GIVE, { "Chumiga", "10", "", "motivo" }, nil)
+		local LOGS = {
+			path = "logs",
+			args = {
+				{ name = "filter", type = "string", label = "filtro", optional = true },
+				{ name = "period", type = "duration", label = "período", optional = true },
+			},
+		}
+		local _, gap, gapField = PanelForm.buildCommand(LOGS, { "", "2h" }, nil)
 		expect.equal(gap, "gap")
-		expect.equal(gapField, "conta")
+		expect.equal(gapField, "filtro")
+		-- Uma escolha pode ficar de fora: o comando entende.
+		expect.equal(
+			PanelForm.buildCommand(GIVE, { "Chumiga", "10", "", "motivo" }, nil),
+			"/eco give Chumiga 10 motivo"
+		)
 	end)
 
 	t.test("palavra com espaço vai entre aspas (e as aspas digitadas somem)", function()

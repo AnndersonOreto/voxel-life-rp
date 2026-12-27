@@ -346,6 +346,191 @@ return function(t: any)
 			expect.equal(ctx.commands.run(ana, "eco history", { target = caio })[1].key, "eco.err.lookup")
 		end)
 
+		-- A staff (Ana é administradora, Bia é jogadora) e a cidade geral-2.
+		local function office()
+			local Eco, ctx, ana, bia, toBia, _, clock, where = pair()
+			ctx.city = { id = "geral-1", season = 1 }
+			ctx.getModule = function(): any
+				return {
+					list = function(): { any }
+						return { { id = "geral-1" }, { id = "geral-2" } }
+					end,
+					seasonAsync = function(): number
+						return 3
+					end,
+				}
+			end
+			ctx.perms.ranks[1] = { 80 }
+			local function run(command: string, args: any, extra: any?): any
+				return ctx.commands.run(ana, command, args, extra)
+			end
+			return Eco, ctx, ana, bia, toBia, run, clock, where
+		end
+
+		t.test("/eco give, take e set: na conta certa, com aviso e motivo só no extrato", function()
+			local Eco, ctx, _, bia, toBia, run = office()
+			local reply = run("eco give", { target = toBia, amount = 100, reason = "evento" })[1]
+			expect.deepEqual({ reply.key, reply.args.bank }, { "eco.staff.done", "$600" })
+			run("eco give", { target = toBia, amount = 70, account = "carteira" })
+			expect.deepEqual(Eco.get(bia), { bank = 600, wallet = 70 })
+			expect.equal(
+				run("eco take", { target = toBia, amount = 71, account = "carteira" })[1].key,
+				"eco.err.target.wallet"
+			)
+			run("eco take", { target = toBia, amount = 200 })
+			run("eco set", { target = toBia, amount = 0, account = "carteira" })
+			expect.deepEqual(Eco.get(bia), { bank = 400, wallet = 0 })
+			local history = ctx.data.player(bia).history
+			expect.deepEqual({ history[1].key, history[1].n }, { "eco.entry.set", -70 })
+			expect.deepEqual({ history[2].key, history[2].n }, { "eco.entry.take", -200 })
+			local given = ctx.data.sent[1]
+			expect.deepEqual(
+				given.options.notice,
+				{ key = "eco.notice.give.bank", args = { amount = { money = 100 } } }
+			)
+			local lines = run("eco history", { target = toBia })
+			expect.equal(lines[5].args.what, "Adicionado pela staff (evento)")
+		end)
+
+		t.test("quem está fora recebe uma vez ao entrar; quem nunca jogou é recusado", function()
+			local Eco, ctx, _, _, _, run = office()
+			local caio = { userId = 3, name = "Caio" }
+			expect.equal(run("eco give", { target = caio, amount = 50 })[1].key, "eco.err.stranger")
+			ctx.data.stored.player[3] =
+				{ started = true, bank = 100, wallet = 0, history = {}, sent = {}, frozen = false }
+			local replies = run("eco give", { target = caio, amount = 50 })
+			expect.equal(replies[1].args.bank, "$150")
+			expect.equal(replies[2].key, "eco.staff.later")
+			-- A leitura já conta o que espera por ele.
+			expect.equal(run("eco take", { target = caio, amount = 151 })[1].key, "eco.err.target.bank")
+			expect.equal(run("eco take", { target = caio, amount = 150 })[1].args.bank, "$0")
+			ctx.data.sendFails = true
+			expect.equal(run("eco give", { target = caio, amount = 50 })[1].key, "eco.err.staff")
+			local player = Helpers.fakePlayer({ UserId = 3, Name = "Caio" })
+			ctx.data.deliver("player", player, ctx.data.sent[1].body)
+			ctx.data.ready:Fire(player)
+			task.wait()
+			expect.equal(Eco.get(player).bank, 550) -- o inicial e os 50
+		end)
+
+		t.test("tirar nunca deixa a conta negativa, mesmo se ela mudou no caminho", function()
+			local money: any = { bank = 30, wallet = 0, history = {}, sent = {} }
+			local late: Rules.Operation = { account = "bank", n = -50, at = 0, key = "x", upTo = true }
+			expect.equal(Rules.apply(money, late), nil)
+			expect.equal(money.bank, 0)
+			expect.equal(money.history[1].n, -30)
+		end)
+
+		t.test("congelar trava saque, /pay e /hand, mas a conta recebe e deposita", function()
+			local Eco, ctx, ana, bia, toBia, run = office()
+			ctx.data.player(bia).wallet = 50
+			expect.equal(run("eco freeze", { target = toBia })[1].key, "eco.staff.freeze")
+			expect.equal(run("eco freeze", { target = toBia })[1].key, "eco.err.freeze")
+			local toAna = { userId = 1, name = "Ana", player = ana }
+			for command, args in
+				{
+					withdraw = { amount = 10 },
+					pay = { target = toAna, amount = 10 },
+					hand = { target = toAna, amount = 10 },
+				}
+			do
+				ctx.guard.now += 60
+				expect.equal(ctx.commands.run(bia, command, args)[1].key, "eco.err.frozen")
+			end
+			expect.equal(ctx.commands.run(bia, "deposit", { amount = 50 })[1].key, "eco.done.deposit")
+			ctx.guard.now += 60
+			expect.equal(run("pay", { target = toBia, amount = 100 })[1].key, "eco.paid")
+			expect.deepEqual(Eco.get(bia), { bank = 650, wallet = 0 })
+			expect.equal(run("eco history", { target = toBia })[2].key, "eco.history.frozen")
+			expect.equal(run("eco unfreeze", { target = toBia })[1].key, "eco.staff.unfreeze")
+			expect.falsy(Eco.frozen(bia))
+			expect.equal(run("eco unfreeze", { target = toBia })[1].key, "eco.err.unfreeze")
+		end)
+
+		t.test("tirar e congelar: só de quem tem cargo abaixo; ninguém se descongela", function()
+			local Eco, ctx, ana, bia, toBia, run = office()
+			ctx.perms.ranks[2] = { 80 }
+			for command, args in
+				{
+					["eco take"] = { target = toBia, amount = 1 },
+					["eco set"] = { target = toBia, amount = 1 },
+					["eco freeze"] = { target = toBia },
+				}
+			do
+				expect.equal(run(command, args)[1].key, "eco.err.rank")
+			end
+			expect.equal(run("eco give", { target = toBia, amount = 1 })[1].key, "eco.staff.done")
+			expect.equal(Eco.get(bia).bank, 501)
+			local toAna = { userId = 1, name = "Ana", player = ana }
+			run("eco freeze", { target = toAna })
+			expect.equal(run("eco unfreeze", { target = toAna })[1].key, "eco.err.unfreezeSelf")
+			ctx.perms.ranks[1] = { 100, true }
+			expect.equal(run("eco unfreeze", { target = toAna })[1].key, "eco.staff.unfreeze")
+		end)
+
+		t.test("/eco reset pede confirmação, do mesmo jogador e a tempo", function()
+			local Eco, ctx, _, bia, toBia, run, clock = office()
+			Eco.add(bia, "wallet", 900, "x")
+			local yes = { target = toBia, confirm = "confirm" }
+			expect.equal(run("eco reset", yes)[1].key, "eco.err.askFirst")
+			expect.equal(run("eco reset", { target = toBia })[1].key, "eco.staff.ask")
+			expect.equal(
+				run("eco reset", { target = { userId = 9, name = "X" }, confirm = "confirm" })[1].key,
+				"eco.err.askFirst"
+			)
+			expect.equal(run("eco reset", yes, { city = "geral-2" })[1].key, "eco.err.askFirst")
+			clock.now += 31
+			expect.equal(run("eco reset", yes)[1].key, "eco.err.askFirst")
+			expect.equal(Eco.get(bia).wallet, 900)
+			run("eco reset", { target = toBia })
+			expect.equal(run("eco reset", yes)[1].key, "eco.staff.done")
+			expect.deepEqual(Eco.get(bia), { bank = 500, wallet = 0 })
+			expect.equal(ctx.data.player(bia).history[1].n, -900)
+			expect.equal(run("eco reset", yes)[1].key, "eco.err.askFirst")
+		end)
+
+		t.test("-c: a conta, os ricos e o Tesouro de outra cidade", function()
+			local Eco, ctx, _, bia, toBia, run = office()
+			local there = { city = "geral-2" }
+			ctx.data.cities["geral-2"] = {
+				city = { top = { { id = 7, name = "Rui", total = 90 } }, treasury = 1234 },
+				player = { [2] = { started = true, bank = 10, wallet = 0, history = {}, sent = {}, frozen = false } },
+			}
+			expect.equal(run("eco give", { target = toBia, amount = 5 }, there)[1].args.bank, "$15")
+			expect.deepEqual(ctx.data.sent[#ctx.data.sent].options.city, { id = "geral-2", season = 3 })
+			expect.equal(Eco.get(bia).bank, 500) -- aqui nada muda
+			expect.equal(run("eco history", { target = toBia }, there)[1].args.bank, "$10")
+			expect.equal(run("eco top", {}, there)[2].args.name, "Rui")
+			expect.equal(run("treasury", {}, there)[1].args.amount, "$1.234")
+			expect.equal(run("treasury", {}, { city = "geral-1" })[1].args.amount, "$0")
+			expect.equal(run("eco give", { target = toBia, amount = 5 }, { city = "nada-9" })[1].key, "eco.err.city")
+			ctx.data.peekFails = true
+			expect.equal(run("treasury", {}, there)[1].key, "eco.err.read")
+			expect.equal(run("eco top", {}, there)[1].key, "eco.err.read")
+		end)
+
+		t.test("Tesouro: junta impostos, paga um jogador e nunca perde dinheiro", function()
+			local Eco, ctx, _, bia, toBia, run = office()
+			expect.truthy(Eco.tax(120))
+			expect.equal(run("treasury", {})[1].args.amount, "$120")
+			expect.equal(run("treasury deposit", { amount = 80 })[1].args.left, "$200")
+			expect.equal(run("treasury withdraw", { amount = 201, target = toBia })[1].key, "eco.err.treasury")
+			expect.equal(run("treasury withdraw", { amount = 150, target = toBia })[1].args.left, "$50")
+			expect.equal(Eco.get(bia).bank, 650)
+			expect.equal(ctx.data.player(bia).history[1].key, "eco.entry.treasury")
+			ctx.data.sendFails = true
+			expect.equal(run("treasury withdraw", { amount = 50, target = toBia })[1].key, "eco.err.staff")
+			expect.equal(Eco.treasury(), 50)
+			expect.equal(
+				run("treasury withdraw", { amount = 5, target = { userId = 9, name = "X" } })[1].key,
+				"eco.err.stranger"
+			)
+			expect.equal(run("treasury deposit", { amount = Rules.MAX })[1].key, "eco.err.ceiling")
+			expect.throws(function()
+				Eco.tax(-5)
+			end)
+		end)
+
 		t.test("/eco top soma banco e carteira", function()
 			local Eco, ctx, ana = setup()
 			local bia = Helpers.fakePlayer({ UserId = 2, Name = "Bia" })

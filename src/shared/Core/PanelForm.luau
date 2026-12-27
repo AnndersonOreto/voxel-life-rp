@@ -50,6 +50,8 @@ function PanelForm.buildCommand(action: any, values: { string }, city: string?):
 		if value == "" then
 			if not spec.optional then
 				return nil, "required", spec.label
+			elseif index < last and spec.type == "choice" then
+				continue -- o comando entende sem ela
 			elseif index < last then
 				return nil, "gap", spec.label
 			end

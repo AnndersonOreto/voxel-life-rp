@@ -124,6 +124,7 @@ local ok, problem = ctx.data.transactAsync({
 - **Avisos:** o jogador vê no chat, na hora ou quando entrar, no idioma dele. A chave vai nos arquivos de idioma do módulo. Para dinheiro, mande `{ money = 500 }` na variável: vira `$500` no formato do idioma dele.
 - **Levar o jogador a outro servidor:** `ctx.data.releaseAsync(player)` grava e solta todos os dados dele e espera a gravação; `ctx.data.releaseCityAsync()` faz o mesmo com o perfil da cidade. Só para quem vai teleportar (é o que o restart das cidades usa): depois disso, nenhum módulo vê mais esses dados neste servidor.
 - **Ler o perfil de outro jogador (só leitura):** `local section, pending, online = ctx.data.peekAsync("global", userId)` devolve uma cópia da seção do módulo (online aqui ou offline), os corpos das operações que ainda esperam na fila dele e se ele está com o perfil aberto em algum servidor agora. Use para mostrar (ex.: `/history`); para mudar, mande uma operação.
+- **Outra cidade (`-c`):** `peekAsync("player", userId, { id = "geral-2", season = 1 })` lê o perfil de lá, `sendAsync` aceita `city = { id, season }` nas opções e `ctx.data.peekCityAsync(cidade)` lê uma cópia do estado dela (sem argumento, o desta). A temporada vem de `ctx.getModule("Cities").seasonAsync(id)`. O estado de outra cidade não pode ser mudado daqui.
 - **Transação que não pôde ser desfeita** aparece no console como erro e em `registry.data.unfinished()` para a staff.
 
 ## Permissões
@@ -257,7 +258,7 @@ ctx.commands.on("eco give", function(call)
 end)
 ```
 
-- **Tipos de argumento:** `string` (uma palavra), `text` (o resto da linha, só no fim), `player`, `city`, `choice` (`options`), `integer` e `number` (`min`, `max`), `duration` (em segundos), `boolean` (sim/não) e `list` (`of` = tipo dos itens, separados por vírgula). `label` troca o nome mostrado no uso por uma chave de texto.
+- **Tipos de argumento:** `string` (uma palavra), `text` (o resto da linha, só no fim), `player`, `city`, `choice` (`options`), `integer` e `number` (`min`, `max`), `duration` (em segundos), `boolean` (sim/não) e `list` (`of` = tipo dos itens, separados por vírgula). `label` troca o nome mostrado no uso por uma chave de texto. Um `choice` opcional no meio pode ficar de fora: em `/eco give Ana 500 prêmio`, a palavra vai para o argumento seguinte.
 - **Respostas:** `call.reply` (normal), `call.ok` (deu certo), `call.fail` (erro), com chave de texto e variáveis; `call.raw` para listas já montadas; `call.text` traduz para quem rodou.
 - **Regras (o teste de contrato barra):** nomes em minúsculas; toda parte com `description` que existe nos textos; toda permissão declarada em `Permissions` do próprio módulo; opcionais só no fim; com subcomandos, os argumentos antes deles não podem ser opcionais nem `text`.
 - **Emoji:** todo comando ganha um `icon` (pode repetir entre comandos). Ele aparece antes da descrição no painel de admin. Sem `icon`, o comando usa o de cima; sem nenhum, aparece 🔹.
@@ -518,6 +519,8 @@ if Eco.take(player, "wallet", 60, "loja.entry.buy", { item = "Refeição" }) the
 end
 Eco.move(player, "bank", 100) -- do banco para a carteira; "wallet": o contrário
 Eco.payAsync(player, { userId = id, name = nome }, 100, "pay") -- transferência entre jogadores, com as regras do /pay
+Eco.frozen(player) -- a staff congelou a conta: ele não saca nem transfere
+Eco.tax(120) -- imposto: soma no Tesouro da cidade (tire do jogador antes)
 Eco.Changed:Connect(function(player) end)
 ```
 

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Keys = require(ReplicatedStorage.Shared.Core.Keys)
 local Rules = require(ReplicatedStorage.Modules.Eco.Rules)
 local Text = require(ReplicatedStorage.Shared.Core.Text)
+local Treasury = require(script.Treasury)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 local Window = require(script.Window)
 
@@ -111,6 +112,7 @@ function Eco.start(ctx: Types.Context)
 	Keys.mount(keys)
 	ctx.languageChanged:Connect(refresh)
 	refresh()
+	Treasury.start({ text = ctx.text, money = money, languageChanged = ctx.languageChanged })
 
 	-- Saiu de perto ou morreu: a tela fecha.
 	while true do

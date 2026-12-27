@@ -120,6 +120,30 @@ return function(t)
 			expect.equal(parsed.args.account, nil)
 		end)
 
+		t.test("escolha opcional no meio pode ficar de fora", function()
+			local roots: { [string]: any } = {
+				give = {
+					description = "give",
+					permission = "x",
+					args = {
+						{ name = "amount", type = "integer" },
+						{ name = "account", type = "choice", options = { "banco", "carteira" }, optional = true },
+						{ name = "reason", type = "text", optional = true },
+					},
+				},
+			}
+			local function read(text: string): any
+				return (Commands.parse(roots, text) :: any).args
+			end
+			expect.deepEqual(read("/give 5"), { amount = 5 })
+			expect.deepEqual(read("/give 5 carteira"), { amount = 5, account = "carteira" })
+			expect.deepEqual(read("/give 5 prêmio do evento"), { amount = 5, reason = "prêmio do evento" })
+			expect.deepEqual(read("/give 5 banco prêmio"), { amount = 5, account = "banco", reason = "prêmio" })
+			-- A última escolha continua recusando o que não conhece.
+			local _, problem = Commands.parse(ROOTS, "/eco give Fulano 10 cofre")
+			expect.equal((problem :: any).key, "core.cmd.err.choice")
+		end)
+
 		t.test("argumentos antes de subcomandos", function()
 			local parsed = Commands.parse(ROOTS, "/perm user Fulano set eco.give false 2h") :: Commands.Parsed
 			expect.equal(parsed.path, "perm user set")

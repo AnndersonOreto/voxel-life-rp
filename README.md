@@ -352,10 +352,13 @@ O módulo [Eco](src/modules/Eco) guarda o dinheiro de cada jogador em duas conta
 - **Transferir:** `/pay <jogador> <valor>` (`/pagar`, `/transferir`) passa de banco para banco, de qualquer lugar e mesmo com o outro fora do jogo, que recebe ao entrar. Só para quem já jogou na cidade. O limite é de $1.500 por hora para cada jogador, contando os últimos 60 minutos; dinheiro de empresa e salário não contam.
 - **Pagar em mãos:** `/hand <jogador> <valor>` (`/entregar`) passa de carteira para carteira, só de perto (12 studs) e sem limite por hora. `handLimit` na chave `Eco` faz ele contar no mesmo limite.
 - **Aviso e extrato:** quem recebe vê um aviso no chat, na hora ou ao entrar, e os dois têm a linha no extrato. Se o dinheiro não chega, ele volta para quem pagou.
-- **Staff:** `/eco top` (administrador), os 10 mais ricos da cidade, também quem está fora; `/eco history <jogador>` (coordenador), o dinheiro e as últimas 15 movimentações de qualquer jogador. Os pagamentos também ficam no `/logs`.
+- **Staff, para ver:** `/eco top` (administrador), os 10 mais ricos da cidade, também quem está fora; `/eco history <jogador>` (coordenador), o dinheiro e as últimas 15 movimentações de qualquer jogador, com o motivo das mudanças da staff.
+- **Staff, para mudar** (administrador): `/eco give`, `/eco take` e `/eco set <jogador> <valor> [banco|carteira] [motivo]`. Sem a conta, vale o banco. `/eco freeze` e `/eco unfreeze <jogador> [motivo]` travam a conta de um suspeito: ele não saca, não transfere e não paga em mãos, mas recebe e deposita. Só o dono: `/eco reset <jogador>`, que volta ao dinheiro inicial e pede para repetir com `confirm`.
+- **Como valem:** também para quem está fora do jogo (na hora em que ele entrar) e em outra cidade, com `-c geral-2`. O jogador recebe um aviso sem o motivo. Tirar, definir e congelar só servem para quem tem cargo abaixo. Tudo fica no `/logs`.
+- **Tesouro da cidade:** junta os impostos e nada o usa sozinho. Aparece no painel do saguão da Prefeitura, com o tesoureiro da sala do Tesouro e no `/treasury` (`/tesouro`), para todos. Só o dono: `/treasury withdraw <valor> <jogador> [motivo]`, que paga no banco do jogador, e `/treasury deposit <valor> [motivo]`. Fica em $0 até existirem os salários (VOX-47).
 - **Segurança:** só o servidor muda os valores, sempre inteiros e nunca negativos. Cada movimentação vira uma linha do extrato (as últimas 50 ficam salvas).
 - **Ajustes** na chave `Eco`: dinheiro inicial, porcentagem perdida ao morrer, distância do caixa, limite de transferência e pagamento em mãos.
-- **Para outros módulos:** `Eco.add`, `Eco.take` e `Eco.move`. Veja [src/modules/README.md](src/modules/README.md#dinheiro-eco).
+- **Para outros módulos:** `Eco.add`, `Eco.take`, `Eco.move` e `Eco.tax`. Veja [src/modules/README.md](src/modules/README.md#dinheiro-eco).
 
 ## Vida, stamina, fome e sede
 

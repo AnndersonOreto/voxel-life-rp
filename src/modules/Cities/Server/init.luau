@@ -75,6 +75,11 @@ function Cities.list(): { Rules.CityDef }
 	return state.cities()
 end
 
+-- Temporada de qualquer cidade (1 se ela nunca mudou). nil se a leitura falhou. Pode esperar.
+function Cities.seasonAsync(cityId: string): number?
+	return registry.seasonAsync(cityId)
+end
+
 -- O jogo está em manutenção? (só staff e whitelist entram)
 function Cities.maintenance(): boolean
 	return state.current.maintenance ~= nil

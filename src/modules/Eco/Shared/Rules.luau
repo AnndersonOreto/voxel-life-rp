@@ -14,6 +14,10 @@ Rules.QUICK = { 50, 100, 500 }
 Rules.HOUR = 3600 -- janela do limite de transferência
 Rules.STAFF_SHOWN = 15 -- linhas do /eco history
 
+-- A tela do painel do Tesouro: a etiqueta e o atributo com o valor.
+Rules.TREASURY_TAG = "TelaDoTesouro"
+Rules.TREASURY_VALUE = "Valor"
+
 Rules.BANK = "bank"
 Rules.WALLET = "wallet"
 
@@ -23,8 +27,10 @@ export type Entry = { at: number, key: string, args: { [string]: any }?, n: numb
 export type Money = { bank: number, wallet: number, history: { Entry } }
 -- O que já foi transferido, somado por minuto, do mais velho para o mais novo.
 export type Sent = { at: number, n: number }
--- Uma operação de transferência, na ponta de quem paga (n < 0) ou de quem recebe. counted: conta
--- no limite por hora. undo: devolve a quem pagou.
+-- O que chega na conta de um jogador, aqui ou fora do jogo. Numa transferência, a ponta de quem
+-- paga (n < 0) ou de quem recebe; counted: conta no limite por hora; undo: devolve a quem pagou.
+-- Da staff: upTo (tira até onde der), set (a conta passa a ter isto), reset (o banco volta a isto e
+-- a carteira zera) e freeze (congela ou descongela).
 export type Operation = {
 	account: string,
 	n: number,
@@ -33,7 +39,12 @@ export type Operation = {
 	args: { [string]: any }?,
 	counted: boolean?,
 	undo: boolean?,
+	upTo: boolean?,
+	set: number?,
+	reset: number?,
+	freeze: boolean?,
 }
+export type Account = Money & { sent: { Sent }, frozen: boolean? }
 export type Rich = { id: number, name: string, total: number }
 
 function Rules.valid(amount: any): boolean
@@ -106,10 +117,26 @@ local function removeSent(sent: { Sent }, amount: number)
 	end
 end
 
--- Aplica uma operação de transferência. Devolve nil, ou por que não deu.
-function Rules.apply(money: Money & { sent: { Sent } }, operation: Operation): string?
-	local entry: Entry = { at = operation.at, key = operation.key, args = operation.args, n = operation.n }
-	if not Rules.change(money, operation.account, operation.n, entry) then
+-- Aplica uma operação. Devolve nil, ou por que não deu.
+function Rules.apply(money: Account, operation: Operation): string?
+	local amount = operation.n
+	if operation.freeze ~= nil then
+		money.frozen = operation.freeze
+		return nil
+	elseif operation.reset then
+		amount = operation.reset - money.bank - money.wallet
+		money.bank, money.wallet = operation.reset, 0
+		table.clear(money.sent)
+	elseif operation.set then
+		amount = operation.set - (money :: any)[operation.account]
+	elseif operation.upTo then
+		amount = -math.min(-amount, (money :: any)[operation.account])
+	end
+	local entry: Entry = { at = operation.at, key = operation.key, args = operation.args, n = amount }
+	if operation.reset then
+		record(money, entry)
+		return nil
+	elseif not Rules.change(money, operation.account, amount, entry) then
 		return "sem saldo ou acima do teto"
 	end
 	if operation.counted and operation.undo then

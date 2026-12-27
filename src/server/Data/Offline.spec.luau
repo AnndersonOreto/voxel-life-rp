@@ -142,6 +142,27 @@ return function(t)
 		w.service.close()
 	end)
 
+	t.test("outra cidade: a operação e a leitura vão para o perfil e o estado dela", function()
+		local hereId, thereId = newCity(), newCity()
+		local here, there = server(hereId), server(thereId)
+		local other = { id = thereId, season = 1 }
+		local player = newPlayer()
+		here.join(player)
+		expect.equal(here.demo.peekAsync("player", player.UserId, other), nil) -- nunca jogou lá
+		expect.truthy(here.demo.sendAsync("player", player.UserId, { add = 40 }, { city = other }))
+		expect.equal(here.demo.player(player).coins, 0)
+		-- A própria cidade no pedido: vale aqui, na hora.
+		here.demo.sendAsync("player", player.UserId, { add = 5 }, { city = { id = hereId, season = 1 } })
+		expect.equal(here.demo.player(player).coins, 5)
+		expect.throws(function()
+			here.demo.peekCityAsync(other) -- o Demo não declarou dados de cidade
+		end)
+		here.service.close() -- o jogador só está num servidor de cada vez
+		there.join(player)
+		expect.equal(there.demo.player(player).coins, 40)
+		there.service.close()
+	end)
+
 	t.test("em outro servidor: chega ao vivo pela caixa de entrada", function()
 		local a = server(nil)
 		local b = server(nil)

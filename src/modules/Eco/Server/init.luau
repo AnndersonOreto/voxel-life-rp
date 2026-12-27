@@ -1,6 +1,6 @@
 --!strict
 -- Runtime do Eco no servidor: a conta do banco, a carteira, os caixas, a perda ao morrer e as
--- transferências entre jogadores.
+-- transferências entre jogadores. Os comandos da staff estão em Staff e o Tesouro em Treasury.
 --
 -- Para os outros módulos (amount é sempre um inteiro maior que zero):
 --   Eco.get(player)                               -- { bank, wallet }, ou nil: ainda carregando
@@ -8,6 +8,8 @@
 --   Eco.take(player, "wallet", 60, "loja.reason", { item = "..." }) -- false: não tem o bastante
 --   Eco.move(player, "bank", 100)                 -- do banco para a carteira ("wallet": o contrário)
 --   Eco.payAsync(player, { userId, name, player? }, 100, "pay") -- transferência entre jogadores
+--   Eco.frozen(player)                            -- a staff congelou a conta (não saca nem transfere)
+--   Eco.tax(120)                                  -- imposto: soma no Tesouro da cidade
 --   Eco.Changed:Connect(fn(player))
 -- "loja.reason" é a chave do texto que aparece no extrato. Cobre primeiro e entregue depois, só
 -- se take devolver true.
@@ -17,7 +19,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Rules = require(ReplicatedStorage.Modules.Eco.Rules)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
+local Staff = require(script.Staff)
 local Text = require(ReplicatedStorage.Shared.Core.Text)
+local Treasury = require(script.Treasury)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Eco = {}
@@ -40,6 +44,7 @@ Eco.services = {
 }
 
 local context: Types.Context
+local treasury: any
 
 local function checkAmount(amount: any)
 	if not Rules.valid(amount) then
@@ -76,6 +81,17 @@ function Eco.get(player: any): { bank: number, wallet: number }?
 	return if section and section.started then { bank = section.bank, wallet = section.wallet } else nil
 end
 
+-- A staff congelou a conta: não saca, não transfere e não paga em mãos, mas recebe e deposita.
+function Eco.frozen(player: any): boolean
+	local section = context.data.player(player)
+	return section ~= nil and section.frozen
+end
+
+-- Quanto há no Tesouro da cidade, ou nil: ainda carregando.
+function Eco.treasury(): number?
+	return treasury.get()
+end
+
 local function change(player: any, account: string, amount: number, key: string, args: { [string]: any }?): boolean
 	local section = context.data.player(player)
 	if section == nil or not section.started then
@@ -99,6 +115,13 @@ function Eco.take(player: any, account: string, amount: number, key: string, arg
 	checkAccount(account)
 	checkAmount(amount)
 	return change(player, account, -amount, key, args)
+end
+
+-- Um imposto pago: soma no Tesouro da cidade. Tire do jogador antes. false: os dados da cidade
+-- ainda não carregaram.
+function Eco.tax(amount: number): boolean
+	checkAmount(amount)
+	return treasury.change(amount)
 end
 
 function Eco.move(player: any, from: string, amount: number): boolean
@@ -152,6 +175,8 @@ function Eco.request(player: any, kind: string, amount: number): (boolean, strin
 		return false, "eco.err.loading"
 	elseif not atCounter(player) then
 		return false, "eco.err.far"
+	elseif kind == "withdraw" and Eco.frozen(player) then
+		return false, "eco.err.frozen"
 	end
 	local available = (have :: any)[from]
 	local value = if amount == 0 then available else amount
@@ -193,6 +218,8 @@ local function refusal(player: any, target: any, amount: number, way: string): (
 		return "eco.err.self", nil
 	elseif section == nil or not section.started then
 		return "eco.err.loading", nil
+	elseif section.frozen then
+		return "eco.err.frozen", nil
 	elseif not Rules.valid(amount) then
 		return "eco.err.amount", nil
 	elseif amount > section[account] then
@@ -276,10 +303,11 @@ function Eco.payAsync(player: any, target: any, amount: number, way: string): (b
 	return true, if later then "eco.paid.later" else spec.done, { name = target.name, amount = money(player, amount) }
 end
 
--- O dinheiro de qualquer jogador, para a staff ler: { bank, wallet, history }, já com o que ainda
--- espera ele entrar. nil: nunca jogou aqui; false: não deu para ler.
-local function accountAsync(target: any): any
-	local ok, section, pending = pcall(context.data.peekAsync, "player", target.userId)
+-- O dinheiro de qualquer jogador, para a staff ler (uma cópia): { bank, wallet, history, frozen },
+-- já com o que ainda espera ele entrar, e se ele está no jogo. other: em outra cidade. nil: nunca
+-- jogou nela; false: não deu para ler.
+local function accountAsync(target: any, other: Types.CityInfo?): (any, boolean?)
+	local ok, section, pending, online = pcall(context.data.peekAsync, "player", target.userId, other)
 	if not ok then
 		context.log:warn("não deu para ler a conta de %s: %s", target.name, tostring(section))
 		return false
@@ -289,7 +317,7 @@ local function accountAsync(target: any): any
 	for _, operation in pending do
 		Rules.apply(section, operation)
 	end
-	return section
+	return section, online
 end
 
 local function registerCommands(commands: any)
@@ -309,7 +337,11 @@ local function registerCommands(commands: any)
 	end
 	commands.on("eco history", function(call)
 		local target = call.args.target
-		local account = accountAsync(target)
+		local other = Staff.cityAsync(context, call)
+		if other == false then
+			return
+		end
+		local account = accountAsync(target, other)
 		if account == false then
 			call.fail("eco.err.lookup", { name = target.name })
 			return
@@ -322,14 +354,19 @@ local function registerCommands(commands: any)
 			bank = money(call.player, account.bank),
 			wallet = money(call.player, account.wallet),
 		})
+		if account.frozen then
+			call.reply("eco.history.frozen")
+		end
 		if #account.history == 0 then
 			call.reply("eco.history.empty")
 		end
 		for index = 1, math.min(#account.history, Rules.STAFF_SHOWN) do
 			local entry = account.history[index]
+			local reason = entry.args and entry.args.reason
+			local what = context.text(entry.key, entry.args, call.player)
 			call.reply("eco.history.line", {
 				date = os.date("!%d/%m %H:%M", entry.at),
-				what = context.text(entry.key, entry.args, call.player),
+				what = if reason then `{what} ({reason})` else what,
 				amount = money(call.player, entry.n),
 			})
 		end
@@ -353,8 +390,16 @@ local function registerCommands(commands: any)
 		end)
 	end
 	commands.on("eco top", function(call)
-		local city = context.data.city()
-		if city == nil or #city.top == 0 then
+		local other = Staff.cityAsync(context, call)
+		if other == false then
+			return
+		end
+		local ok, city = pcall(context.data.peekCityAsync, other)
+		if not ok then
+			context.log:warn("não deu para ler os mais ricos: %s", tostring(city))
+			call.fail("eco.err.read")
+			return
+		elseif city == nil or #city.top == 0 then
 			call.fail("eco.top.empty")
 			return
 		end
@@ -368,7 +413,7 @@ end
 
 function Eco.init(ctx: Types.Context)
 	context = ctx
-	-- Dinheiro de uma transferência: na hora, ou quando os dados de quem estava fora abrem.
+	-- Dinheiro de uma transferência ou da staff: na hora, ou quando os dados de quem estava fora abrem.
 	ctx.data.onMessage(function(player: any, section: any, operation: any): any
 		local problem = Rules.apply(section, operation)
 		if problem then
@@ -400,9 +445,15 @@ function Eco.init(ctx: Types.Context)
 		return { ok = ok, message = ctx.text(key, args, player) }
 	end)
 	registerCommands(ctx.commands)
+	local function now(): number
+		return Eco.services.now()
+	end
+	Staff.register(ctx, { now = now, accountAsync = accountAsync })
+	treasury = Treasury.new(ctx, { now = now, accountAsync = accountAsync, cityAsync = Staff.cityAsync })
 end
 
 function Eco.start(ctx: Types.Context)
+	treasury.start()
 	local function use(player: any, point: any): any
 		if Eco.get(player) == nil then
 			return ctx.text("eco.err.loading", nil, player)

@@ -74,7 +74,12 @@ export type SendOptions = {
 	-- Aviso mostrado ao jogador quando a operação for aplicada (na hora, se ele estiver
 	-- online, ou quando entrar).
 	notice: Notice?,
+	-- Outra cidade (só no escopo "player"). Padrão: a deste servidor.
+	city: CityRef?,
 }
+
+-- Uma cidade numa temporada.
+export type CityRef = { id: string, season: number }
 
 -- Um passo de transactAsync.
 export type Step = {
@@ -561,6 +566,16 @@ function DataService.new(options: Options?)
 			return profile.Data.modules[name]
 		end
 
+		-- A cidade pedida, se não é a deste servidor. Os dados globais não são de cidade nenhuma.
+		local function elsewhere(scope: Scope, other: CityRef?): CityRef?
+			if scope == "global" or other == nil then
+				return nil
+			elseif city and other.id == city.id and other.season == city.season then
+				return nil
+			end
+			return other
+		end
+
 		local api = {}
 
 		-- Seção do módulo no perfil do jogador nesta cidade (nil se ainda não carregou).
@@ -625,21 +640,23 @@ function DataService.new(options: Options?)
 		-- offline: uma cópia, já no formato atual (padrões e migrações), e os corpos das
 		-- operações deste módulo que ainda esperam na fila do perfil (sendAsync para quem
 		-- estava offline), e se ele está com o perfil aberto em algum servidor agora (online).
+		-- other: o perfil dele em outra cidade (escopo "player").
 		-- Devolve (nil, {}, false) se o jogador nunca jogou; erro se o banco falhar.
-		function api.peekAsync(scope: Scope, userId: number): (any, { any }, boolean)
+		function api.peekAsync(scope: Scope, userId: number, other: CityRef?): (any, { any }, boolean)
 			declared(scope)
 			if scope == "city" then
 				error("peekAsync lê só os perfis dos jogadores", 2)
 			end
+			local away = elsewhere(scope, other)
 			for player, session in self.sessions do
-				if player.UserId == userId and not session.left then
+				if player.UserId == userId and not session.left and away == nil then
 					local live = section(session, scope)
 					if live then
 						return Schema.deepCopy(live), {}, true
 					end
 				end
 			end
-			local storeName, key = locate(scope, userId)
+			local storeName, key = locate(scope, userId, away and away.id, away and away.season)
 			local view = storeFor(storeName):GetAsync(key)
 			if view == nil or view.Data == nil then
 				return nil, {}, false
@@ -661,6 +678,24 @@ function DataService.new(options: Options?)
 			return root.modules[name], pending, online
 		end
 
+		-- Lê (só leitura) a seção do módulo no estado de uma cidade: uma cópia. nil se ela ainda
+		-- não tem dados; erro se o banco falhar.
+		function api.peekCityAsync(other: CityRef?): any
+			declared("city")
+			local away = elsewhere("player", other)
+			if away == nil then
+				local live = api.city()
+				return if live then Schema.deepCopy(live) else nil
+			end
+			local storeName, key = locate("city", nil, away.id, away.season)
+			local view = storeFor(storeName):GetAsync(key)
+			if view == nil or view.Data == nil then
+				return nil
+			end
+			local root, outcome = Schema.prepare(Schema.deepCopy(view.Data), "city", { [name] = schema })
+			return if outcome.failed[name] then nil else root.modules[name]
+		end
+
 		-- Trata as mensagens mandadas por sendAsync: fn(player, seção, corpo, escopo).
 		-- Devolva false para deixar a mensagem na fila (tenta de novo depois).
 		function api.onMessage(fn: (player: any, section: any, body: any, scope: Scope) -> boolean?)
@@ -669,7 +704,7 @@ function DataService.new(options: Options?)
 
 		-- Manda uma operação para a seção do módulo no perfil de um jogador: online aqui
 		-- (aplica na hora), em outro servidor (chega ao vivo) ou offline (chega quando o
-		-- perfil abrir). scope: "global" ou "player" (desta cidade).
+		-- perfil abrir). scope: "global" ou "player" (desta cidade, ou de sendOptions.city).
 		-- O onMessage do módulo devolve: nada/true = aplicada; false = tentar depois;
 		-- um texto = recusada (o motivo). Recusa só é vista na hora se o jogador estiver aqui.
 		-- Devolve (entregue ou guardada?, problema, id da operação).
@@ -697,8 +732,9 @@ function DataService.new(options: Options?)
 				id = (sendOptions and sendOptions.id) or newId(),
 				notice = sendOptions and sendOptions.notice,
 			}
+			local away = elsewhere(scope, sendOptions and sendOptions.city)
 			for player, session in self.sessions do
-				if player.UserId == userId and session.ready and not session.left then
+				if player.UserId == userId and session.ready and not session.left and away == nil then
 					local profile = session.profiles[scope]
 					if profile and profile:IsActive() then
 						local status, reason = applyOp(player, profile, scope, session.failed[scope], message, true)
@@ -712,7 +748,7 @@ function DataService.new(options: Options?)
 					break
 				end
 			end
-			local storeName, key = locate(scope, userId)
+			local storeName, key = locate(scope, userId, away and away.id, away and away.season)
 			local store = storeFor(storeName)
 			local ok, result = pcall(store.MessageAsync, store, key, message)
 			if not ok then

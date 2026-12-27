@@ -217,10 +217,13 @@ function Helpers.fakeData(schema: any): any
 		handler = fn
 	end
 	function data.sendAsync(scope: string, userId: number, body: any, options: any?): (boolean, string?, string)
+		if data.sendFails then
+			return false, "banco de dados fora (teste)", ""
+		end
 		counter += 1
 		local id = (options and options.id) or `fake-{counter}`
 		table.insert(data.sent, { scope = scope, userId = userId, body = body, options = options, id = id })
-		local player = data.online[userId]
+		local player = if options and options.city then nil else data.online[userId]
 		if player == nil or data.applied[id] then
 			return true, nil, id
 		end
@@ -243,13 +246,28 @@ function Helpers.fakeData(schema: any): any
 	-- peekAsync: a seção de quem está em data.online, senão a de data.stored[escopo][userId]
 	-- (como se estivesse salva), senão nil (nunca jogou), mais os corpos mandados com
 	-- sendAsync para quem estava offline, e se está online (data.online aqui, ou
-	-- data.elsewhere[userId] = true em outro servidor). data.peekFails = true simula o banco fora.
+	-- data.elsewhere[userId] = true em outro servidor). data.peekFails = true simula o banco fora
+	-- (data.sendFails, no sendAsync). Outra cidade: data.cities[id] = { city = seção, player = { [userId] = seção } }.
 	data.stored = { player = {}, global = {} } :: { [string]: { [number]: any } }
 	data.peekFails = false
+	data.sendFails = false
+	data.cities = {} :: { [string]: any }
 	data.elsewhere = {} :: { [number]: boolean }
-	function data.peekAsync(scope: string, userId: number): (any, { any }, boolean)
+	function data.peekCityAsync(other: any?): any
 		if data.peekFails then
 			error("banco de dados fora (teste)")
+		end
+		local found = if other then data.cities[other.id] and data.cities[other.id].city else cityData
+		return if found then Schema.deepCopy(found) else nil
+	end
+	function data.peekAsync(scope: string, userId: number, other: any?): (any, { any }, boolean)
+		if data.peekFails then
+			error("banco de dados fora (teste)")
+		end
+		if other then
+			local there = data.cities[other.id]
+			local found = there and there.player and there.player[userId]
+			return if found then Schema.deepCopy(found) else nil, {}, false
 		end
 		local player = data.online[userId]
 		if player then

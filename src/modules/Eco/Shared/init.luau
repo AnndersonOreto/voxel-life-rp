@@ -1,6 +1,7 @@
 --!strict
--- Manifesto do módulo Eco (VOX-40 e VOX-45): o dinheiro do jogador, no banco (seguro) e na carteira
--- (para pagar em mãos), os caixas eletrônicos, o atendimento da agência e as transferências.
+-- Manifesto do módulo Eco (VOX-40, VOX-45 e VOX-46): o dinheiro do jogador, no banco (seguro) e na
+-- carteira (para pagar em mãos), os caixas eletrônicos, o atendimento da agência, as transferências,
+-- os comandos da staff e o Tesouro da cidade.
 --
 -- O dinheiro é por cidade e temporada. Nenhum outro módulo mexe nos valores: todos usam a API
 -- do servidor (Eco.add, Eco.take e Eco.move), que confere e anota cada movimentação.
@@ -12,11 +13,15 @@ local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local TARGET = { name = "target", type = "player" }
 local AMOUNT = { name = "amount", type = "integer", label = "eco.arg.amount", min = 1 }
+-- Da staff: a conta (sem ela, o banco) e o motivo, que são opcionais.
+local STAFF_AMOUNT = { name = "amount", type = "integer", label = "eco.arg.amount", min = 1, max = 1e12 }
+local ACCOUNT = { name = "account", type = "choice", options = { "banco", "carteira" }, optional = true }
+local REASON = { name = "reason", type = "text", label = "eco.arg.reason", optional = true }
 
 local manifest: Types.Manifest = {
 	name = "Eco",
-	version = "1.1.0",
-	dependencies = {},
+	version = "1.2.0",
+	dependencies = { "Cities" },
 
 	Config = {
 		startingBank = 500,
@@ -53,6 +58,11 @@ local manifest: Types.Manifest = {
 		["eco.use"] = { description = "eco.perm.use", default = "default" },
 		["eco.history"] = { description = "eco.perm.history", default = "coordenador" },
 		["eco.top"] = { description = "eco.perm.top", default = "administrador" },
+		["eco.edit"] = { description = "eco.perm.edit", default = "administrador" },
+		["eco.freeze"] = { description = "eco.perm.freeze", default = "administrador" },
+		-- Sem default: só o dono.
+		["eco.reset"] = { description = "eco.perm.reset" },
+		["eco.treasury"] = { description = "eco.perm.treasury" },
 	},
 
 	Commands = {
@@ -97,12 +107,93 @@ local manifest: Types.Manifest = {
 			icon = "💰",
 			permission = "eco.top",
 			subcommands = {
-				top = { description = "eco.cmd.top", icon = "🏆" },
+				top = { description = "eco.cmd.top", icon = "🏆", city = true },
+				give = {
+					description = "eco.cmd.give",
+					icon = "➕",
+					permission = "eco.edit",
+					args = { TARGET, STAFF_AMOUNT, ACCOUNT, REASON },
+					city = true,
+					log = true,
+				},
+				take = {
+					description = "eco.cmd.take",
+					icon = "➖",
+					permission = "eco.edit",
+					args = { TARGET, STAFF_AMOUNT, ACCOUNT, REASON },
+					city = true,
+					log = true,
+				},
+				set = {
+					description = "eco.cmd.set",
+					icon = "✏️",
+					permission = "eco.edit",
+					args = {
+						TARGET,
+						{ name = "amount", type = "integer", label = "eco.arg.amount", min = 0, max = 1e12 },
+						ACCOUNT,
+						REASON,
+					},
+					city = true,
+					log = true,
+				},
+				reset = {
+					description = "eco.cmd.reset",
+					icon = "♻️",
+					permission = "eco.reset",
+					args = {
+						TARGET,
+						{ name = "confirm", type = "choice", options = { "confirm" }, optional = true },
+						REASON,
+					},
+					city = true,
+					log = true,
+				},
+				freeze = {
+					description = "eco.cmd.freeze",
+					icon = "🧊",
+					permission = "eco.freeze",
+					args = { TARGET, REASON },
+					city = true,
+					log = true,
+				},
+				unfreeze = {
+					description = "eco.cmd.unfreeze",
+					icon = "🔥",
+					permission = "eco.freeze",
+					args = { TARGET, REASON },
+					city = true,
+					log = true,
+				},
 				history = {
 					description = "eco.cmd.history",
 					icon = "🧾",
 					permission = "eco.history",
 					args = { TARGET },
+					city = true,
+				},
+			},
+		},
+		treasury = {
+			description = "eco.cmd.treasury",
+			icon = "🏛️",
+			permission = "eco.use",
+			aliases = { "tesouro" },
+			city = true,
+			subcommands = {
+				withdraw = {
+					description = "eco.cmd.treasury.withdraw",
+					icon = "➖",
+					permission = "eco.treasury",
+					args = { STAFF_AMOUNT, TARGET, REASON },
+					log = true,
+				},
+				deposit = {
+					description = "eco.cmd.treasury.deposit",
+					icon = "➕",
+					permission = "eco.treasury",
+					args = { STAFF_AMOUNT, REASON },
+					log = true,
 				},
 			},
 		},
@@ -120,15 +211,26 @@ local manifest: Types.Manifest = {
 			building = "caixa",
 			fields = Interaction.fields({ estilo = "npc", cor = "comercio" }),
 		},
+		painel_tesouro = {
+			description = "eco.marker.treasury",
+			building = "painel_tesouro",
+			fields = Interaction.fields({ estilo = "botao", cor = "governo" }),
+		},
+		tesouro = {
+			description = "eco.marker.treasurer",
+			building = "tesouro",
+			fields = Interaction.fields({ estilo = "npc", cor = "governo" }),
+		},
 	},
 
 	DataSchema = {
 		version = 1,
 		-- started: já recebeu o dinheiro inicial. history: a mais nova primeiro (Rules.Entry).
-		-- sent: o que transferiu na última hora (Rules.Sent).
-		player = { started = false, bank = 0, wallet = 0, history = {}, sent = {} },
+		-- sent: o que transferiu na última hora (Rules.Sent). frozen: a staff congelou a conta.
+		player = { started = false, bank = 0, wallet = 0, history = {}, sent = {}, frozen = false },
 		-- Os mais ricos da cidade, também quem está fora: { { id, name, total } }.
-		city = { top = {} },
+		-- treasury: o Tesouro, a soma dos impostos.
+		city = { top = {}, treasury = 0 },
 	},
 
 	Remotes = {

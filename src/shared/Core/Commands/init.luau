@@ -164,13 +164,20 @@ function Commands.parse(roots: { [string]: Node }, text: string): (Parsed?, Prob
 	local players = {}
 	local position = 2
 	while true do
-		for _, spec in node.args or {} do
+		for index, spec in node.args or {} do
 			local token = tokens[position]
 			if token == nil then
 				if spec.optional then
 					break
 				end
 				return nil, { key = "core.cmd.err.missing", args = { arg = spec.name }, missing = spec }, names, chain
+			end
+			-- Uma escolha opcional pode ficar de fora no meio: "/eco give Ana 500 prêmio" pula
+			-- [banco|carteira], e a palavra é do argumento seguinte.
+			if spec.type == "choice" and spec.optional and (node.args :: any)[index + 1] then
+				if ArgTypes.parse(spec, token) == nil then
+					continue
+				end
 			end
 			local raw = token
 			if spec.type == "text" then
