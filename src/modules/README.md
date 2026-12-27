@@ -616,7 +616,7 @@ cash.get(player) -- o saldo, ou nil enquanto carrega
 - **Os pacotes** são produtos de desenvolvedor (`cash_100`... em [Products.luau](../shared/Products.luau)); o recibo soma o Cash uma vez só.
 - **Os itens** vão para o inventário. Um item novo entra em [Rules.luau](Cash/Shared/Rules.luau) (ordem e preço), em [Goods.luau](Cash/Shared/Goods.luau) (o desenho e a pilha), nos textos `cash.item.<id>` e, no servidor, no que acontece ao usar.
 - **Efeito com tempo:** conta só o tempo jogado, fica salvo e aparece na HUD.
-- `/cashshop item enable|disable <item>` vale na hora, em todas as cidades. Desligar não tira o item de quem já comprou.
+- `/cashshop item enable|disable <item>` vale na hora nesta cidade e em até 60 s nas outras. Desligar não tira o item de quem já comprou.
 
 ## Vida, stamina, fome e sede (`Vitals`)
 
