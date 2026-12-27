@@ -324,19 +324,8 @@ function View.new(options: Options)
 		return row, amount
 	end
 
-	-- numberColor: a cor do número (sem ela, branco).
-	local function money(
-		parent: Instance,
-		layout: Rules.Layout,
-		name: string,
-		color: Color3,
-		order: number,
-		numberColor: Color3?
-	)
+	local function money(parent: Instance, layout: Rules.Layout, name: string, color: Color3, order: number)
 		local row, amount = counter(parent, layout, name, color, order)
-		if numberColor then
-			amount.TextColor3 = numberColor
-		end
 		row.Visible = false
 		updates[name] = function(view: any)
 			row.Visible = view ~= nil
@@ -385,7 +374,7 @@ function View.new(options: Options)
 			end
 		end
 		money(column, layout, "cash", Style.Colors.cash, 2)
-		money(column, layout, "banco", Style.Colors.bank, 3, Style.Colors.bank)
+		money(column, layout, "banco", Style.Colors.bank, 3)
 		money(column, layout, "dinheiro", Style.Colors.money, 4)
 
 		-- XP e nível lado a lado, embaixo do dinheiro.
