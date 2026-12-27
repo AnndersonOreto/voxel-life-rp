@@ -341,6 +341,18 @@ O módulo [Inventory](src/modules/Inventory) guarda os itens de cada jogador, po
 - **Tempos e limites** no `Config` do módulo, ajustáveis ao vivo pela chave `Inventory`.
 - Como outro módulo cria, dá e tira itens: [src/modules/README.md](src/modules/README.md#itens-inventory).
 
+## Dinheiro: banco e carteira
+
+O módulo [Eco](src/modules/Eco) guarda o dinheiro de cada jogador em duas contas, por cidade e temporada: o **banco**, seguro, e a **carteira**, para pagar em mãos. A HUD mostra a carteira.
+
+- **Começo:** $500 no banco e a carteira vazia, uma vez por cidade e temporada.
+- **Caixas eletrônicos** (17 no mapa) **e os 5 caixas do Banco:** a mesma tela, com saldo, valores prontos, campo para digitar e as últimas 12 movimentações. Sem taxa e sem limite.
+- **Morrer:** perde metade da carteira, com um aviso. O banco não muda.
+- **Jogador:** `/balance` (`/saldo`), `/withdraw <valor>` (`/sacar`) e `/deposit <valor>` (`/depositar`), os dois últimos só perto de um caixa. **Staff:** `/eco top` (administrador), os 10 mais ricos da cidade, também quem está fora.
+- **Segurança:** só o servidor muda os valores, sempre inteiros e nunca negativos. Cada movimentação vira uma linha do extrato (as últimas 50 ficam salvas).
+- **Ajustes** na chave `Eco`: dinheiro inicial, porcentagem perdida ao morrer e distância do caixa.
+- **Para outros módulos:** `Eco.add`, `Eco.take` e `Eco.move`. Veja [src/modules/README.md](src/modules/README.md#dinheiro-eco).
+
 ## Vida, stamina, fome e sede
 
 O módulo [Vitals](src/modules/Vitals) cuida das quatro, por cidade e temporada. **A fome manda na vida e a sede manda na stamina**, com a mesma regra:

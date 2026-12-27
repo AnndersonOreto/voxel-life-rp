@@ -43,6 +43,7 @@ type Source = (position: Vector3, humanoid: Humanoid) -> Offer?
 
 local sources: { Source } = {}
 local idle: { run: () -> (), busy: () -> boolean }? = nil
+local moduleWindow: (() -> ())? = nil -- fecha a janela que um módulo abriu num ponto
 local showNotice: ((text: string) -> ())? = nil
 
 -- ctx.interact dos módulos no cliente.
@@ -57,6 +58,11 @@ Interaction.api = {
 			error("a tecla E sem ponto por perto já tem dono", 2)
 		end
 		idle = { run = run, busy = busy }
+	end,
+	-- O módulo abriu uma janela própria num ponto (o caixa eletrônico). Enquanto ela estiver
+	-- aberta, o botão dos pontos some e a tecla E chama close. window(nil) quando ela fechar.
+	window = function(close: (() -> ())?)
+		moduleWindow = close
 	end,
 	notice = function(message: string)
 		if showNotice then
@@ -398,6 +404,11 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 			closeMenu(true) -- a mesma tecla que abre fecha
 			return
 		end
+		local closeWindow = moduleWindow
+		if closeWindow then
+			closeWindow()
+			return
+		end
 		-- O X do controle fica só para os pontos.
 		local keyboard = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 		if idle and idle.busy() then
@@ -610,7 +621,7 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 			end
 		end
 		menuContext.Enabled = opened ~= nil
-		if opened or next(foreign) or (idle and idle.busy()) then
+		if opened or moduleWindow or next(foreign) or (idle and idle.busy()) then
 			setCurrent(nil)
 			return
 		end

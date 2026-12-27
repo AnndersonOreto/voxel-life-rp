@@ -447,7 +447,7 @@ Outros campos do `on`: `text`, `color`, `action` (chave de texto do botão, ex.:
 
 **Quem usou:** o sinal `ctx.interact.used` (servidor) dispara com o jogador a cada ação aceita, de qualquer módulo. O Level usa para saber quem está ativo.
 
-**No cliente**, `ctx.interact` serve para o que não é ponto do mapa: `ctx.interact.source(function(position, humanoid) return { key, position, distance, text, use } end)` oferece algo ao mesmo botão (ganha o mais perto; `nil` = nada por perto) e `ctx.interact.notice(texto)` mostra o aviso no topo da tela. O módulo Doors usa os dois; o servidor confere tudo de novo.
+**No cliente**, `ctx.interact` serve para o que não é ponto do mapa: `ctx.interact.source(function(position, humanoid) return { key, position, distance, text, use } end)` oferece algo ao mesmo botão (ganha o mais perto; `nil` = nada por perto) e `ctx.interact.notice(texto)` mostra o aviso no topo da tela. Quem abre uma janela própria num ponto (o Eco, no caixa eletrônico) chama `ctx.interact.window(fechar)` ao abrir e `ctx.interact.window(nil)` ao fechar: o botão do ponto some e o E fecha a janela. O módulo Doors usa os dois; o servidor confere tudo de novo.
 
 **Nos testes**, `ctx.interact` é falso (`Helpers.fakeInteract`): `ctx.interact.use(player, "venda", { preco = 10 })` e `ctx.interact.choose(player, "venda", { preco = 10 }, "agua")` devolvem o que o módulo respondeu. O Hello tem um ponto de cada estilo, ao lado do spawn da praça na DEV.
 
@@ -504,6 +504,25 @@ Teclas já em uso: **H** esconde e mostra a HUD, **X** (seta para cima no contro
 **Tecla de um módulo:** use [Keys](../shared/Core/Keys.luau) (`Keys.context`, `Keys.bind` e `Keys.mount`) e não `action.Pressed`. Com Server Authority, o Roblox repete o `Pressed` de um toque só; o `Keys` chama uma vez por toque e ignora enquanto o jogador digita. Não ponha o contexto debaixo do jogador: o Roblox manda essas ações ao servidor, que não as conhece e enche o log de "Unknown action nil".
 
 O Hello tem um exemplo com todos os encaixes: `/hudexemplo pe|correndo|procurado|dirigindo|fome|off` ([HudExample.luau](Hello/Client/HudExample.luau)).
+
+## Dinheiro (`Eco`)
+
+Declare `"Eco"` em `dependencies` e use `ctx.getModule("Eco")` no servidor. Nunca guarde dinheiro em outro lugar.
+
+```lua
+local Eco = ctx.getModule("Eco")
+Eco.get(player) -- { bank, wallet }, ou nil: os dados ainda estão carregando
+Eco.add(player, "bank", 500, "taxi.entry.salary") -- entrou; false: não deu
+if Eco.take(player, "wallet", 60, "loja.entry.buy", { item = "Refeição" }) then
+	-- cobrou: entregue o item aqui
+end
+Eco.move(player, "bank", 100) -- do banco para a carteira; "wallet": o contrário
+Eco.Changed:Connect(function(player) end)
+```
+
+- **O quarto argumento** é a chave do texto que aparece no extrato, com os argumentos dele depois.
+- **Valor:** inteiro maior que zero. Valor ou conta errada dá erro, porque é defeito de quem chamou; falta de saldo devolve `false`.
+- **Cobre primeiro e entregue depois**, só se `take` devolver `true`, e sem esperar (`task.wait`) entre os dois.
 
 ## Nível e ausência (`Level`)
 

@@ -137,6 +137,26 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `reach` | Distância (studs) para abrir uma porta com o botão (de 3 a 15) | `7` |
 | `vehicleDistance` | Distância (studs) em que a cancela sobe para um veículo (de 8 a 30) | `24` |
 
+## Eco
+
+- **Chave:** `Eco`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Eco. deathLoss: Quanto da carteira se perde ao morrer, em % (de 0 a 100). Padrão: 50 | reach: Até quantos studs de um caixa dá para sacar e depositar (de 5 a 60). Padrão: 14 | startingBank: Dinheiro no banco de quem entra na cidade pela primeira vez na temporada (inteiro; de 0 a 1000000). Padrão: 500
+
+```json
+{
+  "deathLoss": 50,
+  "reach": 14,
+  "startingBank": 500
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `deathLoss` | Quanto da carteira se perde ao morrer, em % (de 0 a 100) | `50` |
+| `reach` | Até quantos studs de um caixa dá para sacar e depositar (de 5 a 60) | `14` |
+| `startingBank` | Dinheiro no banco de quem entra na cidade pela primeira vez na temporada (inteiro; de 0 a 1000000) | `500` |
+
 ## Elevator
 
 - **Chave:** `Elevator`

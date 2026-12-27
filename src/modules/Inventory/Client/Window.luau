@@ -12,11 +12,10 @@
 -- Só desenha e avisa o que o jogador pediu (options.act); quem muda os itens é o init.
 
 local GuiService = game:GetService("GuiService")
-local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Backdrop = require(ReplicatedStorage.Shared.Backdrop)
 local Icon = require(script.Parent.Icon)
 local Items = require(ReplicatedStorage.Modules.Inventory.Items)
 local Rules = require(ReplicatedStorage.Modules.Inventory.Rules)
@@ -29,10 +28,6 @@ local WHITE = Style.Colors.text
 local SOFT = Style.Colors.muted
 local DARK = Style.Colors.outline
 local CLOSE = Color3.fromRGB(255, 97, 97)
-local BACKDROP = Color3.fromRGB(13, 22, 31)
-local BACKDROP_CLEAR = 0.2 -- transparência do fundo escuro
-local BLUR = 16
-local FADE = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 -- Medidas de cada formato de tela; tudo cresce junto para caber.
 type Sizes = {
@@ -135,24 +130,7 @@ function Window.new(options: Options)
 		return UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	end
 
-	-- O fundo escuro fica embaixo da HUD, para os avisos continuarem legíveis.
-	local backGui: ScreenGui = make("ScreenGui", {
-		Name = "VoxelInventarioFundo",
-		DisplayOrder = 4,
-		Enabled = false,
-		ResetOnSpawn = false,
-		ScreenInsets = Enum.ScreenInsets.None,
-	}, options.parent)
-	local backdrop: Frame = make("Frame", {
-		Name = "Fundo",
-		Active = true, -- o clique não passa para o jogo
-		BackgroundColor3 = BACKDROP,
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		Size = UDim2.fromScale(1, 1),
-	}, backGui)
-	local blur: BlurEffect = make("BlurEffect", { Name = "DesfoqueDoInventario", Enabled = false, Size = 0 }, Lighting)
-
+	local backdrop = Backdrop.new(options.parent, "VoxelInventarioFundo")
 	local gui: ScreenGui = make("ScreenGui", {
 		Name = "VoxelInventario",
 		DisplayOrder = 20,
@@ -858,10 +836,8 @@ function Window.new(options: Options)
 				picked = slot
 			end
 		end
-		gui.Enabled, backGui.Enabled, blur.Enabled = true, true, true
-		backdrop.BackgroundTransparency, blur.Size = 1, 0
-		TweenService:Create(backdrop, FADE, { BackgroundTransparency = BACKDROP_CLEAR }):Play()
-		TweenService:Create(blur, FADE, { Size = BLUR }):Play()
+		gui.Enabled = true
+		backdrop.show()
 		layout()
 		for slot in cells do
 			paint(slot)
@@ -874,7 +850,8 @@ function Window.new(options: Options)
 	function self.close()
 		press, carried, hovered = nil, nil, nil
 		endGhost()
-		gui.Enabled, backGui.Enabled, blur.Enabled = false, false, false
+		gui.Enabled = false
+		backdrop.hide()
 		tip.Visible = false
 		if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui) then
 			GuiService.SelectedObject = nil

@@ -40,6 +40,9 @@
         "Doors": {
           "$path": "src/modules/Doors/Shared"
         },
+        "Eco": {
+          "$path": "src/modules/Eco/Shared"
+        },
         "Elevator": {
           "$path": "src/modules/Elevator/Shared"
         },
@@ -106,6 +109,9 @@
         },
         "Doors": {
           "$path": "src/modules/Doors/Server"
+        },
+        "Eco": {
+          "$path": "src/modules/Eco/Server"
         },
         "Elevator": {
           "$path": "src/modules/Elevator/Server"
@@ -182,6 +188,9 @@
           },
           "Doors": {
             "$path": "src/modules/Doors/Client"
+          },
+          "Eco": {
+            "$path": "src/modules/Eco/Client"
           },
           "Elevator": {
             "$path": "src/modules/Elevator/Client"
