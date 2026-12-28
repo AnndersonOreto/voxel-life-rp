@@ -20,7 +20,8 @@ local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local InputBar = {}
 
-local START_SECONDS = 30 -- por quanto tempo solta o cursor que o Roblox põe sozinho
+local START_SECONDS = 30 -- por quanto tempo, no mínimo, solta o cursor que o Roblox põe sozinho
+local FIRST_SECONDS = 2 -- e até este tempo depois da primeira tecla
 local IDLE_SECONDS = 8 -- sem conversa, a caixa fica quase transparente
 local ASK_SECONDS = 0.25 -- no máximo 4 perguntas por segundo ao servidor
 local ROWS = { pc = 7, touch = 4 }
@@ -241,10 +242,15 @@ function InputBar.start(ctx: Types.Context)
 	wake()
 	-- O Roblox põe o cursor na caixa ao recebê-la, e o jogador entraria no jogo digitando. Se
 	-- ninguém pediu (tecla, clique ou toque), solta. Sem poder chamar ReleaseFocus nela, tirar e
-	-- devolver a caixa faz isso.
+	-- devolver a caixa faz isso. O cursor volta na primeira tecla, mesmo que ela demore minutos:
+	-- por isso a vigia só termina depois dela.
 	local asked, wanted = 0, false
+	local first: number? = nil
 	local watch = UserInputService.InputBegan:Connect(function(input: InputObject)
 		local kind = input.UserInputType
+		if first == nil and input.KeyCode ~= Enum.KeyCode.None then
+			first = os.clock()
+		end
 		if
 			input.KeyCode == Enum.KeyCode.Slash
 			or kind == Enum.UserInputType.MouseButton1
@@ -268,7 +274,8 @@ function InputBar.start(ctx: Types.Context)
 	local started = os.clock()
 	while true do
 		if watch.Connected then
-			if os.clock() - started > START_SECONDS then
+			local now = os.clock()
+			if first and now - first > FIRST_SECONDS and now - started > START_SECONDS then
 				watch:Disconnect()
 			elseif box:IsFocused() and not wanted and os.clock() - asked > 0.5 then
 				box.Parent = nil
