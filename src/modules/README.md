@@ -504,7 +504,7 @@ ctx.hud.clear(player, "baixo")
 
 **Janela no meio da tela.** Ao abrir uma, chame `ctx.hud.cover(fechar)`; ao fechar, `ctx.hud.cover(nil)`. A HUD e a conversa dão lugar (no PC, os avisos ficam), e o núcleo chama `fechar` quando o telefone, um atendimento ou outra janela precisa do espaço.
 
-Teclas já em uso: **H** esconde e mostra a HUD, **X** (seta para cima no controle) abre o telefone, **1 a 9**, **Q** e **G** são do inventário, **E** é dos pontos de interação e, sem ponto por perto, do inventário (`ctx.interact.idle`), **Tab** (seta para a direita) abre a lista de jogadores, **F2** é do painel e **/** é do chat. Não use essas em módulos.
+Teclas já em uso: **H** esconde e mostra a HUD, **X** (seta para cima no controle) abre o telefone, **1 a 9**, **Q** e **G** são do inventário, **E** é dos pontos de interação e, sem ponto por perto, do inventário (`ctx.interact.idle`), **Tab** (seta para a direita) mostra a lista de jogadores, **F2** é do painel e **/** é do chat. Não use essas em módulos.
 
 **Tecla de um módulo:** use [Keys](../shared/Core/Keys.luau) (`Keys.context`, `Keys.bind` e `Keys.mount`) e não `action.Pressed`. Com Server Authority, o Roblox repete o `Pressed` de um toque só; o `Keys` chama uma vez por toque e ignora enquanto o jogador digita. Não ponha o contexto debaixo do jogador: o Roblox manda essas ações ao servidor, que não as conhece e enche o log de "Unknown action nil".
 
@@ -710,6 +710,9 @@ Jobs.addXp(player, 10) -- na profissão atual; sobe de cargo sozinho
 O módulo [PlayerList](PlayerList) é a lista do Tab: `[cargo ou VIP] [nível] nome`, sem a profissão. Ele só lê: a etiqueta vem de `Marks.main` e a ordem dos cargos de `Marks.rank` ([Marks.luau](Chat/Shared/Marks.luau)), o nome é o do Chat e o nível é o atributo do Level. Cargo novo da staff entra em `RANK_COLORS` e `RANK_ORDER`, no Marks.
 
 - Ordem: staff (do maior cargo ao menor), depois do maior nível ao menor. Quem está no `/vanish` só aparece para a staff e não entra na contagem dos outros.
+- No PC ela aparece só enquanto o Tab está apertado: `Keys.bind` aceita, no fim, uma função para quando a tecla é solta. No controle e no toque, um toque abre e outro fecha.
+- Uma coluna no meio da tela; a segunda abre com mais de 25 jogadores no PC e mais de 6 no celular deitado (`limit`, em [Window.luau](PlayerList/Client/Window.luau)).
+- O ícone no fim da linha vem do atributo `Device` (`pc` ou `phone`), que o cliente informa. É só enfeite: não use para decidir nada no jogo.
 - No cliente, `ctx.getModule("Cities").hereName()` dá o nome desta cidade e `maxPlayers()` a lotação; `hereChanged` avisa quando mudam.
 
 ## Uniforme de uma profissão (`Outfit`)

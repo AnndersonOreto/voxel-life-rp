@@ -1672,6 +1672,5 @@ voxgram.err.unknown = Não achei essa publicação. Use /phone posts <jogador> a
 voxgram.err.rank = {name} tem um cargo igual ou acima do seu.
 
 # ---------------------------------------------------------------- Lista de jogadores (módulo PlayerList)
-playerlist.title = JOGADORES
-playerlist.close = <b>{key}</b> fechar
+playerlist.title = VOXEL LIFE RP
 playerlist.hidden = (invisível)

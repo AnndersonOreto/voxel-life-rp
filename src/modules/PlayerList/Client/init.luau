@@ -1,7 +1,9 @@
 --!strict
--- Runtime da lista de jogadores: Tab abre e fecha (seta para a direita no controle, botão no alto
--- da tela no toque). Com a lista aberta, quem entra, sai, sobe de nível ou vira VIP muda na hora.
+-- Runtime da lista de jogadores: aparece enquanto o Tab está apertado. No controle (seta para a
+-- direita) e no toque (botão no alto da tela), um toque abre e outro fecha. Com a lista aberta, quem
+-- entra, sai, sobe de nível ou vira VIP muda na hora.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -27,6 +29,7 @@ local WATCHED = {
 	ChatNick = true,
 	[LevelRules.LEVEL] = true,
 	[VANISH_ATTRIBUTE] = true,
+	[Rules.DEVICE] = true,
 }
 -- Várias mudanças juntas (alguém entrando escreve vários atributos) viram um desenho só.
 local REFRESH_SECONDS = 0.1
@@ -41,6 +44,7 @@ function PlayerList.start(ctx: Types.Context)
 	local cities = ctx.getModule("Cities")
 	local keys = Keys.context("VoxelListaAberta", { Enabled = false })
 	local window: any
+	local held = false -- aberta pelo Tab: fecha ao soltar
 
 	local function lineOf(player: Player, entry: Rules.Entry): string
 		local parts = {}
@@ -84,15 +88,15 @@ function PlayerList.start(ctx: Types.Context)
 				text = lineOf(one.player, one.entry),
 				mine = one.player == me,
 				hidden = one.entry.hidden,
+				device = one.player:GetAttribute(Rules.DEVICE),
 			}
 		end
 		window.render({
 			title = ctx.text("playerlist.title"),
 			city = cities.hereName(),
 			count = `{#rows}/{cities.maxPlayers()}`,
-			close = ctx.text("playerlist.close", {
-				key = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "B" else "Tab",
-			}),
+			-- Com o Tab, soltar já fecha: o X é para quem abriu com um toque.
+			close = not held,
 			rows = rows,
 		})
 	end
@@ -116,14 +120,21 @@ function PlayerList.start(ctx: Types.Context)
 		end
 	end
 
-	local function toggle()
-		if window.isOpen() then
-			close()
-		elseif not Topbar.resting() then
+	local function open(byTab: boolean)
+		if not window.isOpen() and not Topbar.resting() then
+			held = byTab
 			ctx.hud.cover(close)
 			keys.Enabled = true
 			window.open()
 			render()
+		end
+	end
+
+	local function toggle()
+		if window.isOpen() then
+			close()
+		else
+			open(false)
 		end
 	end
 
@@ -162,8 +173,40 @@ function PlayerList.start(ctx: Types.Context)
 	ctx.languageChanged:Connect(refresh)
 	cities.hereChanged:Connect(refresh)
 
+	-- O aparelho deste jogador, para o ícone que os outros veem.
+	local sent: string? = nil
+	local function sendDevice()
+		local device = Rules.device({
+			console = GuiService:IsTenFootInterface(),
+			touch = UserInputService.TouchEnabled,
+			mouse = UserInputService.MouseEnabled,
+		})
+		if device and device ~= sent then
+			sent = device
+			ctx.net:fire("Device", device)
+		end
+	end
+	for _, name in { "TouchEnabled", "MouseEnabled" } do
+		UserInputService:GetPropertyChangedSignal(name):Connect(sendDevice)
+	end
+	sendDevice()
+
 	local always = Keys.context("VoxelLista")
-	Keys.bind(always, "Lista", { Enum.KeyCode.Tab, Enum.KeyCode.DPadRight }, toggle)
+	Keys.bind(
+		always,
+		"ListaSegurar",
+		{ Enum.KeyCode.Tab },
+		function()
+			open(true)
+		end,
+		nil,
+		function()
+			if held then
+				close()
+			end
+		end
+	)
+	Keys.bind(always, "Lista", { Enum.KeyCode.DPadRight }, toggle)
 	Keys.mount(always)
 	Keys.bind(keys, "FecharLista", { Enum.KeyCode.ButtonB }, close)
 	Keys.mount(keys)

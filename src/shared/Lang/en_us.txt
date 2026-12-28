@@ -1668,6 +1668,5 @@ voxgram.err.unknown = I couldn't find that post. Use /phone posts <player> first
 voxgram.err.rank = {name} has a rank equal to or above yours.
 
 # ---------------------------------------------------------------- Player list (PlayerList module)
-playerlist.title = PLAYERS
-playerlist.close = <b>{key}</b> close
+playerlist.title = VOXEL LIFE RP
 playerlist.hidden = (invisible)

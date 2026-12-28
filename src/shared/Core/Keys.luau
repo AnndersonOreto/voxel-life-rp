@@ -47,8 +47,16 @@ function Keys.mount(context: InputContext)
 	context.Parent = ReplicatedStorage
 end
 
--- run não é chamado enquanto o jogador digita.
-function Keys.bind(context: InputContext, name: string, keys: { Enum.KeyCode }, run: () -> (), button: GuiButton?)
+-- run não é chamado enquanto o jogador digita. up: ao soltar (para o que só vale com a tecla
+-- apertada); também é chamado quando a janela do jogo perde o foco, porque aí o soltar não chega.
+function Keys.bind(
+	context: InputContext,
+	name: string,
+	keys: { Enum.KeyCode },
+	run: () -> (),
+	button: GuiButton?,
+	up: (() -> ())?
+)
 	local action = Instance.new("InputAction")
 	action.Name = name
 	action.Type = Enum.InputActionType.Bool
@@ -69,6 +77,10 @@ function Keys.bind(context: InputContext, name: string, keys: { Enum.KeyCode }, 
 			run()
 		end
 	end)
+	if up then
+		action.Released:Connect(up)
+		UserInputService.WindowFocusReleased:Connect(up)
+	end
 	action.Parent = context
 end
 

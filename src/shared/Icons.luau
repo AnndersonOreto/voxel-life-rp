@@ -116,6 +116,20 @@ local DRAWINGS: { [string]: { Shape } } = {
 		{ kind = "rect", ink = true, rect = { 1.8, 8.2, 20.4, 3.2, 0 } },
 		{ kind = "rect", ink = true, rect = { 4.8, 14.4, 6, 2, 1 } },
 	},
+	pc = {
+		{ kind = "rect", rect = { 1.6, 3, 20.8, 2.4, 1.2 } },
+		{ kind = "rect", rect = { 1.6, 14.4, 20.8, 2.4, 1.2 } },
+		{ kind = "rect", rect = { 1.6, 3, 2.4, 13.8, 1.2 } },
+		{ kind = "rect", rect = { 20, 3, 2.4, 13.8, 1.2 } },
+		{ kind = "rect", rect = { 10.8, 16, 2.4, 4, 0 } },
+		{ kind = "rect", rect = { 6.6, 19, 10.8, 2.4, 1.2 } },
+	},
+	telefone = {
+		{ kind = "rect", rect = { 5.6, 1.6, 12.8, 2.4, 1.2 } },
+		{ kind = "rect", rect = { 5.6, 18, 12.8, 4.4, 2 } },
+		{ kind = "rect", rect = { 5.6, 1.6, 2.4, 20.8, 1.2 } },
+		{ kind = "rect", rect = { 16, 1.6, 2.4, 20.8, 1.2 } },
+	},
 	celular = {
 		{ kind = "rect", rect = { 5.6, 1.6, 12.8, 20.8, 2.6 } },
 		{ kind = "rect", ink = true, rect = { 7.6, 4.6, 8.8, 12.6, 0.6 } },

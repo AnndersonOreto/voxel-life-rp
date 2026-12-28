@@ -169,6 +169,18 @@ Style.Vip = {
 	buttonOff = { rgb(112, 116, 126), rgb(92, 96, 106), rgb(62, 65, 74), rgb(190, 194, 204) },
 }
 
+-- Lista de jogadores do Tab (pedido do dono em 28/12): placa azul, com as células mais escuras.
+Style.PlayerList = {
+	top = rgb(66, 92, 158), -- a placa clareia em cima
+	middle = rgb(40, 56, 102),
+	bottom = rgb(27, 36, 70),
+	cell = rgb(11, 15, 30),
+	mine = rgb(24, 40, 84), -- a célula de quem está olhando
+	info = rgb(190, 204, 236), -- cidade e lotação
+	device = rgb(112, 126, 162), -- ícone do aparelho
+	close = rgb(255, 97, 97),
+}
+
 -- Janela da vaga, na Agência de Empregos (escolha do dono em 27/12). O destaque é a cor da profissão.
 Style.Job = {
 	shade = rgb(12, 15, 20), -- faixas e o lado escuro

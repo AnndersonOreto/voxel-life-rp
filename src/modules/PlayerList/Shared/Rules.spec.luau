@@ -59,6 +59,20 @@ return function(t)
 		expect.equal(at(1, 1, 2, true), "0,0")
 	end)
 
+	t.test("a segunda coluna só abre com muita gente", function()
+		expect.equal(Rules.columns(1, 25), 1)
+		expect.equal(Rules.columns(25, 25), 1)
+		expect.equal(Rules.columns(26, 25), 2)
+		expect.equal(Rules.rows(26, 2), 13)
+	end)
+
+	t.test("celular, PC e console", function()
+		expect.equal(Rules.device({ console = false, touch = true, mouse = false }), "phone")
+		expect.equal(Rules.device({ console = false, touch = true, mouse = true }), "pc")
+		expect.equal(Rules.device({ console = false, touch = false, mouse = true }), "pc")
+		expect.equal(Rules.device({ console = true, touch = false, mouse = false }), nil)
+	end)
+
 	t.test("a etiqueta é o cargo; o VIP só aparece em quem não é staff", function()
 		local function kind(attributes: { [string]: any }): string?
 			local mark = Marks.main(player(attributes))

@@ -3,6 +3,18 @@
 
 local Rules = {}
 
+-- Atributo no Player com o aparelho, e os que existem. No console não há nenhum dos dois.
+Rules.DEVICE = "Device"
+Rules.DEVICES = { "pc", "phone" }
+
+function Rules.device(facts: { console: boolean, touch: boolean, mouse: boolean }): string?
+	if facts.console then
+		return nil
+	end
+	-- Um notebook com tela de toque também tem mouse: conta como PC.
+	return if facts.touch and not facts.mouse then "phone" else "pc"
+end
+
 -- rank: a posição do cargo da staff (1 = o maior) ou nil. hidden: está no /vanish.
 export type Entry = { name: string, rank: number?, level: number, hidden: boolean }
 
@@ -31,6 +43,11 @@ function Rules.place(index: number, count: number, columns: number, down: boolea
 		return (index - 1) // rows, (index - 1) % rows
 	end
 	return (index - 1) % columns, (index - 1) // columns
+end
+
+-- Uma coluna no meio da tela; a segunda só quando passa de limit jogadores.
+function Rules.columns(count: number, limit: number): number
+	return if count > limit then 2 else 1
 end
 
 function Rules.rows(count: number, columns: number): number
