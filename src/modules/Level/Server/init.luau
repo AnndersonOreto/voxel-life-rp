@@ -156,6 +156,9 @@ function Level.tick(player: any, seconds: number)
 	end
 	if gained > 0 then
 		celebrate(player, section.level, gained, "time")
+	elseif section.xp > xp then
+		-- O XP que fecha um nível fica só com o som do nível.
+		context.net:fire("GainedXp", player)
 	end
 end
 

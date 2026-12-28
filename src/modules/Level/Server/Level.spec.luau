@@ -219,6 +219,21 @@ return function(t)
 			expect.equal(ups[1][4], "time")
 		end)
 
+		t.test("cada XP avisa só quem ganhou; o que fecha o nível fica com o aviso do nível", function()
+			local _, ctx, player, _, pass = setup()
+			local section = ctx.data.player(player)
+			section.seconds = 599
+			pass(1)
+			expect.equal(section.xp, 1)
+			expect.equal(#ctx.net.fired, 1)
+			expect.equal(ctx.net.fired[1][1], "GainedXp")
+			expect.equal(ctx.net.fired[1][2], player)
+			section.xp, section.seconds = 5, 599
+			pass(1)
+			expect.equal(section.level, 1)
+			expect.equal(#ctx.net.fired, 1)
+		end)
+
 		t.test("staff invisível só avisa a si mesma", function()
 			local _, ctx, player, _, pass = setup(true)
 			local section = ctx.data.player(player)

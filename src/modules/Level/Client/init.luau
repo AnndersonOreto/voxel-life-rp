@@ -18,11 +18,14 @@ function Level.init(ctx: Types.Context)
 			return
 		end
 		if player == Players.LocalPlayer then
-			Effects.sound()
+			Effects.sound("nivel")
 		end
 		if player.Character then
 			Effects.glow(player.Character)
 		end
+	end)
+	ctx.net:on("GainedXp", function()
+		Effects.sound("xp")
 	end)
 end
 

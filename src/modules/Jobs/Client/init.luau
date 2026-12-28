@@ -108,15 +108,14 @@ function Jobs.start(ctx: Types.Context)
 			cooldown = cooldown,
 		})
 		action = nil
-		if id == Rules.NONE and why == "mine" then
-			return ctx.text("jobs.window.mine"), ctx.text("jobs.window.note.none"), false
-		elseif id == Rules.NONE or why == "mine" then
+		if why == "mine" then
+			local note = if id == Rules.NONE then "jobs.window.note.none" else "jobs.window.note.mine"
+			return ctx.text("jobs.window.mine"), ctx.text(note), false
+		elseif id == Rules.NONE then
+			-- No expositor do Desempregado, quem tem profissão sai dela.
 			action = Rules.NONE
 			local button = ctx.text(if sure then "jobs.window.quit.sure" else "jobs.window.quit")
-			local note = if why == "mine"
-				then ctx.text("jobs.window.note.mine")
-				else ctx.text("jobs.window.note.quit", { job = ctx.text(`core.job.{now.job}`) })
-			return button, note, true
+			return button, ctx.text("jobs.window.note.quit", { job = ctx.text(`core.job.{now.job}`) }), true
 		elseif why == nil then
 			action = id
 			local note = if cooldown > 0
@@ -126,7 +125,7 @@ function Jobs.start(ctx: Types.Context)
 		end
 		local args = { job = ctx.text(`core.job.{id}`), level = number, time = if number then time(number) else nil }
 		if why == "level" then
-			return ctx.text("jobs.window.level.short"), ctx.text("jobs.window.note.level", args), false
+			return ctx.text("jobs.window.level.short", args), ctx.text("jobs.window.note.level", args), false
 		elseif why == "vip" then
 			return ctx.text("jobs.window.vip"), ctx.text("jobs.window.note.vip"), false
 		elseif why == "banned" then

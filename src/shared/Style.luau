@@ -178,7 +178,8 @@ Style.Job = {
 	inkDark = rgb(29, 21, 3), -- letra em cima de cor clara
 	off = rgb(62, 67, 78), -- botão parado
 	offText = rgb(176, 181, 192),
-	danger = rgb(196, 58, 58), -- pedir demissão
+	take = rgb(22, 146, 72), -- escolher a profissão
+	danger = rgb(196, 58, 58), -- sair da profissão
 	bad = rgb(255, 128, 128),
 	soon = rgb(255, 170, 40), -- a faixa "Em breve" dos expositores
 }

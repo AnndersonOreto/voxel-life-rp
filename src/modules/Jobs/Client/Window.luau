@@ -32,7 +32,7 @@ export type View = {
 	extra: string?,
 	button: string,
 	enabled: boolean,
-	danger: boolean, -- o botão desfaz algo (pedir demissão)
+	danger: boolean, -- o botão desfaz algo (sair da profissão)
 	note: string,
 	bad: boolean?, -- o aviso é um erro
 }
@@ -303,7 +303,7 @@ function Window.new(options: Options)
 		note.Text = view.note
 		note.TextColor3 = if view.bad then C.bad else C.muted
 		enabled = view.enabled
-		color = if not enabled then C.off elseif view.danger then C.danger else view.color
+		color = if not enabled then C.off elseif view.danger then C.danger else C.take
 		local ink = if enabled then inkOn(color) else C.offText
 		buttonText.Text, buttonText.TextColor3 = view.button, ink
 		key.TextColor3, keyLine.Color = ink, ink

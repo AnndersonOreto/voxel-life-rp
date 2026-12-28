@@ -1,5 +1,5 @@
 --!strict
--- Subir de nível: o som (só para quem subiu) e o brilho no personagem (todos veem).
+-- Os sons do XP e do nível (só para quem ganhou) e o brilho de quem sobe de nível (todos veem).
 
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,39 +11,36 @@ local Style = require(ReplicatedStorage.Shared.Style)
 
 local Effects = {}
 
--- Três notas subindo, com um som que já vem no Roblox.
-local NOTE = "rbxasset://sounds/electronicpingshort.wav"
-local NOTES = { { at = 0, speed = 1 }, { at = 0.11, speed = 1.26 }, { at = 0.22, speed = 1.5 } }
-local VOLUME = 0.45
+-- Sons escolhidos pelo dono.
+local SOUNDS: { [string]: { asset: number, volume: number } } = {
+	nivel = { asset = 17669542369, volume = 0.6 }, -- subiu de nível
+	xp = { asset = 106506164911023, volume = 3 }, -- ganhou 1 XP (a gravação é bem baixa)
+}
 local GLOW = TweenInfo.new(1.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local LIFE = 3.5
 
-local players: { AudioPlayer } = {}
+local players: { [string]: AudioPlayer } = {}
 
+-- Deixa os sons prontos, para o primeiro não atrasar.
 function Effects.load()
-	if #players > 0 then
-		return
-	end
-	for index, note in NOTES do
-		local player = Instance.new("AudioPlayer")
-		player.Name = `Nivel_{index}`
-		player.Asset = NOTE
-		player.Volume = VOLUME
-		player.PlaybackSpeed = note.speed
-		Audio.wire(player)
-		player.Parent = SoundService
-		players[index] = player
+	for name, sound in SOUNDS do
+		if players[name] == nil then
+			local player = Instance.new("AudioPlayer")
+			player.Name = `Nivel_{name}`
+			player.Asset = `rbxassetid://{sound.asset}`
+			player.Volume = sound.volume
+			Audio.wire(player)
+			player.Parent = SoundService
+			players[name] = player
+		end
 	end
 end
 
-function Effects.sound()
+function Effects.sound(name: string)
 	Effects.load()
-	for index, note in NOTES do
-		task.delay(note.at, function()
-			players[index].TimePosition = 0
-			players[index]:Play()
-		end)
-	end
+	local player = players[name]
+	player.TimePosition = 0
+	player:Play()
 end
 
 function Effects.glow(character: Model)

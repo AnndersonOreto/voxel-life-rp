@@ -120,6 +120,8 @@ local manifest: Types.Manifest = {
 	Remotes = {
 		-- Alguém subiu de nível (UserId): o brilho no personagem e, para ele mesmo, o som.
 		LeveledUp = { kind = "event", from = "server", args = { "number" } },
+		-- O jogador ganhou XP jogando, sem fechar um nível: toca o som para ele.
+		GainedXp = { kind = "event", from = "server", args = {} },
 	},
 }
 
