@@ -20,6 +20,7 @@ local Net = require(ReplicatedStorage.Shared.Core.Net)
 local Rules = require(ReplicatedStorage.Shared.Core.Hud)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 local Style = require(ReplicatedStorage.Shared.Style)
+local Topbar = require(ReplicatedStorage.Shared.Topbar)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Hurt = require(script.Hurt)
@@ -277,7 +278,7 @@ function Hud.start(log: Types.Logger, menuChanged: Signal.Signal)
 	local playerGui = player:WaitForChild("PlayerGui")
 
 	-- As partes do Roblox que a HUD substitui. A lista de jogadores nasce aberta em cima do dinheiro;
-	-- o Tab volta com a lista própria do jogo.
+	-- a do jogo é o módulo PlayerList (Tab).
 	for _, core in { Enum.CoreGuiType.Health, Enum.CoreGuiType.Backpack, Enum.CoreGuiType.PlayerList } do
 		StarterGui:SetCoreGuiEnabled(core, false)
 	end
@@ -338,11 +339,10 @@ function Hud.start(log: Types.Logger, menuChanged: Signal.Signal)
 				jump = { center = corner + button.AbsoluteSize / 2, radius = button.AbsoluteSize.X / 2 }
 			end
 			left = GuiService.TopbarInset.Min.X - gui.AbsolutePosition.X
-			-- O botão Painel da staff fica ali também.
-			local panel = playerGui:FindFirstChild("VoxelPanelButton")
-			local open = panel and panel:FindFirstChild("Open")
-			if panel and panel:IsA("ScreenGui") and panel.Enabled and open and open:IsA("GuiObject") then
-				left += open.AbsoluteSize.X + 8
+			-- Os botões do jogo (Painel, lista de jogadores) ficam ali também.
+			local buttonsWidth = Topbar.width()
+			if buttonsWidth > 0 then
+				left += buttonsWidth + 8
 			end
 		end
 		local top = GuiService.TopbarInset.Max.Y
@@ -398,20 +398,16 @@ function Hud.start(log: Types.Logger, menuChanged: Signal.Signal)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(refresh)
+	Topbar.changed:Connect(refresh)
 	for _, part in chatParts() do
 		part:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh)
 		part:GetPropertyChangedSignal("AbsolutePosition"):Connect(refresh)
 	end
 	local function watch(item: Instance)
-		if
-			item.Name == "JumpButton"
-			or (item.Name == "Open" and item.Parent and item.Parent.Name == "VoxelPanelButton")
-		then
+		if item.Name == "JumpButton" then
 			(item :: GuiObject):GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh);
 			(item :: GuiObject):GetPropertyChangedSignal("AbsolutePosition"):Connect(refresh)
 			refresh()
-		elseif item.Name == "VoxelPanelButton" and item:IsA("ScreenGui") then
-			item:GetPropertyChangedSignal("Enabled"):Connect(refresh)
 		end
 	end
 	playerGui.DescendantAdded:Connect(watch)

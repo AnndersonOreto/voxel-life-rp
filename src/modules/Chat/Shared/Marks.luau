@@ -27,6 +27,9 @@ local RANK_COLORS = {
 	dono = Style.Colors.xp,
 } :: { [string]: Color3 }
 
+-- Do maior cargo ao menor.
+local RANK_ORDER = { "dono", "administrador", "coordenador", "moderador", "ajudante" }
+
 local MARKS = {
 	staff = function(player: any): Mark?
 		local rank = player:GetAttribute("ChatStaff")
@@ -64,6 +67,20 @@ function Marks.of(player: any, order: string): { Mark }
 		end
 	end
 	return list
+end
+
+-- Uma etiqueta só, para a lista de jogadores: o cargo ou, em quem não é staff, o VIP.
+function Marks.main(player: any): Mark?
+	return MARKS.staff(player) or MARKS.vip(player)
+end
+
+-- A posição do cargo da staff (1 = o maior), ou nil em quem não é staff.
+function Marks.rank(player: any): number?
+	local rank = player:GetAttribute("ChatStaff")
+	if type(rank) ~= "string" then
+		return nil
+	end
+	return table.find(RANK_ORDER, rank) or #RANK_ORDER + 1
 end
 
 return Marks

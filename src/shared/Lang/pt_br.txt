@@ -420,6 +420,7 @@ cities.err.teleport = Não deu para ir para a cidade agora. Tente de novo.
 cities.err.registry = Não deu para ler a lista de cidades agora.
 cities.err.noLobby = Não há Lobby para voltar.
 cities.here.lobby = Você está no Lobby.
+cities.here.name = Cidade
 cities.here.city = Você está em {name} ({id}): {players}/{max} jogadores.
 cities.lobby.going = Voltando ao Lobby...
 cities.list.line = {name} ({id}): {players}/{max}, fila {queue}, {state}
@@ -1669,3 +1670,8 @@ voxgram.err.owner = Essa publicação não é sua.
 voxgram.err.notFound = Essa publicação não existe mais.
 voxgram.err.unknown = Não achei essa publicação. Use /phone posts <jogador> antes.
 voxgram.err.rank = {name} tem um cargo igual ou acima do seu.
+
+# ---------------------------------------------------------------- Lista de jogadores (módulo PlayerList)
+playerlist.title = JOGADORES
+playerlist.close = <b>{key}</b> fechar
+playerlist.hidden = (invisível)

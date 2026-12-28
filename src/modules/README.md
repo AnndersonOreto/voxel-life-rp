@@ -504,9 +504,11 @@ ctx.hud.clear(player, "baixo")
 
 **Janela no meio da tela.** Ao abrir uma, chame `ctx.hud.cover(fechar)`; ao fechar, `ctx.hud.cover(nil)`. A HUD e a conversa dão lugar (no PC, os avisos ficam), e o núcleo chama `fechar` quando o telefone, um atendimento ou outra janela precisa do espaço.
 
-Teclas já em uso: **H** esconde e mostra a HUD, **X** (seta para cima no controle) abre o telefone, **1 a 9**, **Q** e **G** são do inventário, **E** é dos pontos de interação e, sem ponto por perto, do inventário (`ctx.interact.idle`), **F2** é do painel e **/** é do chat. Não use essas em módulos.
+Teclas já em uso: **H** esconde e mostra a HUD, **X** (seta para cima no controle) abre o telefone, **1 a 9**, **Q** e **G** são do inventário, **E** é dos pontos de interação e, sem ponto por perto, do inventário (`ctx.interact.idle`), **Tab** (seta para a direita) abre a lista de jogadores, **F2** é do painel e **/** é do chat. Não use essas em módulos.
 
 **Tecla de um módulo:** use [Keys](../shared/Core/Keys.luau) (`Keys.context`, `Keys.bind` e `Keys.mount`) e não `action.Pressed`. Com Server Authority, o Roblox repete o `Pressed` de um toque só; o `Keys` chama uma vez por toque e ignora enquanto o jogador digita. Não ponha o contexto debaixo do jogador: o Roblox manda essas ações ao servidor, que não as conhece e enche o log de "Unknown action nil".
+
+**Botão na barra do topo**, ao lado dos do Roblox: `Topbar.button(nome, ordem)`, de [Topbar](../shared/Topbar.luau). Ele nasce escondido, e a HUD abre espaço sozinha. Hoje estão lá o Painel da staff e, no toque, a lista de jogadores.
 
 O Hello tem um exemplo com todos os encaixes: `/hudexemplo pe|correndo|procurado|dirigindo|fome|off` ([HudExample.luau](Hello/Client/HudExample.luau)).
 
@@ -702,6 +704,13 @@ Jobs.addXp(player, 10) -- na profissão atual; sobe de cargo sozinho
 - Nível e salário mudam ao vivo no Config do Jobs (`salaryMedico`, `levelMedico`); a espera é `cooldownMinutes`.
 - A tag, a HUD, os painéis dos expositores e a janela da vaga se atualizam sozinhos. Textos: `core.job.<id>`, `jobs.about.<id>` e, com `extra` no catálogo, `jobs.extra.<id>`.
 - `study` no catálogo ainda só mostra "Requer estudo": quem vai exigir o diploma é a Faculdade.
+
+## Lista de jogadores (`PlayerList`)
+
+O módulo [PlayerList](PlayerList) é a lista do Tab: `[cargo ou VIP] [nível] nome`, sem a profissão. Ele só lê: a etiqueta vem de `Marks.main` e a ordem dos cargos de `Marks.rank` ([Marks.luau](Chat/Shared/Marks.luau)), o nome é o do Chat e o nível é o atributo do Level. Cargo novo da staff entra em `RANK_COLORS` e `RANK_ORDER`, no Marks.
+
+- Ordem: staff (do maior cargo ao menor), depois do maior nível ao menor. Quem está no `/vanish` só aparece para a staff e não entra na contagem dos outros.
+- No cliente, `ctx.getModule("Cities").hereName()` dá o nome desta cidade e `maxPlayers()` a lotação; `hereChanged` avisa quando mudam.
 
 ## Uniforme de uma profissão (`Outfit`)
 

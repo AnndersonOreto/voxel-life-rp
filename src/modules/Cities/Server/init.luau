@@ -336,11 +336,24 @@ local function setupCity(ctx: Types.Context)
 		redirect = redirect,
 	})
 
+	-- Para o cliente mostrar o nome da cidade e a lotação (a lista de jogadores).
+	local function showHere()
+		local id = city.cityId
+		local def = id and Rules.find(Cities.list(), id)
+		workspace:SetAttribute(Rules.HERE.kind, if def then def.kind else nil)
+		workspace:SetAttribute(Rules.HERE.number, if def then Rules.number(def.id) else nil)
+		workspace:SetAttribute(Rules.HERE.max, ctx.config.maxPlayers)
+	end
+	state.onChanged(showHere)
+	ctx.configChanged:Connect(showHere)
+	showHere()
+
 	local function onPlayer(player: Player)
 		local joinData = player:GetJoinData()
 		local data = joinData and joinData.TeleportData
 		if type(data) == "table" then
 			city.learnCity(data.city)
+			showHere()
 		end
 		local restart = type(data) == "table" and data.restart == true
 		task.spawn(function()

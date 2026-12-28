@@ -6,10 +6,17 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextChatService = game:GetService("TextChatService")
 
+local Rules = require(ReplicatedStorage.Modules.Cities.Rules)
+local Signal = require(ReplicatedStorage.Shared.Core.Signal)
 local Style = require(ReplicatedStorage.Shared.Style)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Cities = {}
+
+-- Dispara quando o nome ou a lotação desta cidade muda.
+Cities.hereChanged = Signal.new()
+
+local context: Types.Context
 
 local COLORS = {
 	panel = Style.Colors.window,
@@ -96,7 +103,27 @@ local function setupRestart(ctx: Types.Context)
 	end)
 end
 
+-- O nome da cidade onde o jogador está ("Geral 1"). Fora das cidades (Studio), "Cidade".
+function Cities.hereName(): string
+	local kind = workspace:GetAttribute(Rules.HERE.kind)
+	if type(kind) ~= "string" then
+		return context.text("cities.here.name")
+	end
+	return context.text(`cities.kind.{kind}`, { number = workspace:GetAttribute(Rules.HERE.number) or "" })
+end
+
+function Cities.maxPlayers(): number
+	local max = workspace:GetAttribute(Rules.HERE.max)
+	return if type(max) == "number" then max else Players.MaxPlayers
+end
+
 function Cities.init(ctx: Types.Context)
+	context = ctx
+	for _, name in Rules.HERE do
+		workspace:GetAttributeChangedSignal(name):Connect(function()
+			Cities.hereChanged:Fire()
+		end)
+	end
 	if ctx.place ~= "lobby" then
 		setupRestart(ctx)
 		return

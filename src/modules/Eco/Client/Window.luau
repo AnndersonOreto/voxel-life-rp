@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local Backdrop = require(ReplicatedStorage.Shared.Backdrop)
 local Rules = require(ReplicatedStorage.Modules.Eco.Rules)
 local Style = require(ReplicatedStorage.Shared.Style)
+local Topbar = require(ReplicatedStorage.Shared.Topbar)
 
 local Window = {}
 
@@ -25,7 +26,7 @@ local PAD = 30 -- borda da máquina no PC
 local HEAD = 57 -- placa do título
 local BODY = 372 -- altura das colunas
 local TOPBAR = 60 -- a faixa dos botões do Roblox no celular
-local STAFF = 76 -- e o botão Painel da staff, ao lado deles
+local BUTTONS = 12 -- folga depois dos botões do jogo, ao lado deles
 local BLEED = 2000 -- no celular, a máquina passa das bordas da tela
 local ROW = 42 -- uma linha do extrato
 local TOOTH = 16 -- dente do papel rasgado
@@ -515,8 +516,8 @@ function Window.new(options: Options)
 			column = math.round((width - GAP) * MAIN / (MAIN + SIDE))
 			strip = math.round(width - GAP - column)
 			x, y = (screen.X - width * size) / 2, TOPBAR + 4
-			-- A placa começa depois dos botões do Roblox e do Painel da staff.
-			local free = GuiService.TopbarInset.Min.X - gui.AbsolutePosition.X + STAFF
+			-- A placa começa depois dos botões do Roblox e dos do jogo.
+			local free = GuiService.TopbarInset.Min.X - gui.AbsolutePosition.X + Topbar.width() + BUTTONS
 			local left = math.max((free - x) / size, 0)
 			head.Position = UDim2.fromOffset(left, -(TOPBAR - 6) / size)
 			head.Size = UDim2.new(1, -left, 0, 46 / size)
@@ -551,6 +552,7 @@ function Window.new(options: Options)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(layout)
+	Topbar.changed:Connect(layout)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(layout)
 
 	function self.render(nextState: Rules.Money)

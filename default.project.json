@@ -76,6 +76,9 @@
         "Phone": {
           "$path": "src/modules/Phone/Shared"
         },
+        "PlayerList": {
+          "$path": "src/modules/PlayerList/Shared"
+        },
         "Punish": {
           "$path": "src/modules/Punish/Shared"
         },
@@ -269,6 +272,9 @@
           },
           "Phone": {
             "$path": "src/modules/Phone/Client"
+          },
+          "PlayerList": {
+            "$path": "src/modules/PlayerList/Client"
           },
           "Punish": {
             "$path": "src/modules/Punish/Client"

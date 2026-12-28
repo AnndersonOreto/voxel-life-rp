@@ -186,6 +186,9 @@ function Rules.position(entry: Entry?, userId: number): number?
 	return table.find(entry.queue, userId)
 end
 
+-- Atributos no Workspace da Cidade, escritos só pelo servidor: que cidade é esta, para o cliente.
+Rules.HERE = { kind = "VoxelCityKind", number = "VoxelCityNumber", max = "VoxelCityMax" }
+
 -- O nome mostrado: "<tipo> <número>" (o número sai do fim do id, ex.: geral-1 -> 1).
 function Rules.number(id: string): string
 	return string.match(id, "%-(%d+)$") or ""

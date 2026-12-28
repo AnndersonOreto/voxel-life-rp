@@ -16,6 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 local Keys = require(ReplicatedStorage.Shared.Core.Keys)
 local PanelForm = require(ReplicatedStorage.Shared.Core.PanelForm)
 local Style = require(ReplicatedStorage.Shared.Style)
+local Topbar = require(ReplicatedStorage.Shared.Topbar)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 type Logger = Types.Logger
@@ -137,28 +138,7 @@ function Panel.start(log: Logger)
 
 	local resting = false
 	-- Botão "Painel" na barra do topo (mouse e toque).
-	local buttonGui = make("ScreenGui", {
-		Name = "VoxelPanelButton",
-		ResetOnSpawn = false,
-		ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets,
-		DisplayOrder = 27, -- embaixo da notificação do celular
-		Enabled = false,
-		Parent = playerGui,
-	})
-	local toggleButton = make("TextButton", {
-		Name = "Open",
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 4, 0.5, 0),
-		Size = UDim2.new(0, 0, 1, -8),
-		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundColor3 = COLORS.header,
-		BackgroundTransparency = 0.2,
-		TextColor3 = COLORS.text,
-		FontFace = BOLD,
-		TextSize = 14,
-		Text = "",
-		Parent = buttonGui,
-	}, { corner(999), make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }) })
+	local toggleButton = Topbar.button("Painel", 2)
 
 	local gui = make("ScreenGui", {
 		Name = "VoxelPanel",
@@ -763,7 +743,7 @@ function Panel.start(log: Logger)
 	-- O modo de edição dos pontos usa o topo da tela: o painel fecha e o botão some enquanto isso.
 	function Panel.rest(on: boolean)
 		resting = on
-		buttonGui.Enabled = layout ~= nil and not resting
+		Topbar.rest(on)
 		if on then
 			Panel.toggle(false)
 		end
@@ -798,7 +778,7 @@ function Panel.start(log: Logger)
 			return
 		end
 		layout = if type(result) == "table" then result else nil
-		buttonGui.Enabled = layout ~= nil and not resting
+		toggleButton.Visible = layout ~= nil
 		if layout then
 			toggleButton.Text = layout.ui.open
 		end

@@ -280,6 +280,13 @@ local DRAWINGS: { [string]: { Shape } } = {
 		{ kind = "line", width = 2.4, points = arc(12, 12.6, 8, -30, 285) },
 		{ kind = "line", width = 2.4, points = { { 20.4, 3 }, { 20.4, 8.6 }, { 14.8, 8.6 } } },
 	},
+	jogadores = {
+		{ kind = "rect", rect = { 14.2, 4.6, 6.4, 6.4, 3.2 } },
+		{ kind = "rect", rect = { 12, 12.6, 11.2, 7.4, 3.6 } },
+		{ kind = "rect", ink = true, rect = { -0.2, 11.2, 17.6, 11.6, 5 } },
+		{ kind = "rect", rect = { 4.4, 2.8, 7.8, 7.8, 3.9 } },
+		{ kind = "rect", rect = { 1.2, 12.6, 14.6, 8.8, 4.2 } },
+	},
 	pessoa = {
 		{ kind = "line", width = 2.2, points = arc(12, 5.4, 2.8, -90, 270) },
 		{ kind = "line", width = 2.2, points = { { 12, 8.4 }, { 12, 15 } } },

@@ -416,6 +416,7 @@ cities.err.teleport = Could not go to the city right now. Try again.
 cities.err.registry = Could not read the city list right now.
 cities.err.noLobby = There is no Lobby to go back to.
 cities.here.lobby = You are in the Lobby.
+cities.here.name = City
 cities.here.city = You are in {name} ({id}): {players}/{max} players.
 cities.lobby.going = Going back to the Lobby...
 cities.list.line = {name} ({id}): {players}/{max}, queue {queue}, {state}
@@ -1665,3 +1666,8 @@ voxgram.err.owner = That post isn't yours.
 voxgram.err.notFound = That post no longer exists.
 voxgram.err.unknown = I couldn't find that post. Use /phone posts <player> first.
 voxgram.err.rank = {name} has a rank equal to or above yours.
+
+# ---------------------------------------------------------------- Player list (PlayerList module)
+playerlist.title = PLAYERS
+playerlist.close = <b>{key}</b> close
+playerlist.hidden = (invisible)
