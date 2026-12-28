@@ -252,7 +252,7 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		AlwaysOnTop = true,
 		Active = true,
 		LightInfluence = 0,
-		Size = UDim2.fromOffset(460, 64), -- cabe "Segure para comprar Refrigerante por $20"
+		Size = UDim2.fromOffset(460, 64), -- cabe um texto comprido, como "Segure para vestir o uniforme"
 		-- Em pixels, para ficar logo acima do nome em qualquer tela.
 		SizeOffset = Vector2.new(0, 0.78),
 		Enabled = false,
@@ -389,7 +389,7 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 				else value
 		end
 		local action = text(item.point.actionKey, args)
-		if item.point.hold > 0 then
+		if item.point.hold > 0 and not item.point.label then
 			action =
 				text("core.interact.hold", { action = string.lower(string.sub(action, 1, 1)) .. string.sub(action, 2) })
 		end

@@ -14,6 +14,7 @@
 --   Inventory.onUse(id, fn, { seconds, how = "comer" ou "beber", check })
 --        -- leva seconds com o item na mão e a animação how; só no fim chama fn. Trocar de
 --        -- item, largar ou morrer cancela. check(player, stack): dá para começar?
+--   Inventory.about(id, { value = 40 })    -- os valores do texto info do item ("Recupera {value} de fome")
 --   Inventory.give(player, id, n, data?)   -- devolve quantos não couberam
 --   Inventory.giveOrDrop(player, id, n)    -- o que não couber cai no chão
 --   Inventory.take(player, id, n)          -- tira tudo ou nada (true se tirou)
@@ -355,6 +356,15 @@ function Inventory.onUse(id: string, use: Use, options: UseOptions?)
 	local item = catalog[id]
 	if item and not item.usable then
 		item.usable = true
+		context.net:fireAll("Item", id, item)
+	end
+end
+
+-- Preenche o texto info do item. Pode chamar de novo quando a config mudar.
+function Inventory.about(id: string, args: { [string]: any })
+	local item = catalog[id]
+	if item then
+		item.infoArgs = args
 		context.net:fireAll("Item", id, item)
 	end
 end

@@ -33,12 +33,16 @@ export type Plan = {
 	spots: { Vector3 }, -- a base de cada unidade
 }
 
--- Largura e altura do desenho de um item.
+-- Largura e altura do desenho de um item, com as peças giradas.
 function Layout.extents(item: Items.Item): (number, number)
 	local side, top = 0, 0
 	for _, piece in item.pieces do
-		side = math.max(side, math.abs(piece.at[1]) + piece.size[1] / 2)
-		top = math.max(top, piece.at[2] + piece.size[2] / 2)
+		local turn = piece.turn or { 0, 0, 0 }
+		local spin = CFrame.Angles(math.rad(turn[1]), math.rad(turn[2]), math.rad(turn[3]))
+		local half = Vector3.new(piece.size[1], piece.size[2], piece.size[3]) / 2
+		local x, y, z = spin.XVector * half.X, spin.YVector * half.Y, spin.ZVector * half.Z
+		side = math.max(side, math.abs(piece.at[1]) + math.abs(x.X) + math.abs(y.X) + math.abs(z.X))
+		top = math.max(top, piece.at[2] + math.abs(x.Y) + math.abs(y.Y) + math.abs(z.Y))
 	end
 	return side * 2, top
 end

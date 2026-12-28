@@ -54,15 +54,15 @@ local ILHAS = { -14, 4 } -- o meio de cada ilha, com prateleiras dos dois lados
 Mercado.PRATELEIRAS = {
 	{ "agua", -29.6, 11.6, 180 },
 	{ "agua", -24.4, 11.6, 180 },
-	{ "suco", -17.6, 11.6, 180 },
-	{ "suco", -12.4, 11.6, 180 },
+	{ "agua", -17.6, 11.6, 180 },
+	{ "refrigerante", -12.4, 11.6, 180 },
 	{ "refrigerante", -5.6, 11.6, 180 },
 	{ "refrigerante", -0.4, 11.6, 180 },
-	{ "lanche", ILHAS[1] - 3.4, -2.1, -90 },
-	{ "lanche", ILHAS[1] - 3.4, 3.1, -90 },
-	{ "bandagem", ILHAS[1] + 3.4, -2.1, 90 },
-	{ "bandagem", ILHAS[1] + 3.4, 3.1, 90 },
-	{ "kit_medico", ILHAS[2] - 3.4, -2.1, -90 },
+	{ "biscoito", ILHAS[1] - 3.4, -2.1, -90 },
+	{ "biscoito", ILHAS[1] - 3.4, 3.1, -90 },
+	{ "pao", ILHAS[1] + 3.4, -2.1, 90 },
+	{ "pao", ILHAS[1] + 3.4, 3.1, 90 },
+	{ "bandagem", ILHAS[2] - 3.4, -2.1, -90 },
 	{ "kit_medico", ILHAS[2] - 3.4, 3.1, -90 },
 	{ "mochila", ILHAS[2] + 3.4, -2.1, 90 },
 	{ "mochila", ILHAS[2] + 3.4, 3.1, 90 },
@@ -297,7 +297,7 @@ local function salao(o: Kit.Obra)
 	end
 	-- o que tem em cada corredor
 	local meio = (ILHAS[1] + ILHAS[2]) / 2
-	for i, c in { { ILHAS[1] - 6, "LANCHES" }, { meio, "SAÚDE" }, { ILHAS[2] + 6, "MOCHILAS" } } do
+	for i, c in { { ILHAS[1] - 6, "BISCOITOS" }, { meio, "PÃES E SAÚDE" }, { ILHAS[2] + 6, "MOCHILAS" } } do
 		C.corredor(em(o, c[1] :: number, y + 10.4, -5.6), 0, 7, i, c[2] :: string)
 	end
 	o:letreiro("BEBIDAS GELADAS", -15, y + 8.7, ZB - 0.1, 14, 1.8, VERDE, World.quartzo)

@@ -14,10 +14,10 @@ export type Product = {
 }
 
 Catalog.LIST = {
-	agua = { price = 10, shelf = "freezer", color = "azulClaro" },
-	suco = { price = 20, shelf = "freezer", color = "laranja" },
-	refrigerante = { price = 20, shelf = "freezer", color = "vermelho" },
-	lanche = { price = 25, shelf = "prateleira", color = "marrom" },
+	agua = { price = 8, shelf = "freezer", color = "azulClaro" },
+	refrigerante = { price = 15, shelf = "freezer", color = "vermelho" },
+	biscoito = { price = 10, shelf = "prateleira", color = "laranja" },
+	pao = { price = 35, shelf = "prateleira", color = "marrom" },
 	bandagem = { price = 50, shelf = "prateleira", color = "ciano" },
 	kit_medico = { price = 200, shelf = "prateleira", color = "ciano" },
 	mochila = { price = 3500, shelf = "prateleira", color = "azul" },

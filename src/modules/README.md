@@ -433,7 +433,8 @@ ctx.interact.on("venda", {
 Se o texto do botão muda de um ponto para outro, use `view`, que recebe os campos do ponto:
 
 ```lua
-action = "shop.action", -- "Comprar {item} por {price}"
+action = "shop.action", -- "{item}: {price}"
+label = true, -- é um rótulo: com hold, não ganha o "Segure para"
 view = function(fields)
 	-- "@chave" vira o texto no idioma do jogador, e price vira dinheiro; active = false desliga o ponto
 	return { args = { item = `@inventory.item.{fields.produto}`, price = 10 }, active = true }
@@ -624,7 +625,7 @@ No cliente, os atributos do jogador `Level`, `Xp` e `Afk` dizem o mesmo, de qual
 
 ## Lojas sem caixa (`Shop`)
 
-O produto fica à mostra na própria prateleira: o jogador chega perto, segura E, paga na hora (carteira; se não tiver tudo, cartão) e o item vai para o inventário. Tudo o que aparece numa loja tem de estar à venda.
+O produto fica à mostra na própria prateleira: o jogador chega perto, segura E por um instante (0,2 s), paga na hora (carteira; se não tiver tudo, cartão) e o item vai para o inventário. Tudo o que aparece numa loja tem de estar à venda.
 
 - **Produto novo:** uma linha em [Catalog.luau](Shop/Shared/Catalog.luau) (preço, freezer ou prateleira, cor da placa). O nome e o desenho vêm do item do Inventory.
 - **Prateleira nova:** um ponto `prateleira` com o campo `produto`, pela ferramenta do prédio ou dentro do jogo, com `/pontos edit`. O ponto fica onde o jogador para e olha para o móvel, que nasce 2,5 studs à frente.
@@ -657,6 +658,7 @@ inventory.count(player, "peixe")
 inventory.selected(player) -- a pilha na mão, ou nil
 inventory.dropAt(position, "peixe", 3) -- no chão da cidade
 inventory.clear(player, "motivo", true) -- true: só os ilegais (prisão)
+inventory.about("peixe", { value = 15 }) -- os valores do texto info ("Recupera {value} de fome")
 inventory.setBackpack(player, true) -- veste ou tira a mochila, sem gastar o item
 inventory.Changed:Connect(function(player) end)
 ```

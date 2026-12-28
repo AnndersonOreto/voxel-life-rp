@@ -23,6 +23,7 @@ export type Piece = {
 export type Item = {
 	name: string, -- chave de texto
 	info: string?, -- chave de texto: para que serve, numa linha
+	infoArgs: { [string]: any }?, -- os valores de info; quem põe é o servidor (Inventory.about)
 	stack: number, -- quantos por pilha (1 = não empilha)
 	illegal: boolean?, -- a polícia apreende
 	usable: boolean?, -- quem marca é o servidor, quando um módulo diz o que o item faz
@@ -63,6 +64,48 @@ Items.BASE = {
 			{ size = { 0.58, 0.26, 0.42 }, at = { 0, 0.4, 0 }, color = "#ffd36b" },
 			{ size = { 0.05, 0.4, 0.05 }, at = { 0.14, 0.96, 0 }, color = "quartzo" },
 			{ size = { 0.22, 0.05, 0.05 }, at = { 0.23, 1.15, 0 }, color = "quartzo" },
+		},
+	},
+	-- Em pé, com as gotas de chocolate para a frente.
+	biscoito = {
+		name = "inventory.item.biscoito",
+		info = "inventory.item.biscoito.info",
+		stack = 16,
+		pieces = {
+			{
+				shape = "cilindro",
+				size = { 0.96, 0.2, 0.96 },
+				at = { 0, 0.48, 0 },
+				turn = { 90, 0, 0 },
+				color = "#b87434",
+			},
+			{
+				shape = "cilindro",
+				size = { 0.84, 0.24, 0.84 },
+				at = { 0, 0.48, 0 },
+				turn = { 90, 0, 0 },
+				color = "#d0904a",
+			},
+			{ size = { 0.16, 0.16, 0.3 }, at = { -0.18, 0.66, 0 }, color = "#3f2415" },
+			{ size = { 0.14, 0.14, 0.3 }, at = { 0.14, 0.72, 0 }, color = "#3f2415" },
+			{ size = { 0.17, 0.17, 0.3 }, at = { 0.2, 0.42, 0 }, color = "#3f2415" },
+			{ size = { 0.15, 0.15, 0.3 }, at = { -0.06, 0.44, 0 }, color = "#3f2415" },
+			{ size = { 0.14, 0.14, 0.3 }, at = { -0.26, 0.34, 0 }, color = "#3f2415" },
+			{ size = { 0.15, 0.15, 0.3 }, at = { 0.04, 0.2, 0 }, color = "#3f2415" },
+		},
+	},
+	-- Pão de forma: a casca, o miolo da ponta cortada e o rótulo no meio.
+	pao = {
+		name = "inventory.item.pao",
+		info = "inventory.item.pao.info",
+		stack = 16,
+		pieces = {
+			{ size = { 1.2, 0.52, 0.56 }, at = { 0, 0.26, 0 }, color = "#c98a3f" },
+			{ size = { 1.2, 0.24, 0.68 }, at = { 0, 0.6, 0 }, color = "#a9682b" },
+			{ size = { 0.04, 0.44, 0.48 }, at = { -0.61, 0.28, 0 }, color = "#f3dfb3" },
+			{ size = { 0.04, 0.16, 0.6 }, at = { -0.61, 0.58, 0 }, color = "#f3dfb3" },
+			{ size = { 0.52, 0.76, 0.72 }, at = { 0.08, 0.38, 0 }, color = "#e9eef2" },
+			{ size = { 0.53, 0.2, 0.74 }, at = { 0.08, 0.4, 0 }, color = "#c62a2f" },
 		},
 	},
 	lanche = {

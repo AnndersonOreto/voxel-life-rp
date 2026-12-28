@@ -353,7 +353,7 @@ function Window.new(options: Options)
 			name.Text = options.text(item.name)
 			info.Text = if item.illegal
 				then options.text("inventory.illegal")
-				elseif item.info then options.text(item.info)
+				elseif item.info then options.text(item.info, item.infoArgs)
 				else ""
 			info.TextColor3 = if item.illegal then CLOSE else SOFT
 		end
@@ -400,7 +400,7 @@ function Window.new(options: Options)
 		end
 		local item = options.item(stack.id)
 		tipName.Text = options.text(item.name)
-		tipInfo.Text = if item.info then options.text(item.info) else ""
+		tipInfo.Text = if item.info then options.text(item.info, item.infoArgs) else ""
 		tipInfo.Visible = item.info ~= nil
 		tipAmount.Text = options.text("inventory.amount", { count = stack.n, max = item.stack })
 		tipIllegal.Text = options.text("inventory.illegal")

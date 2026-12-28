@@ -383,6 +383,22 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `warnBanSeconds` | Duração do tempban automático por advertências (segundos) (inteiro; de 60 a 2592000) | `3600` |
 | `warnLimit` | Advertências ativas que dão o tempban automático (o contador zera depois) (inteiro; de 1 a 20) | `3` |
 
+## Shop
+
+- **Chave:** `Shop`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Shop. holdSeconds: Segundos segurando o botão para comprar (de 0 a 5; só vale no próximo início do servidor). Padrão: 0.2
+
+```json
+{
+  "holdSeconds": 0.2
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `holdSeconds` | Segundos segurando o botão para comprar (de 0 a 5; só vale no próximo início do servidor) | `0.2` |
+
 ## Sprint
 
 - **Chave:** `Sprint`
@@ -535,12 +551,14 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 
 - **Chave:** `Vitals`
 - **Tipo:** JSON
-- **Descrição** (copie para o campo de descrição): Módulo Vitals. bandageHeal: Quanto de vida a bandagem recupera (inteiro; de 1 a 200). Padrão: 25 | combatSeconds: Segundos sem levar dano para a vida voltar a regenerar (de 0 a 120). Padrão: 10 | drinkMinutes: Minutos para a sede ir de 100 a 0 (de 1 a 1440). Padrão: 40 | eatSeconds: Segundos para comer ou beber (de 0 a 10). Padrão: 2 | foodMinutes: Minutos para a fome ir de 100 a 0 (de 1 a 1440). Padrão: 60 | half: Até onde a vida regenera com fome, e a stamina com sede (de 1 a 100). Padrão: 50 | juiceDrink: Quanto de sede o suco e o refrigerante matam (de 1 a 100). Padrão: 70 | lifeSeconds: Segundos para recuperar 1 de vida (de 0.1 a 60). Padrão: 2 | low: Abaixo disto o jogador está com fome (ou sede) e a barra fica vermelha (de 1 a 90). Padrão: 20 | mealFood: Quanto de fome a refeição mata (de 1 a 100). Padrão: 100 | medkitHeal: Quanto de vida o kit médico recupera (inteiro; de 1 a 200). Padrão: 100 | offlineDecay: A fome e a sede continuam caindo com o jogador fora do jogo. Padrão: true | respawnFood: Fome e sede de quem volta depois de morrer (de 1 a 100). Padrão: 100 | snackFood: Quanto de fome o lanche mata (de 1 a 100). Padrão: 40 | staminaFillSeconds: Segundos parado ou andando para encher 100 de stamina (de 1 a 600). Padrão: 10 | waterDrink: Quanto de sede a água mata (de 1 a 100). Padrão: 40
+- **Descrição** (copie para o campo de descrição): Módulo Vitals. bandageHeal: Quanto de vida a bandagem recupera (inteiro; de 1 a 200). Padrão: 25 | breadFood: Quanto de fome o pão mata (de 1 a 100). Padrão: 40 | combatSeconds: Segundos sem levar dano para a vida voltar a regenerar (de 0 a 120). Padrão: 10 | cookieFood: Quanto de fome o biscoito mata (de 1 a 100). Padrão: 20 | drinkMinutes: Minutos para a sede ir de 100 a 0 (de 1 a 1440). Padrão: 40 | eatSeconds: Segundos para comer ou beber (de 0 a 10). Padrão: 2 | foodMinutes: Minutos para a fome ir de 100 a 0 (de 1 a 1440). Padrão: 60 | half: Até onde a vida regenera com fome, e a stamina com sede (de 1 a 100). Padrão: 50 | juiceDrink: Quanto de sede o suco mata (de 1 a 100). Padrão: 70 | lifeSeconds: Segundos para recuperar 1 de vida (de 0.1 a 60). Padrão: 2 | low: Abaixo disto o jogador está com fome (ou sede) e a barra fica vermelha (de 1 a 90). Padrão: 20 | mealFood: Quanto de fome a refeição mata (de 1 a 100). Padrão: 100 | medkitHeal: Quanto de vida o kit médico recupera (inteiro; de 1 a 200). Padrão: 100 | offlineDecay: A fome e a sede continuam caindo com o jogador fora do jogo. Padrão: true | respawnFood: Fome e sede de quem volta depois de morrer (de 1 a 100). Padrão: 100 | snackFood: Quanto de fome o lanche mata (de 1 a 100). Padrão: 18 | sodaDrink: Quanto de sede o refrigerante mata (de 1 a 100). Padrão: 40 | staminaFillSeconds: Segundos parado ou andando para encher 100 de stamina (de 1 a 600). Padrão: 10 | waterDrink: Quanto de sede a água mata (de 1 a 100). Padrão: 60
 
 ```json
 {
   "bandageHeal": 25,
+  "breadFood": 40,
   "combatSeconds": 10,
+  "cookieFood": 20,
   "drinkMinutes": 40,
   "eatSeconds": 2,
   "foodMinutes": 60,
@@ -552,27 +570,31 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
   "medkitHeal": 100,
   "offlineDecay": true,
   "respawnFood": 100,
-  "snackFood": 40,
+  "snackFood": 18,
+  "sodaDrink": 40,
   "staminaFillSeconds": 10,
-  "waterDrink": 40
+  "waterDrink": 60
 }
 ```
 
 | Campo | O que faz | Padrão |
 | --- | --- | --- |
 | `bandageHeal` | Quanto de vida a bandagem recupera (inteiro; de 1 a 200) | `25` |
+| `breadFood` | Quanto de fome o pão mata (de 1 a 100) | `40` |
 | `combatSeconds` | Segundos sem levar dano para a vida voltar a regenerar (de 0 a 120) | `10` |
+| `cookieFood` | Quanto de fome o biscoito mata (de 1 a 100) | `20` |
 | `drinkMinutes` | Minutos para a sede ir de 100 a 0 (de 1 a 1440) | `40` |
 | `eatSeconds` | Segundos para comer ou beber (de 0 a 10) | `2` |
 | `foodMinutes` | Minutos para a fome ir de 100 a 0 (de 1 a 1440) | `60` |
 | `half` | Até onde a vida regenera com fome, e a stamina com sede (de 1 a 100) | `50` |
-| `juiceDrink` | Quanto de sede o suco e o refrigerante matam (de 1 a 100) | `70` |
+| `juiceDrink` | Quanto de sede o suco mata (de 1 a 100) | `70` |
 | `lifeSeconds` | Segundos para recuperar 1 de vida (de 0.1 a 60) | `2` |
 | `low` | Abaixo disto o jogador está com fome (ou sede) e a barra fica vermelha (de 1 a 90) | `20` |
 | `mealFood` | Quanto de fome a refeição mata (de 1 a 100) | `100` |
 | `medkitHeal` | Quanto de vida o kit médico recupera (inteiro; de 1 a 200) | `100` |
 | `offlineDecay` | A fome e a sede continuam caindo com o jogador fora do jogo | `true` |
 | `respawnFood` | Fome e sede de quem volta depois de morrer (de 1 a 100) | `100` |
-| `snackFood` | Quanto de fome o lanche mata (de 1 a 100) | `40` |
+| `snackFood` | Quanto de fome o lanche mata (de 1 a 100) | `18` |
+| `sodaDrink` | Quanto de sede o refrigerante mata (de 1 a 100) | `40` |
 | `staminaFillSeconds` | Segundos parado ou andando para encher 100 de stamina (de 1 a 600) | `10` |
-| `waterDrink` | Quanto de sede a água mata (de 1 a 100) | `40` |
+| `waterDrink` | Quanto de sede a água mata (de 1 a 100) | `60` |

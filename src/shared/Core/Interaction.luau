@@ -82,6 +82,7 @@ export type Spec = {
 	icon: string?, -- emoji
 	action: string?, -- chave de texto do botão ("Falar", "Abastecer")
 	hold: number?, -- segundos segurando (0: um toque só). O círculo ignora.
+	label: boolean?, -- o texto do botão é um rótulo ("Água: $8"): não ganha o "Segure para" do hold
 	reach: number?, -- alcance em studs (no círculo, o raio; o campo `raio` do ponto vence)
 	vehicle: boolean?, -- funciona dirigindo
 	offset: CFrame?, -- desloca o estilo em relação à peça do ponto
@@ -112,6 +113,7 @@ export type Point = {
 	actionKey: string,
 	args: { [string]: any }?, -- do texto do botão
 	hold: number,
+	label: boolean?,
 	reach: number,
 	vehicle: boolean,
 	offset: { number }?,
@@ -213,6 +215,7 @@ function Interaction.describe(id: string, spec: Spec, fields: { [string]: any })
 		actionKey = spec.action or `core.interact.action.{style}`,
 		args = view.args,
 		hold = if style == "circulo" then 0 else spec.hold or 0,
+		label = if spec.label then true else nil,
 		reach = reach,
 		vehicle = spec.vehicle == true,
 		offset = if spec.offset then { spec.offset:GetComponents() } else nil,

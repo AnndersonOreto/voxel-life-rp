@@ -112,9 +112,9 @@ return function(t)
 		t.test("paga na hora com a carteira e entrega um", function()
 			local _, ctx, player, world = setup()
 			expect.equal(ctx.interact.use(player, "prateleira", { produto = "agua" }), nil)
-			expect.deepEqual(world.money, { wallet = 90, bank = 1000 })
+			expect.deepEqual(world.money, { wallet = 92, bank = 1000 })
 			expect.deepEqual(world.bag, { agua = 1 })
-			expect.deepEqual(world.entries, { "wallet:10:shop.entry.buy" })
+			expect.deepEqual(world.entries, { "wallet:8:shop.entry.buy" })
 			expect.equal(ctx.hud.labels[1][3], "shop.bought.wallet")
 		end)
 
@@ -157,18 +157,18 @@ return function(t)
 			ctx.interact.use(player, "prateleira", { produto = "agua" })
 			expect.equal((world.money :: any).wallet, 85)
 			-- O preço padrão não fica guardado.
-			ctx.commands.run(player, "shop price", { item = "agua", amount = 10 })
+			ctx.commands.run(player, "shop price", { item = "agua", amount = 8 })
 			expect.deepEqual(world.stored, {})
 		end)
 
 		t.test("produto desligado não vende e volta com enable", function()
 			local Shop, ctx, player, world = setup()
-			ctx.commands.run(player, "shop disable", { item = "suco" })
-			expect.falsy(ctx.interact.specs.prateleira.view({ produto = "suco" }).active)
-			local _, why = Shop.buy(player, "suco")
+			ctx.commands.run(player, "shop disable", { item = "refrigerante" })
+			expect.falsy(ctx.interact.specs.prateleira.view({ produto = "refrigerante" }).active)
+			local _, why = Shop.buy(player, "refrigerante")
 			expect.equal(why, "shop.err.off")
-			ctx.commands.run(player, "shop enable", { item = "suco" })
-			expect.truthy((Shop.buy(player, "suco")))
+			ctx.commands.run(player, "shop enable", { item = "refrigerante" })
+			expect.truthy((Shop.buy(player, "refrigerante")))
 			expect.deepEqual(world.stored, {})
 		end)
 
@@ -177,20 +177,25 @@ return function(t)
 			world.fails = true
 			local replies = ctx.commands.run(player, "shop price", { item = "agua", amount = 15 })
 			expect.equal(replies[1].key, "shop.err.save")
-			expect.equal(ctx.interact.specs.prateleira.view({ produto = "agua" }).args.price, 10)
+			expect.equal(ctx.interact.specs.prateleira.view({ produto = "agua" }).args.price, 8)
 		end)
 
 		t.test("dado salvo estragado vira o padrão", function()
 			local Prices = require(script.Parent.Prices)
 			local prices = Prices.new({
 				GetAsync = function()
-					return { agua = { price = -5, off = "sim" }, suco = 7, lanche = { price = 30 } }
+					return {
+						agua = { price = -5, off = "sim" },
+						refrigerante = 7,
+						pao = { price = 30 },
+						suco = { price = 5 },
+					}
 				end,
 			})
 			expect.truthy((prices.loadAsync()))
-			expect.equal(prices.priceOf("agua"), 10)
+			expect.equal(prices.priceOf("agua"), 8)
 			expect.falsy(prices.isOff("agua"))
-			expect.equal(prices.priceOf("lanche"), 30)
+			expect.equal(prices.priceOf("pao"), 30)
 			expect.falsy((prices.loadAsync())) -- igual: nada mudou
 		end)
 	end)

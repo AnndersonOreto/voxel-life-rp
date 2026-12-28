@@ -74,6 +74,7 @@ return function(t)
 			shown = {} :: { [string]: any },
 			uses = {} :: { [string]: any },
 			options = {} :: { [string]: any },
+			about = {} :: { [string]: number },
 		}
 		local ctx: any = Helpers.makeContext(manifest, {
 			getModule = function(): any
@@ -81,6 +82,9 @@ return function(t)
 					onUse = function(id: string, use: any, options: any)
 						world.uses[id] = use
 						world.options[id] = options
+					end,
+					about = function(id: string, args: any)
+						world.about[id] = args.value
 					end,
 				}
 			end,
@@ -300,12 +304,14 @@ return function(t)
 	t.describe("itens", function()
 		t.test("comida e bebida matam a fome e a sede e não passam de 100", function()
 			local _, player, _, world, section = setup()
-			section.food, section.drink = 30, 30
-			expect.truthy(world.uses.lanche(player))
-			expect.truthy(world.uses.agua(player))
-			expect.deepEqual({ section.food, section.drink }, { 48, 70 })
-			expect.truthy(world.uses.refeicao(player))
+			section.food, section.drink = 10, 10
+			expect.truthy(world.uses.biscoito(player))
 			expect.truthy(world.uses.refrigerante(player))
+			expect.deepEqual({ section.food, section.drink }, { 30, 50 })
+			expect.truthy(world.uses.pao(player))
+			expect.deepEqual({ section.food, section.drink }, { 70, 50 })
+			expect.truthy(world.uses.refeicao(player))
+			expect.truthy(world.uses.agua(player))
 			expect.deepEqual({ section.food, section.drink }, { 100, 100 })
 			expect.equal(world.options.lanche.how, "comer")
 			expect.equal(world.options.suco.how, "beber")
@@ -314,6 +320,24 @@ return function(t)
 			expect.equal(reason, "vitals.full.food")
 			section.drink = 50
 			expect.truthy((world.options.agua.check(player)))
+		end)
+
+		t.test("a descrição de cada item diz quanto ele recupera e segue a config", function()
+			local _, _, ctx, world = setup()
+			expect.deepEqual(world.about, {
+				agua = 60,
+				refrigerante = 40,
+				suco = 70,
+				biscoito = 20,
+				pao = 40,
+				lanche = 18,
+				refeicao = 100,
+				bandagem = 25,
+				kit_medico = 100,
+			})
+			ctx.config.waterDrink = 55
+			ctx.configChanged:Fire({ "waterDrink" })
+			expect.equal(world.about.agua, 55)
 		end)
 
 		t.test("bandagem e kit curam acima da metade mesmo com fome", function()

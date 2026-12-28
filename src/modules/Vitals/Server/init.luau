@@ -379,11 +379,23 @@ end
 local FOODS = {
 	{ id = "lanche", food = "snackFood" },
 	{ id = "refeicao", food = "mealFood" },
+	{ id = "biscoito", food = "cookieFood" },
+	{ id = "pao", food = "breadFood" },
 	{ id = "agua", drink = "waterDrink" },
 	{ id = "suco", drink = "juiceDrink" },
-	{ id = "refrigerante", drink = "juiceDrink" },
+	{ id = "refrigerante", drink = "sodaDrink" },
 }
 local HEALS = { bandagem = "bandageHeal", kit_medico = "medkitHeal" }
+
+-- Quanto cada item recupera, no texto que aparece no inventário.
+local function describeItems(inventory: any)
+	for _, item in FOODS do
+		inventory.about(item.id, { value = context.config[item.food or item.drink] })
+	end
+	for id, key in HEALS do
+		inventory.about(id, { value = context.config[key] })
+	end
+end
 
 local function registerItems(inventory: any)
 	for _, item in FOODS do
@@ -515,10 +527,13 @@ end
 function Vitals.init(ctx: Types.Context)
 	context = ctx
 	Stamina.fillSeconds = ctx.config.staminaFillSeconds
+	local inventory = ctx.getModule("Inventory")
 	ctx.configChanged:Connect(function()
 		Stamina.fillSeconds = ctx.config.staminaFillSeconds
+		describeItems(inventory)
 	end)
-	registerItems(ctx.getModule("Inventory"))
+	registerItems(inventory)
+	describeItems(inventory)
 	ctx.data.onMessage(apply)
 	ctx.data.onPlayerReady(function(player: any)
 		local section = ctx.data.player(player)

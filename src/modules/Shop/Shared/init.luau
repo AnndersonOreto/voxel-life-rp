@@ -22,7 +22,7 @@ local manifest: Types.Manifest = {
 	dependencies = { "Eco", "Inventory" },
 
 	Config = {
-		holdSeconds = 0.5,
+		holdSeconds = 0.2,
 	},
 	ConfigRules = {
 		holdSeconds = {

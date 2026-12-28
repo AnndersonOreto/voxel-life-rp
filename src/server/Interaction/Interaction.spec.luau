@@ -194,6 +194,7 @@ return function(t)
 			local price, on = 10, true
 			w.api.on("venda", {
 				style = "botao",
+				label = true,
 				use = print,
 				view = function(fields)
 					return { args = { item = fields.produto, price = price }, active = on }
@@ -202,6 +203,7 @@ return function(t)
 			local marker = w.markers.add("loja-venda-1", "venda", { produto = "agua" })
 			expect.deepEqual(pointOf(marker).args, { item = "agua", price = 10 })
 			expect.truthy(pointOf(marker).active)
+			expect.truthy(pointOf(marker).label)
 			price, on = 12, false
 			expect.equal(pointOf(marker).args.price, 10)
 			w.api.refresh("venda")

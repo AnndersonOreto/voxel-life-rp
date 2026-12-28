@@ -175,6 +175,7 @@ function Shop.init(ctx: Types.Context)
 		color = "comercio",
 		action = "shop.action",
 		hold = ctx.config.holdSeconds,
+		label = true,
 		reach = 6,
 		offset = OFFSET,
 		view = function(fields)
