@@ -1,7 +1,8 @@
 --!strict
 -- Catálogo das profissões expostas na Agência de Empregos (VOX-29). Levels, salários e
--- categorias vêm do mapa mental do dono. O motor de profissões (VOX-47) vai atualizar os
--- painéis pelo atributo `profissao`; até lá, o que vale é esta lista.
+-- categorias vêm do mapa mental do dono. No jogo, o módulo Jobs (VOX-47)
+-- reescreve os painéis pelo atributo `profissao`, no idioma do jogador e com os valores do Config
+-- dele. Esta lista é o texto que aparece no Studio.
 --
 -- Para mudar uma profissão de seção, troque o `grupo`: os expositores se arrumam sozinhos,
 -- em ordem de level dentro da seção.
@@ -225,8 +226,8 @@ local LISTA: { Profissao } = {
 		nome = "Piloto",
 		grupo = "vip",
 		level = 3,
-		salario = "$ 0",
-		extra = "ganha por voo",
+		salario = "$ 1.750",
+		extra = "mais cada voo",
 		vip = true,
 		descricao = "Pilota aviões e cobra por viagens de lazer ou de transporte.",
 	},

@@ -119,7 +119,10 @@ local notices = Notices.new({
 	log = Logger.new("Notices"),
 	text = function(player: any, key: string, args: any): string
 		local language = Localization.languageOf(player)
-		return registry.localizer:format(language, key, Text.withMoney(language, args))
+		local function translate(other: string): string
+			return registry.localizer:format(language, other)
+		end
+		return registry.localizer:format(language, key, Text.withMoney(language, args, translate))
 	end,
 })
 notices.watch(data.noticed)

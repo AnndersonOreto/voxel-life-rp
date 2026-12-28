@@ -106,6 +106,10 @@ return function(t)
 		expect.deepEqual(Text.withMoney("pt-br", args), { name = "Ana", amount = "$1.500" })
 		expect.deepEqual(Text.withMoney("en", args), { name = "Ana", amount = "$1,500" })
 		expect.equal(Text.withMoney("en", nil), nil)
+		local function translate(key: string): string
+			return `<{key}>`
+		end
+		expect.equal(Text.withMoney("en", { job = { text = "core.job.medico" } }, translate).job, "<core.job.medico>")
 	end)
 
 	t.test("clock conta minutos e, acima de uma hora, horas", function()

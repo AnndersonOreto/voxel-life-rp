@@ -122,7 +122,7 @@ local ok, problem = ctx.data.transactAsync({
 ```
 
 - **Ordem dos passos:** ponha primeiro o que pode ser recusado e é de quem está aqui (o saldo do comprador). Um passo de quem está offline só é aplicado quando ele entra, então não pode ser recusado na hora: dar dinheiro, sim; tirar dinheiro de quem está offline, só se puder ficar negativo.
-- **Avisos:** o jogador vê no chat, na hora ou quando entrar, no idioma dele. A chave vai nos arquivos de idioma do módulo. Para dinheiro, mande `{ money = 500 }` na variável: vira `$500` no formato do idioma dele.
+- **Avisos:** o jogador vê no chat, na hora ou quando entrar, no idioma dele. A chave vai nos arquivos de idioma do módulo. Para dinheiro, mande `{ money = 500 }` na variável: vira `$500` no formato do idioma dele. Para um nome que muda com o idioma, mande a chave: `{ text = "core.job.medico" }`.
 - **Levar o jogador a outro servidor:** `ctx.data.releaseAsync(player)` grava e solta todos os dados dele e espera a gravação; `ctx.data.releaseCityAsync()` faz o mesmo com o perfil da cidade. Só para quem vai teleportar (é o que o restart das cidades usa): depois disso, nenhum módulo vê mais esses dados neste servidor.
 - **Ler o perfil de outro jogador (só leitura):** `local section, pending, online = ctx.data.peekAsync("global", userId)` devolve uma cópia da seção do módulo (online aqui ou offline), os corpos das operações que ainda esperam na fila dele e se ele está com o perfil aberto em algum servidor agora. Use para mostrar (ex.: `/history`); para mudar, mande uma operação.
 - **Outra cidade (`-c`):** `peekAsync("player", userId, { id = "geral-2", season = 1 })` lê o perfil de lá, `sendAsync` aceita `city = { id, season }` nas opções e `ctx.data.peekCityAsync(cidade)` lê uma cópia do estado dela (sem argumento, o desta). A temporada vem de `ctx.getModule("Cities").seasonAsync(id)`. O estado de outra cidade não pode ser mudado daqui.
@@ -567,7 +567,7 @@ ctx.purchases.available("vip") -- o produto já existe nesta experiência?
 - Nunca entregue nada pelo `PromptProductPurchaseFinished`: ele não prova que a compra foi paga.
 - Nos testes, `ctx.purchases.buy(player, "vip")` compra de mentira.
 
-**Salário por hora:** o módulo [Salary](Salary) paga no banco quando o jogador sobe de nível jogando. Hoje é só o extra do VIP (`Vip.salary(player)`, config `salary` do Vip).
+**Salário por hora:** o módulo [Salary](Salary) paga no banco quando o jogador sobe de nível jogando (1 hora ativa): o salário da profissão (`Jobs.salaryOf`), menos o imposto, e o extra do VIP (`Vip.salary(player)`), que não paga imposto. O imposto é o config `tax` do Salary, em %. Começa em 0: vai mudar com as leis da cidade, pelo presidente eleito. `/salary tick [jogador]` (dono) paga uma hora na hora, para testar.
 
 **Dar algo a quem é VIP:** prefira uma permissão com `default = "vip"` no manifesto e `ctx.perms.has(player, nó)`. O VIP é o grupo `vip` com data para acabar; `ctx.perms.changed` avisa quando ele entra ou sai. Para grupos com data: `ctx.perms.expiresAt`, `expiresAtAsync` e `extendAsync`.
 
@@ -680,6 +680,28 @@ vitals.halveRest(player) -- corta pela metade o que falta, uma vez por descanso;
 - No cliente, os atributos do jogador `Fome` e `Sede` dizem os valores, em números inteiros. A vida está no `Humanoid`.
 - A stamina está no HumanoidRootPart, como valor, instante e ritmo: leia com `Stamina.read(root, time())` (`Vitals/Shared/Stamina.luau`), também dentro da simulação. Quem gasta aos poucos muda o ritmo com `Stamina.set`, como a corrida.
 - **Impedir a corrida** (algemas, ferimento): mude o `Humanoid.WalkSpeed`. Ela só começa na velocidade normal (16) e para se outro muda a velocidade. `ctx.getModule("Sprint").isRunning(player)` diz se está correndo.
+
+## Profissões (`Jobs`)
+
+O módulo [Jobs](Jobs) guarda a profissão, a experiência e o cargo de cada um, abre a vaga no expositor da Agência de Empregos e cuida da espera entre trocas. A lista das 21, com seção, nível e salário padrão, está em `Jobs/Shared/Catalog.luau`. O módulo de cada profissão põe `Jobs` em `dependencies` e a abre no `init` do servidor. Sem isso ela aparece como "Em breve".
+
+```lua
+local Jobs = ctx.getModule("Jobs")
+Jobs.define("medico", {
+	-- Opcional. xp: a experiência para chegar ao cargo (sem xp, só a staff ou o módulo dá).
+	-- salary: no lugar do salário da profissão. Nome do cargo: texto jobs.rank.medico.doutor.
+	ranks = { { id = "enfermeiro", xp = 0 }, { id = "doutor", xp = 500, salary = 2000 } },
+})
+Jobs.Changed:Connect(function(player, nova, anterior) end) -- entrou ou saiu: uniforme, itens...
+Jobs.RankChanged:Connect(function(player, cargo) end)
+Jobs.addXp(player, 10) -- na profissão atual; sobe de cargo sozinho
+```
+
+- `Jobs.get(player)` (o id, ou `nil` se os dados ainda não carregaram), `rankOf`, `xpOf`, `salaryOf`, `setRank(player, cargo)` e `leave(player)` (demite).
+- A profissão, a experiência e o cargo são salvos por cidade e temporada. A experiência continua guardada quando o jogador troca.
+- Nível e salário mudam ao vivo no Config do Jobs (`salaryMedico`, `levelMedico`); a espera é `cooldownMinutes`.
+- A tag, a HUD, os painéis dos expositores e a janela da vaga se atualizam sozinhos. Textos: `core.job.<id>`, `jobs.about.<id>` e, com `extra` no catálogo, `jobs.extra.<id>`.
+- `study` no catálogo ainda só mostra "Requer estudo": quem vai exigir o diploma é a Faculdade.
 
 ## Uniforme de uma profissão (`Outfit`)
 

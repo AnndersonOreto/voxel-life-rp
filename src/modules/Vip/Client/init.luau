@@ -26,6 +26,12 @@ local stateAt = 0
 local open: () -> () = function() end
 local changed: () -> () = function() end
 
+-- Este jogador é VIP agora? (Para outros módulos; quem decide de verdade é o servidor.)
+function Vip.is(): boolean
+	local left = state and state.left
+	return left ~= nil and (left == 0 or left > os.time() - stateAt)
+end
+
 -- "VIP · 60 dias", embaixo do nome no Perfil do celular.
 local function profileBadge(ctx: Types.Context)
 	ctx.phone.section({

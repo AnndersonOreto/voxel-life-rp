@@ -164,9 +164,10 @@ function Text.money(language: string, amount: number): string
 	return (if amount < 0 then "-$" else "$") .. Text.number(language, math.abs(amount))
 end
 
--- Troca cada variável { money = 1500 } pelo valor no formato do idioma. Para avisos que ficam
--- guardados até o jogador entrar, quando ainda não se sabe o idioma dele.
-function Text.withMoney(language: string, args: any): any
+-- Troca cada variável { money = 1500 } pelo valor no formato do idioma, e { text = "chave" } pelo
+-- texto da chave (translate). Para avisos que ficam guardados até o jogador entrar, quando ainda não
+-- se sabe o idioma dele.
+function Text.withMoney(language: string, args: any, translate: ((key: string) -> string)?): any
 	if type(args) ~= "table" then
 		return args
 	end
@@ -174,6 +175,8 @@ function Text.withMoney(language: string, args: any): any
 	for name, value in args do
 		if type(value) == "table" and type(value.money) == "number" then
 			ready[name] = Text.money(language, value.money)
+		elseif translate and type(value) == "table" and type(value.text) == "string" then
+			ready[name] = translate(value.text)
 		end
 	end
 	return ready

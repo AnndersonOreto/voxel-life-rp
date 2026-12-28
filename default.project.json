@@ -61,6 +61,9 @@
         "Inventory": {
           "$path": "src/modules/Inventory/Shared"
         },
+        "Jobs": {
+          "$path": "src/modules/Jobs/Shared"
+        },
         "Level": {
           "$path": "src/modules/Level/Shared"
         },
@@ -151,6 +154,9 @@
         },
         "Inventory": {
           "$path": "src/modules/Inventory/Server"
+        },
+        "Jobs": {
+          "$path": "src/modules/Jobs/Server"
         },
         "Level": {
           "$path": "src/modules/Level/Server"
@@ -251,6 +257,9 @@
           },
           "Inventory": {
             "$path": "src/modules/Inventory/Client"
+          },
+          "Jobs": {
+            "$path": "src/modules/Jobs/Client"
           },
           "Level": {
             "$path": "src/modules/Level/Client"
