@@ -53,6 +53,7 @@ function Interaction.new(options: Options)
 	local busy: { [any]: boolean } = {} -- jogador esperando a resposta de um módulo
 	local used = Signal.new() -- (player)
 	local self = {}
+	local kinds: { [string]: Rules.Spec } = {} -- "módulo.tipo" -> o que o módulo disse
 
 	local function closeSession(player: any, notice: string?)
 		local session = sessions[player]
@@ -203,6 +204,12 @@ function Interaction.new(options: Options)
 		busy[player] = nil
 	end
 
+	-- Como um tipo de ponto aparece (nil: não é de interação). fields: os campos do ponto.
+	function self.lookOf(module: string, kind: string, fields: { [string]: any }?): Rules.Point?
+		local spec = kinds[`{module}.{kind}`]
+		return if spec then Rules.describe(kind, spec, fields or {}) else nil
+	end
+
 	-- O menu que o jogador está vendo (nil: nenhum).
 	function self.menuOf(player: any): Rules.Menu?
 		return sessions[player] and sessions[player].menu
@@ -238,6 +245,7 @@ function Interaction.new(options: Options)
 				error(`ctx.interact.on("{kind}"): já foi chamado`, 2)
 			end
 			specs[kind] = spec
+			kinds[`{module}.{kind}`] = spec
 			for _, marker in markers.get(kind) do
 				add(module, spec, marker)
 			end

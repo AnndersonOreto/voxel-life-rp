@@ -135,6 +135,7 @@ function Panel.start(log: Logger)
 		addOutput(text, kind or "info")
 	end)
 
+	local resting = false
 	-- Botão "Painel" na barra do topo (mouse e toque).
 	local buttonGui = make("ScreenGui", {
 		Name = "VoxelPanelButton",
@@ -759,9 +760,18 @@ function Panel.start(log: Logger)
 		end
 	end
 
+	-- O modo de edição dos pontos usa o topo da tela: o painel fecha e o botão some enquanto isso.
+	function Panel.rest(on: boolean)
+		resting = on
+		buttonGui.Enabled = layout ~= nil and not resting
+		if on then
+			Panel.toggle(false)
+		end
+	end
+
 	function Panel.toggle(state: boolean?)
 		local nextState = if state == nil then not isOpen else state
-		if layout == nil then
+		if layout == nil or resting then
 			nextState = false
 		end
 		isOpen = nextState
@@ -788,7 +798,7 @@ function Panel.start(log: Logger)
 			return
 		end
 		layout = if type(result) == "table" then result else nil
-		buttonGui.Enabled = layout ~= nil
+		buttonGui.Enabled = layout ~= nil and not resting
 		if layout then
 			toggleButton.Text = layout.ui.open
 		end

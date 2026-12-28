@@ -25,6 +25,7 @@ local LiveConfig = require(script.LiveConfig)
 local Localization = require(ReplicatedStorage.Shared.Core.Localization)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local MarkerCommands = require(script.Markers.Commands)
+local MarkerEditor = require(script.Markers.Editor)
 local Markers = require(script.Markers)
 local ModuleOverrides = require(script.ModuleOverrides)
 local Notices = require(ReplicatedStorage.Shared.Core.Notices)
@@ -170,8 +171,22 @@ end
 
 -- Todo comando de staff (log = true) vai para o histórico, com o resultado.
 commands.executed:Connect(audit.recordCommand)
+local markerEditor: any = nil
 AuditCommands.install(commands, permissions, audit, { registry = registry })
-MarkerCommands.install(commands, permissions, markers, { guard = anticheat.forModule(MarkerCommands.MODULE) })
+local markerPerms = MarkerCommands.install(commands, permissions, markers, {
+	guard = anticheat.forModule(MarkerCommands.MODULE),
+	edit = function(player: any)
+		markerEditor.open(player)
+	end,
+})
+markerEditor = MarkerEditor.new({
+	markers = markers,
+	interact = interact,
+	perms = markerPerms,
+	audit = audit,
+	text = commands.text,
+	log = Logger.new("Pontos"),
+})
 PurchaseCommands.install(commands, permissions, purchases)
 panel.install()
 

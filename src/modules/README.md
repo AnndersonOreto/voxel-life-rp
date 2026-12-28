@@ -360,17 +360,18 @@ function Loja.start(ctx)
 		-- ponto = { id, module, kind, part, position, fields = { produto, preco, ... } }
 		criarVenda(ponto)
 	end
-	ctx.markers.onAdded(criarVenda) -- ponto novo (ex.: peça colocada com o jogo rodando no Studio)
+	ctx.markers.onAdded(criarVenda) -- ponto novo (a staff criou com /pontos edit, ou o Studio com o jogo rodando)
 	ctx.markers.onRemoved(tirarVenda)
 	ctx.markers.onChanged(function(ponto, campo)
 		-- a staff mudou um campo (/pontos set), em qualquer servidor: ponto.fields já tem o valor novo
+		-- campo == nil: o ponto mudou de lugar (/pontos edit); refaça o que depende de ponto.position
 	end)
 end
 ```
 
-Também: `ctx.markers.all()` (todos do módulo), `ctx.markers.find(id)` (de qualquer módulo) e `ctx.markers.of("OutroModulo", "tipo")`. Leia `ponto.fields` **na hora de usar** (o preço pode ter mudado). Texto de campo `string` já chega filtrado pelo Roblox quando vem do jogo.
+Também: `ctx.markers.all()` (todos do módulo), `ctx.markers.find(id)` (de qualquer módulo) e `ctx.markers.of("OutroModulo", "tipo")`. Leia `ponto.fields` **na hora de usar** (o preço pode ter mudado). Ponto pode ser criado, movido e apagado com o jogo aberto: guarde as coisas pelo `ponto.id`, trate `onRemoved` e nunca copie a posição para usar depois. Texto de campo `string` já chega filtrado pelo Roblox quando vem do jogo.
 
-**4. Ajustes no jogo:** a staff vê e muda os campos com `/pontos` (veja o README principal). Quem pode ajustar os pontos de um módulo: `markers.edit.<módulo>` (ex.: `markers.edit.hello`; administrador para cima por padrão; `markers.edit.*` para todos). Ponto em que o jogador interage (atendente, círculo no chão, placa ou botão): veja [Pontos de interação](#pontos-de-interação-ctxinteract).
+**4. Ajustes no jogo:** a staff vê e muda os campos com `/pontos` (veja o README principal). Com `/pontos edit` ela também move, gira, cria e apaga pontos dentro do jogo. Quem pode ajustar os pontos de um módulo: `markers.edit.<módulo>` (ex.: `markers.edit.hello`; administrador para cima por padrão; `markers.edit.*` para todos). Ponto em que o jogador interage (atendente, círculo no chão, placa ou botão): veja [Pontos de interação](#pontos-de-interação-ctxinteract).
 
 **5. Validador:** no Studio, sem dar Play, na barra de comandos:
 

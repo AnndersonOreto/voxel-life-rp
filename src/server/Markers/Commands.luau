@@ -6,6 +6,7 @@
 --   /pontos set <id> <campo> <valor> ajusta (confere tipo e limites; vale em todos os servidores)
 --   /pontos reset <id> [campo]      volta ao valor do Studio
 --   /pontos tp <id>                 leva até o ponto
+--   /pontos edit                    modo de edição: mover, criar e apagar pontos (VOX-127)
 --   /pontos check                   o validador (pontos faltando, repetidos, campos errados)
 --
 -- Ajustar pede markers.edit.<módulo> (ex.: markers.edit.hello; markers.edit.* para todos).
@@ -73,6 +74,7 @@ MarkerCommands.COMMANDS = {
 				log = true,
 			},
 			tp = { description = "core.cmd.markers.tp", icon = "🧭", permission = "markers.tp", args = { ID } },
+			edit = { description = "core.cmd.markers.edit", icon = "🛠️" },
 			check = { description = "core.cmd.markers.check", icon = "🩺" },
 		},
 	},
@@ -104,6 +106,7 @@ export type Deps = {
 	rootOf: ((player: any) -> BasePart?)?, -- os testes trocam
 	-- Filtro do Roblox para textos que aparecem para todos (os testes trocam). nil se falhou.
 	filter: ((text: string, player: any) -> string?)?,
+	edit: ((player: any) -> ())?, -- abre o modo de edição
 }
 
 -- Texto digitado que vai aparecer para outros jogadores: sempre pelo filtro do Roblox.
@@ -115,7 +118,7 @@ local function robloxFilter(text: string, player: any): string?
 	return if ok then result else nil
 end
 
-function MarkerCommands.install(service: any, permissions: any, markers: any, deps: Deps?)
+function MarkerCommands.install(service: any, permissions: any, markers: any, deps: Deps?): any
 	local options = deps or {}
 	local nodes = MarkerCommands.nodesFor(markers.declared)
 	local perms = permissions.forModule(MarkerCommands.MODULE, nodes)
@@ -328,6 +331,19 @@ function MarkerCommands.install(service: any, permissions: any, markers: any, de
 		call.ok("core.markers.tp.done", { id = marker.id })
 	end)
 
+	on("markers edit", function(call)
+		for module in markers.declared do
+			if perms.has(call.player, MarkerCommands.editNode(module)) then
+				if options.edit then
+					options.edit(call.player)
+				end
+				call.ok("core.markers.edit.opened")
+				return
+			end
+		end
+		call.fail("core.cmd.err.noPermission")
+	end)
+
 	on("markers check", function(call)
 		local problems = markers.problems()
 		if #problems == 0 then
@@ -345,6 +361,7 @@ function MarkerCommands.install(service: any, permissions: any, markers: any, de
 		end
 		call.raw(table.concat(lines, "\n"), "error")
 	end)
+	return perms
 end
 
 return MarkerCommands

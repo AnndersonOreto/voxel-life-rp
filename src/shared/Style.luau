@@ -256,6 +256,21 @@ Style.Point = {
 	desligado = rgb(110, 116, 128),
 }
 
+-- Mover pontos dentro do jogo (escolha do dono em 27/12): quadrados como os do inventário e setas.
+Style.Editor = {
+	panel = rgb(15, 21, 28),
+	dark = rgb(11, 17, 22),
+	ink = rgb(13, 18, 24), -- desenho em cima da cor do ponto
+	light = rgb(255, 255, 255),
+	lightInk = rgb(23, 34, 42), -- letra no botão branco
+	close = rgb(255, 97, 97),
+	bad = rgb(255, 74, 66),
+	x = rgb(255, 90, 80),
+	y = rgb(97, 212, 108),
+	z = rgb(77, 155, 255),
+	ring = rgb(255, 211, 77),
+}
+
 -- Materiais. Construído: liso (SmoothPlastic), Glass nas janelas e Neon só no que é luz.
 -- Chão (ruas, calçadas, praças, estacionamentos, calçadão): materiais com textura.
 Style.Material = {

@@ -45,6 +45,8 @@ local sources: { Source } = {}
 local idle: { run: () -> (), busy: () -> boolean }? = nil
 local moduleWindow: (() -> ())? = nil -- fecha a janela que um módulo abriu num ponto
 local showNotice: ((text: string) -> ())? = nil
+local paused = false -- a staff está movendo os pontos
+local setReach: (() -> ())? = nil -- liga e desliga o clique no atendente e na placa
 
 -- ctx.interact dos módulos no cliente.
 Interaction.api = {
@@ -63,6 +65,13 @@ Interaction.api = {
 	-- aberta, o botão dos pontos some e a tecla E chama close. window(nil) quando ela fechar.
 	window = function(close: (() -> ())?)
 		moduleWindow = close
+	end,
+	-- Enquanto a staff move os pontos: sem botão, sem círculo que abre sozinho.
+	pause = function(on: boolean)
+		paused = on
+		if setReach then
+			setReach()
+		end
 	end,
 	notice = function(message: string)
 		if showNotice then
@@ -115,6 +124,7 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 	local world = make("Folder", { Name = "PontosDeInteracao" }, workspace)
 
 	local items: { [StringValue]: Item } = {}
+	local moves: { [StringValue]: RBXScriptConnection } = {}
 	local current: Item? = nil -- o ponto do botão na tela
 	local offered: Offer? = nil -- ou a oferta de um módulo (nunca os dois)
 	local offering = false -- esperando a resposta de uma oferta
@@ -460,6 +470,18 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		end
 	end
 
+	local function clickReach(item: Item): number
+		return if paused then 0 else item.point.reach + 2
+	end
+	setReach = function()
+		for _, item in items do
+			local detector = item.visual and item.visual.model:FindFirstChildOfClass("ClickDetector")
+			if detector then
+				detector.MaxActivationDistance = clickReach(item)
+			end
+		end
+	end
+
 	local function buildVisual(item: Item)
 		local point = item.point
 		local visual = Visuals.build(point, placeOf(item), {
@@ -471,10 +493,10 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		-- Clicar (ou tocar) no atendente e na placa.
 		if visual and point.active and point.hold == 0 and (point.style == "npc" or point.style == "placa") then
 			local detector: ClickDetector =
-				make("ClickDetector", { MaxActivationDistance = point.reach + 2 }, visual.model)
+				make("ClickDetector", { MaxActivationDistance = clickReach(item) }, visual.model)
 			local function click()
 				local _, humanoid = character()
-				if opened ~= item and humanoid and Rules.seatAllows(point, humanoid.SeatPart) then
+				if not paused and opened ~= item and humanoid and Rules.seatAllows(point, humanoid.SeatPart) then
 					use(item)
 				end
 			end
@@ -487,6 +509,8 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		local item = items[holder :: StringValue]
 		if item then
 			items[holder :: StringValue] = nil
+			moves[holder :: StringValue]:Disconnect()
+			moves[holder :: StringValue] = nil
 			clearVisual(item)
 			if opened == item then
 				closeMenu(true)
@@ -510,6 +534,13 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		end
 		local item: Item = { holder = holder, part = part, point = point, visual = nil, inside = false }
 		items[holder] = item
+		-- O ponto mudou de lugar: o atendente, o círculo ou a placa vai junto.
+		moves[holder] = part:GetPropertyChangedSignal("CFrame"):Connect(function()
+			if items[holder] == item and item.visual then
+				clearVisual(item)
+				buildVisual(item)
+			end
+		end)
 		-- A staff mudou um campo: redesenha na hora.
 		holder.Changed:Connect(function()
 			local changed = read(holder)
@@ -578,7 +609,7 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 
 	local function updateSelection()
 		local root, humanoid = character()
-		if root == nil or humanoid == nil then
+		if root == nil or humanoid == nil or paused then
 			setCurrent(nil)
 			if opened then
 				closeMenu(true)

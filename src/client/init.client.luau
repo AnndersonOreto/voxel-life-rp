@@ -14,6 +14,7 @@ local ModuleSwitches = require(ReplicatedStorage.Shared.ModuleSwitches)
 local Notices = require(ReplicatedStorage.Shared.Core.Notices)
 local Panel = require(script.Panel)
 local Phone = require(ReplicatedStorage.Shared.Core.Phone)
+local PointEditor = require(script.PointEditor)
 local Style = require(ReplicatedStorage.Shared.Style)
 
 print(`[{GameInfo.name}] cliente iniciado (v{GameInfo.version})`)
@@ -49,3 +50,14 @@ task.spawn(Hud.start, Logger.new("Hud"), Interaction.menuChanged)
 
 -- Pontos de interação (atendentes, círculos, placas, botões) e o menu padrão.
 task.spawn(Interaction.start, Logger.new("Interacao"), registry.localizer)
+
+-- Mover os pontos das mecânicas dentro do jogo (/pontos edit), só para quem pode.
+task.spawn(PointEditor.start, Logger.new("Pontos"), registry.localizer, {
+	hud = Hud.api.forModule("Pontos"),
+	pause = Interaction.api.pause,
+	restPanel = function(on: boolean)
+		if Panel.rest then
+			Panel.rest(on)
+		end
+	end,
+})

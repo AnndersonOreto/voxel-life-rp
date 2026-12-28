@@ -22,7 +22,7 @@ export type Api = {
 
 function Treasury.new(ctx: any, api: Api)
 	local self = {}
-	local screens: { BasePart } = {}
+	local screens: { [string]: BasePart } = {} -- pelo id do ponto
 
 	local function money(player: any, amount: number): string
 		return Text.money(ctx.language(player), amount)
@@ -142,7 +142,10 @@ function Treasury.new(ctx: any, api: Api)
 
 	-- O painel do saguão e o tesoureiro da sala do Tesouro.
 	function self.start()
-		for _, point in ctx.markers.get("painel_tesouro") do
+		local function hang(point: any)
+			if point.kind ~= "painel_tesouro" then
+				return
+			end
 			local screen = Instance.new("Part")
 			screen.Name = "TelaDoTesouro"
 			screen.Anchored = true
@@ -153,8 +156,27 @@ function Treasury.new(ctx: any, api: Api)
 			screen.CFrame = point.part.CFrame * Treasury.SCREEN
 			screen.Parent = workspace
 			CollectionService:AddTag(screen, Rules.TREASURY_TAG)
-			table.insert(screens, screen)
+			screens[point.id] = screen
 		end
+		for _, point in ctx.markers.get("painel_tesouro") do
+			hang(point)
+		end
+		-- A staff mudou, criou ou apagou o ponto dentro do jogo: a tela vai junto.
+		ctx.markers.onAdded(function(point: any)
+			hang(point)
+			show()
+		end)
+		ctx.markers.onRemoved(function(point: any)
+			if screens[point.id] then
+				screens[point.id]:Destroy()
+				screens[point.id] = nil
+			end
+		end)
+		ctx.markers.onChanged(function(point: any)
+			if screens[point.id] then
+				screens[point.id].CFrame = point.part.CFrame * Treasury.SCREEN
+			end
+		end)
 		ctx.data.onCityReady(show)
 		ctx.interact.on("painel_tesouro", {
 			style = "botao",

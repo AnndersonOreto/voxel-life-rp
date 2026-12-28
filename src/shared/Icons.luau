@@ -267,6 +267,45 @@ local DRAWINGS: { [string]: { Shape } } = {
 		{ kind = "fill", round = 0.5, points = { { 12, 4 }, { 18, 19 }, { 12, 15.6 }, { 6, 19 } } },
 		{ kind = "line", width = 4, points = { { 12, 9 }, { 12, 15 } } },
 	},
+	-- As ferramentas de mover pontos (só staff).
+	mover = {
+		{ kind = "line", width = 2.2, points = { { 12, 3 }, { 12, 21 } } },
+		{ kind = "line", width = 2.2, points = { { 3, 12 }, { 21, 12 } } },
+		{ kind = "line", width = 2.2, points = { { 9, 5.6 }, { 12, 2.6 }, { 15, 5.6 } } },
+		{ kind = "line", width = 2.2, points = { { 9, 18.4 }, { 12, 21.4 }, { 15, 18.4 } } },
+		{ kind = "line", width = 2.2, points = { { 5.6, 9 }, { 2.6, 12 }, { 5.6, 15 } } },
+		{ kind = "line", width = 2.2, points = { { 18.4, 9 }, { 21.4, 12 }, { 18.4, 15 } } },
+	},
+	girar = {
+		{ kind = "line", width = 2.4, points = arc(12, 12.6, 8, -30, 285) },
+		{ kind = "line", width = 2.4, points = { { 20.4, 3 }, { 20.4, 8.6 }, { 14.8, 8.6 } } },
+	},
+	pessoa = {
+		{ kind = "line", width = 2.2, points = arc(12, 5.4, 2.8, -90, 270) },
+		{ kind = "line", width = 2.2, points = { { 12, 8.4 }, { 12, 15 } } },
+		{ kind = "line", width = 2.2, points = { { 7.4, 11 }, { 16.6, 11 } } },
+		{ kind = "line", width = 2.2, points = { { 7.6, 21.4 }, { 12, 15 }, { 16.4, 21.4 } } },
+	},
+	desfazer = {
+		{ kind = "line", width = 2.4, points = { { 4, 9 }, { 14, 9 }, { 14, 9 } } },
+		{ kind = "line", width = 2.4, points = arc(14, 14.6, 5.6, -90, 90) },
+		{ kind = "line", width = 2.4, points = { { 14, 20.2 }, { 8, 20.2 } } },
+		{ kind = "line", width = 2.4, points = { { 9, 4 }, { 4, 9 }, { 9, 14 } } },
+	},
+	casa = {
+		{ kind = "line", width = 2.4, points = { { 3, 12 }, { 12, 4 }, { 21, 12 } } },
+		{ kind = "line", width = 2.4, points = { { 5.6, 10.4 }, { 5.6, 20.4 }, { 18.4, 20.4 }, { 18.4, 10.4 } } },
+	},
+	lixeira = {
+		{ kind = "line", width = 2.2, points = { { 4, 7 }, { 20, 7 } } },
+		{ kind = "line", width = 2.2, points = { { 9, 6.6 }, { 9, 3.6 }, { 15, 3.6 }, { 15, 6.6 } } },
+		{ kind = "line", width = 2.2, points = { { 6.4, 7.4 }, { 7.4, 20.6 }, { 16.6, 20.6 }, { 17.6, 7.4 } } },
+	},
+	alerta = {
+		{ kind = "line", width = 2.2, points = { { 12, 3.6 }, { 21.6, 20.4 }, { 2.4, 20.4 }, { 12, 3.6 } } },
+		{ kind = "line", width = 2.4, points = { { 12, 9.8 }, { 12, 14.4 } } },
+		{ kind = "rect", rect = { 10.8, 16, 2.4, 2.4, 1.2 } },
+	},
 }
 
 function Icons.has(name: any): boolean
