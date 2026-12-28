@@ -1,7 +1,7 @@
 --!strict
--- Peças do Mercado (VOX-29): gôndolas, geladeiras, hortifrúti, caixas, vitrines da padaria e
--- do açougue, carrinhos e o caminhão da doca. Origem no piso, no meio da peça, com a frente
--- em -Z.
+-- Peças do Mercado (VOX-29): caixas, placas, carrinhos, paletes e o caminhão da doca, e as gôndolas,
+-- geladeiras, freezers e vitrine de enfeite dos postos, das lanchonetes e da estação. Origem no piso, no meio da peça, com a
+-- frente em -Z.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -151,35 +151,6 @@ function C.freezer(o: Kit.Obra, comprimento: number)
 	v.Transparency = 0.75
 end
 
--- Banca de frutas e verduras: caixotes de madeira inclinados, dos dois lados.
-function C.hortifruti(o: Kit.Obra, comprimento: number, semente: number)
-	local m = comprimento / 2
-	o:caixa("Banca", -m, m, 0, 1.6, -1.6, 1.6, MADEIRA, LENHO)
-	o:caixa("Banca", -m, m, 1.6, 3.4, -0.2, 0.2, MADEIRA, LENHO)
-	local cores = { World.vermelho, World.laranja, World.lima, World.amarelo, World.folha, World.roxo, World.terracota }
-	local n = math.floor(comprimento / 1.9)
-	local w = comprimento / n
-	for _, s in { -1, 1 } do
-		local l = em(o, 0, 0, 0, if s == -1 then 0 else 180)
-		for i = 0, n - 1 do
-			local cor = cores[(i * 2 + semente + (if s == 1 then 3 else 0)) % #cores + 1]
-			local x = -m + (i + 0.5) * w
-			local c = l:em(CFrame.new(x, 2.15, -1) * CFrame.Angles(math.rad(-24), 0, 0))
-			c:enfeite("Caixote", -w / 2 + 0.08, w / 2 - 0.08, -0.35, 0.2, -0.95, 0.85, MADEIRA, LENHO)
-			for a = 0, 2 do
-				for b = 0, 2 do
-					local fx, fz = (a - 1) * 0.5, (b - 1) * 0.52
-					local f = c:enfeite("Fruta", fx - 0.23, fx + 0.23, 0.1, 0.56, fz - 0.23, fz + 0.23, cor)
-					if (i + semente) % 3 ~= 2 then
-						f.Shape = Enum.PartType.Ball
-					end
-				end
-			end
-		end
-	end
-	o:letreiro("HORTIFRÚTI", 0, 4.1, 0.2, math.min(comprimento, 5), 1, VERDE, World.quartzo)
-end
-
 -- Caixa: a esteira vem de +Z (corredores) e a saída é em -Z. Quem paga passa em -X; quem
 -- atende senta em +X.
 function C.caixa(o: Kit.Obra, numero: number)
@@ -191,12 +162,6 @@ function C.caixa(o: Kit.Obra, numero: number)
 	o:enfeite("Tela", 0.55, 0.75, 3.4, 4.7, -2.4, -0.9, World.preto)
 	o:enfeite("Tela", 0.6, 0.7, 2.3, 3.4, -1.75, -1.55, ACO)
 	o:enfeite("Maquininha", -0.8, -0.3, 2.8, 3.3, 0, 0.5, ESCURO)
-	local x = 0.75
-	for i, cor in { World.laranja, World.azulClaro, World.quartzo, World.vermelho } do
-		o:enfeite("Compra", -0.6, 0.1, 2.88, 3.3 + i % 2 * 0.4, x, x + 0.6, cor)
-		x += 0.85
-	end
-	o:enfeite("Sacola", -0.6, 0.5, 2.3, 3.6, -4, -3, World.quartzo)
 	o:enfeite("Mastro", 0.75, 0.95, 2.8, 7.2, 3.6, 3.8, ACO)
 	for _, g in { 0, 180 } do
 		em(o, 0.85, 7.6, 3.7, g):letreiro(tostring(numero), 0, 0, 0, 1.6, 1.6, VERDE, World.quartzo)
@@ -247,35 +212,6 @@ function C.vitrine(o: Kit.Obra, largura: number, tipo: string)
 	o:enfeite("Balanca", m - 2.2, m - 1.4, 4.2, 5, 0.4, 0.6, World.preto)
 end
 
--- Forno de padaria encostado em +Z.
-function C.forno(o: Kit.Obra)
-	o:caixa("Forno", -2.2, 2.2, 0, 7.4, -1.9, 1, ACO)
-	for i = 0, 2 do
-		local y = 1.4 + i * 1.8
-		o:enfeite("Porta", -1.9, 1.9, y, y + 1.5, -2, -1.9, World.preto)
-		o:enfeite("Brasa", -1.6, 1.6, y + 0.3, y + 1.1, -2.04, -2, World.laranja, LUZ)
-		o:enfeite("Puxador", -1.6, 1.6, y + 1.25, y + 1.38, -2.25, -2.05, World.branco)
-	end
-	o:caixa("Chamine", -0.7, 0.7, 7.4, 10, -0.6, 0.8, ACO)
-end
-
--- Carrinho com pães saídos do forno.
-function C.estanteDePaes(o: Kit.Obra)
-	for _, x in { -1.6, 1.6 } do
-		for _, z in { -0.9, 0.9 } do
-			o:enfeite("Estante", x - 0.08, x + 0.08, 0, 6.4, z - 0.08, z + 0.08, ACO)
-		end
-	end
-	for i = 0, 3 do
-		local y = 1 + i * 1.6
-		o:caixa("Bandeja", -1.6, 1.6, y, y + 0.12, -0.9, 0.9, ACO)
-		for k = 0, 3 do
-			local x = -1.2 + k * 0.8
-			o:enfeite("Pao", x - 0.28, x + 0.28, y + 0.12, y + 0.5, -0.7, 0.7, World.carvalho)
-		end
-	end
-end
-
 -- Carrinho de compras (frente em -Z).
 function C.carrinho(o: Kit.Obra)
 	o:enfeite("Carrinho", -0.8, 0.8, 1.6, 1.7, -1.4, 1.1, ACO)
@@ -310,46 +246,6 @@ function C.cestas(o: Kit.Obra)
 	end
 	o:caixa("Cesta", -0.92, 0.92, 0, 0.3, -0.62, 0.62, ESCURO)
 	o:enfeite("Alca", -0.9, 0.9, 2.7, 2.8, -0.06, 0.06, ESCURO)
-end
-
--- Mochila (item do Mercado que libera a 3ª linha do inventário).
-function C.mochila(o: Kit.Obra, cor: Color3)
-	o:enfeite("Mochila", -0.8, 0.8, 0, 2, -0.5, 0.3, cor)
-	o:enfeite("Mochila", -0.6, 0.6, 0.2, 1.1, -0.75, -0.5, cor:Lerp(World.preto, 0.25))
-	o:enfeite("Mochila", -0.6, 0.6, 2, 2.3, -0.35, 0.2, cor)
-	o:enfeite("Ziper", -0.65, 0.65, 1.4, 1.48, -0.55, -0.5, World.amarelo)
-	o:enfeite("Alca", -0.2, 0.2, 2.3, 2.6, -0.1, 0, World.preto)
-end
-
--- Painel de mochilas na parede (+Z).
-function C.painelDeMochilas(o: Kit.Obra)
-	o:caixa("Painel", -4, 4, 0, 8.4, -0.3, 0, MADEIRA, LENHO)
-	o:letreiro("MOCHILAS", 0, 7.6, -0.3, 6, 1.1, VERDE, World.quartzo)
-	local cores = { World.azul, World.vermelho, World.laranja, World.preto, World.roxo, World.ciano }
-	for i = 0, 1 do
-		local y = 1 + i * 3
-		o:caixa("Prateleira", -3.8, 3.8, y - 0.2, y, -1.5, -0.3, World.branco)
-		for k = 0, 2 do
-			C.mochila(em(o, -2.5 + k * 2.5, y, -0.8), cores[i * 3 + k + 1])
-		end
-	end
-end
-
--- Kits médicos na parede (+Z): caixas brancas com cruz verde.
-function C.kitsMedicos(o: Kit.Obra)
-	local cruz = World.ciano:Lerp(World.lima, 0.42)
-	o:caixa("Painel", -2.6, 2.6, 0, 8.4, -0.3, 0, World.quartzo)
-	o:letreiro("SAÚDE", 0, 7.6, -0.3, 4, 1.1, cruz, World.branco)
-	for i = 0, 2 do
-		local y = 1 + i * 2
-		o:caixa("Prateleira", -2.5, 2.5, y - 0.2, y, -1.4, -0.3, World.branco)
-		for k = 0, 2 do
-			local x = -1.6 + k * 1.6
-			o:enfeite("Kit", x - 0.65, x + 0.65, y, y + 1.1, -1.2, -0.4, World.branco)
-			o:enfeite("Cruz", x - 0.12, x + 0.12, y + 0.2, y + 0.9, -1.24, -1.2, cruz)
-			o:enfeite("Cruz", x - 0.35, x + 0.35, y + 0.43, y + 0.67, -1.24, -1.2, cruz)
-		end
-	end
 end
 
 -- Palete com caixas de papelão.

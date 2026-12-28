@@ -86,6 +86,10 @@ export type Spec = {
 	vehicle: boolean?, -- funciona dirigindo
 	offset: CFrame?, -- desloca o estilo em relação à peça do ponto
 	look: Look?, -- roupa do atendente
+	-- O que muda de um ponto para outro do mesmo tipo, pelos campos dele (ex.: uma prateleira para
+	-- cada produto). args entra no texto de action: "@chave" vira o texto traduzido e price, dinheiro.
+	-- active = false desliga o ponto. Mudou algo que não é campo? Chame ctx.interact.refresh(tipo).
+	view: ((fields: { [string]: any }) -> { args: { [string]: any }?, active: boolean? })?,
 	-- Alguém usou o ponto. Devolve um menu (abre), um texto (aviso) ou nil.
 	use: (player: any, point: any) -> any,
 	-- Alguém escolheu uma opção. Devolve um menu (troca), um texto (aviso, o menu fica
@@ -106,6 +110,7 @@ export type Point = {
 	price: number?,
 	icon: string?,
 	actionKey: string,
+	args: { [string]: any }?, -- do texto do botão
 	hold: number,
 	reach: number,
 	vehicle: boolean,
@@ -141,6 +146,9 @@ end
 function Interaction.checkSpec(spec: any): string?
 	if type(spec) ~= "table" or type(spec.use) ~= "function" then
 		return "precisa da função use"
+	end
+	if spec.view ~= nil and type(spec.view) ~= "function" then
+		return "view precisa ser uma função"
 	end
 	if spec.choose ~= nil and type(spec.choose) ~= "function" then
 		return "choose precisa ser uma função"
@@ -189,12 +197,13 @@ function Interaction.describe(id: string, spec: Spec, fields: { [string]: any })
 			elseif spec.style == "circulo" and spec.reach then spec.reach
 			else Interaction.REACH.circulo
 	end
+	local view = if spec.view then spec.view(fields) else {} :: any
 	local title, text = filled(fields.titulo), filled(fields.texto)
 	return {
 		id = id,
 		style = style,
 		color = color,
-		active = fields.ativo ~= false,
+		active = fields.ativo ~= false and view.active ~= false,
 		title = title,
 		titleKey = if title then nil else spec.title,
 		text = text,
@@ -202,6 +211,7 @@ function Interaction.describe(id: string, spec: Spec, fields: { [string]: any })
 		price = if type(fields.preco) == "number" then fields.preco else nil,
 		icon = spec.icon,
 		actionKey = spec.action or `core.interact.action.{style}`,
+		args = view.args,
 		hold = if style == "circulo" then 0 else spec.hold or 0,
 		reach = reach,
 		vehicle = spec.vehicle == true,

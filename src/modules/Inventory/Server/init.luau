@@ -9,8 +9,8 @@
 -- Para os outros módulos (ponha "Inventory" em dependencies):
 --   Inventory.define(id, item)             -- no init: registra um item (veja Shared/Items)
 --   Inventory.onUse(id, function(player, stack) return true end)
---        -- o que o item faz. true gasta um; false, "chave", valores? não gasta e diz por quê. Pode
---        -- demorar (task.wait): o item sai antes e volta se não foi gasto
+--        -- o que o item faz. true gasta um (com uma "chave", é o aviso no lugar do comum); false,
+--        -- "chave", valores? não gasta e diz por quê. Pode demorar (task.wait): o item sai antes e volta se não foi gasto
 --   Inventory.onUse(id, fn, { seconds, how = "comer" ou "beber", check })
 --        -- leva seconds com o item na mão e a animação how; só no fim chama fn. Trocar de
 --        -- item, largar ou morrer cancela. check(player, stack): dá para começar?
@@ -58,6 +58,9 @@ local DROP_ANGLES = { 0, 16, -16, 32, -32, 48, -48 }
 local FULL_SECONDS = 6 -- entre um aviso de "cheio" e outro
 local SAVE_SECONDS = 30 -- entre uma gravação e outra de quem larga itens
 local HAND = "ItemNaMao"
+local BACKPACK = "mochila" -- o item; vestida, deixa de ser item e abre a linha
+local WORN = "MochilaNasCostas"
+local WORN_SCALE = 0.95
 local GRIP = CFrame.new(0, 0.1, 0) -- onde a mão pega o item, a partir da base dele
 
 local context: Types.Context
@@ -186,6 +189,34 @@ Inventory.services = {
 		tool.Grip = GRIP
 		tool.Parent = character
 	end,
+	-- Põe (ou tira) a mochila das costas, para todos verem.
+	wear = function(player: any, item: Items.Item?)
+		local character = player.Character
+		local torso = character and character:FindFirstChild("UpperTorso")
+		local old = character and character:FindFirstChild(WORN)
+		if old then
+			old:Destroy()
+		end
+		if item == nil or torso == nil or not torso:IsA("BasePart") then
+			return
+		end
+		local model = Shape.build(item, WORN_SCALE)
+		model.Name = WORN
+		local base = model.PrimaryPart :: BasePart
+		-- A frente dela olha para trás, com as alças encostadas nas costas.
+		local back = torso.Size.Z / 2 + 0.36 * WORN_SCALE
+		model:PivotTo(torso.CFrame * CFrame.new(0, -torso.Size.Y / 2 - 0.1, back) * CFrame.Angles(0, math.pi, 0))
+		for _, part in model:GetChildren() do
+			if part:IsA("BasePart") then
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = if part == base then torso else base
+				weld.Part1 = part
+				weld.Parent = part
+				part.Anchored = false
+			end
+		end
+		model.Parent = character
+	end,
 	-- A animação de usar, que cada cliente faz (nil: parou).
 	animate = function(player: any, how: string?)
 		local character = player.Character
@@ -248,6 +279,12 @@ local function refreshHand(player: any)
 	hands[player] = if stack then { character = character, id = stack.id } else nil
 	Inventory.services.hold(player, if stack then catalog[stack.id] or Items.UNKNOWN else nil)
 	Inventory.SelectedChanged:Fire(player, stack)
+end
+
+-- As costas mostram a mochila vestida.
+local function refreshBack(player: any)
+	local bag = bagOf(player)
+	Inventory.services.wear(player, if bag and bag.backpack then catalog[BACKPACK] else nil)
 end
 
 local function send(player: any)
@@ -408,6 +445,7 @@ function Inventory.setBackpack(player: any, on: boolean): boolean
 	end
 	section.backpack = on
 	changed(player)
+	refreshBack(player)
 	return true
 end
 
@@ -454,6 +492,25 @@ function Inventory.clear(player: any, why: string, onlyIllegal: boolean?): { Rul
 	return if section then clear(player, section, why, onlyIllegal) else {}
 end
 
+-- Tira a mochila vestida e as que ele levava como item. Devolve quantas eram. Saem antes da cópia
+-- do /inv restore, porque continuam na cidade: caem no chão, vazias (decisão do dono em 28/12).
+local function losePacks(player: any): number
+	local bag, section = bagOf(player)
+	if bag == nil then
+		return 0
+	end
+	local carried = Rules.count(bag, BACKPACK)
+	Rules.take(bag, BACKPACK, carried)
+	if not section.backpack then
+		if carried > 0 then
+			changed(player)
+		end
+		return carried
+	end
+	Inventory.setBackpack(player, false)
+	return carried + 1
+end
+
 -- O jogador morreu.
 function Inventory.died(player: any, position: Vector3?)
 	stopUsing(player)
@@ -461,7 +518,12 @@ function Inventory.died(player: any, position: Vector3?)
 	if not config.loseOnDeath then
 		return
 	end
+	local backpacks = if position then losePacks(player) else 0
 	local lost = Inventory.clear(player, "death")
+	if position and backpacks > 0 then
+		secure(player)
+		Inventory.dropAt(position, BACKPACK, backpacks, nil, player)
+	end
 	if config.dropOnDeath and position and #lost > 0 then
 		-- Os itens continuam na cidade: a cópia do /inv restore os faria existir duas vezes.
 		table.remove(context.data.player(player).history, 1)
@@ -499,7 +561,7 @@ local function finish(player: any, bag: Rules.Bag, slot: number, stack: Rules.St
 	if not ok then
 		context.log:error("uso de %s: %s", stack.id, tostring(spent))
 	elseif spent then
-		context.hud.label(player, "baixo", "inventory.used", {
+		context.hud.label(player, "baixo", reason or "inventory.used", args or {
 			item = context.text((catalog[stack.id] or Items.UNKNOWN).name, nil, player),
 		}, { seconds = 2 })
 	else
@@ -657,6 +719,7 @@ local function apply(player: any, section: any, body: any): any
 	elseif body.op == "backpack" then
 		section.backpack = body.on
 		changed(player)
+		refreshBack(player)
 	elseif body.op == "restore" then
 		for index, old in section.history do
 			if old.at == body.at then
@@ -791,11 +854,18 @@ function Inventory.init(ctx: Types.Context)
 	for id, item in Items.BASE do
 		Inventory.define(id, item)
 	end
+	Inventory.onUse(BACKPACK, function(player: any): (boolean, string?)
+		if Inventory.hasBackpack(player) then
+			return false, "inventory.backpack.already"
+		end
+		return Inventory.setBackpack(player, true), "inventory.backpack.worn"
+	end)
 
 	ctx.data.onMessage(apply)
 	ctx.data.onPlayerReady(function(player: any)
 		vips[player] = if table.find(ctx.perms.groupsOf(player), VIP_GROUP) then true else nil
 		send(player)
+		refreshBack(player)
 	end)
 	ctx.perms.changed:Connect(function(player: any)
 		if player then
@@ -836,8 +906,10 @@ function Inventory.start()
 				Inventory.died(player, if root then root.Position - Vector3.new(0, 2.5, 0) else nil)
 			end)
 			character:WaitForChild("RightHand", 15)
+			character:WaitForChild("UpperTorso", 15)
 			if player.Character == character then
 				refreshHand(player)
+				refreshBack(player)
 			end
 		end
 		player.CharacterAdded:Connect(spawned)

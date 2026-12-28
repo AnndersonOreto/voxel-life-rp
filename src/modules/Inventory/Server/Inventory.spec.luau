@@ -254,7 +254,8 @@ return function(t)
 	-- Um Inventory com mundo falso: o jogador está em (0, 0, 0) e larga em (6, 0, 0).
 	local function setup()
 		local Inventory = Helpers.requireFresh(script.Parent)
-		local world = { now = 100, alive = true, held = {} :: { any }, moves = {} :: { string }, active = 0 }
+		local world =
+			{ now = 100, alive = true, held = {} :: { any }, worn = false, moves = {} :: { string }, active = 0 }
 		local player = Helpers.fakePlayer()
 		Inventory.services = {
 			now = function()
@@ -265,6 +266,9 @@ return function(t)
 			end,
 			find = function(userId: number)
 				return if userId == player.UserId then player else nil
+			end,
+			wear = function(_: any, item: any)
+				world.worn = item ~= nil
 			end,
 			root = function()
 				return if world.alive then { Position = Vector3.zero } else nil
@@ -384,13 +388,43 @@ return function(t)
 			expect.equal(Inventory.count(player, "agua"), 1)
 		end)
 
-		t.test("morrer perde tudo, menos a mochila; a staff devolve", function()
-			local Inventory, player, ctx = setup()
+		t.test("usar a mochila veste e abre a linha; a segunda não gasta", function()
+			local Inventory, player, ctx, world = setup()
+			Inventory.give(player, "mochila", 2)
+			expect.equal(Inventory.room(player, "mochila"), 16)
+			ctx.net.listeners.Act(player, 1, "use", 1, 0, 1)
+			expect.truthy(Inventory.hasBackpack(player) and world.worn)
+			expect.equal(ctx.hud.labels[1][3], "inventory.backpack.worn")
+			expect.equal(Inventory.count(player, "mochila"), 1)
+			expect.equal(Inventory.room(player, "mochila"), 26)
+			ctx.guard.now = 5
+			ctx.net.listeners.Act(player, 2, "use", 2, 0, 1)
+			expect.equal(ctx.hud.labels[2][3], "inventory.backpack.already")
+			expect.equal(Inventory.count(player, "mochila"), 1)
+		end)
+
+		t.test("quem morre perde a mochila, que cai vazia; /inv restore não a cria de novo", function()
+			local Inventory, player, ctx, world = setup()
 			Inventory.setBackpack(player, true)
+			Inventory.give(player, "agua", 20 * 16)
+			Inventory.give(player, "mochila", 1)
+			Inventory.died(player, Vector3.new(50, 0, 0))
+			expect.falsy(Inventory.hasBackpack(player) or world.worn)
+			expect.deepEqual(slotsOf(ctx, player), {})
+			expect.equal(#Inventory.ground.entries, 2)
+			for _, entry in Inventory.ground.entries do
+				expect.deepEqual(entry.stack, { id = "mochila", n = 1 })
+			end
+			ctx.commands.run(player, "inv restore", { target = { userId = 1, name = "Testador" } })
+			expect.equal(Inventory.count(player, "agua"), 20 * 16)
+			expect.equal(everywhere(Inventory, player, "mochila"), 2)
+		end)
+
+		t.test("morrer perde tudo; a staff devolve", function()
+			local Inventory, player, ctx = setup()
 			Inventory.give(player, "agua", 20)
 			Inventory.died(player, Vector3.zero)
 			expect.deepEqual(slotsOf(ctx, player), {})
-			expect.truthy(Inventory.hasBackpack(player))
 			expect.equal(#Inventory.ground.entries, 0)
 			Inventory.give(player, "suco", 1)
 			local target = { target = { userId = 1, name = "Testador" } }

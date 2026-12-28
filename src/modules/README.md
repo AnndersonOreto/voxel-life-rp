@@ -430,6 +430,18 @@ ctx.interact.on("venda", {
 })
 ```
 
+Se o texto do botão muda de um ponto para outro, use `view`, que recebe os campos do ponto:
+
+```lua
+action = "shop.action", -- "Comprar {item} por {price}"
+view = function(fields)
+	-- "@chave" vira o texto no idioma do jogador, e price vira dinheiro; active = false desliga o ponto
+	return { args = { item = `@inventory.item.{fields.produto}`, price = 10 }, active = true }
+end,
+```
+
+Mudou algo que não é campo do ponto, como o preço? `ctx.interact.refresh("venda")`.
+
 O que `use` e `choose` devolvem:
 
 - **um menu** (tabela): abre, ou troca o que está aberto;
@@ -610,6 +622,15 @@ level.AfkChanged:Connect(function(player, ausente) end)
 
 No cliente, os atributos do jogador `Level`, `Xp` e `Afk` dizem o mesmo, de qualquer jogador da cidade.
 
+## Lojas sem caixa (`Shop`)
+
+O produto fica à mostra na própria prateleira: o jogador chega perto, segura E, paga na hora (carteira; se não tiver tudo, cartão) e o item vai para o inventário. Tudo o que aparece numa loja tem de estar à venda.
+
+- **Produto novo:** uma linha em [Catalog.luau](Shop/Shared/Catalog.luau) (preço, freezer ou prateleira, cor da placa). O nome e o desenho vêm do item do Inventory.
+- **Prateleira nova:** um ponto `prateleira` com o campo `produto`, pela ferramenta do prédio ou dentro do jogo, com `/pontos edit`. O ponto fica onde o jogador para e olha para o móvel, que nasce 2,5 studs à frente.
+- **Quem desenha:** o servidor põe só um bloco invisível; cada cliente monta as prateleiras que estão perto. O móvel não aparece no Studio fora do Play.
+- `/shop list`, `/shop price <item> <valor>` e `/shop enable|disable <item>` valem na hora nesta cidade e em até 60 s nas outras. Desligado, a prateleira fica vazia, com "Em falta".
+
 ## Itens (`Inventory`)
 
 Ponha `"Inventory"` em `dependencies` e use, no servidor:
@@ -636,11 +657,13 @@ inventory.count(player, "peixe")
 inventory.selected(player) -- a pilha na mão, ou nil
 inventory.dropAt(position, "peixe", 3) -- no chão da cidade
 inventory.clear(player, "motivo", true) -- true: só os ilegais (prisão)
-inventory.setBackpack(player, true) -- a mochila do Mercado
+inventory.setBackpack(player, true) -- veste ou tira a mochila, sem gastar o item
 inventory.Changed:Connect(function(player) end)
 ```
 
 - `illegal = true` marca o que a polícia apreende.
+- **A mochila** é o item `mochila`: usar veste (abre a linha e aparece nas costas). Quem morre a perde, e ela cai no chão vazia.
+- `onUse` pode devolver `true, "chave", { args }`: gasta o item e mostra esse aviso no lugar do comum.
 - `data` (último valor de `give`) guarda algo só daquele item, como a munição; itens com `data` não empilham.
 - Os itens já registrados estão em [Items.luau](Inventory/Shared/Items.luau).
 - O desenho de um item em outra janela: `Icon.draw(quadro, item)` ([Icon.luau](Inventory/Shared/Icon.luau)).

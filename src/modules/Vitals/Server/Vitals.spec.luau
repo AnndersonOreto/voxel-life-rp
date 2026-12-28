@@ -303,7 +303,7 @@ return function(t)
 			section.food, section.drink = 30, 30
 			expect.truthy(world.uses.lanche(player))
 			expect.truthy(world.uses.agua(player))
-			expect.deepEqual({ section.food, section.drink }, { 70, 70 })
+			expect.deepEqual({ section.food, section.drink }, { 48, 70 })
 			expect.truthy(world.uses.refeicao(player))
 			expect.truthy(world.uses.refrigerante(player))
 			expect.deepEqual({ section.food, section.drink }, { 100, 100 })

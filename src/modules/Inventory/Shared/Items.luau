@@ -115,6 +115,22 @@ Items.BASE = {
 			{ size = { 0.56, 0.08, 0.12 }, at = { 0, 1.05, 0 }, color = "cinza" },
 		},
 	},
+	-- Usar é vestir (Server/init). A frente do desenho fica para fora das costas.
+	mochila = {
+		name = "inventory.item.mochila",
+		info = "inventory.item.mochila.info",
+		stack = 1,
+		pieces = {
+			{ size = { 1.3, 1.5, 0.62 }, at = { 0, 0.75, 0 }, color = "#2f5fae" },
+			{ size = { 1.1, 0.26, 0.5 }, at = { 0, 1.62, 0 }, color = "#2f5fae" },
+			{ size = { 0.96, 0.66, 0.2 }, at = { 0, 0.44, -0.4 }, color = "#244a89" },
+			{ size = { 0.98, 0.1, 0.22 }, at = { 0, 0.78, -0.41 }, color = "amarelo" },
+			{ size = { 1.02, 0.08, 0.04 }, at = { 0, 1.2, -0.32 }, color = "amarelo" },
+			{ size = { 0.4, 0.14, 0.14 }, at = { 0, 1.82, 0 }, color = "cinza" },
+			{ size = { 0.18, 1.2, 0.1 }, at = { -0.38, 0.8, 0.34 }, color = "cinza" },
+			{ size = { 0.18, 1.2, 0.1 }, at = { 0.38, 0.8, 0.34 }, color = "cinza" },
+		},
+	},
 	gazua = {
 		name = "inventory.item.gazua",
 		info = "inventory.item.gazua.info",

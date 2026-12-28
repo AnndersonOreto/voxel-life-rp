@@ -523,7 +523,7 @@ end
 --   interact.use(player, "venda", { preco = 10 })            -- o que o use do módulo devolve
 --   interact.choose(player, "venda", { preco = 10 }, "agua") -- e o choose
 function Helpers.fakeInteract(): any
-	local interact = { specs = {} :: { [string]: any }, closed = {} :: { any }, used = Signal.new() }
+	local interact = { specs = {} :: { [string]: any }, closed = {} :: { any }, used = Signal.new(), refreshed = 0 }
 	local function point(kind: string, fields: { [string]: any }?): any
 		return { id = `teste-{kind}-1`, kind = kind, fields = fields or {} }
 	end
@@ -531,6 +531,9 @@ function Helpers.fakeInteract(): any
 		local problem = Interaction.checkSpec(spec)
 		assert(problem == nil, problem)
 		interact.specs[kind] = spec
+	end
+	function interact.refresh(_kind: string)
+		interact.refreshed += 1
 	end
 	function interact.close(player: any)
 		table.insert(interact.closed, player)

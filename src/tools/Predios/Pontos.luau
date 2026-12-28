@@ -164,7 +164,7 @@ Pontos.EXIGIDOS = {
 	madeireira = { venda_tora = 2, serra = 2, entrega_de_mercadoria = 2 },
 	floresta = { arvore = 60 },
 	["base-jump"] = { salto = 1, pouso = 1 },
-	mercado = { caixa_do_mercado = 1, mochilas = 1, kits_medicos = 1, entrega_de_mercadoria = 1 },
+	mercado = { caixa_do_mercado = 1, prateleira = 14, entrega_de_mercadoria = 1 },
 	oficina = {
 		elevador = 4,
 		pintura = 1,

@@ -105,9 +105,8 @@ local function frente(o: Kit.Obra)
 	end
 	Moveis.bancoDePraca(em(o, -20.8, 0.06, -34.4, 0))
 	Moveis.bancoDePraca(em(o, 20.8, 0.06, -34.4, 0))
-	-- hortaliças e flores à venda na calçada
-	for i, x in { -26, -12 } do
-		C.hortifruti(em(o, x, 0.06, -28.8), 7, i)
+	for _, x in { -26, -12 } do
+		Moveis.planta(em(o, x, 0.06, -28.6), 6)
 	end
 	C.baiaDeCarrinhos(em(o, 24, 0.06, -28.6, -90), 8)
 	-- lateral da Rua do Sul

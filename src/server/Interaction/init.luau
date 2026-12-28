@@ -10,6 +10,7 @@
 --       choose = function(player, point, optionId) return "Comprado!" end,
 --   })
 --   ctx.interact.close(player) -- fecha o menu aberto por um ponto deste módulo
+--   ctx.interact.refresh("venda") -- o que spec.view devolve mudou (ex.: um preço): conta aos jogadores
 --   ctx.interact.used:Connect(fn(player)) -- alguém usou um ponto (de qualquer módulo)
 --
 -- Um campo mudou no ponto (/pontos set)? O cliente redesenha na hora, e quem estava com o
@@ -248,6 +249,16 @@ function Interaction.new(options: Options)
 			kinds[`{module}.{kind}`] = spec
 			for _, marker in markers.get(kind) do
 				add(module, spec, marker)
+			end
+		end
+
+		function api.refresh(kind: string)
+			for _, marker in markers.get(kind) do
+				local entry = entries[marker.id]
+				if entry then
+					publish(entry)
+					closeAll(entry, "core.interact.changed")
+				end
 			end
 		end
 

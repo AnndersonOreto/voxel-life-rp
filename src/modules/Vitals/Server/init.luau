@@ -412,7 +412,8 @@ local function registerItems(inventory: any)
 	end
 	for id, key in HEALS do
 		inventory.onUse(id, function(player: any): (boolean, string?)
-			return Vitals.heal(player, context.config[key]), "vitals.full.life"
+			local healed = Vitals.heal(player, context.config[key])
+			return healed, if healed then nil else "vitals.full.life"
 		end)
 	end
 end

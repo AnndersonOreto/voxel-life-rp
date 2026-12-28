@@ -1311,27 +1311,17 @@ return function(t)
 		end
 	end
 
-	t.test("mercado: caixas, seções, balcões, doca, mezanino e estacionamento", function()
+	t.test("mercado: prateleiras, caixas, doca, mezanino e estacionamento", function()
 		local alvo = lote("mercado", "servico", 0, 72, 66)
 		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
 		local pontos = contar(modelo)
-		for tipo, total in { caixa_do_mercado = #Mercado.CAIXAS, vaga = 16 } do
+		for tipo, total in { caixa_do_mercado = #Mercado.CAIXAS, vaga = 16, prateleira = #Mercado.PRATELEIRAS } do
 			expect.equal(pontos[tipo], total)
 		end
 		for _, tipo in
 			{
 				"atm",
-				"maquina_de_lanches",
 				"autoatendimento",
-				"mercearia",
-				"bebidas",
-				"congelados",
-				"hortifruti",
-				"mochilas",
-				"kits_medicos",
-				"padaria",
-				"acougue",
-				"frios",
 				"entrega_de_mercadoria",
 				"lanchonete",
 				"gerencia",

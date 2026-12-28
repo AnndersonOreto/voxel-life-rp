@@ -88,6 +88,9 @@
         "Salary": {
           "$path": "src/modules/Salary/Shared"
         },
+        "Shop": {
+          "$path": "src/modules/Shop/Shared"
+        },
         "Sprint": {
           "$path": "src/modules/Sprint/Shared"
         },
@@ -185,6 +188,9 @@
         "Salary": {
           "$path": "src/modules/Salary/Server"
         },
+        "Shop": {
+          "$path": "src/modules/Shop/Server"
+        },
         "Sprint": {
           "$path": "src/modules/Sprint/Server"
         },
@@ -281,6 +287,9 @@
           },
           "Punish": {
             "$path": "src/modules/Punish/Client"
+          },
+          "Shop": {
+            "$path": "src/modules/Shop/Client"
           },
           "Sprint": {
             "$path": "src/modules/Sprint/Client"

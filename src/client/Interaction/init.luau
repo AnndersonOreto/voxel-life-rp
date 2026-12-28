@@ -252,7 +252,7 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		AlwaysOnTop = true,
 		Active = true,
 		LightInfluence = 0,
-		Size = UDim2.fromOffset(300, 64),
+		Size = UDim2.fromOffset(460, 64), -- cabe "Segure para comprar Refrigerante por $20"
 		-- Em pixels, para ficar logo acima do nome em qualquer tela.
 		SizeOffset = Vector2.new(0, 0.78),
 		Enabled = false,
@@ -381,7 +381,14 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 			return
 		end
 		prompt.SizeOffset = Vector2.new(0, 0.78)
-		local action = text(item.point.actionKey)
+		local args: { [string]: any } = {}
+		for name, value in item.point.args or {} do
+			args[name] = if type(value) == "string" and string.sub(value, 1, 1) == "@"
+				then text(string.sub(value, 2))
+				elseif name == "price" and type(value) == "number" then money(value)
+				else value
+		end
+		local action = text(item.point.actionKey, args)
 		if item.point.hold > 0 then
 			action =
 				text("core.interact.hold", { action = string.lower(string.sub(action, 1, 1)) .. string.sub(action, 2) })

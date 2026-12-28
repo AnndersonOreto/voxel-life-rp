@@ -4,6 +4,8 @@
 --
 -- Regras do dono (26/12): quem morre perde tudo; o que é largado no chão fica 2 minutos e
 -- qualquer um pega; não existe "dar item", basta largar com Q.
+-- Mochila (28/12): é um item, que se veste ao usar. Quem morre perde a mochila, e ela cai no chão
+-- vazia: quem pega leva só a mochila.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

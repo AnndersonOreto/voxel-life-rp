@@ -189,6 +189,27 @@ return function(t)
 			expect.equal(pointOf(before).title, "Maria")
 		end)
 
+		t.test("view muda o texto e desliga; refresh publica o que não é campo", function()
+			local w = world()
+			local price, on = 10, true
+			w.api.on("venda", {
+				style = "botao",
+				use = print,
+				view = function(fields)
+					return { args = { item = fields.produto, price = price }, active = on }
+				end,
+			})
+			local marker = w.markers.add("loja-venda-1", "venda", { produto = "agua" })
+			expect.deepEqual(pointOf(marker).args, { item = "agua", price = 10 })
+			expect.truthy(pointOf(marker).active)
+			price, on = 12, false
+			expect.equal(pointOf(marker).args.price, 10)
+			w.api.refresh("venda")
+			expect.equal(pointOf(marker).args.price, 12)
+			expect.falsy(pointOf(marker).active)
+			expect.truthy(Rules.checkSpec({ use = print, view = 1 }))
+		end)
+
 		t.test("ponto de outro tipo fica quieto", function()
 			local w = shop()
 			local other = w.markers.add("loja-entrega-1", "entrega")
