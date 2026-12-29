@@ -164,6 +164,41 @@ function Malha.triangulos(o: Obra): number
 end
 
 -- Monta o modelo no lugar pedido. Só no Studio: as malhas ainda não são arquivos do Roblox.
+-- Uma malha de uma cor só, já virada em MeshPart. O centro da peça é o meio dela.
+function Malha.parte(
+	nome: string,
+	vertices: { Vector3 },
+	faces: { { number } },
+	t: Tinta,
+	escala: number,
+	cf: CFrame
+): MeshPart
+	local menor, maior = Vector3.one * math.huge, Vector3.one * -math.huge
+	for _, v in vertices do
+		menor, maior = menor:Min(v), maior:Max(v)
+	end
+	local meio = (menor + maior) / 2
+	local m = AssetService:CreateEditableMesh()
+	local ids = {}
+	for i, v in vertices do
+		ids[i] = m:AddVertex((v - meio) * escala)
+	end
+	for _, f in faces do
+		m:AddTriangle(ids[f[1]], ids[f[2]], ids[f[3]])
+	end
+	local parte =
+		AssetService:CreateMeshPartAsync(Content.fromObject(m), { CollisionFidelity = Enum.CollisionFidelity.Box })
+	parte.Name = nome
+	parte.Color = t.cor
+	parte.Material = t.material
+	parte.Transparency = t.transparencia or 0
+	parte.Reflectance = t.brilho or 0
+	parte.Anchored = true
+	parte.CanCollide = false
+	parte.CFrame = cf * CFrame.new(meio * escala)
+	return parte
+end
+
 function Malha.montar(o: Obra, tintas: { [string]: Tinta }, escala: number, cf: CFrame): Model
 	local modelo = Instance.new("Model")
 	for _, l in o.letreiros do
@@ -189,31 +224,7 @@ function Malha.montar(o: Obra, tintas: { [string]: Tinta }, escala: number, cf: 
 		placa.Parent = modelo
 	end
 	for nome, p in o.pecas do
-		local menor, maior = Vector3.one * math.huge, Vector3.one * -math.huge
-		for _, v in p.vertices do
-			menor, maior = menor:Min(v), maior:Max(v)
-		end
-		local meio = (menor + maior) / 2
-		local m = AssetService:CreateEditableMesh()
-		local ids = {}
-		for i, v in p.vertices do
-			ids[i] = m:AddVertex((v - meio) * escala)
-		end
-		for _, f in p.faces do
-			m:AddTriangle(ids[f[1]], ids[f[2]], ids[f[3]])
-		end
-		local parte =
-			AssetService:CreateMeshPartAsync(Content.fromObject(m), { CollisionFidelity = Enum.CollisionFidelity.Box })
-		local t = tintas[nome]
-		parte.Name = nome
-		parte.Color = t.cor
-		parte.Material = t.material
-		parte.Transparency = t.transparencia or 0
-		parte.Reflectance = t.brilho or 0
-		parte.Anchored = true
-		parte.CanCollide = false
-		parte.CFrame = cf * CFrame.new(meio * escala)
-		parte.Parent = modelo
+		Malha.parte(nome, p.vertices, p.faces, tintas[nome], escala, cf).Parent = modelo
 	end
 	return modelo
 end

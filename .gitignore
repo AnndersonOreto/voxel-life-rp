@@ -19,3 +19,9 @@ roblox.yml
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Malhas reduzidas de modelos 3D de terceiros (não publicar sem conferir a licença)
+src/tools/Malhas/Dados/
+
+# Python
+__pycache__/

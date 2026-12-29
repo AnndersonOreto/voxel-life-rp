@@ -1,0 +1,17 @@
+pintura 3000
+portas 1200
+teto 500
+preto 3700
+interior 900
+vidro 260
+lente 260
+cromo 500
+luz 160
+re 60
+lanterna 200
+pisca 60
+sireneV 260
+sireneA 260
+roda_aro 110
+roda_preto 430
+roda_pneu 420
