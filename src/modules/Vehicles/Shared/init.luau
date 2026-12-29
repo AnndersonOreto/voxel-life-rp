@@ -67,6 +67,9 @@ local manifest: Types.Manifest = {
 		Horn = { kind = "event", from = "client", args = { "boolean" }, rateLimit = { limit = 20, per = 4 } },
 		Lights = { kind = "event", from = "client", args = {}, rateLimit = TOGGLE },
 		Siren = { kind = "event", from = "client", args = {}, rateLimit = TOGGLE },
+		-- Trancar ou destrancar, e tirar os passageiros. Só o motorista. Respondem { notice?, done? }.
+		Lock = { kind = "function", args = {}, rateLimit = TOGGLE },
+		Eject = { kind = "function", args = {}, rateLimit = TOGGLE },
 	},
 }
 

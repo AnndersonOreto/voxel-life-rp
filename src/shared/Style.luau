@@ -142,6 +142,20 @@ Style.GymPass = {
 	cashButton = { rgb(255, 208, 66), rgb(255, 192, 10), rgb(168, 125, 0), rgb(43, 31, 0) },
 }
 
+-- Os controles do carro (escolha do dono em 29/12): o teclado, com as teclas coloridas por assunto.
+Style.CarKeys = {
+	panel = rgb(27, 31, 46),
+	edge = rgb(52, 58, 80),
+	key = rgb(40, 45, 64), -- tecla sem uso no carro
+	keyText = rgb(98, 106, 134),
+	base = rgb(16, 19, 29), -- grossura das teclas
+	ink = rgb(21, 25, 39), -- letra em cima da cor
+	drive = rgb(127, 245, 218),
+	lights = rgb(245, 184, 25),
+	doors = rgb(255, 147, 168),
+	other = rgb(207, 212, 224),
+}
+
 -- O Hospital (escolhas do dono em 28/12): o prontuário na prancheta, enquanto se está na maca, e as
 -- carteirinhas dos planos de saúde, azul para o Padrão e amarela para o Max.
 Style.Hospital = {

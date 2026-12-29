@@ -21,6 +21,9 @@ Rules.MODEL = "Modelo"
 Rules.HORN = "Buzina"
 Rules.LIGHTS = "Farol"
 Rules.SIREN = "Sirene"
+Rules.LOCKED = "Trancado"
+Rules.HEALTH = "Estado" -- de 0 a 100; o estrago é do VOX-77
+Rules.FUEL = "Tanque" -- de 0 a 100; o consumo é do VOX-77
 Rules.SEAT = "Lugar" -- no banco: o número dele
 
 Rules.ENTER_REACH = 5.5 -- da porta

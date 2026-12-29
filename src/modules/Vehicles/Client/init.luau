@@ -2,8 +2,11 @@
 -- Runtime dos veículos no cliente: desenha os carros por perto, toca os sons, mostra a velocidade e
 -- manda buzina, farol, sirene e sair. Dirigir está em Shared/Simulation.
 --
---   PC: W A S D, Espaço (freio de mão), K (buzina), L (farol), J (sirene), F (sair)
---   Controle: R2, L2, analógico, A (freio de mão), L3 (buzina), R1 (farol), L1 (sirene), B (sair)
+--   PC: W A S D, Espaço (freio de mão), K (buzina), L (farol), J (sirene), T (trancar), P (tirar
+--     os passageiros), I (controles), F (sair)
+--   Controle: R2, L2, analógico, A (freio de mão), L3 (buzina), R1 (farol), L1 (sirene), X (trancar),
+--     Y (tirar os passageiros), R3 (controles), B (sair)
+--   Toque: Touch.luau
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -11,19 +14,23 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local CoreSimulation = require(ReplicatedStorage.Shared.Core.Simulation)
+local Gears = require(ReplicatedStorage.Modules.Vehicles.Gears)
 local Keys = require(ReplicatedStorage.Shared.Core.Keys)
 local Models = require(ReplicatedStorage.Modules.Vehicles.Models)
 local Rules = require(ReplicatedStorage.Modules.Vehicles.Rules)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Body = require(script.Body)
+local Controls = require(script.Controls)
 local Sounds = require(script.Sounds)
+local Touch = require(script.Touch)
 
 local Vehicles = {}
 
 local SHOW, HIDE = 420, 480 -- studs: monta e desmonta o corpo do carro
 local NEAR_SECONDS = 0.5
-local HUD_SECONDS = 0.1
+local REVS_FOLLOW = 12 -- por segundo: o ponteiro do giro acompanha sem pular
 local HINT_SECONDS = 9
 local SKID = 14 -- studs/s de lado em que o pneu canta
 local HEIGHT = 7
@@ -34,7 +41,9 @@ type Car = {
 	body: Body.Body?,
 	sounds: Sounds.Sounds?,
 	taken: { [Instance]: boolean },
-	buttons: string?, -- farol e sirene, para o clique
+	buttons: string?, -- farol, sirene e tranca, para o clique
+	gear: number,
+	revs: number,
 }
 
 function Vehicles.start(ctx: Types.Context)
@@ -82,7 +91,7 @@ function Vehicles.start(ctx: Types.Context)
 		end
 		local model = Models.get(chassis:GetAttribute(Rules.MODEL))
 		if model then
-			cars[chassis] = { chassis = chassis, model = model, taken = {} }
+			cars[chassis] = { chassis = chassis, model = model, taken = {}, gear = 0, revs = Gears.IDLE }
 		end
 	end
 	CollectionService:GetInstanceAddedSignal(Rules.TAG):Connect(add)
@@ -143,7 +152,7 @@ function Vehicles.start(ctx: Types.Context)
 	end
 
 	-- Som e luz de um carro montado.
-	local function live(car: Car, now: number)
+	local function live(car: Car, now: number, dt: number)
 		local chassis, sounds, body = car.chassis, car.sounds, car.body
 		if sounds == nil or body == nil then
 			return
@@ -161,10 +170,15 @@ function Vehicles.start(ctx: Types.Context)
 		local speed = velocity:Dot(chassis.CFrame.LookVector)
 		local gas = if driver then number(chassis:GetAttribute(Rules.GAS)) else 0
 		local hand = driver and chassis:GetAttribute(Rules.HAND) == true
-		sounds:engine(driver, math.abs(speed) / car.model.topSpeed, math.abs(gas), car.model.pitch)
+		local revs
+		car.gear, revs = Gears.step(car.gear, speed, gas, car.model)
+		car.revs += (revs - car.revs) * (1 - math.exp(-REVS_FOLLOW * dt))
+		sounds:engine(driver, car.revs, math.abs(gas), car.model.pitch)
 		sounds:loop("horn", chassis:GetAttribute(Rules.HORN) == true)
 		sounds:loop("siren", chassis:GetAttribute(Rules.SIREN) == true)
-		local buttons = `{chassis:GetAttribute(Rules.LIGHTS)}{chassis:GetAttribute(Rules.SIREN)}`
+		local buttons = `{chassis:GetAttribute(Rules.LIGHTS)}{chassis:GetAttribute(Rules.SIREN)}{chassis:GetAttribute(
+			Rules.LOCKED
+		)}`
 		if car.buttons and car.buttons ~= buttons then
 			sounds:once("click")
 		end
@@ -192,7 +206,9 @@ function Vehicles.start(ctx: Types.Context)
 	local function ask(remote: string, ...: any)
 		local ok, reply = pcall(ctx.net.invoke, ctx.net, remote, ...)
 		if ok and type(reply) == "table" and reply.notice then
-			ctx.hud.sound("erro")
+			if not reply.done then
+				ctx.hud.sound("erro")
+			end
 			ctx.interact.notice(reply.notice)
 		end
 	end
@@ -232,7 +248,61 @@ function Vehicles.start(ctx: Types.Context)
 			ctx.net:fire("Siren")
 		end
 	end)
+	local function lock()
+		if mySeat() then
+			ask("Lock")
+		end
+	end
+	local function eject()
+		if mySeat() then
+			ask("Eject")
+		end
+	end
+	Keys.bind(keys, "Trancar", { Enum.KeyCode.T, Enum.KeyCode.ButtonX }, lock)
+	Keys.bind(keys, "TirarPassageiros", { Enum.KeyCode.P, Enum.KeyCode.ButtonY }, eject)
+	local controls = Controls.new(ctx, function()
+		local car, seat = mySeat()
+		return { driver = seat ~= nil and seat:IsA("VehicleSeat"), siren = car ~= nil and car.model.siren }
+	end)
+	Keys.bind(keys, "VerControles", { Enum.KeyCode.I, Enum.KeyCode.ButtonR3 }, controls.toggle)
 	Keys.mount(keys)
+
+	local touch: any = nil
+	task.spawn(function()
+		touch = Touch.new({
+			content = slot.content,
+			context = me:WaitForChild(CoreSimulation.CONTEXT_NAME),
+			texts = function()
+				return { gas = ctx.text("vehicles.gas"), brake = ctx.text("vehicles.brake") }
+			end,
+			horn = function(on)
+				if driving() then
+					ctx.net:fire("Horn", on)
+				end
+			end,
+			lights = function()
+				ctx.net:fire("Lights")
+			end,
+			siren = function()
+				ctx.net:fire("Siren")
+			end,
+			leave = leave,
+		})
+	end)
+	ctx.languageChanged:Connect(function()
+		if touch then
+			touch.relabel()
+		end
+	end)
+	local function onTouch(car: Car?, seat: any)
+		if touch then
+			local on = car ~= nil and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+			touch.show(if on then seat:IsA("VehicleSeat") else nil, car ~= nil and car.model.siren)
+		end
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+		onTouch(mySeat())
+	end)
 
 	local inside: Instance? = nil
 	local function changed(car: Car?, seat: any)
@@ -247,17 +317,26 @@ function Vehicles.start(ctx: Types.Context)
 		if car and seat:IsA("VehicleSeat") then
 			local input = UserInputService.PreferredInput
 			if input == Enum.PreferredInput.KeyboardAndMouse then
-				local hint = if car.model.siren then "vehicles.hint.siren" else "vehicles.hint"
-				ctx.hud.label("esquerda", ctx.text(hint), { seconds = HINT_SECONDS })
+				ctx.hud.label("esquerda", ctx.text("vehicles.hint"), { seconds = HINT_SECONDS })
 			end
 		else
 			ctx.hud.clear("esquerda")
-			slot.clear()
 		end
+		if car == nil then
+			slot.clear()
+			controls.close()
+		end
+		onTouch(car, seat)
 	end
 
 	-- A cada quadro -----------------------------------------------------------------------------
-	local sinceSort, sinceHud = NEAR_SECONDS, 0
+	local sinceSort = NEAR_SECONDS
+	local driverButtons = {
+		{ icon = "ajuda", use = controls.toggle },
+		{ icon = "cadeadoAberto", use = lock },
+		{ icon = "bota", use = eject },
+	}
+	local otherButtons = { { icon = "ajuda", use = controls.toggle }, { icon = "cadeadoAberto", on = false } }
 	RunService.PreRender:Connect(function(dt: number)
 		sinceSort += dt
 		if sinceSort >= NEAR_SECONDS then
@@ -273,32 +352,37 @@ function Vehicles.start(ctx: Types.Context)
 		for _, other in cars do
 			if other.body then
 				other.body:move(dt, parts, frames, ground)
-				live(other, now)
+				live(other, now, dt)
 			end
 		end
 		if #parts > 0 then
 			workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
 		end
-		sinceHud += dt
-		if car and sinceHud >= HUD_SECONDS then
-			sinceHud = 0
-			local speed = car.chassis.AssemblyLinearVelocity.Magnitude
-			slot.set({ speed = if speed < 0.5 then 0 else Rules.kmh(speed) })
+		if car then
+			local chassis = car.chassis
+			local speed = chassis.AssemblyLinearVelocity.Magnitude
+			local buttons = if seat:IsA("VehicleSeat") then driverButtons else otherButtons
+			buttons[2].icon = if chassis:GetAttribute(Rules.LOCKED) then "cadeado" else "cadeadoAberto"
+			local lights = chassis:GetAttribute(Rules.LIGHTS) == true
+			slot.set({
+				speed = if speed < 0.5 then 0 else Rules.kmh(speed),
+				gear = Gears.name(car.gear),
+				revs = car.revs,
+				lights = lights,
+				condition = number(chassis:GetAttribute(Rules.HEALTH)),
+				fuel = number(chassis:GetAttribute(Rules.FUEL)),
+				buttons = buttons,
+			})
+			if touch then
+				touch.render(lights, chassis:GetAttribute(Rules.SIREN) == true)
+			end
 		end
 	end)
 
-	-- O botão E: o lugar livre com a porta mais perto. No toque, também o de sair.
+	-- O botão E: o lugar livre com a porta mais perto.
 	ctx.interact.source(function(position: Vector3, humanoid: Humanoid): any
 		if humanoid.SeatPart then
-			local car, seat = mySeat()
-			if
-				car == nil
-				or UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
-				or car.chassis.AssemblyLinearVelocity.Magnitude > 3
-			then
-				return nil
-			end
-			return { key = seat, position = position, distance = 0, text = ctx.text("vehicles.leave"), use = leave }
+			return nil
 		end
 		local best: any, bestAt, bestDistance = nil, Vector3.zero, Rules.ENTER_REACH
 		local bestCar: Car? = nil
@@ -327,7 +411,12 @@ function Vehicles.start(ctx: Types.Context)
 			key = best,
 			position = bestAt,
 			distance = bestDistance,
-			text = ctx.text(if best:IsA("VehicleSeat") then "vehicles.drive" else "vehicles.enter"),
+			text = ctx.text(
+				if car.chassis:GetAttribute(Rules.LOCKED)
+					then "vehicles.locked"
+					elseif best:IsA("VehicleSeat") then "vehicles.drive"
+					else "vehicles.enter"
+			),
 			use = function()
 				ask("Enter", car.chassis, index)
 			end,

@@ -327,6 +327,93 @@ local DRAWINGS: { [string]: { Shape } } = {
 		{ kind = "line", width = 2.4, points = { { 12, 9.8 }, { 12, 14.4 } } },
 		{ kind = "rect", rect = { 10.8, 16, 2.4, 2.4, 1.2 } },
 	},
+	-- Os do carro.
+	cadeado = {
+		{
+			kind = "line",
+			width = 2.8,
+			points = { { 7.4, 11 }, { 7.4, 8 }, { 7.4, 8, 0, 0, 0, -6 }, { 16.6, 8, 0, -6, 0, 0 }, { 16.6, 11 } },
+		},
+		{ kind = "rect", rect = { 4.2, 10.4, 15.6, 11.2, 2 } },
+		{ kind = "line", width = 2.4, ink = true, points = { { 12, 14.4 }, { 12, 17.6 } } },
+	},
+	cadeadoAberto = {
+		{
+			kind = "line",
+			width = 2.8,
+			points = {
+				{ 7.4, 11 },
+				{ 7.4, 6.4 },
+				{ 7.4, 6.4, 0, 0, 0, -5.6 },
+				{ 16.6, 6.4, 0, -5.6, 0, 0 },
+				{ 16.6, 7.4 },
+			},
+		},
+		{ kind = "rect", rect = { 4.2, 10.4, 15.6, 11.2, 2 } },
+		{ kind = "line", width = 2.4, ink = true, points = { { 12, 14.4 }, { 12, 17.6 } } },
+	},
+	bota = {
+		{ kind = "rect", rect = { 5.6, 2.6, 8, 10.4, 1 } },
+		{ kind = "rect", rect = { 5.6, 11, 8, 8, 1 } },
+		{ kind = "rect", rect = { 7, 13.4, 13.6, 5.6, 2.6 } },
+		{ kind = "rect", rect = { 5.6, 19.6, 15, 2.2, 0.8 } },
+	},
+	ajuda = {
+		{
+			kind = "line",
+			width = 3.6,
+			points = {
+				{ 7.4, 8.2, 0, 0, 0, -3 },
+				{ 12, 4.2, -2.8, 0, 2.8, 0 },
+				{ 16.6, 8.4, 0, -2.6, 0, 3 },
+				{ 12, 14.6, 0, -3, 0, 0 },
+			},
+		},
+		{ kind = "rect", rect = { 9.9, 17.2, 4.2, 4.2, 2.1 } },
+	},
+	farol = {
+		{ kind = "fill", round = 1, points = { { 13, 5 }, { 13, 19 }, { 21.6, 12, 0, 6, 0, -6 } } },
+		{ kind = "line", width = 1.9, points = { { 2.4, 6 }, { 10.4, 6 } } },
+		{ kind = "line", width = 1.9, points = { { 2.4, 10 }, { 10.4, 10 } } },
+		{ kind = "line", width = 1.9, points = { { 2.4, 14 }, { 10.4, 14 } } },
+		{ kind = "line", width = 1.9, points = { { 2.4, 18 }, { 10.4, 18 } } },
+	},
+	buzina = {
+		{ kind = "rect", rect = { 2.6, 9, 6, 6, 1 } },
+		{ kind = "fill", round = 0.8, points = { { 6, 11 }, { 14, 4.6 }, { 14, 19.4 }, { 6, 13 } } },
+		{ kind = "line", width = 2, points = { { 17, 9, 0, 0, 1.6, 1.8 }, { 17, 15, 1.6, -1.8, 0, 0 } } },
+		{ kind = "line", width = 2, points = { { 19.4, 6, 0, 0, 3, 3.6 }, { 19.4, 18, 3, -3.6, 0, 0 } } },
+	},
+	sirene = {
+		{ kind = "rect", rect = { 6, 8, 12, 12, 6 } },
+		{ kind = "rect", rect = { 6, 13, 12, 5.4, 0.4 } },
+		{ kind = "rect", rect = { 3.8, 18.6, 16.4, 3, 1 } },
+		{ kind = "line", width = 2, points = { { 12, 2 }, { 12, 5 } } },
+		{ kind = "line", width = 2, points = { { 4, 5 }, { 6, 7 } } },
+		{ kind = "line", width = 2, points = { { 20, 5 }, { 18, 7 } } },
+	},
+	sair = {
+		{ kind = "rect", rect = { 3.6, 3, 9.6, 18, 1 } },
+		{ kind = "rect", rect = { 9.8, 11, 2, 2, 1 }, ink = true },
+		{ kind = "line", width = 2.4, points = { { 15, 12 }, { 21.4, 12 } } },
+		{ kind = "line", width = 2.4, points = { { 18.4, 8.6 }, { 21.8, 12 }, { 18.4, 15.4 } } },
+	},
+	freioDeMao = {
+		{ kind = "line", width = 2, points = arc(12, 12, 7, 0, 360) },
+		{ kind = "line", width = 2, points = { { 3, 6, 0, 0, -2, 3.6 }, { 3, 18, -2, -3.6, 0, 0 } } },
+		{ kind = "line", width = 2, points = { { 21, 6, 0, 0, 2, 3.6 }, { 21, 18, 2, -3.6, 0, 0 } } },
+		{
+			kind = "line",
+			width = 2,
+			points = {
+				{ 10.2, 15.6 },
+				{ 10.2, 8.8 },
+				{ 12.4, 8.8, 0, 0, 2.6, 0 },
+				{ 12.4, 12.8, 2.6, 0, 0, 0 },
+				{ 10.2, 12.8 },
+			},
+		},
+	},
 }
 
 function Icons.has(name: any): boolean

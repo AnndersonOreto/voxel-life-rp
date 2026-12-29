@@ -494,7 +494,7 @@ fome.release() -- devolve
 | `profissao`, `staff` | `{ text }`, já traduzido. `profissao` é só o nome da profissão |
 | `itens` | `{ items = { [1..9] = { icon, amount? } }, selected?, onSelect? }`: `icon` é um emoji ou o nome de um ícone de [Icons.luau](../shared/Icons.luau); no lugar dele, `draw` é uma função que desenha dentro do quadro. É do módulo Inventory |
 | `arma` | `{ name, icon?, ammo?, reserve? }` |
-| `veiculo` | `{ speed, fuel?, condition? }`, os dois últimos de 0 a 100. É do módulo Vehicles |
+| `veiculo` | `{ speed, gear?, revs?, lights?, fuel?, condition?, buttons? }`: `gear` é o texto da marcha, `revs` vai de 0 a 1, `fuel` e `condition` de 0 a 100, e `buttons` são até 3 `{ icon, on?, use? }`, de baixo para cima (`on = false` não clica). No toque, os pedais são desenhados em `slot.content`, e correr, inventário e itens somem. É do módulo Vehicles |
 | `celular` | É do módulo Phone. Para pôr um app no celular, veja [Celular](#celular-ctxphone) |
 | `correr`, `inventario` | `{}` mostra o botão perto do pulo, só no toque. O botão está em `slot.button`, para o `UIButton` de um `InputBinding` |
 
@@ -790,6 +790,8 @@ Vehicles.RanOver:Connect(function(vitima, motorista, dano, velocidade) end)
 - **Física:** só contas, em [Physics.luau](Vehicles/Shared/Physics.luau). O motor soma o peso da ladeira, por isso todo carro sobe as ruas. Servidor e previsão do cliente usam a mesma conta ([Simulation.luau](Vehicles/Shared/Simulation.luau)); as teclas viram atributos do chassi.
 - **Lataria:** vem de `ReplicatedStorage.Veiculos.<asset>`, montada por `Malhas.Preparar` ([guia](../../scripts/malhas/README.md)). Sem ela aparecem caixas do mesmo tamanho.
 - Carro vazio e parado fica preso no lugar; tombado, desvira em 2 s.
+- **Trancar e tirar passageiros:** `Vehicles.lock(player)` e `Vehicles.eject(player)`, só para quem está ao volante. O estado e a gasolina são os atributos `Rules.HEALTH` e `Rules.FUEL` do chassi (de 0 a 100): o velocímetro já mostra, e quem gasta é o VOX-77.
+- **Marchas e giro** ([Gears.luau](Vehicles/Shared/Gears.luau)) são só aparência e som. **Toque:** [Touch.luau](Vehicles/Client/Touch.luau). **Janela dos controles:** [Controls.luau](Vehicles/Client/Controls.luau); tecla nova do carro entra também na lista `LIST` dela.
 - **Atropelar:** até `safeSpeed` só empurra; em `lethalSpeed` tira 100 de vida.
 - Staff: `/vehicle spawn <modelo>`, `/vehicle flip`, `/vehicle remove` e `/vehicle clear`.
 

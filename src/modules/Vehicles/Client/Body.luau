@@ -153,7 +153,7 @@ function Body.new(chassis: BasePart, model: Models.Model, parent: Instance): Bod
 				spot.CFrame = from * CFrame.new(if index == 1 then -2 else 2, model.size.Y + 0.8, 0)
 				spot.Parent = main
 				local flash = Instance.new("PointLight")
-				flash.Color, flash.Range, flash.Brightness, flash.Enabled = color, 26, 3, false
+				flash.Color, flash.Range, flash.Brightness, flash.Enabled = color, 26, 1.1, false
 				flash.Parent = spot
 				table.insert(self.flashes, flash)
 			end

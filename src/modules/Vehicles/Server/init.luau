@@ -22,6 +22,11 @@ local Types = require(ReplicatedStorage.Shared.Core.Types)
 local Vehicles = {}
 
 Vehicles.RanOver = Signal.new()
+Vehicles.services = {
+	players = function(): { any }
+		return Players:GetPlayers()
+	end,
+}
 
 local FOLDER = "Veiculos"
 local STILL = 0.6 -- studs/s: abaixo disto está parado
@@ -89,6 +94,8 @@ function Vehicles.spawn(id: string, cf: CFrame): BasePart?
 	local size, offset = Rules.box(model)
 	local chassis = block("Chassi", size, cf * offset, model, car)
 	chassis:SetAttribute(Rules.MODEL, model.id)
+	chassis:SetAttribute(Rules.HEALTH, 100)
+	chassis:SetAttribute(Rules.FUEL, 100)
 	-- A cabine só serve para bater: sem peso, o carro fica baixo e não capota.
 	local top = model.clearance + size.Y
 	local roof = model.size.Y - top
@@ -238,6 +245,9 @@ function Vehicles.enter(player: any, chassis: any, index: number): string?
 	if seat.Occupant then
 		return "vehicles.err.taken"
 	end
+	if chassis:GetAttribute(Rules.LOCKED) then
+		return "vehicles.err.locked"
+	end
 	context.guard.allowTeleport(player)
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false) -- o Espaço é do freio de mão
 	humanoid:UnequipTools()
@@ -316,6 +326,37 @@ function Vehicles.leave(player: any, forced: boolean?): string?
 	return nil
 end
 
+-- Tranca ou destranca, para quem está ao volante. Devolve a chave do aviso e se está trancado.
+function Vehicles.lock(player: any): (string, boolean?)
+	local chassis = driving(player)
+	if chassis == nil then
+		return "vehicles.err.driver", nil
+	end
+	local locked = not chassis:GetAttribute(Rules.LOCKED)
+	chassis:SetAttribute(Rules.LOCKED, if locked then true else nil)
+	return if locked then "vehicles.locked.on" else "vehicles.locked.off", locked
+end
+
+-- O motorista tira todos os passageiros. Devolve quantos saíram, ou a chave do aviso.
+function Vehicles.eject(player: any): (number, string?)
+	local chassis = driving(player)
+	if chassis == nil then
+		return 0, "vehicles.err.driver"
+	end
+	if chassis.AssemblyLinearVelocity.Magnitude > context.config.leaveSpeed then
+		return 0, "vehicles.err.ejectMoving"
+	end
+	local total = 0
+	for _, other in Vehicles.services.players() do
+		if other ~= player and Vehicles.of(other) == chassis then
+			Vehicles.leave(other, true)
+			context.hud.label(other, "baixo", "vehicles.ejected.you", nil, { seconds = 4, sound = "erro" })
+			total += 1
+		end
+	end
+	return total, if total == 0 then "vehicles.err.alone" else nil
+end
+
 -- O banco esvaziou, por qualquer motivo (desceu, morreu, saiu do jogo).
 local function released(player: Player, humanoid: Humanoid, seat: BasePart?)
 	local index = seat and seat:GetAttribute(Rules.SEAT)
@@ -327,6 +368,8 @@ local function released(player: Player, humanoid: Humanoid, seat: BasePart?)
 	local car = chassis and cars[chassis :: BasePart]
 	if car and car.model.seats[index].driver then
 		car.chassis:SetAttribute(Rules.HORN, nil)
+		-- trancado é por dentro: sem motorista, ninguém teria como abrir (a chave é do VOX-76)
+		car.chassis:SetAttribute(Rules.LOCKED, nil)
 		context.log:debug("%s largou o volante", player.Name)
 	end
 end
@@ -418,8 +461,21 @@ function Vehicles.flip(chassis: BasePart)
 	car.tippedFor = 0
 end
 
+local function number(value: any): number
+	return if type(value) == "number" then value else 0
+end
+
 local function tend(car: Car, dt: number)
 	local chassis = car.chassis
+	-- Quem dirige pelo toque não passa pelo controle do Roblox: é daqui que o Level vê que ele está ativo.
+	local wheel: any = car.seats[1]
+	local gas, wish = number(chassis:GetAttribute(Rules.GAS)), number(chassis:GetAttribute(Rules.WISH))
+	if wheel.ThrottleFloat ~= gas then
+		wheel.ThrottleFloat = gas
+	end
+	if wheel.SteerFloat ~= wish then
+		wheel.SteerFloat = wish
+	end
 	if chassis.Anchored then
 		return
 	end
@@ -565,6 +621,17 @@ function Vehicles.init(ctx: Types.Context)
 		if chassis and cars[chassis].model.siren then
 			chassis:SetAttribute(Rules.SIREN, if chassis:GetAttribute(Rules.SIREN) then nil else true)
 		end
+	end)
+	ctx.net:handle("Lock", function(player: any)
+		local key, locked = Vehicles.lock(player)
+		return { notice = ctx.text(key, nil, player), done = locked ~= nil }
+	end)
+	ctx.net:handle("Eject", function(player: any)
+		local total, problem = Vehicles.eject(player)
+		if problem then
+			return reply(player, problem)
+		end
+		return { notice = ctx.plural("vehicles.ejected", total, nil, player), done = true }
 	end)
 	setCommands(ctx)
 end

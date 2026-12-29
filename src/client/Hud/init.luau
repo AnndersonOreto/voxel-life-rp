@@ -35,7 +35,7 @@ export type Slot = {
 	set: (view: any) -> (), -- mostra (ou muda) os valores
 	clear: () -> (), -- some da tela, mas o encaixe continua do módulo
 	release: () -> (), -- devolve o encaixe
-	content: CanvasGroup?, -- mapa e celular: onde o módulo desenha
+	content: any, -- mapa, celular e veiculo (só no toque): onde o módulo desenha
 	button: TextButton?, -- correr e inventario: o botão do toque, para um InputBinding
 	open: (() -> ())?, -- celular
 	close: (() -> ())?,
@@ -65,7 +65,14 @@ local function content(name: string, corner: UDim): CanvasGroup
 	return group
 end
 
-local frames: { [string]: CanvasGroup } = {
+local pads = Instance.new("Frame") -- os controles do carro, na tela toda
+pads.Name = "Controles"
+pads.BackgroundTransparency = 1
+pads.Size = UDim2.fromScale(1, 1)
+pads.Visible = false
+
+local frames: { [string]: GuiObject } = {
+	veiculo = pads,
 	mapa = content("Mapa", Style.Corner),
 	celular = content("Tela", UDim.new(0, 38)),
 }

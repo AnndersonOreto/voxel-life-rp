@@ -13,6 +13,8 @@ local Rules = require(ReplicatedStorage.Shared.Core.Hud)
 local Slot = require(ReplicatedStorage.Shared.Slot)
 local Style = require(ReplicatedStorage.Shared.Style)
 
+local Dial = require(script.Parent.Dial)
+
 local View = {}
 
 local DARK = Style.Colors.hud
@@ -23,6 +25,9 @@ local HELD = Color3.fromRGB(120, 134, 148) -- item na mão
 local DISC = 0.18 -- e das bolinhas dos ícones
 local PHONE = Vector2.new(286, 560) -- o aparelho
 local PHONE_LOW = 430 -- a altura dele no celular deitado: menos conteúdo, letras maiores
+-- Toque, dentro do carro: onde fica o botão do celular, a partir do canto de cima à direita.
+local CAR_PHONE = Vector2.new(-41, 162)
+local CAR_PHONE_PORTRAIT = 222 -- em pé, embaixo do dinheiro
 local PHONE_SHARE = 0.605 -- PC: quanto da altura da tela ele ocupa
 local FILL_TIME = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local PHONE_TIME = TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
@@ -40,7 +45,8 @@ export type Screen = {
 
 export type Options = {
 	parent: Instance,
-	frames: { [string]: CanvasGroup }, -- conteúdo do mapa e do celular (sobrevive às trocas de tela)
+	-- conteúdo do mapa, do celular e, no toque, dos controles do carro (sobrevive às trocas de tela)
+	frames: { [string]: GuiObject },
 	buttons: { [string]: TextButton }, -- toque nos botões redondos (idem)
 	onItem: (index: number) -> (),
 	onCash: () -> (),
@@ -192,6 +198,8 @@ function View.new(options: Options)
 	local setCrowded: (crowded: boolean) -> () = function() end
 	local setCovered: () -> () = function() end
 	local covered = false -- a janela de um módulo está na frente
+	local setCar: (on: boolean) -> () = function() end
+	local inCar = false -- o velocímetro está na tela
 	local phoneUp = false -- no toque, o telefone aberto esconde a barra de itens
 
 	-- Os efeitos com tempo, em cima das barras: ícone e relógio, lado a lado.
@@ -572,7 +580,7 @@ function View.new(options: Options)
 		end
 		updates.itens = function(view: any)
 			hasItems = view ~= nil
-			row.Visible = hasItems and not covered and not (touch and phoneUp)
+			row.Visible = hasItems and not covered and not (touch and (phoneUp or inCar))
 			if view == nil then
 				return
 			end
@@ -597,12 +605,12 @@ function View.new(options: Options)
 			end
 		end
 		setCovered = function()
-			row.Visible = hasItems and not covered and not (touch and phoneUp)
+			row.Visible = hasItems and not covered and not (touch and (phoneUp or inCar))
 		end
 		return row
 	end
 
-	local function info(parent: Instance, touch: boolean)
+	local function info(parent: Instance, touch: boolean, pixels: number)
 		local size = if touch then 0.72 else 1
 		local function panel(name: string): Frame
 			local frame = box({
@@ -647,45 +655,11 @@ function View.new(options: Options)
 			gunName.Text = view.name or ""
 		end
 
-		local car = panel("veiculo")
-		local dial = box({ LayoutOrder = 1, AutomaticSize = Enum.AutomaticSize.XY }, car)
-		list(dial, 0, { HorizontalAlignment = Enum.HorizontalAlignment.Center })
-		-- Largura fixa: a caixa não treme quando a velocidade muda de tamanho.
-		local speed = text({
-			LayoutOrder = 1,
-			AutomaticSize = Enum.AutomaticSize.None,
-			Size = UDim2.fromOffset(84, 40),
-			TextSize = 41,
-		}, dial)
-		local unit = text({ LayoutOrder = 2, FontFace = Style.Font, TextSize = 13, TextColor3 = SOFT }, dial)
-		unit.Text = "km/h"
-		local gauges = box({ LayoutOrder = 2, AutomaticSize = Enum.AutomaticSize.XY }, car)
-		list(gauges, 8)
-		local function gauge(name: string, color: Color3, order: number): (value: number?) -> ()
-			local row = box({ LayoutOrder = order, Size = UDim2.fromOffset(118, 16) }, gauges)
-			local cell = box({ Size = UDim2.fromOffset(16, 16) }, row)
-			Icons.draw(cell, name, color)
-			local set = capsule(row, color, {
-				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0, 22, 0.5, 0),
-				Size = UDim2.fromOffset(96, 8),
-			})
-			return function(value: number?)
-				row.Visible = value ~= nil
-				if value then
-					set(Rules.bar({ value = value }), nil)
-				end
-			end
-		end
-		local setFuel = gauge("gasolina", Style.Colors.cash, 1)
-		local setCondition = gauge("chave", Color3.fromRGB(220, 226, 238), 2)
-		updates.veiculo = function(view: any)
-			car.Visible = view ~= nil
-			if view then
-				speed.Text = tostring(math.floor(math.abs(view.speed or 0) + 0.5))
-				setFuel(view.fuel)
-				setCondition(view.condition)
-				gauges.Visible = view.fuel ~= nil or view.condition ~= nil
+		if not touch then
+			local _, _, show = Dial.new(parent, { pixels = pixels, scale = 1, button = 37, reach = 147 })
+			updates.veiculo = function(view: any)
+				show(view)
+				setCar(view ~= nil)
 			end
 		end
 	end
@@ -783,7 +757,7 @@ function View.new(options: Options)
 		end
 		table.clear(updates)
 		table.clear(extras)
-		quiet = false
+		quiet, inCar = false, false
 		table.clear(labels)
 		local touch = screen.touch
 		local layout: Rules.Layout = if touch then Rules.TOUCH else Rules.PC
@@ -944,7 +918,7 @@ function View.new(options: Options)
 			AutomaticSize = Enum.AutomaticSize.XY,
 		}, main)
 		list(stack, 8, { HorizontalAlignment = Enum.HorizontalAlignment.Right })
-		info(stack, touch)
+		info(stack, touch, scale)
 		local hint: Frame? = nil
 		local holders: { [string]: Frame } = {}
 		local asked: { [string]: boolean } = {}
@@ -989,6 +963,23 @@ function View.new(options: Options)
 		end
 		stack.Position = stackHome
 
+		-- No toque, o velocímetro fica embaixo, no meio, entre a direção e os pedais.
+		local pads = options.frames.veiculo
+		local dial: Frame? = nil
+		local phoneHome = if holders.celular then holders.celular.Position else UDim2.new()
+		if touch then
+			local place = box({ Name = "Velocimetro", Size = UDim2.fromScale(1, 1) }, main)
+			local made, middleX, show = Dial.new(place, { pixels = scale, scale = 0.62, button = 36, reach = 105 })
+			made.AnchorPoint = Vector2.new(0, 1)
+			made.Position = UDim2.new(0.5, -middleX, 1, if portrait then -206 else -6)
+			dial = place
+			pads.Parent = main
+			updates.veiculo = function(view: any)
+				show(view)
+				setCar(view ~= nil)
+			end
+		end
+
 		local hasPhone, phoneOpen, crowded = false, false, false
 		local function arrange()
 			if hint then
@@ -996,22 +987,36 @@ function View.new(options: Options)
 			end
 			if holders.celular then
 				holders.celular.Visible = hasPhone and not crowded
+				holders.celular.Position = if inCar
+					then UDim2.new(1, CAR_PHONE.X, 0, if portrait then CAR_PHONE_PORTRAIT else CAR_PHONE.Y)
+					else phoneHome
 			end
 			-- No toque, o telefone aberto (e o menu) ocupam o canto todo.
 			for _, name in { "correr", "inventario" } do
 				if holders[name] then
-					holders[name].Visible = asked[name] == true and not phoneOpen and not crowded
+					holders[name].Visible = asked[name] == true and not phoneOpen and not crowded and not inCar
 				end
 			end
 			main.Visible = not covered
+			pads.Visible = inCar and not phoneOpen and not crowded
+			if dial then
+				dial.Visible = pads.Visible
+			end
 			stack.Visible = not crowded and not (touch and phoneOpen)
 			layer.Visible = not (touch and (crowded or covered))
 			quiet = touch and crowded
 			for item, on in extras do
 				item.Visible = on and not quiet
 			end
-			-- No PC, arma e veículo sobem para cima do telefone.
-			stack.Position = if phoneOpen then stackHome - UDim2.fromOffset(0, phoneHeight + 12) else stackHome
+			-- No PC, a arma sobe para cima do telefone; o velocímetro, maior, vai para o lado dele.
+			if not phoneOpen then
+				stack.Position = stackHome
+			elseif inCar then
+				local beside = phoneHeight * PHONE.X / PHONE.Y + 14
+				stack.Position = stackHome - UDim2.fromOffset(beside, layout.item + 12)
+			else
+				stack.Position = stackHome - UDim2.fromOffset(0, phoneHeight + 12)
+			end
 		end
 		if touch then
 			for _, name in { "correr", "inventario" } do
@@ -1025,6 +1030,12 @@ function View.new(options: Options)
 					end
 					arrange()
 				end
+			end
+		end
+		setCar = function(on: boolean)
+			if on ~= inCar then
+				inCar = on
+				setCovered()
 			end
 		end
 		updates.celular = function(view: any)

@@ -13,6 +13,8 @@ local Preparar = {}
 
 local PASTA = "Veiculos" -- a mesma de Modules.Vehicles.Rules.ASSETS
 local FOLGA = 0.03
+-- No glTF a frente é +Z e no Roblox é -Z: o Import 3D guarda cada malha virada de costas.
+local VIRADA = CFrame.Angles(0, math.pi, 0)
 
 local function proporcao(v: Vector3): Vector3
 	return v / math.max(v.X, v.Y, v.Z)
@@ -38,7 +40,7 @@ function Preparar.carro(importado: Instance, montado: Model, nome: string): Mode
 		local nova = molde:Clone()
 		nova:ClearAllChildren()
 		nova.TextureID = ""
-		nova.Size, nova.CFrame = peca.Size, peca.CFrame
+		nova.Size, nova.CFrame = peca.Size, peca.CFrame * VIRADA
 		nova.Color, nova.Material = peca.Color, peca.Material
 		nova.Reflectance, nova.Transparency = peca.Reflectance, peca.Transparency
 		nova.CastShadow, nova.DoubleSided = peca.CastShadow, peca.DoubleSided

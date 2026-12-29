@@ -7,6 +7,7 @@ local ServerStorage = game:GetService("ServerStorage")
 return function(t)
 	local expect = t.expect
 	local Helpers = require(ServerStorage.Tests.Helpers)
+	local Gears = require(ReplicatedStorage.Modules.Vehicles.Gears)
 	local Models = require(ReplicatedStorage.Modules.Vehicles.Models)
 	local Physics = require(ReplicatedStorage.Modules.Vehicles.Physics)
 	local Rules = require(ReplicatedStorage.Modules.Vehicles.Rules)
@@ -216,6 +217,36 @@ return function(t)
 		end)
 	end)
 
+	t.describe("marchas", function()
+		local spec = { topSpeed = 70, reverseSpeed = 20 }
+		t.test("parado é N, de ré é R", function()
+			expect.equal(Gears.name((Gears.step(0, 0, 0, spec))), "N")
+			expect.equal(Gears.name((Gears.step(0, 0, -1, spec))), "R")
+			expect.equal(Gears.name((Gears.step(1, -10, -1, spec))), "R")
+		end)
+		t.test("sobe uma de cada vez até a última e desce até a primeira", function()
+			local gear, last = 0, 0
+			for speed = 1, spec.topSpeed do
+				local revs
+				gear, revs = Gears.step(gear, speed, 1, spec)
+				expect.truthy(gear == last or gear == last + 1, `{last} para {gear}`)
+				expect.truthy(revs >= Gears.IDLE and revs <= 1, revs)
+				last = gear
+			end
+			expect.equal(gear, #Gears.TOPS)
+			for speed = spec.topSpeed, 1, -1 do
+				gear = Gears.step(gear, speed, 0, spec)
+			end
+			expect.equal(gear, 1)
+		end)
+		t.test("em velocidade constante, não fica trocando", function()
+			for speed = 1, spec.topSpeed do
+				local gear = Gears.step(1, speed, 1, spec)
+				expect.equal((Gears.step(gear, speed, 1, spec)), gear)
+			end
+		end)
+	end)
+
 	t.describe("servidor", function()
 		local AT = CFrame.new(0, 6000, 0) -- longe da cidade
 		local function setup(config: any?)
@@ -285,6 +316,64 @@ return function(t)
 			expect.truthy(ctx.net.handlers.Enter(player, chassis, 9).notice)
 			expect.truthy(ctx.net.handlers.Enter(player, character, 1).notice)
 			character:Destroy()
+			Vehicles.remove(chassis)
+		end)
+		-- Senta de verdade: o SeatPart só muda depois de um passo da física.
+		local function sit(chassis: any, index: number, humanoid: any)
+			humanoid.RequiresNeck = false
+			humanoid.Parent.HumanoidRootPart.Anchored = false
+			for _, item in chassis.Parent:GetChildren() do
+				if item:GetAttribute(Rules.SEAT) == index then
+					item:Sit(humanoid)
+				end
+			end
+			local limit = os.clock() + 3
+			while humanoid.SeatPart == nil and os.clock() < limit do
+				task.wait()
+			end
+			expect.truthy(humanoid.SeatPart, "não sentou")
+		end
+		t.test("trancado, ninguém entra; só o motorista tranca", function()
+			local Vehicles, ctx = setup()
+			local chassis = Vehicles.spawn("patroller", AT)
+			expect.equal(chassis:GetAttribute(Rules.HEALTH), 100)
+			expect.equal(chassis:GetAttribute(Rules.FUEL), 100)
+			local driver, humanoid, body = person(AT.Position + Vector3.new(-6, 3, 0))
+			local other, _, otherBody = person(AT.Position + Vector3.new(6, 3, 0))
+			otherBody.HumanoidRootPart.Anchored = false
+			expect.falsy(ctx.net.handlers.Lock(other).done)
+			expect.falsy(chassis:GetAttribute(Rules.LOCKED))
+			sit(chassis, 1, humanoid)
+			expect.truthy(ctx.net.handlers.Lock(driver).done)
+			expect.truthy(chassis:GetAttribute(Rules.LOCKED))
+			expect.equal(Vehicles.enter(other, chassis, 2), "vehicles.err.locked")
+			ctx.net.handlers.Lock(driver)
+			expect.falsy(chassis:GetAttribute(Rules.LOCKED))
+			body:Destroy()
+			otherBody:Destroy()
+			Vehicles.remove(chassis)
+		end)
+		t.test("o motorista tira os passageiros, e o passageiro não tira ninguém", function()
+			local Vehicles, ctx = setup()
+			local chassis = Vehicles.spawn("patroller", AT)
+			local driver, first, body = person(AT.Position + Vector3.new(-6, 3, 0))
+			local guest, second, guestBody = person(AT.Position + Vector3.new(6, 3, 0))
+			Vehicles.services = {
+				players = function()
+					return { driver, guest }
+				end,
+			}
+			sit(chassis, 1, first)
+			expect.equal(select(2, Vehicles.eject(driver)), "vehicles.err.alone")
+			sit(chassis, 2, second)
+			expect.equal(select(2, Vehicles.eject(guest)), "vehicles.err.driver")
+			expect.equal((Vehicles.eject(driver)), 1)
+			-- (o banco só solta de vez um boneco completo, e este é uma peça só)
+			expect.falsy(second.Sit)
+			expect.truthy(first.Sit)
+			expect.equal(#ctx.hud.labels, 1)
+			body:Destroy()
+			guestBody:Destroy()
 			Vehicles.remove(chassis)
 		end)
 		t.test("quem não dirige não mexe em buzina, farol nem sirene", function()

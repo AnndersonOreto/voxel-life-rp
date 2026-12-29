@@ -200,7 +200,11 @@ function HudExample.new(ctx: Types.Context): (scene: string) -> ()
 				put("sprint", if stamina < 100 then { value = stamina } else nil)
 			end
 			if driving then
-				put("veiculo", { speed = 58 + math.sin(clock) * 12, fuel = 58, condition = 85 })
+				local wave = math.sin(clock)
+				put(
+					"veiculo",
+					{ speed = 58 + wave * 12, gear = "3", revs = 0.6 + wave * 0.2, fuel = 58, condition = 85 }
+				)
 			end
 			local camera = workspace.CurrentCamera
 			local character = Players.LocalPlayer.Character

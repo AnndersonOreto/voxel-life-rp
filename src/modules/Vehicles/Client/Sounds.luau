@@ -43,14 +43,11 @@ function Sounds.loop(self: Sounds, name: string, on: boolean)
 	end
 end
 
--- share: velocidade, de 0 a 1. gas: o pé no acelerador engrossa o som.
-function Sounds.engine(self: Sounds, on: boolean, share: number, gas: number, pitch: { number })
+-- revs: o giro, de 0 a 1 (Shared/Gears). gas: o pé no acelerador engrossa o som.
+function Sounds.engine(self: Sounds, on: boolean, revs: number, gas: number, pitch: { number })
 	self:loop("engine", on)
 	if on then
 		local sound = self.list.engine
-		-- 4 marchas: o giro sobe e cai a cada uma
-		local gear = math.min(share, 0.999) * 4
-		local revs = 0.35 * math.min(share, 1) + 0.65 * (gear % 1) * math.min(1, share * 6)
 		sound.PlaybackSpeed = pitch[1] + (pitch[2] - pitch[1]) * revs
 		sound.Volume = ASSETS.engine.volume * (0.55 + 0.45 * gas)
 	end
