@@ -42,7 +42,8 @@ local WIDE = {
 	tilt = 1.5,
 }
 
-export type Row = { name: string, value: string, look: string? } -- look: "gain" ou "loss"
+-- short: o nome no celular deitado, onde a linha é mais estreita. look: "gain" ou "loss".
+export type Row = { name: string, short: string?, value: string, look: string? }
 export type View = { name: string, title: string, state: string, leave: string, rows: { Row } }
 
 function Chart.new(parent: Instance, userId: number)
@@ -75,7 +76,7 @@ function Chart.new(parent: Instance, userId: number)
 		}, text)
 		return text
 	end
-	local title = outlined({ Name = "Titulo", FontFace = Style.FontBlack })
+	local title = outlined({ Name = "Titulo", FontFace = Style.FontBlack, TextColor3 = C.out })
 	local sub = outlined({ Name = "Detalhe" })
 
 	-- Prancheta ------------------------------------------------------------------------------------
@@ -161,6 +162,7 @@ function Chart.new(parent: Instance, userId: number)
 	}, stamp)
 
 	local count = 0
+	local listed: { Row } = {}
 	local function layout()
 		local size = gui.AbsoluteSize
 		if size.X < 1 or size.Y < 1 then
@@ -188,6 +190,10 @@ function Chart.new(parent: Instance, userId: number)
 		for index, row in rows do
 			row.frame.Position = UDim2.fromOffset(use.rows[1], use.rows[2] + (index - 1) * height)
 			row.frame.Size = UDim2.fromOffset(use.rows[3], height)
+			local one = listed[index]
+			if one then
+				row.name.Text = if small then one.short or one.name else one.name
+			end
 		end
 		stamp.Position = UDim2.fromOffset(use.stamp[1], use.stamp[2])
 		stamp.Size = UDim2.fromOffset(use.stamp[3], use.stamp[4])
@@ -236,12 +242,12 @@ function Chart.new(parent: Instance, userId: number)
 			return
 		end
 		header.Text, owner.Text, condition.Text, leave.Text = view.title, view.name, view.state, view.leave
-		count = math.min(#view.rows, MAX_ROWS)
+		listed, count = view.rows, math.min(#view.rows, MAX_ROWS)
 		for index, row in rows do
 			local one = view.rows[index]
 			row.frame.Visible = one ~= nil
 			if one then
-				row.name.Text, row.value.Text = one.name, one.value
+				row.value.Text = one.value
 				row.value.TextColor3 = if one.look then C[one.look] else C.ink
 			end
 		end

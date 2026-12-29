@@ -154,6 +154,7 @@ Style.Hospital = {
 	inkSoft = rgb(91, 107, 118),
 	line = rgb(201, 214, 220),
 	title = rgb(26, 167, 223),
+	out = rgb(215, 48, 56), -- "Você desmaiou" (cor do dono: D73038)
 	gain = rgb(26, 156, 80), -- tempo a menos e conta zerada
 	loss = rgb(214, 58, 58), -- o que ele pagou ou perdeu, e o carimbo
 	photo = rgb(207, 216, 226),

@@ -424,7 +424,7 @@ O módulo [Hospital](src/modules/Hospital) cuida de quem morre.
 
 1. **Caído:** o corpo fica no chão por 5 segundos. Quem é reanimado a tempo não perde nada. Hoje só a staff reanima; o Médico entra com a profissão dele.
 2. **Desmaiado:** sem socorro, o jogador acorda deitado numa maca do Hospital e espera 2 minutos. A tela mostra o prontuário: os descontos de tempo, a conta e o que ele perdeu (metade da carteira e todos os itens).
-3. **Alta:** ele levanta ao lado da maca, com a vida cheia.
+3. **Alta:** ele levanta ao lado da maca, com a vida cheia, e ouve um sininho.
 
 | | Preço | Usos | Conta | Tempo |
 | --- | --- | --- | --- | --- |
@@ -434,12 +434,13 @@ O módulo [Hospital](src/modules/Hospital) cuida de quem morre.
 
 - **Outros descontos:** VIP -40 s e Médico -30 s. Somam com o plano, e o mínimo é 10 s.
 - **Conta:** sai do banco e, se faltar, da carteira. Quem não tem tudo paga o que tiver, sem dívida.
-- **Planos:** no balcão "Planos de saúde", com o E. Um por vez: dá para contratar de novo quando os usos acabam. Quem tem o Padrão pode passar para o Max antes, e perde os usos que sobraram.
+- **Planos:** com o atendente da recepção, de frente para a porta, com o E. Um por vez: dá para contratar de novo quando os usos acabam. Quem tem o Padrão pode passar para o Max antes, e perde os usos que sobraram.
 - **Sair do jogo não adianta:** quem volta continua na maca (o tempo corre também fora). Quem sai caído volta já desmaiado.
 - **Preso** que morre volta para a cela, sem conta e sem maca.
 - São 5 macas na emergência; com todas ocupadas, usa os quartos do 2º andar.
 - `/plano` (ou `/healthplan`) mostra os usos que faltam. **Staff:** `/healthplan check <jogador>` (moderador), `/healthplan give <jogador> <padrao|max>` e `/healthplan remove <jogador>` (administrador), que valem também para quem está offline; `/revive` levanta quem está caído ou na maca.
-- Macas, quartos e balcão são pontos do mapa (`/pontos edit`). Preços, tempos e usos ficam na chave `Hospital`.
+- **Staff, na maca** (coordenador): `/hospital` lista quem está desmaiado e quanto falta; `/hospital release <jogador>` tira da maca agora; `/hospital time <jogador> <segundos>` aumenta o tempo (`30`) ou diminui (`-30`), até 30 minutos.
+- Macas, quartos e atendente são pontos do mapa (`/pontos edit`). Preços, tempos e usos ficam na chave `Hospital`.
 
 ## Corrida
 

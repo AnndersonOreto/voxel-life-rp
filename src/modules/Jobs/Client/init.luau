@@ -198,6 +198,7 @@ function Jobs.start(ctx: Types.Context)
 		sending, sure = false, false
 		local done = ok and type(reply) == "table" and reply.ok
 		local message = if ok and type(reply) == "table" then reply.message else ctx.text("core.interact.error")
+		ctx.hud.sound(if done then "concluido" else "erro")
 		if done then
 			if shown == id then
 				closeWindow()

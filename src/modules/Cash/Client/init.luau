@@ -171,6 +171,7 @@ function Cash.start(ctx: Types.Context)
 		onItem = function(index: number)
 			local ok, message = Cash.buyAsync(Rules.ITEMS[index].id)
 			if message then
+				context.hud.sound(if ok then "concluido" else "erro")
 				window.note(message, ok, NOTE_SECONDS)
 			end
 		end,

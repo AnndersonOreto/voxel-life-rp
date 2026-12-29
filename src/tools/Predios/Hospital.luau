@@ -293,13 +293,15 @@ local function recepcao(o: Kit.Obra)
 
 	-- balcão, de frente para a porta
 	local b = em(o, 0, y, 3)
-	H.balcao(b, 15, 3, VERDE)
+	H.balcao(b, 15, 2, VERDE)
 	b:caixa("Balcao", -7.5, -6.3, 0, 3.2, 0.8, 3.6, World.branco)
 	b:caixa("Balcao", 6.3, 7.5, 0, 3.2, 0.8, 3.6, World.branco)
-	for _, x in { -4.6, 0, 4.6 } do
+	for _, x in { -3.75, 3.75 } do
 		Moveis.cadeira(em(b, x, 0, 2.6), World.cinza)
 	end
-	b:ponto("recepcao", 0, 3, -3.6, 180)
+	-- no meio, o atendente dos planos de saúde: é o primeiro que se vê ao entrar
+	b:ponto("plano_de_saude", 0, 3, -3.6, 180)
+	b:ponto("recepcao", -5, 3, -3.6, 180)
 	-- painel suspenso sobre o balcão
 	b:caixa("Painel", -7.5, 7.5, 9.2, 11.4, 0, 0.4, VERDE)
 	b:letreiro("RECEPÇÃO", 0, 10.3, 0, 12, 1.8, VERDE, World.branco)
@@ -320,14 +322,6 @@ local function recepcao(o: Kit.Obra)
 	s:caixa("Totem", -0.8, 0.8, 0, 4.4, -0.4, 0.4, World.branco)
 	s:enfeite("Tela", -0.6, 0.6, 2.8, 4.1, -0.45, -0.4, VERDE, LUZ)
 	s:ponto("senha", 0, 3, -3, 180)
-
-	-- planos de saúde
-	local p = em(o, 16.4, y, -10.6, 90)
-	H.balcao(p, 9, 2, World.azulClaro)
-	Moveis.cadeira(em(p, -2.2, 0, 2.7), World.cinza)
-	Moveis.cadeira(em(p, 2.2, 0, 2.7), World.cinza)
-	p:ponto("plano_de_saude", 0, 3, -3.6, 180)
-	em(o, 21.7, y + 9.4, -10.6, 90):letreiro("PLANOS DE SAÚDE", 0, 0, 0, 12, 1.7, World.azulClaro, World.branco)
 
 	placa(o, "Emergência", -21.7, y + 10.4, 10, -90, 9)
 	placa(o, "Lanchonete", 21.7, y + 10.4, 8.6, 90, 9)

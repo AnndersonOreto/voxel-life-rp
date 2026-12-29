@@ -15,6 +15,7 @@ local StarterGui = game:GetService("StarterGui")
 local TextChatService = game:GetService("TextChatService")
 local UserInputService = game:GetService("UserInputService")
 
+local Click = require(ReplicatedStorage.Shared.Core.Click)
 local Keys = require(ReplicatedStorage.Shared.Core.Keys)
 local Net = require(ReplicatedStorage.Shared.Core.Net)
 local Rules = require(ReplicatedStorage.Shared.Core.Hud)
@@ -80,6 +81,8 @@ for _, name in { "correr", "inventario", "celular" } do
 	button.Size = UDim2.fromScale(1, 1)
 	button.Text = ""
 	button.ZIndex = 5
+	-- Abrir o celular e o inventário já tem som.
+	button:SetAttribute(Click.MUTE, name ~= "correr")
 	buttons[name] = button
 end
 
@@ -223,6 +226,13 @@ Hud.api = {
 			end,
 			clear = function(place: string)
 				clearLabel(place, moduleName)
+			end,
+			-- Um dos sons dos avisos, sozinho: a resposta de uma compra ou de um pedido.
+			sound = function(name: string)
+				if table.find(Rules.LABEL_SOUNDS, name) == nil then
+					error(`{moduleName}: a HUD não tem o som "{name}"`, 2)
+				end
+				Sounds.play(name)
 			end,
 			-- O jogador se machucou: a borda da tela fica vermelha por um instante (força de 0 a 1).
 			hurt = Hurt.show,

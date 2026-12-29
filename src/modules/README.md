@@ -511,7 +511,7 @@ ctx.hud.clear(player, "baixo")
 ```
 
 - `*Entre asteriscos*` o texto fica na cor de destaque. `accent` troca a cor por outra de `Style.Colors`: `{ accent = "espera" }` é a do tempo que falta.
-- `sound = "erro"` ou `sound = "concluido"` toca um som junto com o aviso.
+- `sound = "erro"`, `"concluido"` ou `"sininho"` toca um som junto com o aviso. Sem aviso, no cliente: `ctx.hud.sound("concluido")`.
 - Dois módulos no mesmo lugar: aparece o mais novo e, quando ele sai, volta o anterior. `clear` só tira o do próprio módulo.
 - Avisos curtos de resultado ("Você comprou...") continuam no `ctx.interact.notice`.
 - Valor que muda o tempo todo (velocidade, sprint): chame `set` no máximo uma vez por quadro.
@@ -566,6 +566,12 @@ ctx.phone.section({ app = "ajustes", group = "som", order = 20, draw = function(
 - **Idioma:** `ctx.setLanguage(player, "en")` no servidor, `ctx.setLanguage("en")` no cliente. O Phone guarda a escolha para todas as cidades.
 
 **Som:** todo som do jogo passa pelo volume geral do celular ([Audio.luau](../shared/Core/Audio.luau)): `sound.SoundGroup = Audio.group()` num `Sound`, ou `Audio.wire(player)` num `AudioPlayer`.
+
+**Botões:** todo botão da tela já faz o som de toque sozinho ([Click.luau](../shared/Core/Click.luau)); a janela nova não precisa fazer nada.
+
+- Compra ou pedido: quando o servidor responder, toque o resultado com `ctx.hud.sound("concluido")` ou `ctx.hud.sound("erro")`.
+- Botão com som próprio: `botao:SetAttribute("SemToque", true)`, nele ou em algo que o contém.
+- Botão que se apaga ao ser apertado: chame `Click.play()` antes de apagar.
 
 ## Compras com Robux e VIP
 
@@ -727,6 +733,7 @@ local hospital = ctx.getModule("Hospital")
 hospital.phase(player) -- "" (de pé), "down" (caído na rua) ou "bed" (na maca)
 hospital.rescue(player) -- reanima quem está caído, no mesmo lugar e sem perder nada; false: não estava caído
 hospital.wake(player) -- alta de quem está na maca
+hospital.extend(player, 30) -- mais tempo na maca (negativo: menos); devolve quanto falta, ou nil se ele não está nela
 ```
 
 - **Um módulo que mata** só zera a vida do `Humanoid`; o resto é do Hospital.

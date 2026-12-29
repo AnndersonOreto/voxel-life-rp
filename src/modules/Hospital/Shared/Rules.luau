@@ -3,6 +3,7 @@
 
 local Rules = {}
 
+Rules.MOST = 1800 -- segundos: o máximo que a staff deixa alguém na maca
 Rules.STAND = 5 -- a quantos studs do meio da maca, do lado dos pés, o jogador acorda em pé
 
 -- Na ordem da janela. Preço, usos e segundos ficam na configuração: padraoPrice, padraoUses...

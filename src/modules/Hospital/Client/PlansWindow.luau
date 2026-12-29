@@ -31,7 +31,9 @@ export type Card = {
 	big: string,
 	uses: number, -- usos acesos
 	most: number,
-	lines: string,
+	bill: string, -- os dois benefícios
+	time: string,
+	change: string, -- embaixo do tempo, em cinza
 	buy: string,
 	canBuy: boolean,
 	note: string,
@@ -90,12 +92,12 @@ function PlansWindow.new(options: Options)
 		plate("Sombra", Color3.new(), UDim2.fromOffset(6, 38), full, 34, card).BackgroundTransparency = 0.72
 		plate("Espessura", look.edge, UDim2.fromOffset(0, EDGE), full, 26, card)
 		local body = plate("Corpo", Color3.new(1, 1, 1), UDim2.new(), full, 26, card)
-		local line = HEADER / CARD.Y
+		local edge = HEADER / CARD.Y
 		make("UIGradient", {
 			Color = ColorSequence.new({
 				ColorSequenceKeypoint.new(0, look.accent),
-				ColorSequenceKeypoint.new(line, look.accent),
-				ColorSequenceKeypoint.new(line + 0.001, C.body[1]),
+				ColorSequenceKeypoint.new(edge, look.accent),
+				ColorSequenceKeypoint.new(edge + 0.001, C.body[1]),
 				ColorSequenceKeypoint.new(1, C.body[2]),
 			}),
 			Rotation = 90,
@@ -127,15 +129,14 @@ function PlansWindow.new(options: Options)
 			dots[dot] =
 				plate("Uso", C.off, UDim2.fromOffset(36 + (dot - 1) * 55, 206), UDim2.fromOffset(46, 18), 0, card)
 		end
-		local lines = label({
-			Name = "Beneficios",
-			FontFace = Style.FontBold,
-			LineHeight = 1.35,
-			Position = UDim2.fromOffset(36, 250),
-			Size = UDim2.fromOffset(568, 100),
-			TextSize = 24,
-			TextYAlignment = Enum.TextYAlignment.Top,
-		}, card)
+		local function line(name: string, y: number, height: number, props: { [string]: any }): TextLabel
+			props.Name = name
+			props.Position, props.Size = UDim2.fromOffset(36, y), UDim2.fromOffset(568, height)
+			return label(props, card)
+		end
+		local bill = line("Conta", 242, 36, { FontFace = Style.FontBold, TextSize = 25 })
+		local time = line("Tempo", 284, 36, { FontFace = Style.FontBold, TextSize = 25 })
+		local change = line("DeParaTempo", 320, 32, { TextColor3 = C.muted, TextSize = 24 })
 		local button, setButton = Pieces.button("Contratar", 10, 6, 28, C.hover, frame)
 		button.Activated:Connect(function()
 			options.onBuy(plan.id)
@@ -147,7 +148,8 @@ function PlansWindow.new(options: Options)
 			button = button,
 			note = note,
 			render = function(view: Card)
-				title.Text, big.Text, lines.Text = view.title, view.big, view.lines
+				title.Text, big.Text = view.title, view.big
+				bill.Text, time.Text, change.Text = view.bill, view.time, view.change
 				for dot, one in dots do
 					one.Visible = dot <= view.most
 					one.BackgroundColor3 = if dot <= view.uses then look.accent else C.off

@@ -62,10 +62,41 @@ local manifest: Types.Manifest = {
 	Permissions = {
 		["hospital.use"] = { description = "hospital.perm.use", default = "default" },
 		["hospital.check"] = { description = "hospital.perm.check", default = "moderador" },
+		["hospital.bed"] = { description = "hospital.perm.bed", default = "coordenador" },
 		["hospital.plan"] = { description = "hospital.perm.plan", default = "administrador" },
 	},
 
 	Commands = {
+		hospital = {
+			description = "hospital.cmd.bed",
+			icon = "🏥",
+			permission = "hospital.bed",
+			subcommands = {
+				release = {
+					description = "hospital.cmd.release",
+					icon = "🚶",
+					permission = "hospital.bed",
+					args = { TARGET },
+					log = true,
+				},
+				time = {
+					description = "hospital.cmd.time",
+					icon = "⏱️",
+					permission = "hospital.bed",
+					args = {
+						TARGET,
+						{
+							name = "seconds",
+							type = "integer",
+							label = "hospital.arg.seconds",
+							min = -Rules.MOST,
+							max = Rules.MOST,
+						},
+					},
+					log = true,
+				},
+			},
+		},
 		healthplan = {
 			description = "hospital.cmd.plan",
 			icon = "🩺",

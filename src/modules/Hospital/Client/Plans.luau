@@ -37,6 +37,7 @@ function Plans.start(ctx: Types.Context, have: () -> (string, number)): { render
 		for index, one in Rules.PLANS do
 			local id = one.id
 			local mine = plan == id
+			local cut: number = config[`{id}Seconds`]
 			local most = math.max(config[`{id}Uses`], if mine then uses else 0)
 			local refusal = Rules.refusal(plan, id)
 			local price = if one.pays == "cash"
@@ -65,9 +66,14 @@ function Plans.start(ctx: Types.Context, have: () -> (string, number)): { render
 					else ctx.text("hospital.window.uses", { uses = most }),
 				uses = if mine then uses else most,
 				most = most,
-				lines = ctx.text("hospital.window.bill")
-					.. "\n"
-					.. ctx.text("hospital.window.time", { seconds = config[`{id}Seconds`] }),
+				bill = ctx.text("hospital.window.bill"),
+				time = ctx.text("hospital.window.time", { seconds = cut }),
+				change = ctx.text("hospital.window.time.change", {
+					from = Text.clock(config.bedSeconds),
+					to = Text.clock(
+						Rules.seconds(config.bedSeconds, config.leastSeconds, { { id = id, seconds = cut } })
+					),
+				}),
 				buy = if mine
 					then ctx.text("hospital.window.have")
 					elseif refusal then ctx.text("hospital.window.covered")
@@ -113,6 +119,7 @@ function Plans.start(ctx: Types.Context, have: () -> (string, number)): { render
 				look = if good and reply.ok then "bom" else "ruim",
 			}
 			notes[id] = note
+			ctx.hud.sound(if note.look == "bom" then "concluido" else "erro")
 			render()
 			task.delay(NOTE_SECONDS, function()
 				if notes[id] == note then

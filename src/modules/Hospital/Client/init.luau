@@ -24,13 +24,14 @@ type State = { phase: string, till: number, report: any, bed: CFrame?, plan: str
 local state: State = { phase = "", till = 0, report = {}, plan = "", uses = 0 }
 
 local function minus(seconds: number): string
-	return `−{Text.clock(seconds)}`
+	return `-{Text.clock(seconds)}`
 end
 
 -- As linhas do prontuário.
 local function rowsOf(ctx: Types.Context, report: any): { Chart.Row }
-	local function money(amount: number): string
-		return Text.money(ctx.language(), amount)
+	-- O que ele pagou ou perdeu vai com o sinal: -$300.
+	local function paid(amount: number): string
+		return Text.money(ctx.language(), if amount > 0 then -amount else 0)
 	end
 	local rows: { Chart.Row } = { { name = ctx.text("hospital.chart.total"), value = Text.clock(report.total or 0) } }
 	for _, cut in report.cuts or {} do
@@ -43,7 +44,7 @@ local function rowsOf(ctx: Types.Context, report: any): { Chart.Row }
 	local bill, lost = report.bill or 0, report.lost or 0
 	table.insert(rows, {
 		name = ctx.text("hospital.chart.bill"),
-		value = money(bill),
+		value = paid(bill),
 		look = if bill > 0 then "loss" else "gain",
 	})
 	if report.uses then
@@ -59,7 +60,8 @@ local function rowsOf(ctx: Types.Context, report: any): { Chart.Row }
 	end
 	table.insert(rows, {
 		name = ctx.text("hospital.chart.lost"),
-		value = money(lost),
+		short = ctx.text("hospital.chart.lost.short"),
+		value = paid(lost),
 		look = if lost > 0 then "loss" else nil,
 	})
 	return rows
@@ -158,7 +160,7 @@ function Hospital.start(ctx: Types.Context)
 			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if bed and character and root and (root.Position - bed.Position).Magnitude < NEAR_STUDS then
 				arrived = true
-				leaveView = View.open(bed, { character })
+				leaveView = View.open(bed)
 			elseif os.clock() - since > LATE_SECONDS then
 				arrived = true
 			end

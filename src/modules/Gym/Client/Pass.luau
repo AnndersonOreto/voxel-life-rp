@@ -88,6 +88,7 @@ function Pass.start(ctx: Types.Context)
 	local function say(where: string, text: string, ok: boolean)
 		local note: Note = { text = text, look = if ok then "bom" else "ruim" }
 		notes[where] = note
+		ctx.hud.sound(if ok then "concluido" else "erro")
 		render()
 		task.delay(NOTE_SECONDS, function()
 			if notes[where] == note then

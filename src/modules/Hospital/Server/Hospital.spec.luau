@@ -265,6 +265,35 @@ return function(t)
 			expect.equal(Hospital.phase(ana), "")
 		end)
 
+		t.test("/hospital: quem está na maca, tirar dela e mudar o tempo", function()
+			local Hospital, ctx, world, join, _, toBed = setup()
+			local ana = join(1)
+			Hospital.services.players = function()
+				return { ana }
+			end
+			local target = { userId = 1, name = "J1" }
+			local function run(path: string, args: any): any
+				return ctx.commands.run(ana, path, args)[1]
+			end
+			expect.equal(run("hospital", {}).key, "hospital.bed.none")
+			expect.equal(run("hospital release", { target = target }).key, "hospital.err.notInBed")
+			expect.equal(run("hospital time", { target = target, seconds = 30 }).key, "hospital.err.notInBed")
+			local away = { userId = 9, name = "Longe" }
+			expect.equal(run("hospital release", { target = away }).key, "hospital.err.notHere")
+			toBed(ana)
+			expect.equal(run("hospital", {}).args.time, "2:00")
+			expect.equal(run("hospital time", { target = target, seconds = 30 }).args.time, "2:30")
+			expect.equal(ctx.data.player(ana).till, world.now + 150)
+			expect.equal(run("hospital time", { target = target, seconds = -60 }).args.time, "1:30")
+			expect.equal(run("hospital time", { target = target, seconds = 1800 }).args.time, "30:00")
+			expect.equal(run("hospital time", { target = target, seconds = -1800 }).key, "hospital.bed.released")
+			expect.equal(Hospital.phase(ana), "")
+			toBed(ana)
+			expect.equal(run("hospital release", { target = target }).key, "hospital.bed.released")
+			expect.equal(Hospital.phase(ana), "")
+			expect.equal(ctx.hud.labels[1][5].sound, "sininho")
+		end)
+
 		t.test("sair do jogo não escapa: quem estava caído paga ao voltar, e a maca continua", function()
 			local Hospital, ctx, world, join, kill, toBed = setup()
 			local ana, bia = join(1), join(2)

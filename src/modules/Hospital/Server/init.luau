@@ -6,6 +6,7 @@
 --   Hospital.phase(player)   -- "" (bem), "down" (caído na rua) ou "bed" (desmaiado na maca)
 --   Hospital.rescue(player)  -- reanima quem está caído, no lugar, sem conta nem perda (o Médico)
 --   Hospital.wake(player)    -- acorda agora quem está na maca
+--   Hospital.extend(player, segundos) -- mais (ou menos) tempo na maca
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -274,10 +275,28 @@ function Hospital.wake(player: any): boolean
 		Hospital.services.put(player, CFrame.lookAlong(stand, look), false)
 	end
 	clear(player, section)
+	-- O sininho de quem acordou.
 	context.hud.label(player, "baixo", if bill > 0 then "hospital.awake.bill" else "hospital.awake", {
 		amount = money(player, bill),
-	}, { seconds = 6 })
+	}, { seconds = 6, sound = "sininho" })
 	return true
+end
+
+-- Muda quanto falta para quem está na maca. Devolve quantos segundos ficaram (0: já acordou), ou nil
+-- se ele não está numa.
+function Hospital.extend(player: any, seconds: number): number?
+	local section = context.data.player(player)
+	if section == nil or section.phase ~= "bed" then
+		return nil
+	end
+	local now = Hospital.services.now()
+	local left = math.clamp(section.till - now + seconds, 0, Rules.MOST)
+	section.till = now + left
+	if left > 0 or not Hospital.wake(player) then
+		send(player, section)
+	end
+	context.data.saveNow(player)
+	return left
 end
 
 function Hospital.rescue(player: any): boolean
@@ -411,6 +430,50 @@ local function registerCommands(commands: any)
 	end)
 	commands.on("healthplan remove", function(call)
 		change(call, "", "hospital.removed")
+	end)
+
+	commands.on("hospital", function(call)
+		local found = 0
+		for _, player in Hospital.services.players() do
+			local section = context.data.player(player)
+			if section and section.phase == "bed" then
+				found += 1
+				call.reply("hospital.bed.who", {
+					name = player.Name,
+					time = Text.clock(section.till - Hospital.services.now()),
+				})
+			end
+		end
+		if found == 0 then
+			call.reply("hospital.bed.none")
+		end
+	end)
+	-- Quem está na maca, ou nil (e a resposta já foi dada).
+	local function patient(call: any): any
+		local target = call.args.target
+		local player = Hospital.services.find(target.userId)
+		if player == nil then
+			call.fail("hospital.err.notHere", { name = target.name })
+		elseif Hospital.phase(player) ~= "bed" then
+			call.fail("hospital.err.notInBed", { name = target.name })
+		else
+			return player
+		end
+		return nil
+	end
+	commands.on("hospital release", function(call)
+		local player = patient(call)
+		if player and Hospital.wake(player) then
+			call.ok("hospital.bed.released", { name = call.args.target.name })
+		end
+	end)
+	commands.on("hospital time", function(call)
+		local player = patient(call)
+		local left = player and Hospital.extend(player, call.args.seconds)
+		if left then
+			local args = { name = call.args.target.name, time = Text.clock(left) }
+			call.ok(if left > 0 then "hospital.bed.time" else "hospital.bed.released", args)
+		end
 	end)
 end
 

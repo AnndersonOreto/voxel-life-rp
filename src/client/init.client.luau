@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Audio = require(ReplicatedStorage.Shared.Core.Audio)
+local Click = require(ReplicatedStorage.Shared.Core.Click)
 local CommandsClient = require(ReplicatedStorage.Shared.Core.Commands.Client)
 local GameInfo = require(ReplicatedStorage.Shared.GameInfo)
 local Hud = require(script.Hud)
@@ -24,6 +25,9 @@ Style.applyChat(game:GetService("TextChatService"))
 
 -- O volume geral, que o jogador ajusta no celular.
 Audio.start()
+
+-- O toque de todos os botões.
+task.spawn(Click.start)
 
 -- Avisos do servidor (vendas, pagamentos e punições feitos enquanto o jogador estava fora).
 task.spawn(Notices.client, Logger.new("Notices"))

@@ -68,7 +68,9 @@ function Eco.start(ctx: Types.Context)
 				local ok, reply = pcall(function()
 					return ctx.net:invoke("Move", kind, amount)
 				end)
-				if ok and type(reply) == "table" then
+				local done = ok and type(reply) == "table"
+				ctx.hud.sound(if done and reply.ok then "concluido" else "erro")
+				if done then
 					window.answer(reply.ok, reply.message)
 				else
 					window.answer(false, ctx.text("core.interact.error"))

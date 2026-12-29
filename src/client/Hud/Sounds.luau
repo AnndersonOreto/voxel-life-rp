@@ -16,6 +16,8 @@ local ASSETS: { [string]: { Sound } } = {
 	-- Junto com um aviso (Hud.LABEL_SOUNDS): não deu, e terminou bem.
 	erro = { { asset = 124387798635805, volume = 0.5, speed = 1 } },
 	concluido = { { asset = 9126073318, volume = 0.6, speed = 1 } },
+	-- Um toque só, baixo: o jogador acordou na maca.
+	sininho = { { asset = 9114058905, volume = 1, speed = 1 } },
 }
 
 local players: { [string]: { AudioPlayer } } = {}

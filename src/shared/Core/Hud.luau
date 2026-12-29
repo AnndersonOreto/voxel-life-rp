@@ -28,7 +28,7 @@ Hud.LABELS = { "baixo", "esquerda", "centro" }
 Hud.CENTER_SECONDS = 4
 Hud.MAX_SECONDS = 600
 -- O som que pode tocar junto com um aviso (src/client/Hud/Sounds).
-Hud.LABEL_SOUNDS = { "erro", "concluido" }
+Hud.LABEL_SOUNDS = { "erro", "concluido", "sininho" }
 
 -- As barras, de cima para baixo. A cor é a do ícone e a da barra.
 Hud.BARS = { "sprint", "vida", "fome", "sede" }
@@ -201,7 +201,7 @@ function Hud.checkLabel(place: any, text: any, options: any): string?
 	end
 	local sound = options and options.sound
 	if sound ~= nil and table.find(Hud.LABEL_SOUNDS, sound) == nil then
-		return `som desconhecido: {tostring(sound)} (use {table.concat(Hud.LABEL_SOUNDS, " ou ")})`
+		return `som desconhecido: {tostring(sound)} (use {table.concat(Hud.LABEL_SOUNDS, ", ")})`
 	end
 	local accent = options and options.accent
 	if accent ~= nil and (Style.Colors :: any)[accent] == nil then

@@ -229,7 +229,9 @@ function Transfer.new(ctx: Types.Context, state: () -> Rules.Money?): any
 					return
 				end
 				busy = false
-				if ok and type(reply) == "table" and reply.ok then
+				local done = ok and type(reply) == "table" and reply.ok
+				ctx.hud.sound(if done then "concluido" else "erro")
+				if done then
 					result = reply.message
 					go(page, "pronto")
 				else

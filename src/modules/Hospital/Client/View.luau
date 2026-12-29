@@ -1,6 +1,7 @@
 --!strict
 -- A câmera de quem está na maca: dos pés da cama, de cima, olhando para o rosto.
 
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local View = {}
@@ -11,17 +12,22 @@ local BACK, UP = 8, 8.4
 local MARGIN = 0.6
 
 -- body: o corpo deitado (Rules.lying). Devolve a função que desfaz.
-function View.open(body: CFrame, ignore: { Instance }): () -> ()
+function View.open(body: CFrame): () -> ()
 	local camera = workspace.CurrentCamera
 	local head = body.UpVector
 	local to = body.Position + head * 0.4
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = ignore
 	params.RespectCanCollide = true
 	local before = camera.FieldOfView
+	local seen: Model? = nil
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 1, function()
 		camera.CameraType = Enum.CameraType.Scriptable -- o personagem novo a põe de volta em Custom
+		local character = Players.LocalPlayer.Character
+		if character ~= seen then
+			seen = character -- morreu na maca: o corpo agora é outro
+			params.FilterDescendantsInstances = if character then { character } else {}
+		end
 		local screen = camera.ViewportSize
 		local upright = screen.Y > screen.X
 		local small = not upright and screen.Y < 600
@@ -40,6 +46,12 @@ function View.open(body: CFrame, ignore: { Instance }): () -> ()
 		RunService:UnbindFromRenderStep(STEP)
 		camera.FieldOfView = before
 		camera.CameraType = Enum.CameraType.Custom
+		-- Quem morre na maca nasce com a câmera presa aqui, e ela continuaria seguindo o corpo antigo.
+		local character = Players.LocalPlayer.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			camera.CameraSubject = humanoid
+		end
 	end
 end
 

@@ -15,9 +15,9 @@ local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Click = require(ReplicatedStorage.Shared.Core.Click)
 local Icons = require(ReplicatedStorage.Shared.Icons)
 local Style = require(ReplicatedStorage.Shared.Style)
-local Tap = require(script.Parent.Tap)
 local Thread = require(script.Parent.Thread)
 
 local Kit = {}
@@ -110,7 +110,7 @@ end
 -- Um botão do celular: o clique e o que ele faz.
 function Kit.press(button: GuiButton, run: () -> ())
 	button.Activated:Connect(function()
-		Tap.play()
+		Click.play() -- antes: o botão pode se apagar no run
 		run()
 	end)
 end
