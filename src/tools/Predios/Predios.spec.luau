@@ -1370,9 +1370,8 @@ return function(t)
 		local alvo = lote("academia", "servico", 0, Academia.LARGURA, Academia.FUNDO)
 		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
 		local lugares = {}
-		for nivel, y in Academia.NIVEIS do
-			lugares[`elevador_{nivel}`] = Vector3.new(Academia.ELEVADOR.x, y + 3, Academia.ELEVADOR.z)
-			lugares[`escada_{nivel}`] = Vector3.new(Academia.ESCADA.x, y + 3, Academia.ESCADA.z)
+		for nome, onde in Academia.ESCADA do
+			lugares[`escada_{nome}`] = onde + Vector3.new(0, 3, 0)
 		end
 		livreEm(modelo, alvo.cf, lugares)
 

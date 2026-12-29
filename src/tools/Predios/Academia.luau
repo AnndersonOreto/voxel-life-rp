@@ -3,7 +3,7 @@
 -- um jardim do lado de fora.
 --
 --   Térreo     recepção com catracas (mensalidade); força: 3 levantamentos terra à esquerda e 3
---              supinos à direita; descanso e vestiários no fundo.
+--              supinos à direita; descanso, vestiários e a escada larga no fundo.
 --   2º andar   stamina: 3 esteiras e 3 bicicletas de frente para o vidro da rua; descanso e gerência.
 --
 -- Os aparelhos não são peças do prédio: o módulo Gym os põe nos pontos "aparelho_da_academia".
@@ -14,7 +14,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local A = require(script.Parent.AcademiaMoveis)
-local Elevador = require(script.Parent.Elevador)
 local H = require(script.Parent.HospitalMoveis)
 local Kit = require(script.Parent.Kit)
 local M = require(script.Parent.HotelMoveis)
@@ -39,14 +38,18 @@ Academia.ALEM = Praca.ALEM
 
 local PISO, A2, COB = 0.3, 14.3, 28.3
 local LAJE = 1
-Academia.NIVEIS = { terreo = PISO, a2 = A2 }
 
 local X, ZF, ZT = 31, -24, 28
--- núcleo (elevador, escada, banheiro) no canto do fundo, do lado da praça
+-- escada no canto do fundo, do lado do jardim
 local NX, NZ, NF = 12, 11, 27.5
-local ESCADA = { 20.7, 30.5, NZ + 0.3, NF }
-Academia.ELEVADOR = { x = 16.2, z = NZ - 1.6 }
-Academia.ESCADA = { x = 28.2, z = NZ - 1.6 }
+local ESCADA = { NX, X - 0.5, NZ + 0.3, NF } -- o vão na laje
+local SAIDA = 8.3 -- onde o primeiro degrau começa, já dentro do salão
+-- onde se pisa ao começar a subir, no patamar e ao chegar
+Academia.ESCADA = {
+	comeco = Vector3.new(16.6, PISO, SAIDA - 3.6),
+	patamar = Vector3.new(21.2, PISO + 7, 25),
+	chegada = Vector3.new(26, A2, NZ - 2),
+}
 
 local em = P.em
 local vao, porta, vidraca = M.vao, M.porta, M.vidraca
@@ -146,7 +149,7 @@ local function casca(o: Kit.Obra)
 	do
 		o:caixa("Platibanda", q[1], q[2], COB, COB + 1.8, q[3], q[4], GRAFITE)
 	end
-	o:caixa("CasaDeMaquinas", NX, X - 1, COB, COB + 6, NZ, NF - 0.4, GRAFITE)
+	o:caixa("CaixaDaEscada", NX, X - 1, COB, COB + 6, NZ, NF - 0.4, GRAFITE)
 	for i = 0, 2 do
 		o:caixa("Ar", -26 + i * 8, -21 + i * 8, COB, COB + 3.4, 17, 22, World.pedra)
 		o:coluna("Helice", -23.5 + i * 8, 19.5, COB + 3.4, COB + 3.6, 3.6, World.preto, false)
@@ -167,41 +170,86 @@ local function casca(o: Kit.Obra)
 end
 
 ---------------------------------------------------------------------------------------------
--- Núcleo
+-- Escada
 
-local function nucleo(o: Kit.Obra)
-	local g = o:grupo("Nucleo")
-	local x0, x1, xm0, xm1 = ESCADA[1], ESCADA[2], ESCADA[1] + 4.6, ESCADA[1] + 5.2
-	for i, y in { PISO, A2 } do
-		local teto = if i == 1 then A2 - LAJE else COB - LAJE
-		if i == 1 then
-			local e = g:grupo("Escada")
-			local ym = y + 7
-			local z0, z1 = ESCADA[3], 22.5
-			e:lance(x0, xm0, z0, z1, y, ym, y, World.cinzaClaro, LARANJA)
-			e:lance(xm1, x1, z1, z0, ym, y + 14, y, World.cinzaClaro, LARANJA)
-			e:caixa("Patamar", x0, x1, y, ym, z1, NF, World.cinzaClaro)
-			e:caixa("Divisa", xm0, xm1, y, y + 17.4, z0 + 0.7, z1, PAREDE)
-			e:luminaria((x0 + x1) / 2, ym + 5.8, 25, 5, 0.9, 16, 0.25)
-		else
-			g:guarda("x", ESCADA[3], x0, xm0, y, GRAFITE)
-		end
-		local wc = vao(21.6, 25.2, y)
-		g:parede("z", NX, NZ, NF, y, teto, 0.6, PAREDE, { wc })
-		porta(g, "z", NX, wc)
-		g:parede("z", x0 - 0.3, NZ, NF, y, teto, 0.6, PAREDE)
-		g:caixa("Verga", x0, X - 0.5, y + 9.4, teto, NZ, NZ + 0.6, PAREDE)
-		placa(g, "Escada", (x0 + x1) / 2, y + 10.8, NZ - 0.05, 0, 6)
-		placa(g, "Banheiro", NX - 0.35, y + 9.8, 23.4, 90, 5)
-		P.piso(g, NX + 0.3, x0 - 0.6, NZ + Elevador.FUNDO, NF, y, World.cinzaClaro, MARMORE)
-		M.vaso(em(g, 18.4, y, 26))
-		H.pia(em(g, 18.8, y, 20.6, 90))
-		g:luminaria(16, teto, 22.6, 3, 1, 14, 0.25, true)
+-- Uma seta em V pintada no chão, apontando para o fundo (+z).
+local function seta(o: Kit.Obra, x: number, y: number, z: number)
+	for _, s in { -1, 1 } do
+		em(o, x + s * 1.5, y, z, s * 45):enfeite("Seta", -2.3, 2.3, 0.06, 0.1, -0.45, 0.45, LARANJA)
 	end
-	Elevador.construir(em(g, 16.2, 0, NZ + Elevador.FUNDO / 2), "Academia", {
-		{ nome = "Força", sigla = "T", y = PISO, teto = A2 - LAJE },
-		{ nome = "Stamina", sigla = "2", y = A2, teto = COB - LAJE },
-	}, PAREDE)
+end
+
+-- A escada ocupa todo o canto do fundo e sobe em U: o primeiro lance, largo e aberto, sai de dentro
+-- do salão; o segundo volta por cima do painel com o nome do andar.
+local function escada(o: Kit.Obra)
+	local g = o:grupo("Escada")
+	local x0, xm0, xm1, x1 = NX + 0.3, 20.9, 21.5, X - 0.5
+	local y, meio, topo = PISO, PISO + 7, A2
+	local z0, z1 = ESCADA[3], 22.5
+	local corrimao = 3.4
+	g:lance(x0, xm0, SAIDA, z1, y, meio, y, World.cinzaClaro, LARANJA)
+	g:lance(xm1, x1, z1, z0, meio, topo, y, World.cinzaClaro, LARANJA)
+	g:caixa("Patamar", x0, x1, y, meio, z1, NF, World.cinzaClaro)
+	g:enfeite("Tapete", x0 + 1.7, x1 - 1.8, meio, meio + 0.06, z1 + 1, NF - 1, LARANJA)
+
+	-- entre os lances, vidro de baixo até o corrimão de cima
+	g:vidro(xm0 + 0.2, xm1 - 0.2, y, topo + 3.2, z0, z1)
+	g:enfeite("Corrimao", xm0, xm1, topo + 3.2, topo + 3.6, z0, z1, GRAFITE)
+	for _, z in { z0 + 0.3, z1 - 0.3 } do
+		g:caixa("Poste", xm0, xm1, y, topo + 3.6, z - 0.3, z + 0.3, GRAFITE)
+	end
+	-- do lado do descanso, vidro até o teto: ninguém cai do patamar
+	g:vidro(NX, NX + 0.3, y, A2 - LAJE, z0, NF)
+	for _, z in { z0 + 0.25, 17, z1, NF - 0.25 } do
+		g:caixa("Poste", NX - 0.1, NX + 0.4, y, A2 - LAJE, z - 0.25, z + 0.25, GRAFITE)
+	end
+	local sobe, fim = SAIDA + 0.6, z1
+	for _, x in { x0 + 0.35, xm0 - 0.25 } do
+		g:barra("Corrimao", Vector3.new(x, y + corrimao, sobe), Vector3.new(x, meio + corrimao, fim), 0.3, 0.4, LARANJA)
+		g:enfeite("Poste", x - 0.2, x + 0.2, y, y + corrimao + 0.2, sobe - 0.2, sobe + 0.2, GRAFITE)
+	end
+	for _, x in { xm1 + 0.25, x1 - 0.35 } do
+		g:barra(
+			"Corrimao",
+			Vector3.new(x, meio + corrimao, fim),
+			Vector3.new(x, topo + corrimao, z0),
+			0.3,
+			0.4,
+			LARANJA
+		)
+	end
+
+	-- painel debaixo do segundo lance: diz o que tem em cima e aponta para os degraus
+	local frente = z0 - 0.4
+	g:caixa("Painel", xm0, x1, y, A2 - LAJE, frente, z0, GRAFITE)
+	local c = (xm0 + x1) / 2
+	g:letreiro("2º ANDAR", c, y + 10.6, frente, 8.6, 2.4, LARANJA, World.preto)
+	g:letreiro("ESTEIRAS E BICICLETAS", c, y + 8.2, frente, 8.6, 1.2, GRAFITE, World.quartzo)
+	local f = em(g, c, y + 4.2, frente)
+	f:enfeite("Seta", -2, 3.4, -0.55, 0.55, -0.25, 0, LARANJA)
+	for i = 0, 2 do -- a ponta, em blocos, para o lado dos degraus
+		f:enfeite("Seta", -3.8 + i * 0.9, -2.9 + i * 0.9, -0.55 - i * 0.7, 0.55 + i * 0.7, -0.25, 0, LARANJA)
+	end
+	-- e uma faixa sobre a subida
+	g:caixa("Verga", NX - 0.1, xm0, y + 10.8, A2 - LAJE, frente, z0, GRAFITE)
+	g:letreiro("ESCADA", (NX + xm0) / 2, y + 11.9, frente, 7, 1.7, LARANJA, World.preto)
+	for i = 0, 1 do
+		seta(g, (x0 + xm0) / 2, y, 3.6 + i * 2)
+	end
+
+	-- 2º andar: guarda-corpo em volta do vão e a volta marcada
+	g:guarda("z", NX - 0.2, z0 - 0.2, NF, A2, GRAFITE)
+	g:guarda("x", z0 - 0.2, NX - 0.2, xm0, A2, GRAFITE)
+	g:enfeite("Borda", xm1, x1, A2 + 0.06, A2 + 0.1, NZ - 0.9, z0, LARANJA)
+	g:letreiro("TÉRREO: FORÇA", c, A2 + 10.2, NZ, 8.6, 1.5, LARANJA, World.preto)
+	for _, x in { c - 3.4, c + 3.4 } do
+		g:enfeite("Cabo", x - 0.05, x + 0.05, A2 + 10.95, COB - LAJE, NZ - 0.25, NZ - 0.15, GRAFITE)
+	end
+	for _, x in { (x0 + xm0) / 2, c } do
+		g:luminaria(x, COB - LAJE, 19, 4, 1, 24, 0.4, true)
+	end
+	-- debaixo da laje o vão é aberto: uma luz na parede do patamar
+	g:luminaria((x0 + x1) / 2, meio + 9, NF - 0.6, 8, 0.6, 18, 0.35, true)
 end
 
 ---------------------------------------------------------------------------------------------
@@ -391,7 +439,7 @@ local function segundo(o: Kit.Obra)
 	local n = o:enfeite("Neon", -26, 26, teto - 0.3, teto - 0.1, -9, -8.7, LARANJA, Mat.light)
 	n.CastShadow = false
 
-	-- fundos: gerência à esquerda; descanso na frente do núcleo
+	-- fundos: gerência à esquerda; descanso ao lado da escada
 	local ger = vao(FUNDO - 5, FUNDO - 1.4, y)
 	o:parede("x", NZ, -X + 0.5, FUNDO, y, teto, 0.6, PAREDE, { ger })
 	porta(o, "x", NZ, ger)
@@ -427,7 +475,7 @@ end
 function Academia.construir(modelo: Model, cf: CFrame)
 	local o = Kit.nova(modelo, cf)
 	casca(o:grupo("Casca"))
-	nucleo(o)
+	escada(o)
 	recepcao(o:grupo("Recepcao"))
 	terreo(o:grupo("Terreo"))
 	segundo(o:grupo("SegundoAndar"))

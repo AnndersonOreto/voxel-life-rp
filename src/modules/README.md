@@ -466,7 +466,7 @@ Outros campos do `on`: `text`, `color`, `action` (chave de texto do botão, ex.:
 
 **Quem usou:** o sinal `ctx.interact.used` (servidor) dispara com o jogador a cada ação aceita, de qualquer módulo. O Level usa para saber quem está ativo.
 
-**No cliente**, `ctx.interact` serve para o que não é ponto do mapa: `ctx.interact.source(function(position, humanoid) return { key, position, distance, text, use } end)` oferece algo ao mesmo botão (ganha o mais perto; `nil` = nada por perto) e `ctx.interact.notice(texto)` mostra o aviso no topo da tela. Quem abre uma janela própria num ponto (o Eco, no caixa eletrônico) chama `ctx.interact.window(fechar)` ao abrir e `ctx.interact.window(nil)` ao fechar: o botão do ponto some e o E fecha a janela. O módulo Doors usa os dois; o servidor confere tudo de novo.
+**No cliente**, `ctx.interact` serve para o que não é ponto do mapa: `ctx.interact.source(function(position, humanoid) return { key, position, distance, text, use } end)` oferece algo ao mesmo botão (ganha o mais perto; `nil` = nada por perto) e `ctx.interact.notice(texto)` mostra o aviso no topo da tela. Quem abre uma janela própria num ponto (o Eco, no caixa eletrônico) chama `ctx.interact.window(fechar)` ao abrir e `ctx.interact.window(nil)` ao fechar: o botão do ponto some e o E fecha a janela. O módulo Doors usa os dois; o servidor confere tudo de novo. `ctx.interact.caption("gym.action", function(point) return texto end)` troca o texto do botão dos pontos com aquela chave em `action` enquanto a função devolver algo (o Gym mostra nele o tempo que falta para treinar de novo).
 
 **Nos testes**, `ctx.interact` é falso (`Helpers.fakeInteract`): `ctx.interact.use(player, "venda", { preco = 10 })` e `ctx.interact.choose(player, "venda", { preco = 10 }, "agua")` devolvem o que o módulo respondeu. O Hello tem um ponto de cada estilo, ao lado do spawn da praça na DEV.
 
@@ -489,7 +489,7 @@ fome.release() -- devolve
 | `mapa` | `{ heading, distance? }`: graus do norte e o texto da distância. O desenho vai em `slot.content` |
 | `procurado` | `{ stars }`, de 0 a 5 |
 | `cash`, `banco`, `dinheiro` | `{ text }`, já formatado. `banco` (saldo) e `dinheiro` (carteira) são do módulo Eco. `cash` aceita `onClick`, e a linha vira botão (é do módulo Cash) |
-| `efeitos` | `{ list = { { icon, text } } }`: o que vale por um tempo, acima das barras. É do módulo Vitals (o descanso do treino) |
+| `efeitos` | `{ list = { { icon, text } } }`: o que vale por um tempo, acima das barras. Livre: nenhum módulo usa hoje |
 | `nivel` | `{ xp, level }`, em texto (`"3/6"`, `"12"`). É do módulo Level |
 | `profissao`, `staff` | `{ text }`, já traduzido. `profissao` é só o nome da profissão |
 | `itens` | `{ items = { [1..9] = { icon, amount? } }, selected?, onSelect? }`: `icon` é um emoji ou o nome de um ícone de [Icons.luau](../shared/Icons.luau); no lugar dele, `draw` é uma função que desenha dentro do quadro. É do módulo Inventory |
@@ -510,7 +510,8 @@ ctx.hud.label(player, "baixo", "taxi.goal", { place = "píer" })
 ctx.hud.clear(player, "baixo")
 ```
 
-- `*Entre asteriscos*` o texto fica na cor de destaque.
+- `*Entre asteriscos*` o texto fica na cor de destaque. `accent` troca a cor por outra de `Style.Colors`: `{ accent = "espera" }` é a do tempo que falta.
+- `sound = "erro"` ou `sound = "concluido"` toca um som junto com o aviso.
 - Dois módulos no mesmo lugar: aparece o mais novo e, quando ele sai, volta o anterior. `clear` só tira o do próprio módulo.
 - Avisos curtos de resultado ("Você comprou...") continuam no `ctx.interact.notice`.
 - Valor que muda o tempo todo (velocidade, sprint): chame `set` no máximo uma vez por quadro.
@@ -681,6 +682,7 @@ local cash = ctx.getModule("Cash")
 cash.get(player) -- o saldo, ou nil enquanto carrega
 ```
 
+- **Vender um item em outra janela** (o Gym vende o Energético na recepção): no cliente, `Cash.offer(id)` dá saldo, preço e se está desligado, `Cash.buyAsync(id)` compra e devolve `(deu certo, mensagem)`, e `Cash.onChanged(fn)` avisa quando algo muda.
 - **Os pacotes** são produtos de desenvolvedor (`cash_100`... em [Products.luau](../shared/Products.luau)); o recibo soma o Cash uma vez só.
 - **Os itens** vão para o inventário. Um item novo entra em [Rules.luau](Cash/Shared/Rules.luau) (ordem e preço), em [Goods.luau](Cash/Shared/Goods.luau) (o desenho e a pilha), nos textos `cash.item.<id>` e, no servidor, no que acontece ao usar.
 - **O Energético** corta pela metade o que falta do descanso do treino, uma vez por descanso (`vitals.halveRest`).

@@ -95,17 +95,17 @@ return function(t)
 	end)
 
 	t.describe("stamina", function()
-		t.test("com ritmo, completa em 30 segundos", function()
+		t.test("com ritmo, completa em 25 segundos", function()
 			local state, took = train("esteira", 6)
 			expect.equal(state.ended, "ok")
-			expect.near(took, 30, 0.1)
+			expect.near(took, 25, 0.1)
 			expect.truthy(state.good >= Rules.goodNeeded())
 		end)
 
 		t.test("parado, falha só no fim", function()
 			local state, took = train("bicicleta", 0)
 			expect.equal(state.ended, "falha")
-			expect.near(took, 30, 0.1)
+			expect.near(took, 25, 0.1)
 			expect.equal(state.good, 0)
 		end)
 
@@ -242,6 +242,11 @@ return function(t)
 			getModule = function(name: string)
 				return if name == "Eco" then eco else vitals
 			end,
+			markers = {
+				get = function(kind: string)
+					return if kind == "mensalidade" then { { part = { Position = Vector3.new(1, 2, 3) } } } else {}
+				end,
+			},
 		})
 		local folder = Instance.new("Folder")
 		local services = Gym.services
@@ -334,7 +339,9 @@ return function(t)
 			expect.equal(world.bonus.vida, 20)
 			expect.deepEqual(world.rests, { vida = 600 })
 			expect.equal(section.staminaIdle, 50)
-			expect.equal(ctx.hud.labels[1][3], "gym.up")
+			expect.equal(ctx.hud.labels[1][3], "gym.done")
+			expect.equal(ctx.hud.labels[1][5].sub, "gym.done.up.vida")
+			expect.equal(ctx.hud.labels[1][5].sound, "concluido")
 			expect.deepEqual(world.held, { true, false })
 		end)
 
@@ -347,6 +354,7 @@ return function(t)
 			expect.equal(ctx.data.player(player).stamina, 0)
 			expect.deepEqual(world.rests, {})
 			expect.equal(ctx.hud.labels[1][3], "gym.failed.stamina")
+			expect.equal(ctx.hud.labels[1][5].sound, "erro")
 		end)
 
 		t.test("no máximo, o treino só mantém", function()
@@ -359,7 +367,42 @@ return function(t)
 			Gym.watch()
 			expect.equal(section.vida, 15)
 			expect.equal(section.vidaIdle, 0)
-			expect.equal(ctx.hud.labels[1][3], "gym.done.max")
+			expect.equal(ctx.hud.labels[1][5].sub, "gym.done.max")
+			expect.equal(ctx.hud.labels[1][4].done, 3)
+		end)
+
+		t.test("o aviso conta os treinos do nível: 1/3, recuperado e 2/3 no máximo", function()
+			for _, case in
+				{
+					{ trainings = 0, level = 0, sub = "gym.done.next", done = 1 },
+					{ trainings = 4, level = 2, sub = "gym.done.back", done = 0 },
+					{ trainings = 13, level = 5, sub = "gym.done.max", done = 2 },
+				}
+			do
+				local Gym, ctx, _, join = setup()
+				local player = join(1)
+				local section = ctx.data.player(player)
+				section.vida, section.vidaLevel = case.trainings, case.level
+				Gym.begin(player, "a1", "terra", BASE)
+				player.root:SetAttribute(Rules.NAMES.ended, "ok")
+				Gym.watch()
+				expect.equal(ctx.hud.labels[1][5].sub, case.sub)
+				expect.equal(ctx.hud.labels[1][4].done, case.done)
+			end
+		end)
+
+		t.test("cansado, sem mensalidade ou com fome: som de erro, e o tempo na cor de espera", function()
+			local _, ctx, world, join = setup()
+			local player = join(1)
+			world.rests.vida = 542
+			local marker = { id = "a1", fields = { aparelho = "terra" }, part = Instance.new("Part") }
+			ctx.interact.specs.aparelho.use(player, marker)
+			expect.equal(ctx.hud.labels[1][4].time, "9:02")
+			expect.deepEqual(ctx.hud.labels[1][5], { seconds = 4, sound = "erro", accent = "espera" })
+			world.rests.vida, world.body.hungry = 0, true
+			ctx.interact.specs.aparelho.use(player, marker)
+			expect.equal(ctx.hud.labels[2][3], "gym.err.hungry")
+			expect.deepEqual(ctx.hud.labels[2][5], { seconds = 4, sound = "erro" })
 		end)
 
 		t.test("levado para longe pela staff, larga o aparelho e fica onde está", function()
@@ -410,22 +453,46 @@ return function(t)
 	end)
 
 	t.describe("mensalidade", function()
-		t.test("carteira, depois cartão, e só renova no último dia", function()
+		t.test("só com o saldo do banco, e só de novo quando acaba", function()
 			local Gym, ctx, world, join = setup()
 			local player = join(1)
 			local section = ctx.data.player(player)
 			section.passUntil = 0
-			expect.equal((Gym.pay(player)), "gym.pass.paid.wallet")
+			local ok, key = Gym.subscribe(player, 500)
+			expect.equal(ok, true)
+			expect.equal(key, "gym.pass.paid")
 			expect.equal(section.passUntil, world.now + 7 * DAY)
-			expect.equal((Gym.pay(player)), "gym.pass.active")
-			world.now += 6.5 * DAY
-			expect.equal((Gym.pay(player)), "gym.pass.paid.bank")
-			expect.equal(section.passUntil, world.now + 7.5 * DAY)
-			expect.deepEqual(world.money, { wallet = 100, bank = 500 })
-			expect.deepEqual(world.entries, { "wallet:500:gym.entry.pass", "bank:500:gym.entry.pass" })
-			section.passUntil = 0
+			expect.deepEqual(world.money, { wallet = 600, bank = 500 })
+			expect.deepEqual(world.entries, { "bank:500:gym.entry.pass" })
+			-- ainda no último dia não dá
+			world.now += 6.9 * DAY
+			expect.equal((Gym.subscribe(player, 500)), false)
+			expect.equal(world.money.bank, 500)
+			world.now += 0.1 * DAY
+			expect.equal((Gym.subscribe(player, 500)), true)
+			expect.equal(section.passUntil, world.now + 7 * DAY)
+			expect.equal(world.money.bank, 0)
+		end)
+
+		t.test("recusa: dinheiro só na mão, conta congelada, preço velho e longe da recepção", function()
+			local Gym, ctx, world, join = setup()
+			local player = join(1)
+			ctx.data.player(player).passUntil = 0
+			local function problem(price: number): string
+				local ok, key = Gym.subscribe(player, price)
+				expect.equal(ok, false)
+				return key
+			end
+			expect.equal(problem(400), "gym.err.price")
 			world.frozen = true
-			expect.equal((Gym.pay(player)), "gym.err.poor")
+			expect.equal(problem(500), "gym.err.frozen")
+			world.frozen = false
+			world.money.bank = 499
+			expect.equal(problem(500), "gym.err.poor")
+			world.money.bank = 1000
+			player.root.CFrame = CFrame.new(100, 0, 0)
+			expect.equal(problem(500), "gym.err.desk")
+			expect.deepEqual(world.entries, {})
 		end)
 	end)
 end

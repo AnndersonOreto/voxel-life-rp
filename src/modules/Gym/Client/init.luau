@@ -10,11 +10,13 @@ local Card = require(script.Card)
 local CoreSimulation = require(ReplicatedStorage.Shared.Core.Simulation)
 local Keys = require(ReplicatedStorage.Shared.Core.Keys)
 local Machinery = require(script.Machinery)
+local Pass = require(script.Pass)
 local Rules = require(ReplicatedStorage.Modules.Gym.Rules)
 local Style = require(ReplicatedStorage.Shared.Style)
 local Text = require(ReplicatedStorage.Shared.Core.Text)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 local View = require(script.View)
+local VitalsRules = require(ReplicatedStorage.Modules.Vitals.Rules)
 local Window = require(script.Window)
 
 local Gym = {}
@@ -32,9 +34,20 @@ function Gym.init(ctx: Types.Context)
 	ctx.getModule("Vitals").card(function(page: any)
 		Card.draw(ctx, page)
 	end)
+	-- Cansado: o botão do aparelho mostra quanto falta.
+	ctx.interact.caption("gym.action", function(point: any): string?
+		local machine = point.args.id
+		local ends = Players.LocalPlayer:GetAttribute(VitalsRules.REST[Rules.KIND_OF[machine]]) or 0
+		local left = ends - workspace:GetServerTimeNow()
+		if left <= 0 then
+			return nil
+		end
+		return ctx.text("gym.action.rest", { machine = ctx.text(`gym.machine.{machine}`), time = Text.clock(left) })
+	end)
 end
 
 function Gym.start(ctx: Types.Context)
+	Pass.start(ctx)
 	local me = Players.LocalPlayer
 	local keys = Keys.context("VoxelTreino", { Enabled = false, Priority = 3000, Sink = true })
 	local window: any = nil

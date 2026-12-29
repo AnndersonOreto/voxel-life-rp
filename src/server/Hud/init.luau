@@ -24,6 +24,8 @@ export type Options = {
 export type LabelOptions = {
 	sub: string?, -- chave da linha menor (só no aviso do centro)
 	seconds: number?, -- some sozinho
+	sound: string?, -- toca junto: "erro" ou "concluido"
+	accent: string?, -- a cor do que está entre asteriscos: um nome de Style.Colors
 }
 
 function Hud.new(options: Options)
@@ -53,6 +55,8 @@ function Hud.new(options: Options)
 						send("Label", target, place, moduleName, options.text(target, key, args), {
 							sub = if extra and extra.sub then options.text(target, extra.sub, args) else nil,
 							seconds = if extra then extra.seconds else nil,
+							sound = if extra then extra.sound else nil,
+							accent = if extra then extra.accent else nil,
 						})
 					end
 				end,

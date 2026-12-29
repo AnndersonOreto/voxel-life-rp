@@ -857,7 +857,7 @@ function View.new(options: Options)
 		labels.baixo = function(label)
 			below.Visible = label ~= nil
 			if label then
-				below.Text = Rules.rich(label.text)
+				below.Text = Rules.rich(label.text, label.accent)
 			end
 		end
 
@@ -897,7 +897,7 @@ function View.new(options: Options)
 		labels.esquerda = function(label)
 			note.Visible = label ~= nil
 			if label then
-				noteText.Text = Rules.rich(label.text)
+				noteText.Text = Rules.rich(label.text, label.accent)
 			end
 		end
 
@@ -925,8 +925,8 @@ function View.new(options: Options)
 		labels.centro = function(label)
 			middle.Visible = label ~= nil
 			if label then
-				big.Text = Rules.rich(label.text)
-				small.Text = if label.sub then Rules.rich(label.sub) else ""
+				big.Text = Rules.rich(label.text, label.accent)
+				small.Text = if label.sub then Rules.rich(label.sub, label.accent) else ""
 				small.Visible = label.sub ~= nil and label.sub ~= ""
 				if shown ~= label.id then
 					grow.Scale = 1.25

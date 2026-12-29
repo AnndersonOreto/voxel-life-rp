@@ -16,12 +16,13 @@ local TARGET = { name = "target", type = "player" }
 local manifest: Types.Manifest = {
 	name = "Gym",
 	version = "1.0.0",
-	dependencies = { "Eco", "Vitals" }, -- a mensalidade; o bônus, a fome, a sede e o descanso
+	-- a mensalidade; o bônus, a fome, a sede e o descanso; o Energético à venda na recepção
+	dependencies = { "Eco", "Vitals", "Cash" },
 
 	Config = {
 		repSeconds = 10,
 		strengthDecay = 30,
-		cardioSeconds = 30,
+		cardioSeconds = 25,
 		cardioFloor = 25,
 		cardioShare = 70,
 		cardioDecay = 25,
@@ -125,6 +126,10 @@ local manifest: Types.Manifest = {
 
 	Remotes = {
 		Leave = { kind = "event", from = "client", args = {} },
+		-- Abre a janela da mensalidade.
+		Desk = { kind = "event", from = "server" },
+		-- Assina. O preço que o jogador viu. Responde { ok, message }.
+		Subscribe = { kind = "function", args = { "integer" }, rateLimit = { limit = 4, per = 4 } },
 	},
 
 	DataSchema = {

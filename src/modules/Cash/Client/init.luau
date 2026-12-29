@@ -13,6 +13,11 @@ local Text = require(ReplicatedStorage.Shared.Core.Text)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 local Window = require(script.Window)
 
+-- Para outros módulos venderem um item da loja na própria janela (a recepção da Academia):
+--
+--   Cash.offer("energetico")     -- { cash = 475, price = 25, off = false }, ou nil (carregando)
+--   Cash.buyAsync("energetico")  -- (deu certo, mensagem no idioma do jogador)
+--   Cash.onChanged(fn)           -- o saldo ou o que está à venda mudou
 local Cash = {}
 
 -- Quanto esperar o servidor entregar antes de tirar o "Processando".
@@ -24,11 +29,47 @@ type State = { cash: number, off: { [string]: boolean } }
 local state: State? = nil
 local changed: () -> () = function() end
 local open: () -> () = function() end
+local listeners: { () -> () } = {}
+local context: Types.Context
+local sending = false -- um item indo para o servidor
+
+function Cash.offer(id: string): { cash: number, price: number, off: boolean }?
+	local item = Rules.item(id)
+	if state == nil or item == nil then
+		return nil
+	end
+	return { cash = state.cash, price = context.config[item.price], off = state.off[id] == true }
+end
+
+-- Sem mensagem: já havia uma compra a caminho.
+function Cash.buyAsync(id: string): (boolean, string?)
+	local item = Rules.item(id)
+	if sending or item == nil then
+		return false, nil
+	end
+	sending = true
+	local ok, reply: any = pcall(function()
+		return context.net:invoke("Buy", id, context.config[item.price])
+	end)
+	sending = false
+	if ok and type(reply) == "table" then
+		return reply.ok, reply.message
+	end
+	return false, context.text("core.interact.error")
+end
+
+function Cash.onChanged(fn: () -> ())
+	table.insert(listeners, fn)
+end
 
 function Cash.init(ctx: Types.Context)
+	context = ctx
 	ctx.net:on("State", function(sent: any)
 		state = sent
 		changed()
+		for _, fn in listeners do
+			fn()
+		end
 	end)
 	ctx.net:on("Open", function()
 		open()
@@ -41,7 +82,6 @@ function Cash.start(ctx: Types.Context)
 	local prices: { [string]: number } = {} -- pacote -> Robux
 	-- O pacote sendo comprado. paid: pagou, esperando o servidor.
 	local buying: { key: string, paid: boolean }? = nil
-	local sending = false -- um item indo para o servidor
 	local window: any
 	local keys = Keys.context("VoxelCash", { Enabled = false })
 
@@ -123,19 +163,9 @@ function Cash.start(ctx: Types.Context)
 	window = Window.new({
 		parent = me:WaitForChild("PlayerGui"),
 		onItem = function(index: number)
-			local item = Rules.ITEMS[index]
-			if sending then
-				return
-			end
-			sending = true
-			local ok, reply = pcall(function()
-				return ctx.net:invoke("Buy", item.id, ctx.config[item.price])
-			end)
-			sending = false
-			if ok and type(reply) == "table" then
-				window.note(reply.message, reply.ok, NOTE_SECONDS)
-			else
-				window.note(ctx.text("core.interact.error"), false, NOTE_SECONDS)
+			local ok, message = Cash.buyAsync(Rules.ITEMS[index].id)
+			if message then
+				window.note(message, ok, NOTE_SECONDS)
 			end
 		end,
 		onPack = function(index: number)

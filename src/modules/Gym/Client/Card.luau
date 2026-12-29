@@ -23,6 +23,7 @@ function Card.draw(ctx: Types.Context, page: any)
 		local card = page.card()
 		local level = page.row(card, ctx.text(`gym.kind.{kind}`), "", { strong = true, height = 30 })
 		local bar = page.bar(card, COLORS[kind])
+		local rest = page.row(card, ctx.text("gym.app.rest"), "", { below = true, height = 28 })
 		local note = page.note(card, "")
 		local function show()
 			local now = me:GetAttribute(Rules.LEVEL[kind]) or 0
@@ -31,14 +32,19 @@ function Card.draw(ctx: Types.Context, page: any)
 			level(`{now}/{Rules.LEVELS}`)
 			bar(trainings / (Rules.LEVELS * Rules.PER_LEVEL))
 			local left = (me:GetAttribute(VitalsRules.REST[kind]) or 0) - workspace:GetServerTimeNow()
-			if left > 0 then
-				note(ctx.text("gym.app.rest", { time = Text.clock(left) }), C.bad)
-			elseif lost > 0 then
-				note(ctx.text("gym.app.lost", { count = lost }), C.bad)
-			elseif now == Rules.LEVELS then
-				note(ctx.text("gym.app.max"))
+			if left <= 0 then
+				rest(ctx.text("gym.app.ready"), C.good)
+			elseif me:GetAttribute(VitalsRules.REST_CUT[kind]) then
+				rest(ctx.text("gym.app.rest.cut", { time = Text.clock(left) }), C.bad)
 			else
-				note(ctx.text("gym.app.next", { done = done, need = Rules.PER_LEVEL }))
+				rest(Text.clock(left), C.bad)
+			end
+			if lost > 0 then
+				note(ctx.plural("gym.app.lost", lost), C.bad)
+			elseif now == Rules.LEVELS then
+				note(ctx.text("gym.app.max"), C.muted)
+			else
+				note(ctx.text("gym.app.next", { done = done, need = Rules.PER_LEVEL }), C.muted)
 			end
 		end
 		show()
@@ -49,7 +55,7 @@ function Card.draw(ctx: Types.Context, page: any)
 	page.row(
 		page.card(),
 		ctx.text("gym.app.pass"),
-		if days == 0 then ctx.text("gym.app.expired") else ctx.text("gym.app.days", { count = days }),
+		if days == 0 then ctx.text("gym.app.expired") else ctx.plural("gym.app.days", days),
 		{ strong = true, color = if days == 0 then C.bad else nil }
 	)
 end

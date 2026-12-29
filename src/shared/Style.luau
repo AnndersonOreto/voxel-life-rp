@@ -50,6 +50,7 @@ Style.Colors = {
 	vida = rgb(255, 156, 180), -- barra de vida e destaque dos avisos (FF9CB4)
 	fome = rgb(255, 176, 102), -- barra de fome (FFB066)
 	sede = rgb(124, 255, 220), -- barra de sede (7CFFDC)
+	espera = rgb(45, 241, 221), -- o tempo que falta, dentro de um aviso (2DF1DD)
 	critico = rgb(255, 59, 48), -- vida, fome ou sede no fim: a mesma cor nas três (FF3B30)
 	sprint = rgb(143, 211, 255), -- barra de sprint (8FD3FF)
 	xp = rgb(196, 160, 255), -- XP na HUD
@@ -116,6 +117,29 @@ Style.Gym = {
 	label = rgb(255, 179, 92), -- os nomes, em cima dos números
 	text = rgb(255, 255, 255),
 	outline = Style.Colors.outline,
+}
+
+-- Janela da mensalidade, na recepção da Academia (escolha do dono em 28/12): uma carteirinha grafite
+-- e laranja, com o quadro do Energético na cor do Cash.
+Style.GymPass = {
+	accent = Style.Gym.strength,
+	edge = rgb(168, 90, 0), -- grossura da carteirinha
+	body = { rgb(43, 48, 59), rgb(27, 31, 39) },
+	ink = rgb(27, 31, 39), -- letra em cima do laranja
+	off = rgb(75, 80, 91), -- os dias que já passaram
+	photo = rgb(59, 66, 80),
+	hole = rgb(20, 23, 29), -- os furos dos ícones
+	muted = rgb(185, 192, 205),
+	good = rgb(128, 226, 140),
+	bad = rgb(255, 128, 128),
+	close = rgb(255, 97, 97),
+	box = rgb(12, 16, 28), -- fundo do quadro do Energético
+	cash = Style.Colors.cash,
+	hover = rgb(255, 240, 220),
+	-- botões: em cima, embaixo, base e letra
+	button = { rgb(255, 171, 61), rgb(240, 127, 0), rgb(154, 82, 0), rgb(36, 19, 0) },
+	buttonOff = { rgb(112, 116, 126), rgb(92, 96, 106), rgb(62, 65, 74), rgb(190, 194, 204) },
+	cashButton = { rgb(255, 208, 66), rgb(255, 192, 10), rgb(168, 125, 0), rgb(43, 31, 0) },
 }
 
 -- Tela do banco: a frente de um caixa eletrônico roxo e dourado (escolha do dono em 26/12).

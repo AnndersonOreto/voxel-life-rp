@@ -2,6 +2,7 @@
 -- Testes das regras da HUD: medidas, conta das barras, destaque dos avisos e a pilha deles.
 
 local Hud = require(script.Parent.Hud)
+local Style = require(script.Parent.Parent.Style)
 
 return function(t)
 	local expect = t.expect
@@ -100,6 +101,9 @@ return function(t)
 			expect.truthy(Hud.checkLabel("baixo", ""))
 			expect.truthy(Hud.checkLabel("baixo", "oi", { seconds = 0 }))
 			expect.truthy(Hud.checkLabel("baixo", "oi", { seconds = 9999 }))
+			expect.equal(Hud.checkLabel("baixo", "oi", { sound = "erro", accent = "espera" }), nil)
+			expect.truthy(Hud.checkLabel("baixo", "oi", { sound = "buzina" }))
+			expect.truthy(Hud.checkLabel("baixo", "oi", { accent = "burro_quando_foge" }))
 		end)
 	end)
 
@@ -122,6 +126,11 @@ return function(t)
 			labels.set("centro", "Taxi", "B")
 			expect.equal(labels.clear("centro", "Taxi", old), false)
 			expect.equal((labels.top("centro") :: any).text, "B")
+		end)
+
+		t.test("o destaque sai na cor pedida", function()
+			expect.contains(Hud.rich("falta *9:02*", "espera"), Style.Colors.espera:ToHex())
+			expect.contains(Hud.rich("vá à *Agência*"), Style.Colors.vida:ToHex())
 		end)
 	end)
 end

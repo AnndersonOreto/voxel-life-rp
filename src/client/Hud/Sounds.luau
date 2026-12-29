@@ -13,6 +13,9 @@ local ASSETS: { [string]: { Sound } } = {
 	-- Pegar e guardar o celular: sons escolhidos pelo dono.
 	abrir = { { asset = 115916891254154, volume = 0.6, speed = 1 } },
 	fechar = { { asset = 137957059235157, volume = 0.6, speed = 1 } },
+	-- Junto com um aviso (Hud.LABEL_SOUNDS): não deu, e terminou bem.
+	erro = { { asset = 124387798635805, volume = 0.5, speed = 1 } },
+	concluido = { { asset = 9126073318, volume = 0.6, speed = 1 } },
 }
 
 local players: { [string]: { AudioPlayer } } = {}

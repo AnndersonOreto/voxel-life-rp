@@ -136,8 +136,11 @@ local function showLabel(place: string, owner: string, message: string, options:
 	if seconds == nil and place == "centro" then
 		seconds = Rules.CENTER_SECONDS
 	end
-	local id = labels.set(place, owner, message, options and options.sub)
+	local id = labels.set(place, owner, message, options and options.sub, options and options.accent)
 	drawLabel(place)
+	if options and options.sound then
+		Sounds.play(options.sound)
+	end
 	if seconds then
 		task.delay(seconds, function()
 			if labels.clear(place, owner, id) then

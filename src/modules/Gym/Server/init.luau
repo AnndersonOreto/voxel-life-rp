@@ -16,10 +16,11 @@ local Gym = {}
 
 local MACHINE, PASS = "aparelho", "mensalidade"
 local DAY = 86400
-local RENEW_SECONDS = DAY -- só renova no último dia, para ninguém pagar duas vezes sem querer
+local DESK_STUDS = 16 -- até onde a recepção atende
 local REFRESH_SECONDS = 60 -- de quanto em quanto tempo olha o /gym loss de outra cidade
 local WATCH_SECONDS = 0.1
 local NOTICE_SECONDS = 4
+local DONE_SECONDS = 5
 local AWAY_STUDS = 4 -- tirado do aparelho por outro motivo (a staff o levou para outro lugar)
 
 type Session = {
@@ -97,6 +98,15 @@ end
 
 local function kindName(player: any, kind: string): string
 	return context.text(`gym.kind.{kind}`, nil, player)
+end
+
+-- O jogador pediu algo que não dá agora: o motivo, com o som de erro. O tempo sai na cor de espera.
+local function refuse(player: any, key: string, args: { [string]: any }?)
+	context.hud.label(player, "baixo", key, args, {
+		seconds = NOTICE_SECONDS,
+		sound = "erro",
+		accent = if args and args.time then "espera" else nil,
+	})
 end
 
 -- Treinos e níveis -------------------------------------------------------------------------
@@ -238,32 +248,27 @@ local function complete(player: any, kind: string)
 		return
 	end
 	local most = Rules.LEVELS * Rules.PER_LEVEL
-	local full = section[kind] >= most
 	local before, now = setTrainings(player, section, kind, math.min(most, section[kind] + 1))
 	vitals.startRest(player, kind, context.config.restMinutes * 60)
-	local args = {
-		kind = kindName(player, kind),
+	local done, missing = Rules.progress(section[kind], now)
+	local atMost = now == Rules.LEVELS
+	context.hud.label(player, "centro", "gym.done", {
+		kind = string.lower(kindName(player, kind)),
 		level = now,
 		levels = Rules.LEVELS,
 		bonus = Rules.BONUS,
-		done = (Rules.progress(section[kind], now)),
+		-- No nível máximo conta os treinos dele: 3/3 é tudo em dia.
+		done = if atMost then Rules.PER_LEVEL - missing else done,
 		need = Rules.PER_LEVEL,
-	}
-	if now > before then
-		context.hud.label(player, "centro", "gym.up", args, { sub = `gym.up.{kind}`, seconds = NOTICE_SECONDS })
-		return
-	end
-	local _, missing = Rules.progress(section[kind], now)
-	context.hud.label(
-		player,
-		"baixo",
-		if full or section[kind] == most
-			then "gym.done.max"
-			elseif missing > 0 or args.done == 0 then "gym.done.back"
-			else "gym.done",
-		args,
-		{ seconds = NOTICE_SECONDS }
-	)
+	}, {
+		sub = if now > before
+			then `gym.done.up.{kind}`
+			elseif atMost then "gym.done.max"
+			elseif done == 0 then "gym.done.back"
+			else "gym.done.next",
+		seconds = DONE_SECONDS,
+		sound = "concluido",
+	})
 end
 
 -- Olha quem terminou, falhou ou não está mais no aparelho.
@@ -286,7 +291,7 @@ function Gym.watch()
 						"baixo",
 						`gym.failed.{session.kind}`,
 						{ share = context.config.cardioShare, floor = context.config.cardioFloor },
-						{ seconds = NOTICE_SECONDS }
+						{ seconds = NOTICE_SECONDS, sound = "erro" }
 					)
 				end
 			end
@@ -296,31 +301,44 @@ end
 
 -- A mensalidade ----------------------------------------------------------------------------
 
--- Paga com a carteira; se ela não tem tudo, com o cartão do banco. Devolve (chave, valores).
-function Gym.pay(player: any): (string, { [string]: any }?)
+local function atDesk(player: any): boolean
+	local root = Gym.services.root(player)
+	if root == nil then
+		return false
+	end
+	for _, desk in context.markers.get(PASS) do
+		if (desk.part.Position - root.Position).Magnitude <= DESK_STUDS then
+			return true
+		end
+	end
+	return false
+end
+
+-- Assina a mensalidade, só com o saldo do banco e só quando a de antes acabou (pedido do dono em
+-- 28/12). price: o que o jogador viu na tela. Devolve (deu certo, chave de texto, valores).
+function Gym.subscribe(player: any, price: number): (boolean, string, { [string]: any }?)
 	local section = context.data.player(player)
 	local account = eco.get(player)
 	if section == nil or account == nil then
-		return "gym.err.loading", nil
+		return false, "gym.err.loading"
 	end
 	local now = Gym.services.now()
-	local left = section.passUntil - now
-	if left > RENEW_SECONDS then
-		return "gym.pass.active", { days = math.ceil(left / DAY) }
+	if not atDesk(player) then
+		return false, "gym.err.desk"
+	elseif section.passUntil > now then
+		return false, "gym.pass.note.on"
+	elseif price ~= context.config.price then
+		return false, "gym.err.price"
+	elseif eco.frozen(player) then
+		return false, "gym.err.frozen"
+	elseif account.bank < price then
+		return false, "gym.err.poor", { price = money(player, price) }
+	elseif price > 0 and not eco.take(player, "bank", price, "gym.entry.pass", {}) then
+		return false, "gym.err.loading"
 	end
-	local price = context.config.price
-	local from = if account.wallet >= price
-		then "wallet"
-		elseif account.bank >= price and not eco.frozen(player) then "bank"
-		else nil
-	if from == nil then
-		return "gym.err.poor", { price = money(player, price) }
-	elseif price > 0 and not eco.take(player, from, price, "gym.entry.pass", {}) then
-		return "gym.err.loading", nil
-	end
-	section.passUntil = math.max(section.passUntil, now) + context.config.passDays * DAY
+	section.passUntil = now + context.config.passDays * DAY
 	publish(player, section)
-	return `gym.pass.paid.{from}`, { price = money(player, price), days = context.config.passDays }
+	return true, "gym.pass.paid", { days = context.config.passDays }
 end
 
 -- Os aparelhos -----------------------------------------------------------------------------
@@ -462,6 +480,10 @@ function Gym.init(ctx: Types.Context)
 	ctx.net:on("Leave", function(player: any)
 		Gym.stop(player)
 	end)
+	ctx.net:handle("Subscribe", function(player: any, price: number)
+		local ok, key, args = Gym.subscribe(player, price)
+		return { ok = ok, message = ctx.text(key, args, player) }
+	end)
 	ctx.interact.on(MACHINE, {
 		style = "botao",
 		color = "comercio",
@@ -470,15 +492,16 @@ function Gym.init(ctx: Types.Context)
 		offset = CFrame.new(0, -0.2, 0),
 		-- Ocupado: o botão some para todo mundo, até o jogador sair.
 		view = function(fields, id)
+			local machine = fields.aparelho or "supino"
 			return {
-				args = { machine = `@gym.machine.{fields.aparelho or "supino"}` },
+				args = { machine = `@gym.machine.{machine}`, id = machine },
 				active = id == nil or taken[id] == nil,
 			}
 		end,
 		use = function(player, marker)
 			local reason, args = Gym.begin(player, marker.id, marker.fields.aparelho, baseOf(marker))
 			if reason then
-				ctx.hud.label(player, "baixo", reason, args, { seconds = NOTICE_SECONDS })
+				refuse(player, reason, args)
 			end
 			return nil
 		end,
@@ -489,17 +512,11 @@ function Gym.init(ctx: Types.Context)
 		title = "gym.desk",
 		action = "gym.pass.action",
 		icon = "🎫",
-		hold = 0.4,
-		label = true,
 		reach = 8,
 		offset = CFrame.new(0, 0, -5) * CFrame.Angles(0, math.pi, 0), -- do outro lado do balcão
 		look = { camisa = "laranja", calca = "preto" },
-		view = function()
-			return { args = { price = ctx.config.price, days = ctx.config.passDays } }
-		end,
 		use = function(player)
-			local key, args = Gym.pay(player)
-			ctx.hud.label(player, "baixo", key, args, { seconds = NOTICE_SECONDS })
+			ctx.net:fire("Desk", player)
 			return nil
 		end,
 	})

@@ -16,7 +16,7 @@ local Hud = {}
 Hud.NAME = "Hud" -- pasta dos remotes
 
 Hud.REMOTES = {
-	-- (lugar, dono, texto já traduzido, { sub, seconds })
+	-- (lugar, dono, texto já traduzido, { sub, seconds, sound, accent })
 	Label = { kind = "event", from = "server", args = { "string", "string", "string", "table?" } },
 	-- (lugar, dono)
 	ClearLabel = { kind = "event", from = "server", args = { "string", "string" } },
@@ -27,6 +27,8 @@ Hud.LABELS = { "baixo", "esquerda", "centro" }
 -- O do centro some sozinho; os outros ficam até o módulo tirar (ou até o tempo pedido).
 Hud.CENTER_SECONDS = 4
 Hud.MAX_SECONDS = 600
+-- O som que pode tocar junto com um aviso (src/client/Hud/Sounds).
+Hud.LABEL_SOUNDS = { "erro", "concluido" }
 
 -- As barras, de cima para baixo. A cor é a do ícone e a da barra.
 Hud.BARS = { "sprint", "vida", "fome", "sede" }
@@ -162,10 +164,10 @@ end
 local ESCAPES = { ["&"] = "&amp;", ["<"] = "&lt;", [">"] = "&gt;", ['"'] = "&quot;", ["'"] = "&apos;" }
 
 -- "Vá até a *Agência*" -> a parte entre asteriscos na cor de destaque. O resto do texto não
--- pode virar marcação (nomes de jogador entram aqui).
-function Hud.rich(text: string): string
+-- pode virar marcação (nomes de jogador entram aqui). accent: outra cor de Style.Colors.
+function Hud.rich(text: string, accent: string?): string
 	local safe = string.gsub(text, "[&<>\"']", ESCAPES)
-	local color = `<font color="#{Style.Colors.vida:ToHex()}">`
+	local color = `<font color="#{((Style.Colors :: any)[accent or "vida"] :: Color3):ToHex()}">`
 	return (string.gsub(safe, "%*([^%*]+)%*", color .. "%1</font>"))
 end
 
@@ -197,13 +199,21 @@ function Hud.checkLabel(place: any, text: any, options: any): string?
 	if seconds ~= nil and (type(seconds) ~= "number" or not (seconds > 0 and seconds <= Hud.MAX_SECONDS)) then
 		return `seconds precisa ficar entre 0 e {Hud.MAX_SECONDS}`
 	end
+	local sound = options and options.sound
+	if sound ~= nil and table.find(Hud.LABEL_SOUNDS, sound) == nil then
+		return `som desconhecido: {tostring(sound)} (use {table.concat(Hud.LABEL_SOUNDS, " ou ")})`
+	end
+	local accent = options and options.accent
+	if accent ~= nil and (Style.Colors :: any)[accent] == nil then
+		return `cor desconhecida: {tostring(accent)} (use um nome de Style.Colors)`
+	end
 	return nil
 end
 
 -- Avisos por lugar, um por dono. Aparece o mais novo; quando ele sai, volta o anterior.
-export type Label = { owner: string, text: string, sub: string?, id: number }
+export type Label = { owner: string, text: string, sub: string?, accent: string?, id: number }
 export type Labels = {
-	set: (place: string, owner: string, text: string, sub: string?) -> number,
+	set: (place: string, owner: string, text: string, sub: string?, accent: string?) -> number,
 	clear: (place: string, owner: string, id: number?) -> boolean,
 	top: (place: string) -> Label?,
 }
@@ -220,11 +230,11 @@ function Hud.labels(): Labels
 		return false
 	end
 	return {
-		set = function(place, owner, text, sub)
+		set = function(place, owner, text, sub, accent)
 			remove(place, owner)
 			nextId += 1
 			stacks[place] = stacks[place] or {}
-			table.insert(stacks[place], { owner = owner, text = text, sub = sub, id = nextId })
+			table.insert(stacks[place], { owner = owner, text = text, sub = sub, accent = accent, id = nextId })
 			return nextId
 		end,
 		clear = remove,

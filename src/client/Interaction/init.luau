@@ -41,7 +41,11 @@ export type Offer = {
 }
 type Source = (position: Vector3, humanoid: Humanoid) -> Offer?
 
+-- O texto do botão de um ponto quando ele depende do jogador ou muda com o tempo (nil: o normal).
+type Caption = (point: Rules.Point) -> string?
+
 local sources: { Source } = {}
+local captions: { [string]: Caption } = {} -- por chave do texto do botão
 local idle: { run: () -> (), busy: () -> boolean }? = nil
 local moduleWindow: (() -> ())? = nil -- fecha a janela que um módulo abriu num ponto
 local showNotice: ((text: string) -> ())? = nil
@@ -52,6 +56,11 @@ local setReach: (() -> ())? = nil -- liga e desliga o clique no atendente e na p
 Interaction.api = {
 	source = function(find: Source)
 		table.insert(sources, find)
+	end,
+	-- Troca o texto do botão dos pontos com esta chave em `action` (ex.: o descanso que falta num
+	-- aparelho da academia). find é chamado 10 vezes por segundo, com o ponto que está na tela.
+	caption = function(actionKey: string, find: Caption)
+		captions[actionKey] = find
 	end,
 	-- O que a tecla E faz quando não há nada com que interagir (o inventário). Enquanto busy()
 	-- for verdade, o botão dos pontos some e a tecla é só de run. Um módulo só.
@@ -349,6 +358,27 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 		Size = Vector3.one * 0.2,
 	}, world)
 
+	local function captionOf(item: Item): string
+		local custom = captions[item.point.actionKey]
+		local special = custom and custom(item.point)
+		if special then
+			return special
+		end
+		local args: { [string]: any } = {}
+		for name, value in item.point.args or {} do
+			args[name] = if type(value) == "string" and string.sub(value, 1, 1) == "@"
+				then text(string.sub(value, 2))
+				elseif name == "price" and type(value) == "number" then money(value)
+				else value
+		end
+		local action = text(item.point.actionKey, args)
+		if item.point.hold > 0 and not item.point.label then
+			action =
+				text("core.interact.hold", { action = string.lower(string.sub(action, 1, 1)) .. string.sub(action, 2) })
+		end
+		return action
+	end
+
 	local function drawPrompt()
 		local item = current
 		local offer = offered
@@ -381,19 +411,7 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 			return
 		end
 		prompt.SizeOffset = Vector2.new(0, 0.78)
-		local args: { [string]: any } = {}
-		for name, value in item.point.args or {} do
-			args[name] = if type(value) == "string" and string.sub(value, 1, 1) == "@"
-				then text(string.sub(value, 2))
-				elseif name == "price" and type(value) == "number" then money(value)
-				else value
-		end
-		local action = text(item.point.actionKey, args)
-		if item.point.hold > 0 and not item.point.label then
-			action =
-				text("core.interact.hold", { action = string.lower(string.sub(action, 1, 1)) .. string.sub(action, 2) })
-		end
-		caption.Text = action
+		caption.Text = captionOf(item)
 		fill.BackgroundColor3 = Style.Point[item.point.color]
 		fill.Size = UDim2.fromScale(0, 1)
 		prompt.Adornee = if item.visual then item.visual.anchor else item.part
@@ -410,6 +428,8 @@ function Interaction.start(log: Types.Logger, localizer: Localization.Localizer)
 			current = item
 			holdStart = nil
 			drawPrompt()
+		elseif item and captions[item.point.actionKey] then
+			caption.Text = captionOf(item) -- o relógio anda
 		end
 	end
 

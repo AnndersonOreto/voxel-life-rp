@@ -407,12 +407,12 @@ O módulo [Gym](src/modules/Gym) tem 4 aparelhos, 3 de cada, e cada um é de um 
 | Treino | Aparelhos | Como se completa |
 | --- | --- | --- |
 | Força | Supino e levantamento terra (térreo) | 5 repetições: aperte Espaço várias vezes para subir o peso. Cada uma pede um pouco mais de toques, e quem passa de 10 segundos numa delas falha. |
-| Stamina | Esteira e bicicleta (2º andar) | 30 segundos: aperte Espaço para manter a barra acima da marca (25%) em pelo menos 70% do tempo. |
+| Stamina | Esteira e bicicleta (2º andar) | 25 segundos: aperte Espaço para manter a barra acima da marca (25%) em pelo menos 70% do tempo. |
 
 - **Níveis:** 3 treinos completos sobem 1 nível, até 5. Cada nível dá +20 (com 15 treinos, 200 de vida ou de stamina).
-- **Cansaço:** depois de um treino completo, 10 minutos até o próximo da mesma barra. A outra continua livre. O Energético corta pela metade os descansos que estiverem correndo. Treino que falha não conta e não cansa.
+- **Cansaço:** depois de um treino completo, 10 minutos até o próximo da mesma barra. A outra continua livre. O Energético corta pela metade os descansos que estiverem correndo. Treino que falha não conta e não cansa. O tempo que falta aparece no app Fitness e no botão do aparelho ("Supino - Cooldown: 9:02").
 - **Perda:** a cada 20 minutos de jogo sem treinar, some 1 treino daquela barra. O nível só cai quando somem 3.
-- **Mensalidade:** $500 na recepção liberam os aparelhos por 7 dias reais, da carteira ou do cartão.
+- **Mensalidade:** $500 na recepção liberam os aparelhos por 7 dias reais. O E abre a carteirinha, com os dias que faltam e a validade. Só vale o saldo do banco, não renova sozinha, e só dá para assinar de novo quando acaba. Na mesma janela dá para comprar o Energético com Cash.
 - Com fome não dá para treinar força, e com sede, stamina.
 - A tela do treino não tem janela: uma barra em pé e os números, como no GTA San Andreas. No celular, aparecem o botão de treinar e o de sair. Os níveis ficam no app Fitness.
 - `/gym` mostra os próprios treinos. **Staff:** `/gym check <jogador>`, `/gym set <jogador> <forca|stamina> <0 a 5>`, `/gym pass <jogador> <dias>` e `/gym loss [minutos]`, que muda o tempo da perda em todas as cidades, em até 1 minuto (0: ninguém perde).

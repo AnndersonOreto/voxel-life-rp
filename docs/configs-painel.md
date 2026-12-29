@@ -237,13 +237,13 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 
 - **Chave:** `Gym`
 - **Tipo:** JSON
-- **Descrição** (copie para o campo de descrição): Módulo Gym. cardioDecay: Quanto a barra da stamina desce por segundo, em % (de 1 a 100). Padrão: 25 | cardioFloor: A partir de quanto a barra da stamina conta, em % (de 1 a 95). Padrão: 25 | cardioSeconds: Duração do treino de stamina, em segundos (de 5 a 300). Padrão: 30 | cardioShare: Quanto do treino de stamina precisa ficar com a barra boa, em % (de 1 a 100). Padrão: 70 | loseMinutes: Minutos de jogo sem treinar para perder 1 treino (0: não perde). O /gym loss vale mais que este valor (de 0 a 100000). Padrão: 20 | passDays: Dias reais que a mensalidade vale (de 1 a 365). Padrão: 7 | price: Preço da mensalidade (inteiro; de 0 a 10000000). Padrão: 500 | repSeconds: Segundos para subir o peso em cada repetição (de 2 a 60). Padrão: 10 | restMinutes: Minutos de descanso depois de um treino completo (de 0 a 240). Padrão: 10 | strengthDecay: Quanto a barra da força desce por segundo, em % (de 0 a 100). Padrão: 30
+- **Descrição** (copie para o campo de descrição): Módulo Gym. cardioDecay: Quanto a barra da stamina desce por segundo, em % (de 1 a 100). Padrão: 25 | cardioFloor: A partir de quanto a barra da stamina conta, em % (de 1 a 95). Padrão: 25 | cardioSeconds: Duração do treino de stamina, em segundos (de 5 a 300). Padrão: 25 | cardioShare: Quanto do treino de stamina precisa ficar com a barra boa, em % (de 1 a 100). Padrão: 70 | loseMinutes: Minutos de jogo sem treinar para perder 1 treino (0: não perde). O /gym loss vale mais que este valor (de 0 a 100000). Padrão: 20 | passDays: Dias reais que a mensalidade vale (de 1 a 365). Padrão: 7 | price: Preço da mensalidade (inteiro; de 0 a 10000000). Padrão: 500 | repSeconds: Segundos para subir o peso em cada repetição (de 2 a 60). Padrão: 10 | restMinutes: Minutos de descanso depois de um treino completo (de 0 a 240). Padrão: 10 | strengthDecay: Quanto a barra da força desce por segundo, em % (de 0 a 100). Padrão: 30
 
 ```json
 {
   "cardioDecay": 25,
   "cardioFloor": 25,
-  "cardioSeconds": 30,
+  "cardioSeconds": 25,
   "cardioShare": 70,
   "loseMinutes": 20,
   "passDays": 7,
@@ -258,7 +258,7 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | --- | --- | --- |
 | `cardioDecay` | Quanto a barra da stamina desce por segundo, em % (de 1 a 100) | `25` |
 | `cardioFloor` | A partir de quanto a barra da stamina conta, em % (de 1 a 95) | `25` |
-| `cardioSeconds` | Duração do treino de stamina, em segundos (de 5 a 300) | `30` |
+| `cardioSeconds` | Duração do treino de stamina, em segundos (de 5 a 300) | `25` |
 | `cardioShare` | Quanto do treino de stamina precisa ficar com a barra boa, em % (de 1 a 100) | `70` |
 | `loseMinutes` | Minutos de jogo sem treinar para perder 1 treino (0: não perde). O /gym loss vale mais que este valor (de 0 a 100000) | `20` |
 | `passDays` | Dias reais que a mensalidade vale (de 1 a 365) | `7` |
