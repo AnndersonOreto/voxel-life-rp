@@ -6,7 +6,7 @@ local Malha = require(script.Parent.Malha)
 
 local Falken = {}
 
-Falken.ESCALA = 3.35
+Falken.ESCALA = 3.6
 
 local M = Enum.Material
 Falken.TINTAS = {

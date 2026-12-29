@@ -8,10 +8,11 @@ local Malha = {}
 
 export type Tinta = { cor: Color3, material: Enum.Material, transparencia: number?, brilho: number? }
 type Peca = { vertices: { Vector3 }, faces: { { number } }, achar: { [string]: number } }
-export type Obra = { pecas: { [string]: Peca } }
+export type Letreiro = { cf: CFrame, tamanho: Vector2, texto: string, cor: Color3 }
+export type Obra = { pecas: { [string]: Peca }, letreiros: { Letreiro } }
 
 function Malha.nova(): Obra
-	return { pecas = {} }
+	return { pecas = {}, letreiros = {} }
 end
 
 local function peca(o: Obra, nome: string): Peca
@@ -58,21 +59,25 @@ function Malha.grade(
 	grupo: string,
 	g: { { Vector3 } },
 	qual: (number, number) -> string?,
-	fora: (Vector3) -> Vector3
+	fora: (Vector3, number, number) -> Vector3,
+	facetas: boolean? -- cada quadro com a sua luz: chapa dobrada em vez de curva
 )
 	for i = 1, #g - 1 do
 		for j = 1, #g[i] - 1 do
 			local nome = qual(i, j)
 			if nome then
 				local a, b, c, d = g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]
-				local f = fora((a + b + c + d) / 4)
+				local f = fora((a + b + c + d) / 4, i, j)
+				local grupoAqui = if facetas
+					then string.format("%s:%d:%d:%d", grupo, i, j, if a.X < 0 then 0 else 1)
+					else grupo
 				-- corta pela diagonal mais curta: menos dobras nas curvas
 				if (a - c).Magnitude <= (b - d).Magnitude then
-					Malha.triangulo(o, nome, grupo, a, b, c, f)
-					Malha.triangulo(o, nome, grupo, a, c, d, f)
+					Malha.triangulo(o, nome, grupoAqui, a, b, c, f)
+					Malha.triangulo(o, nome, grupoAqui, a, c, d, f)
 				else
-					Malha.triangulo(o, nome, grupo, a, b, d, f)
-					Malha.triangulo(o, nome, grupo, b, c, d, f)
+					Malha.triangulo(o, nome, grupoAqui, a, b, d, f)
+					Malha.triangulo(o, nome, grupoAqui, b, c, d, f)
 				end
 			end
 		end
@@ -161,6 +166,28 @@ end
 -- Monta o modelo no lugar pedido. Só no Studio: as malhas ainda não são arquivos do Roblox.
 function Malha.montar(o: Obra, tintas: { [string]: Tinta }, escala: number, cf: CFrame): Model
 	local modelo = Instance.new("Model")
+	for _, l in o.letreiros do
+		local placa = Instance.new("Part")
+		placa.Name = "Letreiro"
+		placa.Size = Vector3.new(l.tamanho.X * escala, l.tamanho.Y * escala, 0.05)
+		placa.CFrame = cf * CFrame.new(l.cf.Position * escala) * l.cf.Rotation
+		placa.Transparency = 1
+		placa.Anchored, placa.CanCollide, placa.CanQuery = true, false, false
+		local tela = Instance.new("SurfaceGui")
+		tela.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		tela.PixelsPerStud = 80
+		tela.LightInfluence = 1
+		tela.Parent = placa
+		local texto = Instance.new("TextLabel")
+		texto.Size = UDim2.fromScale(1, 1)
+		texto.BackgroundTransparency = 1
+		texto.TextScaled = true
+		texto.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
+		texto.Text = l.texto
+		texto.TextColor3 = l.cor
+		texto.Parent = tela
+		placa.Parent = modelo
+	end
 	for nome, p in o.pecas do
 		local menor, maior = Vector3.one * math.huge, Vector3.one * -math.huge
 		for _, v in p.vertices do
