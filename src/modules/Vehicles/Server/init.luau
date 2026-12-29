@@ -17,6 +17,7 @@ local RunService = game:GetService("RunService")
 local Models = require(ReplicatedStorage.Modules.Vehicles.Models)
 local Rules = require(ReplicatedStorage.Modules.Vehicles.Rules)
 local Signal = require(ReplicatedStorage.Shared.Core.Signal)
+local Siren = require(ReplicatedStorage.Modules.Vehicles.Siren)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Vehicles = {}
@@ -368,6 +369,7 @@ local function released(player: Player, humanoid: Humanoid, seat: BasePart?)
 	local car = chassis and cars[chassis :: BasePart]
 	if car and car.model.seats[index].driver then
 		car.chassis:SetAttribute(Rules.HORN, nil)
+		car.chassis:SetAttribute(Rules.SIREN, nil) -- as luzes ficam: viatura parada na ocorrência
 		-- trancado é por dentro: sem motorista, ninguém teria como abrir (a chave é do VOX-76)
 		car.chassis:SetAttribute(Rules.LOCKED, nil)
 		context.log:debug("%s largou o volante", player.Name)
@@ -616,10 +618,41 @@ function Vehicles.init(ctx: Types.Context)
 			chassis:SetAttribute(Rules.LIGHTS, if chassis:GetAttribute(Rules.LIGHTS) then nil else true)
 		end
 	end)
-	ctx.net:on("Siren", function(player: any)
+	ctx.net:on("Hazard", function(player: any)
 		local chassis = driving(player)
-		if chassis and cars[chassis].model.siren then
-			chassis:SetAttribute(Rules.SIREN, if chassis:GetAttribute(Rules.SIREN) then nil else true)
+		if chassis then
+			chassis:SetAttribute(Rules.HAZARD, if chassis:GetAttribute(Rules.HAZARD) then nil else true)
+		end
+	end)
+	-- A viatura que ele dirige.
+	local function patrol(player: any): BasePart?
+		local chassis = driving(player)
+		return if chassis and cars[chassis].model.siren then chassis else nil
+	end
+	ctx.net:on("Beacon", function(player: any)
+		local chassis = patrol(player)
+		if chassis then
+			local on = not chassis:GetAttribute(Rules.BEACON)
+			chassis:SetAttribute(Rules.BEACON, if on then true else nil)
+			if not on then
+				chassis:SetAttribute(Rules.SIREN, nil)
+			end
+		end
+	end)
+	ctx.net:on("Siren", function(player: any, tone: number)
+		local chassis = patrol(player)
+		if chassis and Siren.TONES[tone] then
+			local on = chassis:GetAttribute(Rules.SIREN) ~= tone
+			chassis:SetAttribute(Rules.SIREN, if on then tone else nil)
+			if on then
+				chassis:SetAttribute(Rules.BEACON, true) -- sirene sem luz não existe
+			end
+		end
+	end)
+	ctx.net:on("Pattern", function(player: any, direction: number)
+		local chassis = patrol(player)
+		if chassis then
+			chassis:SetAttribute(Rules.PATTERN, Siren.turn(chassis:GetAttribute(Rules.PATTERN), direction))
 		end
 	end)
 	ctx.net:handle("Lock", function(player: any)

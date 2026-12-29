@@ -45,8 +45,8 @@ type Control = {
 	id: string, -- a chave do texto: vehicles.key.<id>
 	kind: Kind,
 	keys: { string }, -- no teclado
-	pad: Enum.KeyCode, -- no controle
-	icon: { any }, -- no toque: o ícone e o giro de cada um
+	pad: Enum.KeyCode?, -- no controle; nil: não tem
+	icon: { any }?, -- no toque: o ícone e o giro de cada um; nil: o botão já tem nome na tela
 	touch: string?, -- o texto no toque e no controle, quando muda
 }
 
@@ -64,7 +64,12 @@ local LIST: { Control } = {
 	{ id = "hand", kind = "drive", keys = { " " }, pad = Enum.KeyCode.ButtonA, icon = { { "freioDeMao", 0 } } },
 	{ id = "horn", kind = "lights", keys = { "K" }, pad = Enum.KeyCode.ButtonL3, icon = { { "buzina", 0 } } },
 	{ id = "lights", kind = "lights", keys = { "L" }, pad = Enum.KeyCode.ButtonR1, icon = { { "farol", 0 } } },
-	{ id = "siren", kind = "lights", keys = { "J" }, pad = Enum.KeyCode.ButtonL1, icon = { { "sirene", 0 } } },
+	{ id = "beacon", kind = "lights", keys = { "J" }, pad = Enum.KeyCode.ButtonL1, icon = { { "sirene", 0 } } },
+	{ id = "wail", kind = "lights", keys = { "B" }, pad = Enum.KeyCode.DPadDown, touch = "siren" },
+	{ id = "yelp", kind = "lights", keys = { "N" } },
+	{ id = "priority", kind = "lights", keys = { "M" } },
+	{ id = "pattern", kind = "lights", keys = { "V" } },
+	{ id = "hazard", kind = "lights", keys = { "O" } },
 	{ id = "lock", kind = "doors", keys = { "T" }, pad = Enum.KeyCode.ButtonX, icon = { { "cadeado", 0 } } },
 	{ id = "eject", kind = "doors", keys = { "P" }, pad = Enum.KeyCode.ButtonY, icon = { { "bota", 0 } } },
 	{ id = "leave", kind = "doors", keys = { "F" }, pad = Enum.KeyCode.ButtonB, icon = { { "sair", 0 } } },
@@ -73,13 +78,14 @@ local LIST: { Control } = {
 }
 -- O passageiro só tem estes.
 local PASSENGER = { leave = true, help = true, phone = true }
+local PATROL = { beacon = true, wail = true, yelp = true, priority = true, pattern = true } -- só na viatura
 local LEGEND: { Kind } = { "drive", "lights", "doors" }
 
 local function lit(control: Control, info: Info): boolean
 	if not info.driver then
 		return PASSENGER[control.id] == true
 	end
-	return control.id ~= "siren" or info.siren
+	return info.siren or not PATROL[control.id]
 end
 
 -- info: quem está olhando, na hora de abrir.
@@ -225,7 +231,7 @@ function Controls.new(ctx: Types.Context, info: () -> Info)
 		local margin = if portrait then 16 else 20
 		local list: { Control } = {}
 		for _, control in LIST do
-			if lit(control, who) then
+			if lit(control, who) and (if gamepad then control.pad ~= nil else control.icon ~= nil) then
 				table.insert(list, control)
 			end
 		end
@@ -246,17 +252,18 @@ function Controls.new(ctx: Types.Context, info: () -> Info)
 					Name = "Imagem",
 					AnchorPoint = Vector2.new(0.5, 0.5),
 					BackgroundTransparency = 1,
-					Image = UserInputService:GetImageForKeyCode(control.pad),
+					Image = UserInputService:GetImageForKeyCode(control.pad :: Enum.KeyCode),
 					Position = UDim2.fromScale(0.5, 0.5),
 					Size = UDim2.fromOffset(32, 32),
 				}, hole)
 			else
-				for spot, icon in control.icon do
+				local icons = control.icon or {}
+				for spot, icon in icons do
 					local cell = make("Frame", {
 						Name = "Icone",
 						AnchorPoint = Vector2.new(0.5, 0),
 						BackgroundTransparency = 1,
-						Position = UDim2.new(0.5, (spot - (#control.icon + 1) / 2) * 34, 0, 11),
+						Position = UDim2.new(0.5, (spot - (#icons + 1) / 2) * 34, 0, 11),
 						Rotation = icon[2],
 						Size = UDim2.fromOffset(30, 30),
 					}, cap)

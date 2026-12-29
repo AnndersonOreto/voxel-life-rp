@@ -1,6 +1,6 @@
 --!strict
 -- Dirigir pelo toque: o analógico vira o volante, os pedais e o freio de mão à direita e os botões de
--- buzina, farol, sirene e sair. A HUD dá a tela (o encaixe "veiculo") e esconde tudo quando uma
+-- buzina, farol, luzes da viatura e sair. A HUD dá a tela (o encaixe "veiculo") e esconde tudo quando uma
 -- janela ou o celular abre.
 --
 -- As teclas são as mesmas da simulação: os botões entram nas ações que o servidor criou.

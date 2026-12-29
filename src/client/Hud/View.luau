@@ -13,7 +13,8 @@ local Rules = require(ReplicatedStorage.Shared.Core.Hud)
 local Slot = require(ReplicatedStorage.Shared.Slot)
 local Style = require(ReplicatedStorage.Shared.Style)
 
-local Dial = require(script.Parent.Dial)
+local CarPanel = require(script.Parent.CarPanel)
+local capsule = require(script.Parent.Capsule)
 
 local View = {}
 
@@ -29,7 +30,6 @@ local PHONE_LOW = 430 -- a altura dele no celular deitado: menos conteúdo, letr
 local CAR_PHONE = Vector2.new(-41, 162)
 local CAR_PHONE_PORTRAIT = 222 -- em pé, embaixo do dinheiro
 local PHONE_SHARE = 0.605 -- PC: quanto da altura da tela ele ocupa
-local FILL_TIME = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local PHONE_TIME = TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 local BLINK = TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 
@@ -132,54 +132,6 @@ local function iconIn(parent: Instance, name: string, color: Color3, part: numbe
 	return Icons.draw(holder, name, color)
 end
 
--- A barra em cápsula. Devolve a função que muda o valor.
-local function capsule(
-	parent: Instance,
-	color: Color3,
-	props: { [string]: any }
-): (fraction: number, mark: number?, tone: Color3?) -> ()
-	local base: { [string]: any } = {
-		BackgroundColor3 = color:Lerp(DARK, 0.74),
-		BackgroundTransparency = 0.2,
-	}
-	for key, value in props do
-		base[key] = value
-	end
-	local track = box(base, parent)
-	Style.corner(track, ROUND)
-	make("UIStroke", { Color = Color3.fromRGB(10, 12, 20), Thickness = 1.5, Transparency = 0.25 }, track)
-	local fill = box({ Name = "Cheio", BackgroundColor3 = color, BackgroundTransparency = 0 }, track)
-	Style.corner(fill, ROUND)
-	local line = box({
-		Name = "Risco",
-		AnchorPoint = Vector2.new(0.5, 0),
-		BackgroundColor3 = Color3.fromRGB(10, 12, 20),
-		BackgroundTransparency = 0.25,
-		Size = UDim2.new(0, 2, 1, 0),
-		ZIndex = 2,
-		Visible = false,
-	}, track)
-	local shown: number? = nil
-	return function(fraction: number, mark: number?, tone: Color3?)
-		fill.BackgroundColor3 = tone or color
-		track.BackgroundColor3 = (tone or color):Lerp(DARK, 0.74)
-		if fraction ~= shown then
-			local size = UDim2.fromScale(fraction, 1)
-			if shown == nil then
-				fill.Size = size
-			else
-				TweenService:Create(fill, FILL_TIME, { Size = size }):Play()
-			end
-			fill.Visible = fraction > 0
-			shown = fraction
-		end
-		line.Visible = mark ~= nil
-		if mark then
-			line.Position = UDim2.fromScale(mark, 0)
-		end
-	end
-end
-
 function View.new(options: Options)
 	local gui: ScreenGui = make("ScreenGui", {
 		Name = "VoxelHud",
@@ -199,7 +151,7 @@ function View.new(options: Options)
 	local setCovered: () -> () = function() end
 	local covered = false -- a janela de um módulo está na frente
 	local setCar: (on: boolean) -> () = function() end
-	local inCar = false -- o velocímetro está na tela
+	local inCar = false -- o jogador está num carro
 	local phoneUp = false -- no toque, o telefone aberto esconde a barra de itens
 
 	-- Os efeitos com tempo, em cima das barras: ícone e relógio, lado a lado.
@@ -610,7 +562,7 @@ function View.new(options: Options)
 		return row
 	end
 
-	local function info(parent: Instance, touch: boolean, pixels: number)
+	local function info(parent: Instance, layout: Rules.Layout, touch: boolean)
 		local size = if touch then 0.72 else 1
 		local function panel(name: string): Frame
 			local frame = box({
@@ -656,7 +608,7 @@ function View.new(options: Options)
 		end
 
 		if not touch then
-			local _, _, show = Dial.new(parent, { pixels = pixels, scale = 1, button = 37, reach = 147 })
+			local _, show = CarPanel.new(parent, layout, false, options.frames.caixaDoVeiculo)
 			updates.veiculo = function(view: any)
 				show(view)
 				setCar(view ~= nil)
@@ -918,7 +870,7 @@ function View.new(options: Options)
 			AutomaticSize = Enum.AutomaticSize.XY,
 		}, main)
 		list(stack, 8, { HorizontalAlignment = Enum.HorizontalAlignment.Right })
-		info(stack, touch, scale)
+		info(stack, layout, touch)
 		local hint: Frame? = nil
 		local holders: { [string]: Frame } = {}
 		local asked: { [string]: boolean } = {}
@@ -963,16 +915,17 @@ function View.new(options: Options)
 		end
 		stack.Position = stackHome
 
-		-- No toque, o velocímetro fica embaixo, no meio, entre a direção e os pedais.
+		-- No toque, o painel do carro fica embaixo, no meio, entre a direção e os pedais.
+		options.frames.caixaDoVeiculo:SetAttribute("Toque", touch)
 		local pads = options.frames.veiculo
-		local dial: Frame? = nil
+		local panel: Frame? = nil
 		local phoneHome = if holders.celular then holders.celular.Position else UDim2.new()
 		if touch then
 			local place = box({ Name = "Velocimetro", Size = UDim2.fromScale(1, 1) }, main)
-			local made, middleX, show = Dial.new(place, { pixels = scale, scale = 0.62, button = 36, reach = 105 })
-			made.AnchorPoint = Vector2.new(0, 1)
-			made.Position = UDim2.new(0.5, -middleX, 1, if portrait then -206 else -6)
-			dial = place
+			local made, show = CarPanel.new(place, layout, true, options.frames.caixaDoVeiculo)
+			made.AnchorPoint = Vector2.new(0.5, 1)
+			made.Position = UDim2.new(0.5, if portrait then 0 else -30, 1, if portrait then -206 else -8)
+			panel = place
 			pads.Parent = main
 			updates.veiculo = function(view: any)
 				show(view)
@@ -983,7 +936,7 @@ function View.new(options: Options)
 		local hasPhone, phoneOpen, crowded = false, false, false
 		local function arrange()
 			if hint then
-				hint.Visible = hasPhone and not phoneOpen
+				hint.Visible = hasPhone and not phoneOpen and not inCar
 			end
 			if holders.celular then
 				holders.celular.Visible = hasPhone and not crowded
@@ -999,24 +952,18 @@ function View.new(options: Options)
 			end
 			main.Visible = not covered
 			pads.Visible = inCar and not phoneOpen and not crowded
-			if dial then
-				dial.Visible = pads.Visible
+			if panel then
+				panel.Visible = pads.Visible
 			end
-			stack.Visible = not crowded and not (touch and phoneOpen)
+			-- Dentro do carro, o telefone fica no lugar do painel.
+			stack.Visible = not crowded and not (phoneOpen and (touch or inCar))
 			layer.Visible = not (touch and (crowded or covered))
 			quiet = touch and crowded
 			for item, on in extras do
 				item.Visible = on and not quiet
 			end
-			-- No PC, a arma sobe para cima do telefone; o velocímetro, maior, vai para o lado dele.
-			if not phoneOpen then
-				stack.Position = stackHome
-			elseif inCar then
-				local beside = phoneHeight * PHONE.X / PHONE.Y + 14
-				stack.Position = stackHome - UDim2.fromOffset(beside, layout.item + 12)
-			else
-				stack.Position = stackHome - UDim2.fromOffset(0, phoneHeight + 12)
-			end
+			-- No PC, a arma sobe para cima do telefone.
+			stack.Position = if phoneOpen then stackHome - UDim2.fromOffset(0, phoneHeight + 12) else stackHome
 		end
 		if touch then
 			for _, name in { "correr", "inventario" } do

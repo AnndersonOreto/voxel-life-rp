@@ -1,5 +1,5 @@
 --!strict
--- Os sons de um carro: motor, buzina, sirene, pneu e porta. Do acervo gratuito do Roblox.
+-- Os sons de um carro: motor, buzina, sirene, pneu e porta.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,7 +11,10 @@ Sounds.__index = Sounds
 local ASSETS = {
 	engine = { id = 80317022777602, volume = 0.45, near = 12, far = 160 },
 	horn = { id = 105097103100514, volume = 0.8, near = 20, far = 260 },
-	siren = { id = 1334940365, volume = 0.55, near = 25, far = 420 },
+	-- os toques da viatura, na ordem de Shared/Siren (sons escolhidos pelo dono)
+	siren1 = { id = 123701789907032, volume = 0.55, near = 25, far = 420 },
+	siren2 = { id = 125829393686992, volume = 0.55, near = 25, far = 420 },
+	siren3 = { id = 4832478256, volume = 0.55, near = 25, far = 420 },
 	skid = { id = 9113661517, volume = 0.4, near = 12, far = 160 },
 	door = { id = 9113204879, volume = 0.7, near = 8, far = 80 },
 	click = { id = 94859356677805, volume = 0.5, near = 8, far = 30 },

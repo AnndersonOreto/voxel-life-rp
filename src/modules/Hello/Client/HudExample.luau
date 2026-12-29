@@ -201,10 +201,7 @@ function HudExample.new(ctx: Types.Context): (scene: string) -> ()
 			end
 			if driving then
 				local wave = math.sin(clock)
-				put(
-					"veiculo",
-					{ speed = 58 + wave * 12, gear = "3", revs = 0.6 + wave * 0.2, fuel = 58, condition = 85 }
-				)
+				put("veiculo", { speed = 58 + wave * 12, gear = "3", fuel = 58, condition = 85 })
 			end
 			local camera = workspace.CurrentCamera
 			local character = Players.LocalPlayer.Character

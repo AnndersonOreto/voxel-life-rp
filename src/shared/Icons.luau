@@ -328,6 +328,27 @@ local DRAWINGS: { [string]: { Shape } } = {
 		{ kind = "rect", rect = { 10.8, 16, 2.4, 2.4, 1.2 } },
 	},
 	-- Os do carro.
+	carro = {
+		{
+			kind = "fill",
+			round = 1,
+			points = {
+				{ 3, 18 },
+				{ 3, 12.4 },
+				{ 5.2, 10 },
+				{ 7.2, 4.4 },
+				{ 16.8, 4.4 },
+				{ 18.8, 10 },
+				{ 21, 12.4 },
+				{ 21, 18 },
+			},
+		},
+		{ kind = "rect", rect = { 4, 16, 4, 4.6, 1 } },
+		{ kind = "rect", rect = { 16, 16, 4, 4.6, 1 } },
+		{ kind = "fill", ink = true, points = { { 7.4, 10 }, { 8.7, 6.4 }, { 15.3, 6.4 }, { 16.6, 10 } } },
+		{ kind = "rect", ink = true, rect = { 5.2, 12.2, 2.8, 2.6, 1.3 } },
+		{ kind = "rect", ink = true, rect = { 16, 12.2, 2.8, 2.6, 1.3 } },
+	},
 	cadeado = {
 		{
 			kind = "line",

@@ -2,11 +2,11 @@
 -- Runtime dos veículos no cliente: desenha os carros por perto, toca os sons, mostra a velocidade e
 -- manda buzina, farol, sirene e sair. Dirigir está em Shared/Simulation.
 --
---   PC: W A S D, Espaço (freio de mão), K (buzina), L (farol), J (sirene), T (trancar), P (tirar
---     os passageiros), I (controles), F (sair)
---   Controle: R2, L2, analógico, A (freio de mão), L3 (buzina), R1 (farol), L1 (sirene), X (trancar),
---     Y (tirar os passageiros), R3 (controles), B (sair)
---   Toque: Touch.luau
+--   PC: W A S D, Espaço (freio de mão), K (buzina), L (farol), O (pisca-alerta), T (trancar), P (tirar
+--     os passageiros), I (controles), F (sair). Viatura: J (luzes), B N M (toques), V (padrão)
+--   Controle: R2, L2, analógico, A (freio de mão), L3 (buzina), R1 (farol), X (trancar), Y (tirar os
+--     passageiros), R3 (controles), B (sair). Viatura: L1 (luzes), seta para baixo (próximo toque)
+--   Toque: Touch.luau e, na viatura, SirenBox.luau
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -19,10 +19,12 @@ local Gears = require(ReplicatedStorage.Modules.Vehicles.Gears)
 local Keys = require(ReplicatedStorage.Shared.Core.Keys)
 local Models = require(ReplicatedStorage.Modules.Vehicles.Models)
 local Rules = require(ReplicatedStorage.Modules.Vehicles.Rules)
+local Siren = require(ReplicatedStorage.Modules.Vehicles.Siren)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Body = require(script.Body)
 local Controls = require(script.Controls)
+local SirenBox = require(script.SirenBox)
 local Sounds = require(script.Sounds)
 local Touch = require(script.Touch)
 
@@ -34,6 +36,8 @@ local REVS_FOLLOW = 12 -- por segundo: o ponteiro do giro acompanha sem pular
 local HINT_SECONDS = 9
 local SKID = 14 -- studs/s de lado em que o pneu canta
 local HEIGHT = 7
+-- Mudou um destes: faz o clique do botão.
+local SWITCHES = { Rules.LIGHTS, Rules.BEACON, Rules.SIREN, Rules.PATTERN, Rules.HAZARD, Rules.LOCKED }
 
 type Car = {
 	chassis: BasePart,
@@ -41,7 +45,7 @@ type Car = {
 	body: Body.Body?,
 	sounds: Sounds.Sounds?,
 	taken: { [Instance]: boolean },
-	buttons: string?, -- farol, sirene e tranca, para o clique
+	buttons: string?, -- o que está ligado, para o clique
 	gear: number,
 	revs: number,
 }
@@ -175,10 +179,14 @@ function Vehicles.start(ctx: Types.Context)
 		car.revs += (revs - car.revs) * (1 - math.exp(-REVS_FOLLOW * dt))
 		sounds:engine(driver, car.revs, math.abs(gas), car.model.pitch)
 		sounds:loop("horn", chassis:GetAttribute(Rules.HORN) == true)
-		sounds:loop("siren", chassis:GetAttribute(Rules.SIREN) == true)
-		local buttons = `{chassis:GetAttribute(Rules.LIGHTS)}{chassis:GetAttribute(Rules.SIREN)}{chassis:GetAttribute(
-			Rules.LOCKED
-		)}`
+		local tone = chassis:GetAttribute(Rules.SIREN)
+		for index in Siren.TONES do
+			sounds:loop(`siren{index}`, tone == index)
+		end
+		local buttons = ""
+		for _, name in SWITCHES do
+			buttons ..= `{chassis:GetAttribute(name)} `
+		end
 		if car.buttons and car.buttons ~= buttons then
 			sounds:once("click")
 		end
@@ -242,11 +250,34 @@ function Vehicles.start(ctx: Types.Context)
 			ctx.net:fire("Lights")
 		end
 	end)
-	Keys.bind(keys, "Sirene", { Enum.KeyCode.J, Enum.KeyCode.ButtonL1 }, function()
+	Keys.bind(keys, "PiscaAlerta", { Enum.KeyCode.O }, function()
+		if driving() then
+			ctx.net:fire("Hazard")
+		end
+	end)
+	-- Da viatura.
+	local function patrol(remote: string, ...: any)
 		local car = driving()
 		if car and car.model.siren then
-			ctx.net:fire("Siren")
+			ctx.net:fire(remote, ...)
 		end
+	end
+	Keys.bind(keys, "Giroflex", { Enum.KeyCode.J, Enum.KeyCode.ButtonL1 }, function()
+		patrol("Beacon")
+	end)
+	for index, key in { Enum.KeyCode.B, Enum.KeyCode.N, Enum.KeyCode.M } do
+		Keys.bind(keys, `Sirene{index}`, { key }, function()
+			patrol("Siren", index)
+		end)
+	end
+	Keys.bind(keys, "ProximaSirene", { Enum.KeyCode.DPadDown }, function()
+		local car = driving()
+		local tone = car and car.chassis:GetAttribute(Rules.SIREN)
+		-- no último toque, repetir desliga
+		patrol("Siren", if type(tone) == "number" then math.min(tone + 1, #Siren.TONES) else 1)
+	end)
+	Keys.bind(keys, "PadraoDasLuzes", { Enum.KeyCode.V }, function()
+		patrol("Pattern", 1)
 	end)
 	local function lock()
 		if mySeat() then
@@ -267,6 +298,31 @@ function Vehicles.start(ctx: Types.Context)
 	Keys.bind(keys, "VerControles", { Enum.KeyCode.I, Enum.KeyCode.ButtonR3 }, controls.toggle)
 	Keys.mount(keys)
 
+	local sirenBox = SirenBox.new({
+		parent = slot.box,
+		text = function(key)
+			return ctx.text(key)
+		end,
+		keyboard = function()
+			return UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+		end,
+		tone = function(index)
+			patrol("Siren", index)
+		end,
+		beacon = function()
+			patrol("Beacon")
+		end,
+		pattern = function(direction)
+			patrol("Pattern", direction)
+		end,
+		lights = function()
+			patrol("Lights")
+		end,
+		hazard = function()
+			patrol("Hazard")
+		end,
+	})
+
 	local touch: any = nil
 	task.spawn(function()
 		touch = Touch.new({
@@ -284,12 +340,13 @@ function Vehicles.start(ctx: Types.Context)
 				ctx.net:fire("Lights")
 			end,
 			siren = function()
-				ctx.net:fire("Siren")
+				patrol("Beacon")
 			end,
 			leave = leave,
 		})
 	end)
 	ctx.languageChanged:Connect(function()
+		sirenBox.rebuild()
 		if touch then
 			touch.relabel()
 		end
@@ -301,6 +358,7 @@ function Vehicles.start(ctx: Types.Context)
 		end
 	end
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+		sirenBox.rebuild()
 		onTouch(mySeat())
 	end)
 
@@ -324,6 +382,7 @@ function Vehicles.start(ctx: Types.Context)
 		end
 		if car == nil then
 			slot.clear()
+			sirenBox.render(nil, 0)
 			controls.close()
 		end
 		onTouch(car, seat)
@@ -331,12 +390,11 @@ function Vehicles.start(ctx: Types.Context)
 
 	-- A cada quadro -----------------------------------------------------------------------------
 	local sinceSort = NEAR_SECONDS
-	local driverButtons = {
-		{ icon = "ajuda", use = controls.toggle },
-		{ icon = "cadeadoAberto", use = lock },
-		{ icon = "bota", use = eject },
-	}
-	local otherButtons = { { icon = "ajuda", use = controls.toggle }, { icon = "cadeadoAberto", on = false } }
+	local padlock = { icon = "cadeadoAberto", use = lock }
+	local seen = { icon = "cadeadoAberto", on = false } -- o passageiro só vê
+	local help = { icon = "ajuda", use = controls.toggle }
+	local driverButtons = { { icon = "bota", use = eject }, padlock, help }
+	local otherButtons = { seen, help }
 	RunService.PreRender:Connect(function(dt: number)
 		sinceSort += dt
 		if sinceSort >= NEAR_SECONDS then
@@ -361,20 +419,33 @@ function Vehicles.start(ctx: Types.Context)
 		if car then
 			local chassis = car.chassis
 			local speed = chassis.AssemblyLinearVelocity.Magnitude
-			local buttons = if seat:IsA("VehicleSeat") then driverButtons else otherButtons
-			buttons[2].icon = if chassis:GetAttribute(Rules.LOCKED) then "cadeado" else "cadeadoAberto"
+			local driver = seat:IsA("VehicleSeat")
+			padlock.icon = if chassis:GetAttribute(Rules.LOCKED) then "cadeado" else "cadeadoAberto"
+			seen.icon = padlock.icon
 			local lights = chassis:GetAttribute(Rules.LIGHTS) == true
 			slot.set({
 				speed = if speed < 0.5 then 0 else Rules.kmh(speed),
 				gear = Gears.name(car.gear),
-				revs = car.revs,
 				lights = lights,
 				condition = number(chassis:GetAttribute(Rules.HEALTH)),
 				fuel = number(chassis:GetAttribute(Rules.FUEL)),
-				buttons = buttons,
+				buttons = if driver then driverButtons else otherButtons,
 			})
+			local beacon = chassis:GetAttribute(Rules.BEACON) == true
+			sirenBox.render(
+				if driver and car.model.siren
+					then {
+						beacon = beacon,
+						tone = chassis:GetAttribute(Rules.SIREN),
+						pattern = chassis:GetAttribute(Rules.PATTERN),
+						lights = lights,
+						hazard = chassis:GetAttribute(Rules.HAZARD) == true,
+					}
+					else nil,
+				now
+			)
 			if touch then
-				touch.render(lights, chassis:GetAttribute(Rules.SIREN) == true)
+				touch.render(lights, beacon)
 			end
 		end
 	end)

@@ -36,6 +36,7 @@ export type Slot = {
 	clear: () -> (), -- some da tela, mas o encaixe continua do módulo
 	release: () -> (), -- devolve o encaixe
 	content: any, -- mapa, celular e veiculo (só no toque): onde o módulo desenha
+	box: Frame?, -- veiculo: o espaço embaixo das barras; o atributo "Toque" diz qual é a tela
 	button: TextButton?, -- correr e inventario: o botão do toque, para um InputBinding
 	open: (() -> ())?, -- celular
 	close: (() -> ())?,
@@ -71,7 +72,16 @@ pads.BackgroundTransparency = 1
 pads.Size = UDim2.fromScale(1, 1)
 pads.Visible = false
 
+-- Embaixo das barras do carro: o módulo desenha aqui a caixa dele (a da viatura).
+local carBox = Instance.new("Frame")
+carBox.Name = "CaixaDoVeiculo"
+carBox.AutomaticSize = Enum.AutomaticSize.XY
+carBox.BackgroundTransparency = 1
+carBox.LayoutOrder = 2
+carBox.Visible = false
+
 local frames: { [string]: GuiObject } = {
+	caixaDoVeiculo = carBox,
 	veiculo = pads,
 	mapa = content("Mapa", Style.Corner),
 	celular = content("Tela", UDim.new(0, 38)),
@@ -207,6 +217,7 @@ Hud.api = {
 						end
 					end,
 					content = frames[name],
+					box = if name == "veiculo" then carBox else nil,
 					button = if name == "celular" then nil else buttons[name],
 				}
 				if name == "celular" then

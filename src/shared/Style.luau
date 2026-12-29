@@ -156,6 +156,21 @@ Style.CarKeys = {
 	other = rgb(207, 212, 224),
 }
 
+-- A caixa de luzes e sirene da viatura, na HUD (escolha do dono em 29/12): cinza, com salmão no que
+-- está ligado.
+Style.SirenBox = {
+	header = rgb(91, 92, 98),
+	body = { rgb(60, 61, 67), rgb(35, 36, 41) },
+	tab = rgb(106, 107, 114),
+	button = { rgb(90, 91, 96), rgb(70, 71, 76) },
+	edge = rgb(133, 134, 140),
+	text = rgb(255, 255, 255),
+	on = rgb(208, 138, 114),
+	onEdge = rgb(230, 173, 153),
+	ink = rgb(36, 23, 18),
+	off = rgb(77, 78, 84), -- lâmpada apagada
+}
+
 -- O Hospital (escolhas do dono em 28/12): o prontuário na prancheta, enquanto se está na maca, e as
 -- carteirinhas dos planos de saúde, azul para o Padrão e amarela para o Max.
 Style.Hospital = {

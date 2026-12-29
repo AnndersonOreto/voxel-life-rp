@@ -21,7 +21,7 @@ local manifest: Types.Manifest = {
 	},
 	ConfigRules = {
 		safeSpeed = {
-			description = "Até esta velocidade (studs/s; o dobro no painel, em km/h) o carro só empurra quem está a pé",
+			description = "Até esta velocidade (studs/s; 22 são 17 km/h no painel) o carro só empurra quem está a pé",
 			min = 5,
 			max = 300,
 		},
@@ -66,7 +66,11 @@ local manifest: Types.Manifest = {
 		Leave = { kind = "function", args = {}, rateLimit = { limit = 8, per = 4 } },
 		Horn = { kind = "event", from = "client", args = { "boolean" }, rateLimit = { limit = 20, per = 4 } },
 		Lights = { kind = "event", from = "client", args = {}, rateLimit = TOGGLE },
-		Siren = { kind = "event", from = "client", args = {}, rateLimit = TOGGLE },
+		-- Só na viatura: as luzes, o toque da sirene (o mesmo de novo desliga) e o padrão (-1 ou 1).
+		Beacon = { kind = "event", from = "client", args = {}, rateLimit = TOGGLE },
+		Siren = { kind = "event", from = "client", args = { "integer" }, rateLimit = TOGGLE },
+		Pattern = { kind = "event", from = "client", args = { "integer" }, rateLimit = TOGGLE },
+		Hazard = { kind = "event", from = "client", args = {}, rateLimit = TOGGLE },
 		-- Trancar ou destrancar, e tirar os passageiros. Só o motorista. Respondem { notice?, done? }.
 		Lock = { kind = "function", args = {}, rateLimit = TOGGLE },
 		Eject = { kind = "function", args = {}, rateLimit = TOGGLE },

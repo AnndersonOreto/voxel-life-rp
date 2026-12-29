@@ -9,7 +9,9 @@ local Rules = {}
 
 Rules.TAG = "VeiculoDoJogo" -- na peça do chassi
 Rules.ASSETS = "Veiculos" -- pasta das malhas, em ReplicatedStorage
-Rules.KMH = 2 -- 1 stud/s no painel
+-- O painel: a velocidade que o jogador sente, e não a conta exata. 50 studs/s são 60 km/h, 70 são 100 e
+-- 90 são 146 (ajuste do dono em 29/12).
+Rules.KMH_SHARE, Rules.KMH_CURVE = 0.158, 1.518
 
 -- Atributos do chassi. Os três primeiros são da simulação; o resto só o servidor muda.
 Rules.GAS = "Gas"
@@ -20,7 +22,10 @@ Rules.REST = "Parado" -- onde parou, para não escorregar aos poucos
 Rules.MODEL = "Modelo"
 Rules.HORN = "Buzina"
 Rules.LIGHTS = "Farol"
-Rules.SIREN = "Sirene"
+Rules.BEACON = "Giroflex" -- as luzes de emergência, sem som
+Rules.SIREN = "Sirene" -- o toque, de 1 a 3 (Shared/Siren)
+Rules.PATTERN = "Padrao" -- como as luzes piscam
+Rules.HAZARD = "PiscaAlerta"
 Rules.LOCKED = "Trancado"
 Rules.HEALTH = "Estado" -- de 0 a 100; o estrago é do VOX-77
 Rules.FUEL = "Tanque" -- de 0 a 100; o consumo é do VOX-77
@@ -58,7 +63,7 @@ function Rules.damage(speed: number, safe: number, lethal: number): number
 end
 
 function Rules.kmh(speed: number): number
-	return math.floor(math.abs(speed) * Rules.KMH + 0.5)
+	return math.floor(Rules.KMH_SHARE * math.abs(speed) ^ Rules.KMH_CURVE + 0.5)
 end
 
 -- A malha do modelo, quando já foi importada.

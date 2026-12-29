@@ -461,9 +461,10 @@ O módulo [Sprint](src/modules/Sprint) faz correr 60% mais rápido que andar (25
 Módulo [Vehicles](src/modules/Vehicles): dirigir (VOX-44). O primeiro modelo é o Vord Patroller, o SUV da polícia.
 
 - **Entrar:** **E** perto da porta. O lado do motorista diz "Dirigir"; os outros, "Entrar". **F** sai, com o carro parado ou devagar.
-- **Dirigir:** **W A S D** ou as setas (R2, L2 e o analógico no controle), **Espaço** é o freio de mão, **K** buzina, **L** farol e **J** sirene.
-- **No toque:** o analógico vira, os pedais aceleram e freiam (parado, o freio dá ré) e os botões redondos são freio de mão, buzina, farol, sirene e sair.
-- **Velocímetro:** velocidade, giro, marcha e farol; a barra vermelha é o estado do carro e a amarela, a gasolina (as duas ficam cheias até o VOX-77). Em volta: a bota tira os passageiros (**P**), o cadeado tranca (**T**) e a interrogação mostra os controles (**I**), num teclado com as teclas coloridas.
+- **Dirigir:** **W A S D** ou as setas (R2, L2 e o analógico no controle), **Espaço** é o freio de mão, **K** buzina, **L** farol e **O** pisca-alerta.
+- **Viatura:** **J** liga as luzes, sem som; **B**, **N** e **M** são os três toques da sirene (Wail, Yelp e Priority; o mesmo de novo desliga) e **V** troca o padrão das piscadas. Uma caixa embaixo do velocímetro tem os mesmos botões. No controle, L1 liga as luzes e a seta para baixo passa os toques.
+- **No toque:** o analógico vira, os pedais aceleram e freiam (parado, o freio dá ré) e os botões redondos são freio de mão, buzina, farol, luzes da viatura e sair.
+- **Painel do carro,** embaixo à direita: velocidade, marcha e farol; a barra vermelha é o estado do carro e a amarela, a gasolina (as duas ficam cheias até o VOX-77). Em cima: a bota tira os passageiros (**P**), o cadeado tranca (**T**) e a interrogação mostra os controles (**I**), num teclado com as teclas coloridas. O celular (**X**) abre por cima do painel.
 - **Trancar:** só o motorista, e ninguém mais entra. Quem está dentro sai quando quiser, e o carro destranca quando o motorista sai.
 - **Ladeiras:** todo carro sobe as ruas da cidade, inclusive saindo parado, e não desce sozinho.
 - **Atropelar:** até 44 km/h só empurra; acima disso tira vida pela velocidade e pode levar ao Hospital.

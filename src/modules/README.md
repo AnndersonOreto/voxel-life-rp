@@ -494,7 +494,7 @@ fome.release() -- devolve
 | `profissao`, `staff` | `{ text }`, já traduzido. `profissao` é só o nome da profissão |
 | `itens` | `{ items = { [1..9] = { icon, amount? } }, selected?, onSelect? }`: `icon` é um emoji ou o nome de um ícone de [Icons.luau](../shared/Icons.luau); no lugar dele, `draw` é uma função que desenha dentro do quadro. É do módulo Inventory |
 | `arma` | `{ name, icon?, ammo?, reserve? }` |
-| `veiculo` | `{ speed, gear?, revs?, lights?, fuel?, condition?, buttons? }`: `gear` é o texto da marcha, `revs` vai de 0 a 1, `fuel` e `condition` de 0 a 100, e `buttons` são até 3 `{ icon, on?, use? }`, de baixo para cima (`on = false` não clica). No toque, os pedais são desenhados em `slot.content`, e correr, inventário e itens somem. É do módulo Vehicles |
+| `veiculo` | `{ speed, gear?, lights?, fuel?, condition?, buttons? }`: `gear` é o texto da marcha, `fuel` e `condition` vão de 0 a 100, e `buttons` são até 3 `{ icon, on?, use? }`, de cima para baixo (`on = false` não clica). `slot.box` é o espaço embaixo das barras, para o módulo desenhar (a caixa da viatura); o atributo `Toque` dele diz qual é a tela. Com o jogador no carro, a tecla do celular some, e o telefone aberto fica no lugar do painel. No toque, os pedais são desenhados em `slot.content`, e correr, inventário e itens somem. É do módulo Vehicles |
 | `celular` | É do módulo Phone. Para pôr um app no celular, veja [Celular](#celular-ctxphone) |
 | `correr`, `inventario` | `{}` mostra o botão perto do pulo, só no toque. O botão está em `slot.button`, para o `UIButton` de um `InputBinding` |
 
@@ -791,6 +791,8 @@ Vehicles.RanOver:Connect(function(vitima, motorista, dano, velocidade) end)
 - **Lataria:** vem de `ReplicatedStorage.Veiculos.<asset>`, montada por `Malhas.Preparar` ([guia](../../scripts/malhas/README.md)). Sem ela aparecem caixas do mesmo tamanho.
 - Carro vazio e parado fica preso no lugar; tombado, desvira em 2 s.
 - **Trancar e tirar passageiros:** `Vehicles.lock(player)` e `Vehicles.eject(player)`, só para quem está ao volante. O estado e a gasolina são os atributos `Rules.HEALTH` e `Rules.FUEL` do chassi (de 0 a 100): o velocímetro já mostra, e quem gasta é o VOX-77.
+- **Luzes e sirene da viatura** ([Siren.luau](Vehicles/Shared/Siren.luau)): os atributos `Rules.BEACON` (luzes, sem som), `Rules.SIREN` (toque de 1 a 3), `Rules.PATTERN` (padrão das piscadas) e `Rules.HAZARD` (pisca-alerta, em todo carro). A sirene acende as luzes; apagar as luzes ou descer do carro cala a sirene. Os sons ficam em [Sounds.luau](Vehicles/Client/Sounds.luau), e a caixa da HUD, em [SirenBox.luau](Vehicles/Client/SirenBox.luau).
+- **Velocidade no painel:** `Rules.kmh`, uma curva ajustada pelo dono (50 studs/s são 60 km/h; 70 são 100).
 - **Marchas e giro** ([Gears.luau](Vehicles/Shared/Gears.luau)) são só aparência e som. **Toque:** [Touch.luau](Vehicles/Client/Touch.luau). **Janela dos controles:** [Controls.luau](Vehicles/Client/Controls.luau); tecla nova do carro entra também na lista `LIST` dela.
 - **Atropelar:** até `safeSpeed` só empurra; em `lethalSpeed` tira 100 de vida.
 - Staff: `/vehicle spawn <modelo>`, `/vehicle flip`, `/vehicle remove` e `/vehicle clear`.

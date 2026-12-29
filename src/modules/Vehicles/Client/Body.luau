@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Models = require(ReplicatedStorage.Modules.Vehicles.Models)
 local Physics = require(ReplicatedStorage.Modules.Vehicles.Physics)
 local Rules = require(ReplicatedStorage.Modules.Vehicles.Rules)
+local Siren = require(ReplicatedStorage.Modules.Vehicles.Siren)
 
 local Body = {}
 Body.__index = Body
@@ -15,7 +16,7 @@ Body.__index = Body
 local WHEELS = { "RodaFrenteEsquerda", "RodaFrenteDireita", "RodaTrasEsquerda", "RodaTrasDireita" }
 local DROP = Physics.SAG -- até onde a roda desce no ar
 local FOLLOW = 18 -- por segundo: a suspensão acompanha sem tremer
-local BLINK = 0.14 -- segundos de cada piscada da sirene
+local HAZARD = 0.42 -- segundos de cada piscada do pisca-alerta
 
 type Wheel = { parts: { BasePart }, frames: { CFrame }, center: Vector3, drop: number }
 type Paint = { part: BasePart, color: Color3, material: Enum.Material }
@@ -171,13 +172,17 @@ function Body.paint(self: Body, name: string, on: boolean, dark: number)
 	end
 end
 
--- Farol, freio e sirene. Só mexe quando algo muda.
+-- Farol, freio, pisca-alerta e luzes da viatura. Só mexe quando algo muda.
 function Body.lights(self: Body, now: number, braking: boolean)
 	local chassis = self.chassis
 	local lights = chassis:GetAttribute(Rules.LIGHTS) == true
-	local siren = chassis:GetAttribute(Rules.SIREN) == true
-	local beat = if siren then math.floor(now / BLINK) % 4 else -1
-	local state = `{lights}{braking}{beat}`
+	local blink = chassis:GetAttribute(Rules.HAZARD) == true and math.floor(now / HAZARD) % 2 == 0
+	local red, blue = false, false
+	if chassis:GetAttribute(Rules.BEACON) == true then
+		local _, _, _, left, right = Siren.step(chassis:GetAttribute(Rules.PATTERN), now)
+		red, blue = left, right
+	end
+	local state = `{lights}{braking}{blink}{red}{blue}`
 	if state == self.shown then
 		return
 	end
@@ -190,11 +195,11 @@ function Body.lights(self: Body, now: number, braking: boolean)
 	if lights and not braking and self.paints.lanterna then
 		self.paints.lanterna.part.Color = self.paints.lanterna.color:Lerp(Color3.new(), 0.45)
 	end
-	-- vermelho, azul, em duas piscadas de cada
-	self:paint("sireneV", beat == 0 or beat == 1, 0.45)
-	self:paint("sireneA", beat == 2 or beat == 3, 0.45)
+	self:paint("pisca", blink, 0.25)
+	self:paint("sireneV", red, 0.45)
+	self:paint("sireneA", blue, 0.45)
 	for index, flash in self.flashes do
-		flash.Enabled = siren and (if index == 1 then beat < 2 else beat >= 2)
+		flash.Enabled = if index == 1 then red else blue
 	end
 end
 

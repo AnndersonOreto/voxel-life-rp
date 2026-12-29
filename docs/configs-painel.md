@@ -603,7 +603,7 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 
 - **Chave:** `Vehicles`
 - **Tipo:** JSON
-- **Descrição** (copie para o campo de descrição): Módulo Vehicles. leaveSpeed: Velocidade máxima (studs/s) para sair do carro (de 1 a 300). Padrão: 20 | lethalSpeed: Velocidade (studs/s) em que a batida tira 100 de vida (de 10 a 400). Padrão: 80 | maxCars: Quantos carros a staff pode criar num servidor (inteiro; de 1 a 300). Padrão: 60 | safeSpeed: Até esta velocidade (studs/s; o dobro no painel, em km/h) o carro só empurra quem está a pé (de 5 a 300). Padrão: 22
+- **Descrição** (copie para o campo de descrição): Módulo Vehicles. leaveSpeed: Velocidade máxima (studs/s) para sair do carro (de 1 a 300). Padrão: 20 | lethalSpeed: Velocidade (studs/s) em que a batida tira 100 de vida (de 10 a 400). Padrão: 80 | maxCars: Quantos carros a staff pode criar num servidor (inteiro; de 1 a 300). Padrão: 60 | safeSpeed: Até esta velocidade (studs/s; 22 são 17 km/h no painel) o carro só empurra quem está a pé (de 5 a 300). Padrão: 22
 
 ```json
 {
@@ -619,7 +619,7 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `leaveSpeed` | Velocidade máxima (studs/s) para sair do carro (de 1 a 300) | `20` |
 | `lethalSpeed` | Velocidade (studs/s) em que a batida tira 100 de vida (de 10 a 400) | `80` |
 | `maxCars` | Quantos carros a staff pode criar num servidor (inteiro; de 1 a 300) | `60` |
-| `safeSpeed` | Até esta velocidade (studs/s; o dobro no painel, em km/h) o carro só empurra quem está a pé (de 5 a 300) | `22` |
+| `safeSpeed` | Até esta velocidade (studs/s; 22 são 17 km/h no painel) o carro só empurra quem está a pé (de 5 a 300) | `22` |
 
 ## Vip
 
