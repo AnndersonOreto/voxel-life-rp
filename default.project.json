@@ -112,6 +112,9 @@
         "Time": {
           "$path": "src/modules/Time/Shared"
         },
+        "Vehicles": {
+          "$path": "src/modules/Vehicles/Shared"
+        },
         "Vip": {
           "$path": "src/modules/Vip/Shared"
         },
@@ -218,6 +221,9 @@
         "Time": {
           "$path": "src/modules/Time/Server"
         },
+        "Vehicles": {
+          "$path": "src/modules/Vehicles/Server"
+        },
         "Vip": {
           "$path": "src/modules/Vip/Server"
         },
@@ -323,6 +329,9 @@
           },
           "Time": {
             "$path": "src/modules/Time/Client"
+          },
+          "Vehicles": {
+            "$path": "src/modules/Vehicles/Client"
           },
           "Vip": {
             "$path": "src/modules/Vip/Client"

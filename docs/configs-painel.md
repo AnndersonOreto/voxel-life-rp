@@ -599,6 +599,28 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `dusk` | Hora em que anoitece (1 a 24) (de 1 a 24) | `21` |
 | `nightMinutes` | Minutos reais da noite (de 1 a 240) | `8` |
 
+## Vehicles
+
+- **Chave:** `Vehicles`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Vehicles. leaveSpeed: Velocidade máxima (studs/s) para sair do carro (de 1 a 300). Padrão: 20 | lethalSpeed: Velocidade (studs/s) em que a batida tira 100 de vida (de 10 a 400). Padrão: 80 | maxCars: Quantos carros a staff pode criar num servidor (inteiro; de 1 a 300). Padrão: 60 | safeSpeed: Até esta velocidade (studs/s; o dobro no painel, em km/h) o carro só empurra quem está a pé (de 5 a 300). Padrão: 22
+
+```json
+{
+  "leaveSpeed": 20,
+  "lethalSpeed": 80,
+  "maxCars": 60,
+  "safeSpeed": 22
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `leaveSpeed` | Velocidade máxima (studs/s) para sair do carro (de 1 a 300) | `20` |
+| `lethalSpeed` | Velocidade (studs/s) em que a batida tira 100 de vida (de 10 a 400) | `80` |
+| `maxCars` | Quantos carros a staff pode criar num servidor (inteiro; de 1 a 300) | `60` |
+| `safeSpeed` | Até esta velocidade (studs/s; o dobro no painel, em km/h) o carro só empurra quem está a pé (de 5 a 300) | `22` |
+
 ## Vip
 
 - **Chave:** `Vip`

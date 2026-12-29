@@ -456,6 +456,18 @@ O módulo [Sprint](src/modules/Sprint) faz correr 60% mais rápido que andar (25
 - A trava de câmera do Roblox, que também usa o Shift, fica desligada no jogo.
 - Velocidade, duração e mínimo ficam no `Config` do módulo (chave `Sprint`); o tempo de encher, no `staminaFillSeconds` do `Vitals`.
 
+## Veículos
+
+Módulo [Vehicles](src/modules/Vehicles): dirigir (VOX-44). O primeiro modelo é o Vord Patroller, o SUV da polícia.
+
+- **Entrar:** **E** perto da porta. O lado do motorista diz "Dirigir"; os outros, "Entrar". **F** sai, com o carro parado ou devagar.
+- **Dirigir:** **W A S D** ou as setas (R2, L2 e o analógico no controle), **Espaço** é o freio de mão, **K** buzina, **L** farol e **J** sirene. A velocidade aparece embaixo à direita. Os botões de toque ainda não existem.
+- **Ladeiras:** todo carro sobe as ruas da cidade, inclusive saindo parado, e não desce sozinho.
+- **Atropelar:** até 44 km/h só empurra; acima disso tira vida pela velocidade e pode levar ao Hospital.
+- **Staff** (coordenador, `vehicles.manage`): `/vehicle spawn <modelo>`, `/vehicle flip`, `/vehicle remove` e `/vehicle clear` (ou `/veiculo`).
+- De quem é o carro, garagem e chave: VOX-76. Combustível e estrago: VOX-77.
+- **Valores** no `Config` do módulo, ao vivo pela chave `Vehicles`. **Carro novo:** [src/modules/README.md](src/modules/README.md#veículos-vehicles).
+
 ## Queda
 
 O módulo [Fall](src/modules/Fall) machuca quem cai de um lugar alto.

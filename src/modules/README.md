@@ -494,7 +494,7 @@ fome.release() -- devolve
 | `profissao`, `staff` | `{ text }`, já traduzido. `profissao` é só o nome da profissão |
 | `itens` | `{ items = { [1..9] = { icon, amount? } }, selected?, onSelect? }`: `icon` é um emoji ou o nome de um ícone de [Icons.luau](../shared/Icons.luau); no lugar dele, `draw` é uma função que desenha dentro do quadro. É do módulo Inventory |
 | `arma` | `{ name, icon?, ammo?, reserve? }` |
-| `veiculo` | `{ speed, fuel?, condition? }`, os dois últimos de 0 a 100 |
+| `veiculo` | `{ speed, fuel?, condition? }`, os dois últimos de 0 a 100. É do módulo Vehicles |
 | `celular` | É do módulo Phone. Para pôr um app no celular, veja [Celular](#celular-ctxphone) |
 | `correr`, `inventario` | `{}` mostra o botão perto do pulo, só no toque. O botão está em `slot.button`, para o `UIButton` de um `InputBinding` |
 
@@ -520,7 +520,7 @@ ctx.hud.clear(player, "baixo")
 
 **Janela no meio da tela.** Ao abrir uma, chame `ctx.hud.cover(fechar)`; ao fechar, `ctx.hud.cover(nil)`. A HUD e a conversa dão lugar (no PC, os avisos ficam), e o núcleo chama `fechar` quando o telefone, um atendimento ou outra janela precisa do espaço. `ctx.hud.cover(fechar, true)` também impede o telefone de abrir (o Hospital usa com quem está desmaiado).
 
-Teclas já em uso: **H** esconde e mostra a HUD, **X** (seta para cima no controle) abre o telefone, **1 a 9**, **Q** e **G** são do inventário, **E** é dos pontos de interação e, sem ponto por perto, do inventário (`ctx.interact.idle`), **Tab** (seta para a direita) mostra a lista de jogadores, **F2** é do painel e **/** é do chat. Não use essas em módulos.
+Teclas já em uso: **H** esconde e mostra a HUD, **X** (seta para cima no controle) abre o telefone, **1 a 9**, **Q** e **G** são do inventário, **E** é dos pontos de interação e, sem ponto por perto, do inventário (`ctx.interact.idle`), **Tab** (seta para a direita) mostra a lista de jogadores, **F2** é do painel e **/** é do chat. Não use essas em módulos. Dentro de um carro valem as teclas do módulo Vehicles: W, A, S, D, **Espaço**, **K**, **L**, **J** e **F**.
 
 **Tecla de um módulo:** use [Keys](../shared/Core/Keys.luau) (`Keys.context`, `Keys.bind` e `Keys.mount`) e não `action.Pressed`. Com Server Authority, o Roblox repete o `Pressed` de um toque só; o `Keys` chama uma vez por toque e ignora enquanto o jogador digita. Não ponha o contexto debaixo do jogador: o Roblox manda essas ações ao servidor, que não as conhece e enche o log de "Unknown action nil".
 
@@ -771,6 +771,27 @@ O módulo [PlayerList](PlayerList) é a lista do Tab: `[cargo ou VIP] [nível] n
 - Uma coluna no meio da tela; a segunda abre com mais de 25 jogadores no PC e mais de 6 no celular deitado (`limit`, em [Window.luau](PlayerList/Client/Window.luau)).
 - O ícone no fim da linha vem do atributo `Device` (`pc` ou `phone`), que o cliente informa. É só enfeite: não use para decidir nada no jogo.
 - No cliente, `ctx.getModule("Cities").hereName()` dá o nome desta cidade e `maxPlayers()` a lotação; `hereChanged` avisa quando mudam.
+
+## Veículos (`Vehicles`)
+
+O módulo [Vehicles](Vehicles) põe os carros para andar. O carro é uma caixa invisível só, com 4 raios para o chão no lugar das rodas; cada cliente desenha a lataria por cima.
+
+```lua
+-- servidor
+local Vehicles = ctx.getModule("Vehicles")
+local chassi = Vehicles.spawn("patroller", cf) -- cf no chão, com a frente para -Z; nil se não couber mais nenhum
+local chassi, lugar = Vehicles.of(player) -- em que carro ele está
+Vehicles.leave(player, true) -- tira do carro mesmo andando
+Vehicles.remove(chassi)
+Vehicles.RanOver:Connect(function(vitima, motorista, dano, velocidade) end)
+```
+
+- **Carro novo:** uma ficha em [Models.luau](Vehicles/Shared/Models.luau) (tamanho, rodas, velocidade, força, lugares, sirene). Os testes de física rodam sozinhos para cada ficha: subir 8, 13 e 20 graus saindo parado, não descer solto, não capotar.
+- **Física:** só contas, em [Physics.luau](Vehicles/Shared/Physics.luau). O motor soma o peso da ladeira, por isso todo carro sobe as ruas. Servidor e previsão do cliente usam a mesma conta ([Simulation.luau](Vehicles/Shared/Simulation.luau)); as teclas viram atributos do chassi.
+- **Lataria:** vem de `ReplicatedStorage.Veiculos.<asset>`, montada por `Malhas.Preparar` ([guia](../../scripts/malhas/README.md)). Sem ela aparecem caixas do mesmo tamanho.
+- Carro vazio e parado fica preso no lugar; tombado, desvira em 2 s.
+- **Atropelar:** até `safeSpeed` só empurra; em `lethalSpeed` tira 100 de vida.
+- Staff: `/vehicle spawn <modelo>`, `/vehicle flip`, `/vehicle remove` e `/vehicle clear`.
 
 ## Uniforme de uma profissão (`Outfit`)
 
