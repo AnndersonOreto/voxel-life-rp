@@ -16,7 +16,7 @@ local NUMEROS = { "quarto", "numero" }
 
 -- O mínimo de cada prédio do centro (critérios do VOX-29): lote -> tipo -> quantos.
 Pontos.EXIGIDOS = {
-	academia = { recepcao = 1, mensalidade = 1, treino = 10 },
+	academia = { recepcao = 1, mensalidade_da_academia = 1, aparelho_da_academia = 12, vestiario = 2 },
 	agencia = { recepcao = 1, vagas = 22 },
 	["artigos-de-pesca"] = { loja_de_pesca = 1, venda_de_peixe = 1 },
 	pier = { ponto_de_pesca = 14, limpar_peixe = 2, atracadouro = 2, mirante = 1 },

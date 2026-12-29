@@ -233,6 +233,40 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `limpSpeed` | Velocidade de quem manca (a normal é 16) (de 2 a 15) | `8` |
 | `safeStuds` | Até esta altura, em studs, a queda não machuca (de 8 a 200) | `16` |
 
+## Gym
+
+- **Chave:** `Gym`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Gym. cardioDecay: Quanto a barra da stamina desce por segundo, em % (de 1 a 100). Padrão: 25 | cardioFloor: A partir de quanto a barra da stamina conta, em % (de 1 a 95). Padrão: 25 | cardioSeconds: Duração do treino de stamina, em segundos (de 5 a 300). Padrão: 30 | cardioShare: Quanto do treino de stamina precisa ficar com a barra boa, em % (de 1 a 100). Padrão: 70 | loseMinutes: Minutos de jogo sem treinar para perder 1 treino (0: não perde). O /gym loss vale mais que este valor (de 0 a 100000). Padrão: 20 | passDays: Dias reais que a mensalidade vale (de 1 a 365). Padrão: 7 | price: Preço da mensalidade (inteiro; de 0 a 10000000). Padrão: 500 | repSeconds: Segundos para subir o peso em cada repetição (de 2 a 60). Padrão: 10 | restMinutes: Minutos de descanso depois de um treino completo (de 0 a 240). Padrão: 10 | strengthDecay: Quanto a barra da força desce por segundo, em % (de 0 a 100). Padrão: 30
+
+```json
+{
+  "cardioDecay": 25,
+  "cardioFloor": 25,
+  "cardioSeconds": 30,
+  "cardioShare": 70,
+  "loseMinutes": 20,
+  "passDays": 7,
+  "price": 500,
+  "repSeconds": 10,
+  "restMinutes": 10,
+  "strengthDecay": 30
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `cardioDecay` | Quanto a barra da stamina desce por segundo, em % (de 1 a 100) | `25` |
+| `cardioFloor` | A partir de quanto a barra da stamina conta, em % (de 1 a 95) | `25` |
+| `cardioSeconds` | Duração do treino de stamina, em segundos (de 5 a 300) | `30` |
+| `cardioShare` | Quanto do treino de stamina precisa ficar com a barra boa, em % (de 1 a 100) | `70` |
+| `loseMinutes` | Minutos de jogo sem treinar para perder 1 treino (0: não perde). O /gym loss vale mais que este valor (de 0 a 100000) | `20` |
+| `passDays` | Dias reais que a mensalidade vale (de 1 a 365) | `7` |
+| `price` | Preço da mensalidade (inteiro; de 0 a 10000000) | `500` |
+| `repSeconds` | Segundos para subir o peso em cada repetição (de 2 a 60) | `10` |
+| `restMinutes` | Minutos de descanso depois de um treino completo (de 0 a 240) | `10` |
+| `strengthDecay` | Quanto a barra da força desce por segundo, em % (de 0 a 100) | `30` |
+
 ## Hello
 
 - **Chave:** `Hello`
@@ -551,7 +585,7 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 
 - **Chave:** `Vitals`
 - **Tipo:** JSON
-- **Descrição** (copie para o campo de descrição): Módulo Vitals. bandageHeal: Quanto de vida a bandagem recupera (inteiro; de 1 a 200). Padrão: 25 | breadFood: Quanto de fome o pão mata (de 1 a 100). Padrão: 40 | combatSeconds: Segundos sem levar dano para a vida voltar a regenerar (de 0 a 120). Padrão: 10 | cookieFood: Quanto de fome o biscoito mata (de 1 a 100). Padrão: 20 | drinkMinutes: Minutos para a sede ir de 100 a 0 (de 1 a 1440). Padrão: 40 | eatSeconds: Segundos para comer ou beber (de 0 a 10). Padrão: 2 | foodMinutes: Minutos para a fome ir de 100 a 0 (de 1 a 1440). Padrão: 60 | half: Até onde a vida regenera com fome, e a stamina com sede (de 1 a 100). Padrão: 50 | juiceDrink: Quanto de sede o suco mata (de 1 a 100). Padrão: 70 | lifeSeconds: Segundos para recuperar 1 de vida (de 0.1 a 60). Padrão: 2 | low: Abaixo disto o jogador está com fome (ou sede) e a barra fica vermelha (de 1 a 90). Padrão: 20 | mealFood: Quanto de fome a refeição mata (de 1 a 100). Padrão: 100 | medkitHeal: Quanto de vida o kit médico recupera (inteiro; de 1 a 200). Padrão: 100 | offlineDecay: A fome e a sede continuam caindo com o jogador fora do jogo. Padrão: true | respawnFood: Fome e sede de quem volta depois de morrer (de 1 a 100). Padrão: 100 | snackFood: Quanto de fome o lanche mata (de 1 a 100). Padrão: 18 | sodaDrink: Quanto de sede o refrigerante mata (de 1 a 100). Padrão: 40 | staminaFillSeconds: Segundos parado ou andando para encher 100 de stamina (de 1 a 600). Padrão: 10 | waterDrink: Quanto de sede a água mata (de 1 a 100). Padrão: 60
+- **Descrição** (copie para o campo de descrição): Módulo Vitals. bandageHeal: Quanto de vida a bandagem recupera (inteiro; de 1 a 200). Padrão: 25 | breadFood: Quanto de fome o pão mata (de 1 a 100). Padrão: 40 | combatSeconds: Segundos sem levar dano para a vida voltar a regenerar (de 0 a 120). Padrão: 10 | cookieFood: Quanto de fome o biscoito mata (de 1 a 100). Padrão: 20 | drinkMinutes: Minutos para a sede ir de 100 a 0 (de 1 a 1440). Padrão: 40 | eatSeconds: Segundos para comer ou beber (de 0 a 10). Padrão: 2 | foodMinutes: Minutos para a fome ir de 100 a 0 (de 1 a 1440). Padrão: 60 | half: Até onde a vida regenera com fome, e a stamina com sede (de 1 a 100). Padrão: 50 | juiceDrink: Quanto de sede o suco mata (de 1 a 100). Padrão: 70 | lifeSeconds: Segundos para recuperar 1 de vida (de 0.1 a 60). Padrão: 2 | low: Abaixo disto o jogador está com fome (ou sede) e a barra fica vermelha (de 1 a 90). Padrão: 20 | mealFood: Quanto de fome a refeição mata (de 1 a 100). Padrão: 100 | medkitHeal: Quanto de vida o kit médico recupera (inteiro; de 1 a 200). Padrão: 100 | respawnFood: Fome e sede de quem volta depois de morrer (de 1 a 100). Padrão: 100 | snackFood: Quanto de fome o lanche mata (de 1 a 100). Padrão: 18 | sodaDrink: Quanto de sede o refrigerante mata (de 1 a 100). Padrão: 40 | staminaFillSeconds: Segundos parado ou andando para encher 100 de stamina (de 1 a 600). Padrão: 10 | waterDrink: Quanto de sede a água mata (de 1 a 100). Padrão: 60
 
 ```json
 {
@@ -568,7 +602,6 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
   "low": 20,
   "mealFood": 100,
   "medkitHeal": 100,
-  "offlineDecay": true,
   "respawnFood": 100,
   "snackFood": 18,
   "sodaDrink": 40,
@@ -592,7 +625,6 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `low` | Abaixo disto o jogador está com fome (ou sede) e a barra fica vermelha (de 1 a 90) | `20` |
 | `mealFood` | Quanto de fome a refeição mata (de 1 a 100) | `100` |
 | `medkitHeal` | Quanto de vida o kit médico recupera (inteiro; de 1 a 200) | `100` |
-| `offlineDecay` | A fome e a sede continuam caindo com o jogador fora do jogo | `true` |
 | `respawnFood` | Fome e sede de quem volta depois de morrer (de 1 a 100) | `100` |
 | `snackFood` | Quanto de fome o lanche mata (de 1 a 100) | `18` |
 | `sodaDrink` | Quanto de sede o refrigerante mata (de 1 a 100) | `40` |

@@ -1,15 +1,15 @@
 --!strict
--- Academia (VOX-29): grafite, vidro e laranja, na Rua do Comércio, com a praça de treino do
--- lado de fora.
+-- Academia (VOX-29, interior refeito na VOX-50): grafite, vidro e laranja, na Rua do Comércio, com
+-- um jardim do lado de fora.
 --
---   Térreo     recepção com catracas; esteiras e bicicletas de frente para a rua; musculação
---              (supino, agachamento, cabos, leg press, puxada, halteres); bar de shakes e
---              vestiários.
---   2º andar   ringue e sacos de boxe, dança e yoga, spinning, avaliação física, gerência e
---              descanso.
+--   Térreo     recepção com catracas (mensalidade); força: 3 levantamentos terra à esquerda e 3
+--              supinos à direita; descanso e vestiários no fundo.
+--   2º andar   stamina: 3 esteiras e 3 bicicletas de frente para o vidro da rua; descanso e gerência.
+--
+-- Os aparelhos não são peças do prédio: o módulo Gym os põe nos pontos "aparelho_da_academia".
 --
 -- Coordenadas: o meio do lote "academia" (64 x 60) em (0, 0); z negativo = Rua do Comércio;
--- x positivo = praça de treino (AcademiaPraca); x negativo = estacionamento do Mercado.
+-- x positivo = jardim (AcademiaPraca); x negativo = estacionamento do Mercado.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -80,7 +80,7 @@ local function casca(o: Kit.Obra)
 		for _, v in n do
 			vidraca(o, "z", -X, v, 4.8)
 		end
-		-- lado da praça: vidro e, embaixo, a porta para o treino ao ar livre
+		-- lado da praça: vidro e, embaixo, a porta para o jardim
 		local s = { vao(-22.6, -4, p, 10.4) }
 		local saida = vao(0, 7, y, 9)
 		if i == 1 then
@@ -199,8 +199,8 @@ local function nucleo(o: Kit.Obra)
 		g:luminaria(16, teto, 22.6, 3, 1, 14, 0.25, true)
 	end
 	Elevador.construir(em(g, 16.2, 0, NZ + Elevador.FUNDO / 2), "Academia", {
-		{ nome = "Musculação", sigla = "T", y = PISO, teto = A2 - LAJE },
-		{ nome = "Boxe e aulas", sigla = "2", y = A2, teto = COB - LAJE },
+		{ nome = "Força", sigla = "T", y = PISO, teto = A2 - LAJE },
+		{ nome = "Stamina", sigla = "2", y = A2, teto = COB - LAJE },
 	}, PAREDE)
 end
 
@@ -227,7 +227,7 @@ local function recepcao(o: Kit.Obra)
 	b:enfeite("Tela", 1, 2.8, 4, 5.2, 0, 0.2, World.preto)
 	b:enfeite("Tela", 1.8, 2, 3.5, 4, 0, 0.2, World.pedra)
 	b:ponto("recepcao", 2, 3, -3.6, 180)
-	b:ponto("mensalidade", -2.4, 3, -3.6, 180)
+	b:ponto("mensalidade_da_academia", -2.4, 3, -3.6, 180)
 	H.longarina(em(o, -7.6, y, -16.6, -90), 3, LARANJA)
 	Moveis.planta(em(o, -7.2, y, -22), 5.6)
 	-- três passagens entre as catracas e grades nas pontas
@@ -249,6 +249,31 @@ local function recepcao(o: Kit.Obra)
 	end
 end
 
+-- Onde o módulo Gym põe um aparelho. x e z: o meio dele; a frente é a do ponto.
+local function aparelho(o: Kit.Obra, qual: string, x: number, y: number, z: number, graus: number)
+	o:ponto("aparelho_da_academia", x, y + 3, z, graus):SetAttribute("aparelho", qual)
+end
+
+-- Área de cor no chão debaixo de um aparelho, com o nome dele pintado.
+local function area(o: Kit.Obra, x0: number, x1: number, y: number, z0: number, z1: number, cor: Color3)
+	o:enfeite("Area", x0, x1, y + 0.06, y + 0.08, z0, z1, cor)
+end
+
+local function banco(o: Kit.Obra, comprimento: number)
+	local m = comprimento / 2
+	o:caixa("Banco", -m, m, 1.4, 1.8, -0.7, 0.7, MADEIRA, LENHO)
+	for _, s in { -1, 1 } do
+		local a, b = P.lados(s, m - 1, m - 0.6)
+		o:caixa("Pe", a, b, 0, 1.4, -0.5, 0.5, GRAFITE)
+	end
+end
+
+local function bebedouro(o: Kit.Obra)
+	o:caixa("Bebedouro", -0.9, 0.9, 0, 3, -0.7, 0.7, World.pedra)
+	o:enfeite("Bebedouro", -0.7, 0.7, 3, 3.06, -0.5, 0.5, World.azulClaro)
+	o:enfeite("Torneira", -0.1, 0.1, 3, 3.5, 0.3, 0.5, World.quartzo)
+end
+
 local function terreo(o: Kit.Obra)
 	local y, teto = PISO, A2 - LAJE
 	for _, s in { -1, 1 } do
@@ -256,25 +281,32 @@ local function terreo(o: Kit.Obra)
 		P.piso(o, a, b, ZF + 0.5, CAT, y, A.BORRACHA, BORRACHA)
 	end
 	P.piso(o, -X + 0.5, X - 0.5, CAT, NZ, y, A.BORRACHA, BORRACHA)
-	-- cardio de frente para a rua
-	for i = 0, 4 do
-		A.esteira(em(o, -28 + i * 4.1, y, -19, 180))
-		A.bicicleta(em(o, 11.2 + i * 4, y, -19, 180), false)
+	-- força: uma coluna de aparelhos em cada lado, virados para o meio do salão
+	for i, z in { -18.2, -8.2, 1.8 } do
+		area(o, -29, -21.6, y, z - 4.9, z + 4.9, if i == 2 then GRAFITE else LARANJA:Lerp(GRAFITE, 0.55))
+		aparelho(o, "terra", -25.6, y, z, -90)
 	end
-	-- faixas de cor no chão separam as áreas
-	o:enfeite("Faixa", -X + 0.5, -REC, y + 0.06, y + 0.09, -13.4, -13, LARANJA)
-	o:enfeite("Faixa", REC, X - 0.5, y + 0.06, y + 0.09, -13.4, -13, LARANJA)
-	-- musculação: supinos na esquerda, aparelhos no meio e gaiolas na direita
-	for i = 0, 1 do
-		A.supino(em(o, -26 + i * 9.6, y, -2))
+	for i, z in { -19, -10.2, -1.4 } do
+		area(o, 21.2, 28.6, y, z - 4.3, z + 4.3, if i == 2 then GRAFITE else LARANJA:Lerp(GRAFITE, 0.55))
+		aparelho(o, "supino", 25, y, z, 90)
 	end
-	A.puxada(em(o, -7.4, y, 4))
-	A.legPress(em(o, 0, y, 3.4))
-	A.crossover(em(o, 15.6, y, -5.2))
-	A.agachamento(em(o, 25.4, y, -5.2, 0))
-	-- parede dos vestiários: halteres e espelho
-	A.halteres(em(o, -21, y, NZ - 1), 8)
-	A.espelho(em(o, -21, y, NZ - 0.35), 8.4, 5, 10.6)
+	-- os nomes das áreas, nos vidros da recepção e no chão
+	for _, s in { -1, 1 } do
+		local g = if s == -1 then 90 else -90
+		em(o, s * (REC + 0.25), y + 9.7, -15.8, g):letreiro("FORÇA", 0, 0, 0, 8, 1.8, LARANJA, World.preto)
+		local a, b = P.lados(s, 18.4, 18.8)
+		o:enfeite("Faixa", a, b, y + 0.06, y + 0.09, ZF + 0.5, 5.4, LARANJA)
+		banco(em(o, s * 11, y, -15.6, 90), 7)
+	end
+	-- o meio do salão: o halter da marca no chão
+	o:enfeite("Marca", -7, 7, y + 0.06, y + 0.08, -4.4, 4.4, GRAFITE)
+	for _, s in { -1, 1 } do
+		for _, t in { { 3.2, 4.2, 3 }, { 4.4, 5.2, 2.2 }, { 5.4, 5.9, 1.2 } } do
+			local a, b = P.lados(s, t[1], t[2])
+			o:enfeite("Marca", a, b, y + 0.08, y + 0.11, -t[3], t[3], LARANJA)
+		end
+	end
+	o:enfeite("Marca", -3.2, 3.2, y + 0.08, y + 0.11, -0.35, 0.35, World.quartzo)
 
 	-- vestiários no fundo
 	local masc, fem = vao(-16, -12.6, y), vao(-29.6, -26, y)
@@ -301,142 +333,94 @@ local function terreo(o: Kit.Obra)
 	o:parede("x", NZ, -X + 0.5, -11.4, y, teto, 0.6, PAREDE, { masc, fem })
 	porta(o, "x", NZ, masc)
 	porta(o, "x", NZ, fem)
+	A.espelho(em(o, -21, y, NZ - 0.35), 8.4, 1, 10.6)
 	o:parede("z", -21, NZ + 0.3, ZT - 0.5, y, teto, 0.6, PAREDE)
 	o:parede("z", -11.7, NZ + 0.3, ZT - 0.5, y, teto, 0.6, PAREDE)
 	sala(-30.5, -21.3, fem, "Vestiário F", LARANJA)
 	sala(-20.7, -12, masc, "Vestiário M", World.azul)
 
-	-- bar de shakes, com a janela dos fundos
+	-- descanso, com a janela dos fundos
 	P.piso(o, -11.4, NX - 0.3, NZ, ZT - 0.5, y, MADEIRA, TABUA)
-	A.barDeShakes(em(o, -1, y, 23.6), 12)
-	o:letreiro("BAR DE SHAKES", -1, y + 10.8, NZ + 0.3, 13, 1.6, LARANJA, World.preto)
-	for _, x in { -6, 4 } do
+	Moveis.sofa(em(o, 0, y, 25.6), 10, LARANJA)
+	Moveis.mesaDeCentro(em(o, 0, y, 20.8), 5, 2.4)
+	M.poltrona(em(o, -6.4, y, 20.8, -90), GRAFITE)
+	M.poltrona(em(o, 6.4, y, 20.8, 90), GRAFITE)
+	bebedouro(em(o, -10.2, y, 15.4, -90))
+	Moveis.planta(em(o, -9.8, y, 26), 6)
+	Moveis.planta(em(o, 10, y, 26), 6)
+	o:letreiro("DESCANSO", 0, y + 10.8, NZ + 0.3, 11, 1.6, LARANJA, World.preto)
+	for _, x in { -4, 4 } do
 		o:enfeite("Cabo", x - 0.05, x + 0.05, y + 11.6, teto, NZ + 0.05, NZ + 0.15, GRAFITE)
 	end
-	H.mesaRedonda(em(o, 7.4, y, 15.4), LARANJA)
-	Moveis.planta(em(o, -9.8, y, 12.8), 5.6)
-	H.maquina(em(o, -9.6, y, 17, -90), GRAFITE)
-	-- treinos do dia, ao lado da porta da praça
-	placa(o, "Praça de treino", X - 0.6, y + 10, 3.5, 90, 7)
-	for _, x in { -24, -13, 14, 25 } do
-		o:luminaria(x, teto, -18, 6, 0.7, 19, 0.36, true)
+	placa(o, "Jardim", X - 0.6, y + 10, 3.5, 90, 5)
+	for _, x in { -25, -13.4, 13.4, 25 } do
+		o:luminaria(x, teto, -15, 6, 0.7, 19, 0.36, true)
 	end
 	for _, x in { -25, -12.4, 0, 12.4, 25 } do
 		o:luminaria(x, teto, 1, 6, 0.7, 20, 0.36, true)
 	end
-	o:luminaria(-1, teto, 18, 7, 0.8, 19, 0.32)
+	o:luminaria(0, teto, 18, 7, 0.8, 19, 0.32)
 end
 
 ---------------------------------------------------------------------------------------------
 -- 2º andar
 
-local COR = 4 -- parede das salas da frente; dali até o núcleo é o corredor
+local FUNDO = -4 -- parede da gerência
 
 local function segundo(o: Kit.Obra)
 	local y, teto = A2, COB - LAJE
-	P.piso(o, -X + 0.5, X - 0.5, COR, NZ, y, World.cinzaClaro, MARMORE)
-	local salas = {
-		{ -X + 0.5, -4, "Boxe" },
-		{ -3.4, 13, "Dança e yoga" },
-		{ 13.6, X - 0.5, "Spinning" },
-	}
-	local vaos, portas = {}, {}
-	for i, s in salas do
-		local x0, x1 = s[1] :: number, s[2] :: number
-		local p = vao(x1 - 4.6, x1 - 1, y)
-		local v = vao(x0 + 1.4, x1 - 6.4, y + 1, 9)
-		table.insert(vaos, p)
-		table.insert(vaos, v)
-		portas[i] = { p, v }
-	end
-	o:parede("x", COR, -X + 0.5, X - 0.5, y, teto, 0.6, PAREDE, vaos)
-	for i, s in salas do
-		local p, v = portas[i][1], portas[i][2]
-		M.portaDeVidro(o, "x", COR, p, true)
-		vidraca(o, "x", COR, v, 4.4)
-		placa(o, s[3] :: string, (p[1] + p[2]) / 2 - 0.4, y + 10, COR + 0.35, 180, if i == 2 then 6 else 4.8)
-	end
-	for _, x in { -3.7, 13.3 } do
-		o:parede("z", x, ZF + 0.5, COR - 0.3, y, teto, 0.6, PAREDE)
-	end
-	-- boxe
-	P.piso(o, -X + 0.5, -4, ZF + 0.5, COR - 0.3, y, A.BORRACHA, BORRACHA)
-	A.ringue(em(o, -21.6, y, -12.4, -90), 15)
+	P.piso(o, -X + 0.5, X - 0.5, ZF + 0.5, NZ, y, A.BORRACHA, BORRACHA)
+	-- stamina: esteiras à esquerda e bicicletas à direita, de frente para a rua
 	for i = 0, 2 do
-		A.saco(em(o, -6.6, y, -19.4 + i * 6.4, 90), teto - y)
-	end
-	o:luminaria(-21.6, teto, -12.4, 8, 3, 21, 0.24, true)
-	o:luminaria(-8, teto, -12, 1, 8, 17, 0.18, true)
-	-- dança e yoga: madeira, espelho, barra e colchonetes
-	P.piso(o, -3.4, 13, ZF + 0.5, COR - 0.3, y, MADEIRA, TABUA)
-	A.espelho(em(o, -3.4, y, -9.6, -90), 22, 1, 9.4)
-	o:enfeite("Barra", -2.7, -2.5, y + 3.3, y + 3.5, -20.4, 1.2, MADEIRA)
-	for i = 0, 3 do
-		o:enfeite("Barra", -3.3, -2.6, y + 3.3, y + 3.5, -20 + i * 7, -19.8 + i * 7, GRAFITE)
-	end
-	for i = 0, 2 do
-		for k = 0, 1 do
-			local cx, cz = 1.4 + i * 3.6, -18.6 + k * 9
-			local cor = ({ LARANJA, World.ciano, World.roxo })[(i + k) % 3 + 1]
-			o:enfeite("Colchonete", cx - 1.3, cx + 1.3, y + 0.06, y + 0.2, cz - 3, cz + 3, cor, Enum.Material.Fabric)
+		for s, qual in { [-1] = "esteira", [1] = "bicicleta" } do
+			local x = s * (8.4 + i * 8)
+			area(o, x - 2.6, x + 2.6, y, -18, -9.4, if i == 1 then GRAFITE else LARANJA:Lerp(GRAFITE, 0.55))
+			aparelho(o, qual, x, y, -13.6, 0)
 		end
 	end
-	o:ponto("aula_de_danca", 4.8, y + 3, -4, 90)
-	for i = 0, 2 do
-		H.bola(em(o, 11.6, y, -22 + i * 2.8), 2.4, ({ LARANJA, World.ciano, World.roxo })[i + 1])
+	-- raias de corrida pintadas atrás dos aparelhos
+	o:enfeite("Raia", -X + 0.5, X - 0.5, y + 0.06, y + 0.08, -4.6, 3.4, World.terracota)
+	for i = 0, 4 do
+		local z = -4.6 + i * 2
+		o:enfeite("Linha", -X + 0.5, X - 0.5, y + 0.08, y + 0.1, z - 0.08, z + 0.08, World.branco)
 	end
-	for _, z in { -18, -5 } do
-		o:luminaria(4.8, teto, z, 7, 0.8, 20, 0.2, true)
+	for i = 1, 4 do
+		local z = -5.6 + i * 2
+		M.pintar(o, tostring(i), -26, y + 0.07, z, 1.4, 1.4, -90, World.terracota, World.branco)
 	end
-	-- spinning, de frente para a rua
-	P.piso(o, 13.6, X - 0.5, ZF + 0.5, COR - 0.3, y, A.BORRACHA, BORRACHA)
-	for i = 0, 2 do
-		for k = 0, 1 do
-			A.bicicleta(em(o, 17 + i * 4.6, y, -11.6 + k * 6.4, 180), true)
-		end
-	end
-	A.bicicleta(em(o, 21.6, y, -19.2, 0), true)
-	o:ponto("aula_de_spinning", 25.4, y + 3, -18.6, 0)
-	local n = o:enfeite("Neon", 13.62, 13.8, y + 8.6, y + 8.9, -22, 2, LARANJA, Mat.light)
+	local n = o:enfeite("Neon", -26, 26, teto - 0.3, teto - 0.1, -9, -8.7, LARANJA, Mat.light)
 	n.CastShadow = false
-	for _, z in { -17, -5 } do
-		o:luminaria(22, teto, z, 7, 0.8, 19, 0.2, true)
-	end
 
-	-- fundos: avaliação física e gerência; descanso na frente do núcleo
-	local ava, ger = vao(-23.4, -19.8, y), vao(-13, -9.4, y)
-	o:parede("x", NZ, -X + 0.5, -5.4, y, teto, 0.6, PAREDE, { ava, ger })
-	porta(o, "x", NZ, ava)
+	-- fundos: gerência à esquerda; descanso na frente do núcleo
+	local ger = vao(FUNDO - 5, FUNDO - 1.4, y)
+	o:parede("x", NZ, -X + 0.5, FUNDO, y, teto, 0.6, PAREDE, { ger })
 	porta(o, "x", NZ, ger)
-	placa(o, "Avaliação física", -21.6, y + 9.8, NZ - 0.35, 0, 7)
-	placa(o, "Gerência", -11.2, y + 9.8, NZ - 0.35, 0, 5)
-	o:parede("z", -17.6, NZ + 0.3, ZT - 0.5, y, teto, 0.6, PAREDE)
-	o:parede("z", -5.7, NZ + 0.3, ZT - 0.5, y, teto, 0.6, PAREDE)
-	P.piso(o, -X + 0.5, -17.9, NZ + 0.3, ZT - 0.5, y, World.quartzo, MARMORE)
-	H.macaDeExame(em(o, -27.6, y, 22.6))
-	H.balanca(em(o, -29.4, y, 14.4, -90))
-	H.cartaz(em(o, -17.9, y, 22, 90), 6)
-	Moveis.escrivaninha(em(o, -21, y, 23.4), 5, MADEIRA)
-	Moveis.cadeira(em(o, -21, y, 26), World.preto)
-	o:ponto("avaliacao_fisica", -21, y + 3, 19.2, 180)
-	o:luminaria(-24, teto, 20, 5, 1, 19, 0.24, true)
-	P.piso(o, -17.3, -6, NZ + 0.3, ZT - 0.5, y, World.abeto, TABUA)
-	Moveis.escrivaninha(em(o, -11.8, y, 23), 6, World.abeto)
-	Moveis.cadeira(em(o, -11.8, y, 25.8), World.preto)
-	Moveis.arquivo(em(o, -16, y, 14.6, -90), 1)
-	Moveis.planta(em(o, -7.4, y, 26), 5.4)
-	A.halter(em(o, -11.6, y + 7.6, ZT - 0.5), 6, 2.2, LARANJA, GRAFITE)
-	o:ponto("gerencia", -11.8, y + 3, 18.8, 180)
-	o:luminaria(-11.6, teto, 20, 4, 1, 17, 0.22)
-	P.piso(o, -5.4, NX - 0.3, NZ, ZT - 0.5, y, MADEIRA, TABUA)
-	Moveis.sofa(em(o, 2.6, y, 25.6), 10, LARANJA)
-	Moveis.mesaDeCentro(em(o, 2.6, y, 20.8), 5, 2.4)
-	M.poltrona(em(o, -3, y, 20.8, -90), GRAFITE)
-	M.poltrona(em(o, 8.4, y, 18, 90), GRAFITE)
-	Moveis.planta(em(o, 10, y, 26), 6)
-	o:luminaria(3, teto, 20, 6, 0.8, 19, 0.2)
-	for _, x in { -22, -6, 9, 24 } do
-		o:luminaria(x, teto, 7.6, 5, 0.7, 16, 0.18, true)
+	placa(o, "Gerência", (ger[1] + ger[2]) / 2, y + 9.8, NZ - 0.35, 0, 5)
+	em(o, -20, y + 6.6, NZ - 0.35):letreiro("STAMINA", 0, 0, 0, 15, 3.4, LARANJA, World.preto)
+	for _, x in { -25, -15 } do
+		banco(em(o, x, y, NZ - 1.8), 7)
+	end
+	o:parede("z", FUNDO + 0.3, NZ - 0.3, ZT - 0.5, y, teto, 0.6, PAREDE)
+	P.piso(o, -X + 0.5, FUNDO, NZ + 0.3, ZT - 0.5, y, World.abeto, TABUA)
+	Moveis.escrivaninha(em(o, -14.6, y, 23), 6, World.abeto)
+	Moveis.cadeira(em(o, -14.6, y, 25.8), World.preto)
+	Moveis.arquivo(em(o, -29, y, 15, -90), 2)
+	Moveis.sofa(em(o, -25, y, 25.6), 8, GRAFITE)
+	Moveis.planta(em(o, -18.6, y, 26), 5.4)
+	Moveis.planta(em(o, -5.8, y, 26), 5.4)
+	o:ponto("gerencia", -14.6, y + 3, 18.8, 180)
+	o:luminaria(-22, teto, 20, 4, 1, 17, 0.22)
+	o:luminaria(-10, teto, 20, 4, 1, 17, 0.22)
+	P.piso(o, FUNDO + 0.6, NX - 0.3, NZ, ZT - 0.5, y, MADEIRA, TABUA)
+	Moveis.sofa(em(o, 4, y, 25.6), 9, LARANJA)
+	Moveis.mesaDeCentro(em(o, 4, y, 20.8), 5, 2.4)
+	M.poltrona(em(o, 9.4, y, 18, 90), GRAFITE)
+	bebedouro(em(o, -2.4, y, 15, -90))
+	Moveis.planta(em(o, 10.4, y, 26), 6)
+	o:luminaria(4, teto, 20, 6, 0.8, 19, 0.2)
+	for _, x in { -22, -8, 8, 22 } do
+		o:luminaria(x, teto, -15, 6, 0.7, 20, 0.26, true)
+		o:luminaria(x, teto, 2, 6, 0.7, 19, 0.22, true)
 	end
 end
 

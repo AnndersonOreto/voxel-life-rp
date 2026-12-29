@@ -43,6 +43,7 @@ local LojaDeArmas = require(script.Parent.LojaDeArmas)
 local LojaDeMoveis = require(script.Parent.LojaDeMoveis)
 local Loteamento = require(script.Parent.Loteamento)
 local Lotes = require(script.Parent.Parent.Lotes)
+local Machines = require(game:GetService("ReplicatedStorage").Modules.Gym.Machines)
 local MansaoCasa = require(script.Parent.MansaoCasa)
 local Mansoes = require(script.Parent.Mansoes)
 local MataDaEncosta = require(script.Parent.MataDaEncosta)
@@ -1365,7 +1366,7 @@ return function(t)
 		modelo:Destroy()
 	end)
 
-	t.test("academia: aparelhos, boxe, aulas, vestiários e praça de treino", function()
+	t.test("academia: 3 de cada aparelho com espaço livre, vestiários e jardim", function()
 		local alvo = lote("academia", "servico", 0, Academia.LARGURA, Academia.FUNDO)
 		local modelo = Predios.montar(alvo, { alvo }, 10) :: Model
 		local lugares = {}
@@ -1375,50 +1376,32 @@ return function(t)
 		end
 		livreEm(modelo, alvo.cf, lugares)
 
-		local aparelhos: { [string]: number } = {}
+		-- O módulo Gym põe os aparelhos: aqui se confere que cada um cabe, sem parede nem móvel no meio.
+		local total: { [string]: number } = {}
+		local params = OverlapParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = { modelo }
+		params.RespectCanCollide = true
+		modelo.Parent = workspace
 		for _, p in modelo:GetDescendants() do
-			local nome = p:GetAttribute("aparelho")
-			if nome then
-				aparelhos[nome] = (aparelhos[nome] or 0) + 1
+			local qual = p:GetAttribute("aparelho")
+			if qual and p:IsA("BasePart") then
+				total[qual] = (total[qual] or 0) + 1
+				local size = Machines.LIST[qual].size
+				local meio = p.CFrame * CFrame.new(0, -2.8 + size.Y / 2, 0)
+				local dentro = workspace:GetPartBoundsInBox(meio, size, params)
+				if #dentro > 0 then
+					error(`{qual} em {p.Position}: {dentro[1]:GetFullName()} no lugar`)
+				end
 			end
 		end
-		for nome, total in
-			{
-				esteira = 5,
-				bicicleta = 5,
-				supino = 2,
-				saco_de_boxe = 3,
-				agachamento = 1,
-				crossover = 1,
-				leg_press = 1,
-				puxada = 1,
-				halteres = 1,
-				corrida = 1,
-				barra_fixa = 1,
-				paralelas = 1,
-				abdominal = 1,
-				caixa_de_salto = 1,
-			}
-		do
-			expect.equal(aparelhos[nome], total)
-		end
+		expect.deepEqual(total, { supino = 3, terra = 3, esteira = 3, bicicleta = 3 })
 		local pontos = contar(modelo)
 		expect.equal(pontos.vestiario, 2)
-		for _, tipo in
-			{
-				"recepcao",
-				"mensalidade",
-				"bar_de_shakes",
-				"ringue",
-				"aula_de_danca",
-				"aula_de_spinning",
-				"avaliacao_fisica",
-				"gerencia",
-			}
-		do
+		for _, tipo in { "recepcao", "mensalidade_da_academia", "gerencia" } do
 			expect.equal(pontos[tipo], 1)
 		end
-		pontosLivres(modelo, alvo.cf, { maca_de_exame = true })
+		pontosLivres(modelo, alvo.cf)
 		local mx, frente, tras = alcance(modelo, alvo.cf)
 		expect.truthy(mx <= 104 and frente <= 46 and tras <= 111)
 		modelo:Destroy()

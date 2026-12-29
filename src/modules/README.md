@@ -441,6 +441,8 @@ view = function(fields)
 end,
 ```
 
+`view` recebe também o id do ponto, para desligar só aquele (a Academia desliga o aparelho em uso).
+
 Mudou algo que não é campo do ponto, como o preço? `ctx.interact.refresh("venda")`.
 
 O que `use` e `choose` devolvem:
@@ -694,13 +696,14 @@ vitals.get(player) -- { life, lifeMax, stamina, staminaMax, food, drink, hungry,
 vitals.heal(player, 25) -- cura até o máximo, mesmo com fome; false se já estava cheia
 vitals.feed(player, 40, 0) -- mata a fome e a sede
 vitals.spendStamina(player, 10) -- true se tinha tudo isso e gastou
-vitals.setBonus(player, "vida", 100) -- ou "stamina"; 0 a 100, fica salvo (Academia)
-vitals.startRest(player, 600) -- depois do treino: 10 min de descanso, com o relógio na HUD (Academia)
-vitals.rest(player) -- segundos que faltam (0: pode treinar) e se já foi cortado; nil enquanto carrega
-vitals.halveRest(player) -- corta pela metade o que falta, uma vez por descanso; true se cortou
+vitals.setBonus(player, "vida", 100) -- ou "stamina"; 0 a 100, fica salvo (só a Academia muda)
+vitals.startRest(player, "vida", 600) -- depois do treino: 10 min de descanso, com o relógio na HUD (Academia)
+vitals.rest(player, "vida") -- segundos que faltam (0: pode treinar) e se já foi cortado; nil enquanto carrega
+vitals.halveRest(player) -- corta pela metade os que estão correndo, uma vez por descanso; true se cortou
 ```
 
-- O descanso conta também fora do jogo. Para testar: `/vitals rest <jogador> <minutos>` (0 tira).
+- São dois descansos: `"vida"` (força) e `"stamina"`. Eles contam também fora do jogo. Para testar: `/vitals rest <jogador> <forca|stamina> <minutos>` (0 tira).
+- No cliente, `ctx.getModule("Vitals").card(function(page) ... end)` no `init` põe um cartão no app Fitness.
 - Para dar dano, use `Humanoid:TakeDamage`. Qualquer perda de vida pausa a regeneração.
 - Levar o jogador de um lugar para outro (`PivotTo`) não conta como queda: o módulo Fall percebe o salto de posição.
 - Não mude `Humanoid.MaxHealth`: o Vitals é o dono dele.

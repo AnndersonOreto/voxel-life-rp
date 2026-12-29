@@ -1,6 +1,9 @@
 --!strict
--- Runtime do Vitals no cliente: as barras de vida, fome e sede na HUD, e o descanso do treino
--- acima delas. A barra da stamina é do Sprint, porque só aparece para quem corre.
+-- Runtime do Vitals no cliente: as barras de vida, fome e sede na HUD, e o descanso de cada
+-- treino acima delas. A barra da stamina é do Sprint, porque só aparece para quem corre.
+--
+--   Vitals.card(fn(page)) -- outro módulo (ponha "Vitals" em dependencies) desenha uma parte do
+--                            app Fitness. Chame no init.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +15,11 @@ local Text = require(ReplicatedStorage.Shared.Core.Text)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local Vitals = {}
+
+-- O halter para a força e o raio, igual ao da barra, para a stamina.
+local REST_ICONS = { vida = "treino", stamina = "sprint" }
+
+Vitals.card = App.card
 
 function Vitals.start(ctx: Types.Context)
 	local me = Players.LocalPlayer
@@ -39,16 +47,24 @@ function Vitals.start(ctx: Types.Context)
 		end
 	end
 
-	-- O relógio do descanso: com o halter e, depois do Energético, com a lata.
+	-- Um relógio para cada descanso, com a lata ao lado do que o Energético cortou.
 	local counting = false
 	local function showRest(): boolean
-		local left = (me:GetAttribute(Rules.REST) or 0) - workspace:GetServerTimeNow()
-		if left <= 0 then
+		local list = {}
+		for _, kind in Rules.KINDS do
+			local left = (me:GetAttribute(Rules.REST[kind]) or 0) - workspace:GetServerTimeNow()
+			if left > 0 then
+				table.insert(list, { icon = REST_ICONS[kind], text = Text.clock(left) })
+				if me:GetAttribute(Rules.REST_CUT[kind]) then
+					table.insert(list, { icon = "energetico", text = "" })
+				end
+			end
+		end
+		if #list == 0 then
 			effects.clear()
 			return false
 		end
-		local icon = if me:GetAttribute(Rules.REST_CUT) then "energetico" else "treino"
-		effects.set({ list = { { icon = icon, text = Text.clock(left) } } })
+		effects.set({ list = list })
 		return true
 	end
 	local function countRest()
@@ -79,7 +95,9 @@ function Vitals.start(ctx: Types.Context)
 	end
 	me:GetAttributeChangedSignal(Rules.FOOD):Connect(show)
 	me:GetAttributeChangedSignal(Rules.DRINK):Connect(show)
-	me:GetAttributeChangedSignal(Rules.REST):Connect(countRest)
+	for _, kind in Rules.KINDS do
+		me:GetAttributeChangedSignal(Rules.REST[kind]):Connect(countRest)
+	end
 	ctx.configChanged:Connect(show)
 	App.register(ctx)
 	show()

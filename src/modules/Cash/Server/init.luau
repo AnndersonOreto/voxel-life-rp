@@ -95,15 +95,18 @@ end
 
 -- Dá para tomar um energético agora? Só no descanso do treino, e uma vez em cada um.
 local function canDrink(player: any): (boolean, string?)
-	local left, cut = vitals.rest(player)
-	if left == nil then
-		return false, "cash.err.loading"
-	elseif left <= 0 then
-		return false, "cash.err.noRest"
-	elseif cut then
-		return false, "cash.err.restCut"
+	local reason = "cash.err.noRest"
+	for _, kind in { "vida", "stamina" } do -- o descanso da força e o da stamina
+		local left, cut = vitals.rest(player, kind)
+		if left == nil then
+			return false, "cash.err.loading"
+		elseif left > 0 and not cut then
+			return true, nil
+		elseif left > 0 then
+			reason = "cash.err.restCut"
+		end
 	end
-	return true, nil
+	return false, reason
 end
 
 local function drink(player: any): (boolean, string?)

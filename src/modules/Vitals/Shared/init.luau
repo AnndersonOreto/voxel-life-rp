@@ -1,6 +1,6 @@
 --!strict
 -- Manifesto do módulo Vitals (VOX-38): vida, stamina, fome e sede. As regras estão em Rules.
--- Fome e sede não matam e continuam caindo com o jogador ausente ou fora do jogo.
+-- Fome e sede não matam. Caem só com o jogador no jogo, mesmo parado (dono, 28/12).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -21,7 +21,6 @@ local manifest: Types.Manifest = {
 		lifeSeconds = 2,
 		staminaFillSeconds = 10,
 		combatSeconds = 10,
-		offlineDecay = true,
 		respawnFood = 100,
 		eatSeconds = 2,
 		snackFood = 18, -- os restaurantes matam de 70 a 100 (dono, 28/12)
@@ -58,7 +57,6 @@ local manifest: Types.Manifest = {
 			min = 0,
 			max = 120,
 		},
-		offlineDecay = { description = "A fome e a sede continuam caindo com o jogador fora do jogo" },
 		respawnFood = { description = "Fome e sede de quem volta depois de morrer", min = 1, max = 100 },
 		eatSeconds = { description = "Segundos para comer ou beber", min = 0, max = 10 },
 		snackFood = { description = "Quanto de fome o lanche mata", min = 1, max = 100 },
@@ -107,28 +105,18 @@ local manifest: Types.Manifest = {
 					},
 					log = true,
 				},
-				bonus = {
-					description = "vitals.cmd.bonus",
-					icon = "💪",
-					permission = "vitals.edit",
-					args = {
-						TARGET,
-						{
-							name = "kind",
-							type = "choice",
-							label = "vitals.arg.kind",
-							options = { "vida", "stamina" },
-						},
-						{ name = "value", type = "integer", label = "vitals.arg.bonus", min = 0, max = 100 },
-					},
-					log = true,
-				},
 				rest = {
 					description = "vitals.cmd.rest",
 					icon = "🏋️",
 					permission = "vitals.edit",
 					args = {
 						TARGET,
+						{
+							name = "kind",
+							type = "choice",
+							label = "vitals.arg.rest",
+							options = { "forca", "stamina" },
+						},
 						{ name = "minutes", type = "integer", label = "vitals.arg.minutes", min = 0, max = 60 },
 					},
 					log = true,
@@ -138,7 +126,7 @@ local manifest: Types.Manifest = {
 	},
 
 	DataSchema = {
-		version = 1,
+		version = 2,
 		-- O formato está em Rules.Section. O bônus é da Academia.
 		player = {
 			life = 100,
@@ -147,9 +135,17 @@ local manifest: Types.Manifest = {
 			drink = 100,
 			lifeBonus = 0,
 			staminaBonus = 0,
-			seenAt = 0,
-			restUntil = 0,
-			restCut = false,
+			lifeRest = 0,
+			lifeRestCut = false,
+			staminaRest = 0,
+			staminaRestCut = false,
+		},
+		migrations = {
+			-- Um descanso para cada treino, e a fome não cai mais fora do jogo.
+			[2] = function(section: any): any
+				section.seenAt, section.restUntil, section.restCut = nil, nil, nil
+				return section
+			end,
 		},
 	},
 }

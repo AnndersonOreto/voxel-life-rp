@@ -167,25 +167,38 @@ return function(t)
 
 		t.test("descanso do treino: conta no relógio e só corta pela metade uma vez", function()
 			local Vitals, player, _, world, section = setup()
-			expect.deepEqual({ Vitals.rest(player) }, { 0, false })
+			expect.deepEqual({ Vitals.rest(player, "vida") }, { 0, false })
 			expect.falsy(Vitals.halveRest(player)) -- sem descanso, nada a cortar
-			Vitals.startRest(player, 600)
-			expect.equal(world.shown[Rules.REST], world.date + 600)
+			Vitals.startRest(player, "vida", 600)
+			expect.equal(world.shown[Rules.REST.vida], world.date + 600)
 			expect.truthy(Vitals.halveRest(player))
-			expect.deepEqual({ Vitals.rest(player) }, { 300, true })
-			expect.equal(world.shown[Rules.REST_CUT], true)
+			expect.deepEqual({ Vitals.rest(player, "vida") }, { 300, true })
+			expect.equal(world.shown[Rules.REST_CUT.vida], true)
 			expect.falsy(Vitals.halveRest(player))
-			expect.equal((Vitals.rest(player)), 300)
+			expect.equal((Vitals.rest(player, "vida")), 300)
 			world.date += 300 -- também passa fora do jogo
 			Vitals.tick(player, 1)
-			expect.deepEqual({ Vitals.rest(player) }, { 0, false })
-			expect.equal(world.shown[Rules.REST], 0)
+			expect.deepEqual({ Vitals.rest(player, "vida") }, { 0, false })
+			expect.equal(world.shown[Rules.REST.vida], 0)
 			-- Outro treino, outro descanso: o corte vale de novo, sobre o que falta.
-			Vitals.startRest(player, 600)
-			expect.equal(section.restCut, false)
+			Vitals.startRest(player, "vida", 600)
+			expect.equal(section.lifeRestCut, false)
 			world.date += 200
 			expect.truthy(Vitals.halveRest(player))
-			expect.equal((Vitals.rest(player)), 200)
+			expect.equal((Vitals.rest(player, "vida")), 200)
+		end)
+
+		t.test("força e stamina descansam separadas; o Energético corta as que ainda não cortou", function()
+			local Vitals, player, _, world = setup()
+			Vitals.startRest(player, "vida", 600)
+			expect.deepEqual({ Vitals.rest(player, "stamina") }, { 0, false })
+			expect.truthy(Vitals.halveRest(player))
+			Vitals.startRest(player, "stamina", 400)
+			expect.truthy(Vitals.halveRest(player))
+			expect.deepEqual({ Vitals.rest(player, "vida") }, { 300, true })
+			expect.deepEqual({ Vitals.rest(player, "stamina") }, { 200, true })
+			expect.falsy(Vitals.halveRest(player))
+			expect.equal(world.shown[Rules.REST.stamina], world.date + 200)
 		end)
 
 		t.test("a sede faz o mesmo com a stamina, e a fome não mexe nela", function()
@@ -266,20 +279,20 @@ return function(t)
 			expect.equal(world.life, 100)
 		end)
 
-		t.test("fora do jogo a fome continua caindo; jogador novo começa cheio", function()
+		t.test("fora do jogo a fome e a sede não caem", function()
 			local Vitals, player, ctx, world, section = setup()
-			section.seenAt = 0
+			section.food, section.drink = 80, 30
+			world.date += 30 * 86400
 			ctx.data.ready:Fire(player)
-			expect.equal(section.food, 100)
-			world.date += 1200
-			ctx.data.ready:Fire(player)
-			expect.near(section.food, 100 - 100 / 3, 0.01)
-			expect.near(section.drink, 50, 0.01)
-			ctx.config.offlineDecay = false
-			world.date += 1200
-			ctx.data.ready:Fire(player)
-			expect.near(section.drink, 50, 0.01)
-			expect.truthy(Vitals.get(player))
+			expect.deepEqual({ section.food, section.drink }, { 80, 30 })
+			Vitals.tick(player, 60)
+			expect.near(section.food, 80 - 100 / 60, 0.001)
+		end)
+
+		t.test("os dados antigos perdem a conta do tempo fora do jogo e o descanso único", function()
+			local migrate = (manifest :: any).DataSchema.migrations[2]
+			local section = migrate({ food = 40, seenAt = 5, restUntil = 9, restCut = true }, "player")
+			expect.deepEqual(section, { food = 40 })
 		end)
 
 		t.test("sair e voltar não cura; morrer volta com tudo cheio", function()
@@ -360,7 +373,7 @@ return function(t)
 		local target = { userId = 7, name = "Ana" }
 
 		t.test("/vitals set muda cada um, dentro dos limites", function()
-			local _, player, ctx, world, section = setup()
+			local Vitals, player, ctx, world, section = setup()
 			local function set(kind: string, value: number): any
 				return ctx.commands.run(player, "vitals set", { target = target, kind = kind, value = value })[1]
 			end
@@ -374,10 +387,24 @@ return function(t)
 			expect.equal(section.drink, 100)
 			set("stamina", 15)
 			expect.equal(section.stamina, 15)
-			ctx.commands.run(player, "vitals bonus", { target = target, kind = "vida", value = 60 })
+			Vitals.setBonus(player, "vida", 60)
 			set("fome", 100)
 			set("vida", 200)
 			expect.deepEqual({ world.life, world.max }, { 160, 160 })
+		end)
+
+		t.test("/vitals rest muda só o descanso pedido", function()
+			local Vitals, player, ctx = setup()
+			local function rest(kind: string, minutes: number): any
+				return ctx.commands.run(player, "vitals rest", { target = target, kind = kind, minutes = minutes })[1]
+			end
+			expect.equal(rest("forca", 10).key, "vitals.rest")
+			rest("stamina", 5)
+			expect.equal((Vitals.rest(player, "vida")), 600)
+			expect.equal((Vitals.rest(player, "stamina")), 300)
+			rest("forca", 0)
+			expect.equal((Vitals.rest(player, "vida")), 0)
+			expect.equal((Vitals.rest(player, "stamina")), 300)
 		end)
 
 		t.test("/vitals mostra os próprios números e /vitals check os de outro", function()

@@ -384,20 +384,39 @@ O módulo [Vitals](src/modules/Vitals) cuida das quatro, por cidade e temporada.
 
 - Exemplo com fome: quem está com 100 fica com 100; se cair para 70, não regenera; se cair para 40, volta até 50.
 - A vida regenera 1 ponto a cada 2 segundos e para por 10 segundos depois de levar dano.
-- A **fome** vai de 100 a 0 em 60 minutos e a **sede** em 40. Elas não matam, e continuam caindo com o jogador ausente ou fora do jogo.
+- A **fome** vai de 100 a 0 em 60 minutos e a **sede** em 40. Elas não matam, e só caem com o jogador dentro do jogo (mesmo ausente).
 - Quem morre volta com tudo cheio. Sair e entrar de novo não cura.
 - Abaixo de 20, a barra (de vida, fome ou sede) fica vermelha e o ícone pisca. Ao ficar com fome ou sede, aparece um aviso à esquerda. O risco na barra da vida mostra até onde ela regenera.
 - A stamina serve para [correr](#corrida).
 
 | Item | Efeito |
 | --- | --- |
-| Lanche · refeição | +40 · +100 de fome |
-| Água · suco e refrigerante | +40 · +70 de sede |
+| Biscoito · pão | +20 · +40 de fome |
+| Refrigerante · água | +40 · +60 de sede |
+| Lanche · refeição · suco | dos restaurantes, ainda sem lugar de venda |
 | Bandagem · kit médico | +25 · +100 de vida, na hora, mesmo com fome |
 
-- `/vitals` mostra os próprios números. **Staff:** `/vitals check <jogador>`, `/vitals set <jogador> <vida|stamina|fome|sede> <valor>` e `/vitals bonus <jogador> <vida|stamina> <0 a 100>` (o bônus da Academia). Os dois últimos valem para quem está offline.
+- `/vitals` mostra os próprios números. **Staff:** `/vitals check <jogador>`, `/vitals set <jogador> <vida|stamina|fome|sede> <valor>` (vale também para quem está offline) e `/vitals rest <jogador> <forca|stamina> <minutos>` (o descanso da Academia; 0 tira). O bônus da Academia muda com o `/gym set`.
 - Todos os números ficam no `Config` do módulo, ajustáveis ao vivo pela chave `Vitals`.
 - Como outro módulo cura, alimenta ou gasta stamina: [src/modules/README.md](src/modules/README.md#vida-stamina-fome-e-sede-vitals).
+
+## Academia
+
+O módulo [Gym](src/modules/Gym) tem 4 aparelhos, 3 de cada, e cada um é de um jogador por vez. **Força** aumenta a vida máxima, e **stamina**, a stamina máxima.
+
+| Treino | Aparelhos | Como se completa |
+| --- | --- | --- |
+| Força | Supino e levantamento terra (térreo) | 5 repetições: aperte Espaço várias vezes para subir o peso. Cada uma pede um pouco mais de toques, e quem passa de 10 segundos numa delas falha. |
+| Stamina | Esteira e bicicleta (2º andar) | 30 segundos: aperte Espaço para manter a barra acima da marca (25%) em pelo menos 70% do tempo. |
+
+- **Níveis:** 3 treinos completos sobem 1 nível, até 5. Cada nível dá +20 (com 15 treinos, 200 de vida ou de stamina).
+- **Cansaço:** depois de um treino completo, 10 minutos até o próximo da mesma barra. A outra continua livre. O Energético corta pela metade os descansos que estiverem correndo. Treino que falha não conta e não cansa.
+- **Perda:** a cada 20 minutos de jogo sem treinar, some 1 treino daquela barra. O nível só cai quando somem 3.
+- **Mensalidade:** $500 na recepção liberam os aparelhos por 7 dias reais, da carteira ou do cartão.
+- Com fome não dá para treinar força, e com sede, stamina.
+- A tela do treino não tem janela: uma barra em pé e os números, como no GTA San Andreas. No celular, aparecem o botão de treinar e o de sair. Os níveis ficam no app Fitness.
+- `/gym` mostra os próprios treinos. **Staff:** `/gym check <jogador>`, `/gym set <jogador> <forca|stamina> <0 a 5>`, `/gym pass <jogador> <dias>` e `/gym loss [minutos]`, que muda o tempo da perda em todas as cidades, em até 1 minuto (0: ninguém perde).
+- Os aparelhos são pontos do mapa: no `/pontos edit` dá para mover, criar e apagar. Os outros números ficam na chave `Gym`.
 
 ## Corrida
 

@@ -11,13 +11,11 @@ local Rules = {}
 -- HumanoidRootPart (Stamina).
 Rules.FOOD = "Fome"
 Rules.DRINK = "Sede"
--- Até quando (os.time) dura o descanso do treino, 0 sem descanso, e se já foi cortado.
-Rules.REST = "Descanso"
-Rules.REST_CUT = "DescansoCortado"
--- Os bônus da Academia, na vida e na stamina, e o nível nela (VOX-50).
-Rules.LIFE_BONUS = "BonusVida"
-Rules.STAMINA_BONUS = "BonusStamina"
-Rules.GYM = "NivelAcademia"
+-- O descanso depois do treino, um para cada tipo (dono, 28/12): "vida" é o de força. Até quando
+-- dura (os.time; 0 sem descanso) e se o Energético já o cortou.
+Rules.KINDS = { "vida", "stamina" }
+Rules.REST = { vida = "DescansoForca", stamina = "DescansoStamina" } :: { [string]: string }
+Rules.REST_CUT = { vida = "DescansoForcaCortado", stamina = "DescansoStaminaCortado" } :: { [string]: string }
 
 Rules.BASE = 100
 Rules.MAX_BONUS = 100
@@ -29,9 +27,11 @@ export type Section = {
 	drink: number,
 	lifeBonus: number,
 	staminaBonus: number,
-	seenAt: number, -- última vez que a fome e a sede foram contadas (os.time)
-	restUntil: number, -- quando pode treinar de novo na Academia (os.time)
-	restCut: boolean, -- o Energético já foi usado neste descanso
+	-- Quando pode treinar de novo na Academia (os.time) e se o Energético já foi usado.
+	lifeRest: number,
+	lifeRestCut: boolean,
+	staminaRest: number,
+	staminaRestCut: boolean,
 }
 
 -- (máximo, até onde regenera). lacking: com fome (vida) ou com sede (stamina).

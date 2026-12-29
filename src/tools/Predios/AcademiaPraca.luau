@@ -1,6 +1,6 @@
 --!strict
--- O lado de fora da Academia (VOX-29): calçada da Rua do Comércio e a praça de treino, com
--- pista de corrida, barras e gramado, até a Rua do Sul.
+-- O lado de fora da Academia (VOX-29): calçada da Rua do Comércio e um jardim com bancos, caminhos e
+-- uma fonte, até a Rua do Sul.
 --
 -- Por dentro, usa as coordenadas da quadra (as do lote "mercado", como em MercadoPatio): x
 -- positivo = Rua do Comércio, z positivo = sul. O prédio da Academia fica em x de 30 a 84 e z
@@ -122,94 +122,41 @@ local function cercas(o: Kit.Obra)
 	PatioPecas.noite(g)
 end
 
--- Pista de corrida oval: duas retas e duas curvas, com a linha do meio.
-local PISTA = { x0 = -8, x1 = 28, z = 167, r0 = 20, r1 = 26 }
+-- Jardim: um largo redondo com a fonte e três caminhos até o passeio, com canteiros e bancos.
+local LARGO = { x = 20, z = 167, raio = 15 }
 
-local function pista(o: Kit.Obra)
-	local cor = World.terracota
-	local meio = (PISTA.r0 + PISTA.r1) / 2
-	for _, s in { -1, 1 } do
-		local a, b = P.lados(s, PISTA.r0, PISTA.r1)
-		o:caixa("Pista", PISTA.x0, PISTA.x1, -0.4, ALTO, PISTA.z + a, PISTA.z + b, cor)
-		local z = PISTA.z + s * meio
-		o:enfeite("Linha", PISTA.x0, PISTA.x1, ALTO, ALTO + 0.04, z - 0.1, z + 0.1, World.branco)
-		-- s = -1: curva do oeste; s = 1: do leste
-		local c = em(o, if s == -1 then PISTA.x0 else PISTA.x1, 0, PISTA.z)
-		local n = 14
-		for i = 0, n - 1 do
-			local ang = -s * (i + 0.5) * math.pi / n
-			P.setor(c, "Pista", 0, ang, math.pi / n, PISTA.r0, PISTA.r1, -0.4, ALTO, cor)
-			P.setor(
-				c,
-				"Linha",
-				0,
-				ang,
-				math.pi / n,
-				meio - 0.1,
-				meio + 0.1,
-				ALTO,
-				ALTO + 0.04,
-				World.branco,
-				nil,
-				false
-			)
-		end
+local function jardim(o: Kit.Obra)
+	local cx, cz, r = LARGO.x, LARGO.z, LARGO.raio
+	local function caminho(x0: number, x1: number, z0: number, z1: number)
+		o:caixa("Piso", x0, x1, -0.4, ALTO, z0, z1, PISO_CLARO, Mat.plaza)
 	end
-	-- largada
-	for i = 0, 5 do
-		local z = PISTA.z - PISTA.r1 + i
-		o:enfeite("Largada", 10, 10.8, ALTO + 0.05, ALTO + 0.08, z, z + 0.5, World.branco)
+	o:coluna("Largo", cx, cz, -0.4, ALTO + 0.02, r * 2, PISO_CLARO)
+	o:coluna("Largo", cx, cz, -0.4, ALTO + 0.04, 13, World.cinzaClaro)
+	Moveis.fonte(em(o, cx, ALTO, cz), 9)
+	caminho(cx - 3, cx + 3, PASSEIO, cz - r + 1)
+	caminho(cx + r - 1, 71, cz - 3, cz + 3)
+	caminho(65, 71, PASSEIO, cz - 3)
+	caminho(-24, cx - r + 1, cz - 3, cz + 3)
+	caminho(-24, -18, PASSEIO, cz - 3)
+	-- bancos em volta da fonte, virados para ela, e ao longo dos caminhos
+	for _, g in { 45, 135, 225, 315 } do
+		local b = o:em(CFrame.new(cx, ALTO, cz) * CFrame.Angles(0, math.rad(g), 0) * CFrame.new(0, 0, 11.4))
+		Moveis.bancoDePraca(b)
 	end
-	M.pintar(o, "LARGADA", 15, ALTO + 0.02, PISTA.z - meio + 1.5, 7, 2, 0, cor, World.branco)
-	A.treino(o, "corrida", 7, PISTA.z - meio, 90, ALTO)
-
-	-- gramado do meio: deque de yoga, árvores e bancos
-	o:caixa("Deque", 1, 19, -0.4, ALTO + 0.1, PISTA.z - 7, PISTA.z + 7, A.MADEIRA, Enum.Material.WoodPlanks)
-	for i = 0, 3 do
-		local x = 3.4 + i * 4.4
-		local cor2 = ({ LARANJA, World.ciano, World.roxo, World.lima })[i + 1]
-		o:enfeite(
-			"Colchonete",
-			x - 1.2,
-			x + 1.2,
-			ALTO + 0.1,
-			ALTO + 0.24,
-			PISTA.z - 3,
-			PISTA.z + 3,
-			cor2,
-			Enum.Material.Fabric
-		)
+	for _, x in { -8, 46, 56 } do
+		Moveis.bancoDePraca(em(o, x, 0.3, cz + 4.8, 0))
 	end
-	for i, p in { { -16, 166 }, { -5, 180 }, { 27, 179 }, { 37, 164 } } do
+	-- canteiros de flores
+	local flores = { LARANJA, World.amarelo, World.branco }
+	for _, c in { { 10, 146, 8, 5 }, { 30, 146, 8, 5 }, { -8, 159, 12, 4 }, { 51, 159, 14, 4 }, { 80, 158, 6, 12 } } do
+		Moveis.canteiro(em(o, c[1], 0.4, c[2]), c[3], c[4], flores)
+	end
+	-- árvores dos dois lados dos caminhos
+	for i, p in { { 0, 148 }, { 40, 148 }, { -10, 182 }, { 6, 188 }, { 34, 188 }, { 78, 146 } } do
 		Moveis.arvore(em(o, p[1], 0.3, p[2], i * 47), 14 + i % 3 * 1.6, 7.4 + i % 2)
 	end
-	for _, p in { { 10, 178, 0 }, { 24.6, 167, 90 }, { -4.6, 167, -90 } } do
-		Moveis.bancoDePraca(em(o, p[1], 0.3, p[2], p[3]))
-	end
-end
-
--- Estação de barras e caixas, ao lado da porta da Academia.
-local function estacao(o: Kit.Obra)
-	local x0, x1, z0, z1 = 59, 91, 141, 167
-	o:caixa("Borracha", x0, x1, -0.4, ALTO, z0, z1, A.BORRACHA, Enum.Material.Rubber)
-	for _, z in { z0 + 0.6, z1 - 0.9 } do
-		o:enfeite("Faixa", x0 + 0.6, x1 - 0.6, ALTO, ALTO + 0.04, z, z + 0.3, LARANJA)
-	end
-	for _, x in { x0 + 0.6, x1 - 0.9 } do
-		o:enfeite("Faixa", x, x + 0.3, ALTO, ALTO + 0.04, z0 + 0.6, z1 - 0.6, LARANJA)
-	end
-	-- ligação com o passeio
-	o:caixa("Piso", 66, 74, -0.4, ALTO, PASSEIO, z0, PISO_CLARO, Mat.plaza)
-	A.barrasFixas(em(o, 75, ALTO, 162.4))
-	A.paralelas(em(o, 64, ALTO, 151.6))
-	A.caixasDeSalto(em(o, 83, ALTO, 151))
-	A.abdominal(em(o, 73, ALTO, 151))
-	-- bebedouro e placa com os treinos
-	o:caixa("Bebedouro", 88.6, 90.2, ALTO, ALTO + 3, 156, 157.6, World.pedra)
-	o:enfeite("Bebedouro", 88.8, 90, ALTO + 3, ALTO + 3.06, 156.2, 157.4, World.azulClaro)
-	o:enfeite("Torneira", 89.3, 89.5, ALTO + 3, ALTO + 3.5, 157, 157.2, World.quartzo)
-	for _, p in { { 58, 158 }, { 58, 150 } } do
-		Moveis.bancoDePraca(em(o, p[1] - 1.4, 0.3, p[2], -90))
+	for _, p in { { 8, 154 }, { 32, 154 }, { 63, 172 }, { -16, 172 } } do
+		Moveis.poste(em(o, p[1], 0.3, p[2]), 11)
 	end
 end
 
@@ -241,7 +188,7 @@ local function verdes(o: Kit.Obra)
 		local l = em(t, 0, 0, 0, g)
 		l:caixa("Totem", -3.6, 3.6, 0, 8.4, -0.3, 0, GRAFITE)
 		A.halter(em(l, 0, 6.4, -0.3), 5.4, 2.2, LARANJA, World.quartzo)
-		l:letreiro("PRAÇA DE TREINO", 0, 3.6, -0.3, 6.4, 1.3, LARANJA, World.preto)
+		l:letreiro("JARDIM", 0, 3.6, -0.3, 6.4, 1.3, LARANJA, World.preto)
 	end
 	-- árvores altas na divisa do sul e nas duas ruas
 	local fila = {
@@ -267,8 +214,7 @@ function Praca.construir(lote: Kit.Obra)
 	local o = lote:em(CFrame.Angles(0, math.pi / 2, 0) * CFrame.new(-MEIO_X, 0, -MEIO_Z))
 	chao(o:grupo("Chao"))
 	cercas(o:grupo("Cercas"))
-	pista(o:grupo("Pista"))
-	estacao(o:grupo("Estacao"))
+	jardim(o:grupo("Jardim"))
 	verdes(o:grupo("Verdes"))
 end
 

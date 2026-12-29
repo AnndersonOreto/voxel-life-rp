@@ -90,7 +90,8 @@ export type Spec = {
 	-- O que muda de um ponto para outro do mesmo tipo, pelos campos dele (ex.: uma prateleira para
 	-- cada produto). args entra no texto de action: "@chave" vira o texto traduzido e price, dinheiro.
 	-- active = false desliga o ponto. Mudou algo que não é campo? Chame ctx.interact.refresh(tipo).
-	view: ((fields: { [string]: any }) -> { args: { [string]: any }?, active: boolean? })?,
+	-- id é o do ponto (para o que vale só para um deles, como um aparelho ocupado).
+	view: ((fields: { [string]: any }, id: string) -> { args: { [string]: any }?, active: boolean? })?,
 	-- Alguém usou o ponto. Devolve um menu (abre), um texto (aviso) ou nil.
 	use: (player: any, point: any) -> any,
 	-- Alguém escolheu uma opção. Devolve um menu (troca), um texto (aviso, o menu fica
@@ -199,7 +200,7 @@ function Interaction.describe(id: string, spec: Spec, fields: { [string]: any })
 			elseif spec.style == "circulo" and spec.reach then spec.reach
 			else Interaction.REACH.circulo
 	end
-	local view = if spec.view then spec.view(fields) else {} :: any
+	local view = if spec.view then spec.view(fields, id) else {} :: any
 	local title, text = filled(fields.titulo), filled(fields.texto)
 	return {
 		id = id,

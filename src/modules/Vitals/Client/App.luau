@@ -1,5 +1,6 @@
 --!strict
--- O app Fitness do celular: vida, stamina, fome e sede em anéis, a Academia e o descanso do treino.
+-- O app Fitness do celular: vida, stamina, fome e sede em anéis e, embaixo, o que os outros módulos
+-- põem (a Academia).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,7 +8,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Rules = require(ReplicatedStorage.Modules.Vitals.Rules)
 local Stamina = require(ReplicatedStorage.Modules.Vitals.Stamina)
 local Style = require(ReplicatedStorage.Shared.Style)
-local Text = require(ReplicatedStorage.Shared.Core.Text)
 local Types = require(ReplicatedStorage.Shared.Core.Types)
 
 local App = {}
@@ -20,6 +20,12 @@ local VALUES = {
 	{ text = "vitals.app.food", color = C.food },
 	{ text = "vitals.app.drink", color = C.drink },
 }
+
+local cards: { (page: any) -> () } = {}
+
+function App.card(draw: (page: any) -> ())
+	table.insert(cards, draw)
+end
 
 -- O valor e o máximo de cada anel, na ordem de VALUES.
 local function read(me: Player): { { number } }
@@ -78,31 +84,9 @@ function App.register(ctx: Types.Context)
 				end
 			end)
 
-			local gym = page.card()
-			local level = page.row(gym, ctx.text("vitals.app.gym"), "", { strong = true, height = 34 })
-			local bonus = page.note(gym, "")
-			local function showGym()
-				level(ctx.text("vitals.app.gym.level", { level = me:GetAttribute(Rules.GYM) or 0 }))
-				bonus(ctx.text("vitals.app.gym.bonus", {
-					life = me:GetAttribute(Rules.LIFE_BONUS) or 0,
-					stamina = me:GetAttribute(Rules.STAMINA_BONUS) or 0,
-				}))
+			for _, draw in cards do
+				draw(page)
 			end
-			showGym()
-			for _, name in { Rules.GYM, Rules.LIFE_BONUS, Rules.STAMINA_BONUS } do
-				page.connect(me:GetAttributeChangedSignal(name), showGym)
-			end
-
-			local rest = page.card()
-			local clock = page.row(rest, ctx.text("vitals.app.rest"), "", { strong = true, color = C.bad })
-			page.every(1, function()
-				local left = (me:GetAttribute(Rules.REST) or 0) - workspace:GetServerTimeNow()
-				rest.Visible = left > 0
-				clock(Text.clock(math.max(0, left)))
-			end)
-			page.connect(me:GetAttributeChangedSignal(Rules.REST), function()
-				page.refresh()
-			end)
 		end,
 	})
 end

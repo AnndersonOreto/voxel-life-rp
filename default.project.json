@@ -55,6 +55,9 @@
         "Fall": {
           "$path": "src/modules/Fall/Shared"
         },
+        "Gym": {
+          "$path": "src/modules/Gym/Shared"
+        },
         "Hello": {
           "$path": "src/modules/Hello/Shared"
         },
@@ -154,6 +157,9 @@
         },
         "Fall": {
           "$path": "src/modules/Fall/Server"
+        },
+        "Gym": {
+          "$path": "src/modules/Gym/Server"
         },
         "Hello": {
           "$path": "src/modules/Hello/Server"
@@ -263,6 +269,9 @@
           },
           "Fall": {
             "$path": "src/modules/Fall/Client"
+          },
+          "Gym": {
+            "$path": "src/modules/Gym/Client"
           },
           "Hello": {
             "$path": "src/modules/Hello/Client"

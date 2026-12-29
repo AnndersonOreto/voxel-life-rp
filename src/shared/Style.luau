@@ -106,6 +106,18 @@ Style.World = {
 	vidroEscuro = rgb(52, 74, 92), -- janela vista de fora, em prédio sem interior
 }
 
+-- Tela do treino na Academia: sem janela, com letra grande e contorno escuro, como no GTA San
+-- Andreas (escolha do dono em 28/12).
+Style.Gym = {
+	strength = rgb(255, 138, 0), -- a barra da força, laranja como os aparelhos
+	stamina = Style.Colors.sprint,
+	good = Style.Colors.ok,
+	bad = Style.Colors.critico,
+	label = rgb(255, 179, 92), -- os nomes, em cima dos números
+	text = rgb(255, 255, 255),
+	outline = Style.Colors.outline,
+}
+
 -- Tela do banco: a frente de um caixa eletrônico roxo e dourado (escolha do dono em 26/12).
 Style.Atm = {
 	body = rgb(102, 48, 191), -- corpo da máquina

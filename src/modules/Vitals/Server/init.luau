@@ -8,9 +8,11 @@
 --   Vitals.feed(player, food, drink) -- mata a fome e a sede
 --   Vitals.spendStamina(player, n)   -- true se tinha tudo isso e gastou
 --   Vitals.setBonus(player, "vida" ou "stamina", 0 a 100) -- Academia; fica salvo
---   Vitals.startRest(player, seconds) -- Academia, depois do treino: o descanso até o próximo
---   Vitals.rest(player)              -- segundos que faltam e se já foi cortado; nil: carregando
---   Vitals.halveRest(player)         -- Energético: corta pela metade, uma vez por descanso
+--   Vitals.startRest(player, kind, seconds) -- Academia, depois do treino. kind: "vida" (força)
+--                                       ou "stamina"; cada um tem o seu descanso
+--   Vitals.rest(player, kind)        -- segundos que faltam e se já foi cortado; nil: carregando
+--   Vitals.halveRest(player)         -- Energético: corta pela metade os que estão correndo, uma
+--                                       vez cada. false: nada a cortar
 -- Dano: Humanoid:TakeDamage. Qualquer perda de vida pausa a regeneração por combatSeconds.
 
 local Players = game:GetService("Players")
@@ -117,16 +119,11 @@ local function alive(player: any): (number?, number)
 	return value, max or Rules.BASE
 end
 
--- Desconta a fome e a sede do tempo que passou fora do jogo.
-local function catchUp(section: Rules.Section)
-	local now = Vitals.services.date()
-	local config = context.config
-	if section.seenAt > 0 and config.offlineDecay then
-		section.food = Rules.decay(section.food, now - section.seenAt, config.foodMinutes)
-		section.drink = Rules.decay(section.drink, now - section.seenAt, config.drinkMinutes)
-	end
-	section.seenAt = now
-end
+-- Onde cada descanso fica nos dados.
+local REST_FIELDS = {
+	vida = { ends = "lifeRest", cut = "lifeRestCut" },
+	stamina = { ends = "staminaRest", cut = "staminaRestCut" },
+}
 
 -- Quem gasta e recupera é a simulação, no personagem. Traz o valor de agora para os dados e
 -- leva para lá os limites do momento. change: quanto a stamina passa a ser.
@@ -177,8 +174,6 @@ local function refresh(player: any, section: Rules.Section)
 		{
 			[Rules.FOOD] = section.food,
 			[Rules.DRINK] = section.drink,
-			[Rules.LIFE_BONUS] = section.lifeBonus,
-			[Rules.STAMINA_BONUS] = section.staminaBonus,
 		}
 	do
 		-- Para baixo: abaixo de 20 já mostra 19, junto com a barra vermelha.
@@ -190,17 +185,22 @@ local function refresh(player: any, section: Rules.Section)
 	end
 
 	-- Uma vez por mudança: quem conta os segundos é a tela.
-	local rest = if section.restUntil > Vitals.services.date() then section.restUntil else 0
-	if state.shown[Rules.REST] ~= rest then
-		state.shown[Rules.REST] = rest
-		Vitals.services.publish(player, Rules.REST_CUT, section.restCut)
-		Vitals.services.publish(player, Rules.REST, rest)
+	for kind, fields in REST_FIELDS do
+		local ends = (section :: any)[fields.ends]
+		local rest = if ends > Vitals.services.date() then ends else 0
+		local name = Rules.REST[kind]
+		if state.shown[name] ~= rest then
+			state.shown[name] = rest
+			Vitals.services.publish(player, Rules.REST_CUT[kind], (section :: any)[fields.cut])
+			Vitals.services.publish(player, name, rest)
+		end
 	end
 end
 
-local function setRest(player: any, section: Rules.Section, seconds: number, cut: boolean)
-	section.restUntil = Vitals.services.date() + math.ceil(seconds)
-	section.restCut = cut
+local function setRest(player: any, section: any, kind: string, seconds: number, cut: boolean)
+	local fields = (REST_FIELDS :: any)[kind]
+	section[fields.ends] = Vitals.services.date() + math.ceil(seconds)
+	section[fields.cut] = cut
 	refresh(player, section)
 end
 
@@ -260,46 +260,41 @@ function Vitals.spendStamina(player: any, amount: number): boolean
 	return true
 end
 
-local function setBonus(player: any, section: Rules.Section, kind: string, value: number)
-	local bonus = math.clamp(value, 0, Rules.MAX_BONUS)
-	if kind == "vida" then
-		section.lifeBonus = bonus
-	else
-		section.staminaBonus = bonus
-	end
-	refresh(player, section)
-end
-
 function Vitals.setBonus(player: any, kind: string, value: number)
 	local section = context.data.player(player)
 	if section then
-		setBonus(player, section, kind, value)
+		section[if kind == "vida" then "lifeBonus" else "staminaBonus"] = math.clamp(value, 0, Rules.MAX_BONUS)
+		refresh(player, section)
 	end
 end
 
-function Vitals.startRest(player: any, seconds: number)
+function Vitals.startRest(player: any, kind: string, seconds: number)
 	local section = context.data.player(player)
 	if section then
-		setRest(player, section, seconds, false)
+		setRest(player, section, kind, seconds, false)
 	end
 end
 
-function Vitals.rest(player: any): (number?, boolean)
+function Vitals.rest(player: any, kind: string): (number?, boolean)
 	local section = context.data.player(player)
 	if section == nil then
 		return nil, false
 	end
-	local left = math.max(0, section.restUntil - Vitals.services.date())
-	return left, left > 0 and section.restCut
+	local fields = (REST_FIELDS :: any)[kind]
+	local left = math.max(0, section[fields.ends] - Vitals.services.date())
+	return left, left > 0 and section[fields.cut]
 end
 
 function Vitals.halveRest(player: any): boolean
-	local left, cut = Vitals.rest(player)
-	if left == nil or left <= 0 or cut then
-		return false
+	local done = false
+	for _, kind in Rules.KINDS do
+		local left, cut = Vitals.rest(player, kind)
+		if left and left > 0 and not cut then
+			setRest(player, context.data.player(player), kind, left / 2, true)
+			done = true
+		end
 	end
-	setRest(player, context.data.player(player), left / 2, true)
-	return true
+	return done
 end
 
 -- O que acontece com o personagem --------------------------------------------------------
@@ -354,7 +349,6 @@ function Vitals.tick(player: any, seconds: number)
 
 	section.food = Rules.decay(section.food, seconds, config.foodMinutes)
 	section.drink = Rules.decay(section.drink, seconds, config.drinkMinutes)
-	section.seenAt = Vitals.services.date()
 	refresh(player, section)
 
 	local life, max = alive(player)
@@ -435,14 +429,15 @@ end
 -- Também para quem está offline (vale quando ele entrar). Nesse caso chega antes de
 -- context.data.player existir: use só a section.
 local function apply(player: any, section: any, body: any): any
-	if body.bonus then
-		setBonus(player, section, body.bonus, body.value)
+	if body.rest then
+		-- Operação antiga, de antes de cada treino ter o seu: vale para os dois.
+		for _, kind in if body.kind then { body.kind } else Rules.KINDS do
+			setRest(player, section, kind, body.rest, false)
+		end
 		return true
-	elseif body.rest then
-		setRest(player, section, body.rest, false)
-		return true
+	elseif body.bonus then
+		return "o bônus agora é da Academia (/gym set)"
 	end
-	catchUp(section) -- senão o tempo fora do jogo seria descontado do valor novo
 	if body.kind == "fome" then
 		section.food = math.clamp(body.value, 0, Rules.BASE)
 	elseif body.kind == "sede" then
@@ -514,11 +509,9 @@ local function registerCommands(commands: any)
 	commands.on("vitals set", function(call)
 		change(call, { kind = call.args.kind, value = call.args.value }, "vitals.set")
 	end)
-	commands.on("vitals bonus", function(call)
-		change(call, { bonus = call.args.kind, value = call.args.value }, "vitals.bonus")
-	end)
 	commands.on("vitals rest", function(call)
-		change(call, { rest = call.args.minutes * 60 }, "vitals.rest")
+		local kind = if call.args.kind == "forca" then "vida" else "stamina"
+		change(call, { rest = call.args.minutes * 60, kind = kind }, "vitals.rest")
 	end)
 end
 
@@ -538,7 +531,6 @@ function Vitals.init(ctx: Types.Context)
 	ctx.data.onPlayerReady(function(player: any)
 		local section = ctx.data.player(player)
 		if section then
-			catchUp(section)
 			refresh(player, section)
 			Vitals.spawned(player)
 		end
