@@ -9,6 +9,7 @@
 --   Eco.move(player, "bank", 100)                 -- do banco para a carteira ("wallet": o contrário)
 --   Eco.payAsync(player, { userId, name, player? }, 100, "pay") -- transferência entre jogadores
 --   Eco.frozen(player)                            -- a staff congelou a conta (não saca nem transfere)
+--   Eco.deferDeath()                              -- quem chamou passa a chamar Eco.died (o Hospital)
 --   Eco.tax(120)                                  -- imposto: soma no Tesouro da cidade
 --   Eco.Changed:Connect(fn(player))
 -- "loja.reason" é a chave do texto que aparece no extrato. Cobre primeiro e entregue depois, só
@@ -45,6 +46,7 @@ Eco.services = {
 
 local context: Types.Context
 local treasury: any
+local deathDeferred = false
 
 local function checkAmount(amount: any)
 	if not Rules.valid(amount) then
@@ -139,14 +141,23 @@ function Eco.move(player: any, from: string, amount: number): boolean
 	return true
 end
 
--- O jogador morreu: parte da carteira some da economia. O banco não muda.
-function Eco.died(player: any)
+-- O jogador morreu: parte da carteira some da economia. O banco não muda. Devolve quanto perdeu.
+-- quiet: sem o aviso (quem chamou mostra de outro jeito).
+function Eco.died(player: any, quiet: boolean?): number
 	local have = Eco.get(player)
 	local loss = if have then Rules.deathLoss(have.wallet, context.config.deathLoss) else 0
 	if have and loss > 0 and Eco.take(player, Rules.WALLET, loss, "eco.entry.death") then
-		local args = { amount = money(player, loss), left = money(player, have.wallet - loss) }
-		context.hud.label(player, "esquerda", "eco.death", args, { seconds = 10 })
+		if not quiet then
+			local args = { amount = money(player, loss), left = money(player, have.wallet - loss) }
+			context.hud.label(player, "esquerda", "eco.death", args, { seconds = 10 })
+		end
+		return loss
 	end
+	return 0
+end
+
+function Eco.deferDeath()
+	deathDeferred = true
 end
 
 local function atCounter(player: any): boolean
@@ -522,7 +533,9 @@ function Eco.start(ctx: Types.Context)
 			local humanoid = character:WaitForChild("Humanoid", 15)
 			if humanoid and humanoid:IsA("Humanoid") then
 				humanoid.Died:Once(function()
-					Eco.died(player)
+					if not deathDeferred then
+						Eco.died(player)
+					end
 				end)
 			end
 		end

@@ -518,11 +518,13 @@ ctx.hud.clear(player, "baixo")
 - **Machucou:** no cliente, `ctx.hud.hurt(força)`, de 0 a 1, deixa a borda da tela vermelha por um instante.
 - A HUD só mostra. Dinheiro, vida e munição de verdade ficam no servidor.
 
-**Janela no meio da tela.** Ao abrir uma, chame `ctx.hud.cover(fechar)`; ao fechar, `ctx.hud.cover(nil)`. A HUD e a conversa dão lugar (no PC, os avisos ficam), e o núcleo chama `fechar` quando o telefone, um atendimento ou outra janela precisa do espaço.
+**Janela no meio da tela.** Ao abrir uma, chame `ctx.hud.cover(fechar)`; ao fechar, `ctx.hud.cover(nil)`. A HUD e a conversa dão lugar (no PC, os avisos ficam), e o núcleo chama `fechar` quando o telefone, um atendimento ou outra janela precisa do espaço. `ctx.hud.cover(fechar, true)` também impede o telefone de abrir (o Hospital usa com quem está desmaiado).
 
 Teclas já em uso: **H** esconde e mostra a HUD, **X** (seta para cima no controle) abre o telefone, **1 a 9**, **Q** e **G** são do inventário, **E** é dos pontos de interação e, sem ponto por perto, do inventário (`ctx.interact.idle`), **Tab** (seta para a direita) mostra a lista de jogadores, **F2** é do painel e **/** é do chat. Não use essas em módulos.
 
 **Tecla de um módulo:** use [Keys](../shared/Core/Keys.luau) (`Keys.context`, `Keys.bind` e `Keys.mount`) e não `action.Pressed`. Com Server Authority, o Roblox repete o `Pressed` de um toque só; o `Keys` chama uma vez por toque e ignora enquanto o jogador digita. Não ponha o contexto debaixo do jogador: o Roblox manda essas ações ao servidor, que não as conhece e enche o log de "Unknown action nil".
+
+**Peças de janela:** [Pieces](../shared/Pieces.luau) tem o texto, a placa, o desenho em blocos e o botão que afunda, usados na carteirinha da Academia e nos planos do Hospital.
 
 **Botão na barra do topo**, ao lado dos do Roblox: `Topbar.button(nome, ordem)`, de [Topbar](../shared/Topbar.luau). Ele nasce escondido, e a HUD abre espaço sozinha. Hoje estão lá o Painel da staff e, no toque, a lista de jogadores.
 
@@ -605,6 +607,7 @@ Eco.payAsync(player, { userId = id, name = nome }, 100, "pay") -- transferência
 Eco.frozen(player) -- a staff congelou a conta: ele não saca nem transfere
 Eco.tax(120) -- imposto: soma no Tesouro da cidade (tire do jogador antes)
 Eco.Changed:Connect(function(player) end)
+Eco.deferDeath() -- quem morre não perde na hora: outro módulo chama Eco.died(player) depois (é do Hospital)
 ```
 
 - **O quarto argumento** é a chave do texto que aparece no extrato, com os argumentos dele depois.
@@ -680,9 +683,11 @@ O Cash é comprado com Robux, vale em todas as cidades, não passa de um jogador
 ```lua
 local cash = ctx.getModule("Cash")
 cash.get(player) -- o saldo, ou nil enquanto carrega
+local ok, problem, args = cash.spend(player, 100, "loja.entry.item") -- cobra; se não deu, o texto do motivo
 ```
 
 - **Vender um item em outra janela** (o Gym vende o Energético na recepção): no cliente, `Cash.offer(id)` dá saldo, preço e se está desligado, `Cash.buyAsync(id)` compra e devolve `(deu certo, mensagem)`, e `Cash.onChanged(fn)` avisa quando algo muda.
+- **Só o saldo, no cliente:** `Cash.balance()`.
 - **Os pacotes** são produtos de desenvolvedor (`cash_100`... em [Products.luau](../shared/Products.luau)); o recibo soma o Cash uma vez só.
 - **Os itens** vão para o inventário. Um item novo entra em [Rules.luau](Cash/Shared/Rules.luau) (ordem e preço), em [Goods.luau](Cash/Shared/Goods.luau) (o desenho e a pilha), nos textos `cash.item.<id>` e, no servidor, no que acontece ao usar.
 - **O Energético** corta pela metade o que falta do descanso do treino, uma vez por descanso (`vitals.halveRest`).
@@ -712,6 +717,21 @@ vitals.halveRest(player) -- corta pela metade os que estão correndo, uma vez po
 - No cliente, os atributos do jogador `Fome` e `Sede` dizem os valores, em números inteiros. A vida está no `Humanoid`.
 - A stamina está no HumanoidRootPart, como valor, instante e ritmo: leia com `Stamina.read(root, time())` (`Vitals/Shared/Stamina.luau`), também dentro da simulação. Quem gasta aos poucos muda o ritmo com `Stamina.set`, como a corrida.
 - **Impedir a corrida** (algemas, ferimento): mude o `Humanoid.WalkSpeed`. Ela só começa na velocidade normal (16) e para se outro muda a velocidade. `ctx.getModule("Sprint").isRunning(player)` diz se está correndo.
+
+## Morte e Hospital (`Hospital`)
+
+Quem morre fica caído, e só perde os itens e metade da carteira se ninguém o reanimar. Em `dependencies`, `"Hospital"`:
+
+```lua
+local hospital = ctx.getModule("Hospital")
+hospital.phase(player) -- "" (de pé), "down" (caído na rua) ou "bed" (na maca)
+hospital.rescue(player) -- reanima quem está caído, no mesmo lugar e sem perder nada; false: não estava caído
+hospital.wake(player) -- alta de quem está na maca
+```
+
+- **Um módulo que mata** só zera a vida do `Humanoid`; o resto é do Hospital.
+- **Não use `player:LoadCharacterAsync()`** em quem está caído ou na maca: ele volta para a maca.
+- `Staff.onRevive(fn)` liga o `/revive` a um módulo: `fn(player)` devolve `true` se cuidou do jogador.
 
 ## Profissões (`Jobs`)
 

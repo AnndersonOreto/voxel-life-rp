@@ -336,7 +336,7 @@ O módulo [Inventory](src/modules/Inventory) guarda os itens de cada jogador, po
 - **E** (Y no controle, botão no toque) abre o inventário. Com um botão de interação na tela ("E Abrir"), o E é do ponto; o **G** abre sempre.
 - Na janela, o jogo escurece e desfoca. Mouse em cima do item mostra os detalhes. Arrastar move, com o botão direito leva metade, Shift + clique (dois toques no celular) manda para a outra parte, e arrastar para fora larga. O **botão direito** sem arrastar usa o item.
 - **Q** (seta para baixo no controle) larga um; **Ctrl + Q** larga a pilha. O item fica **2 minutos** no chão, e qualquer um pega passando por cima.
-- **Quem morre perde todos os itens.** A mochila fica. Com `dropOnDeath` ligado, os itens caem no chão em vez de sumir.
+- **Quem morre perde todos os itens**, se ninguém o reanimar em 5 segundos ([Hospital](#hospital)). A mochila cai no chão, vazia. Com `dropOnDeath` ligado, os itens caem no chão em vez de sumir.
 - **Quem perde o VIP** com itens naquela linha não perde os itens: pode tirar, mas não pôr.
 - **Staff:** `/invsee <jogador>` (só olha, vale para quem está offline), `/give <jogador> <item> [quantidade]`, `/clearinv <jogador>`, `/inv backpack <jogador> <sim|não>`, `/inv history <jogador>` e `/inv restore <jogador> [número]`, que devolve um dos últimos inventários perdidos.
 - **Comer e beber** leva 2 segundos, com o item indo à boca e o som; todos por perto veem. Trocar de item, largar ou morrer no meio cancela, e o item não é gasto. O que cada um faz: [Vida, stamina, fome e sede](#vida-stamina-fome-e-sede).
@@ -417,6 +417,29 @@ O módulo [Gym](src/modules/Gym) tem 4 aparelhos, 3 de cada, e cada um é de um 
 - A tela do treino não tem janela: uma barra em pé e os números, como no GTA San Andreas. No celular, aparecem o botão de treinar e o de sair. Os níveis ficam no app Fitness.
 - `/gym` mostra os próprios treinos. **Staff:** `/gym check <jogador>`, `/gym set <jogador> <forca|stamina> <0 a 5>`, `/gym pass <jogador> <dias>` e `/gym loss [minutos]`, que muda o tempo da perda em todas as cidades, em até 1 minuto (0: ninguém perde).
 - Os aparelhos são pontos do mapa: no `/pontos edit` dá para mover, criar e apagar. Os outros números ficam na chave `Gym`.
+
+## Hospital
+
+O módulo [Hospital](src/modules/Hospital) cuida de quem morre.
+
+1. **Caído:** o corpo fica no chão por 5 segundos. Quem é reanimado a tempo não perde nada. Hoje só a staff reanima; o Médico entra com a profissão dele.
+2. **Desmaiado:** sem socorro, o jogador acorda deitado numa maca do Hospital e espera 2 minutos. A tela mostra o prontuário: os descontos de tempo, a conta e o que ele perdeu (metade da carteira e todos os itens).
+3. **Alta:** ele levanta ao lado da maca, com a vida cheia.
+
+| | Preço | Usos | Conta | Tempo |
+| --- | --- | --- | --- | --- |
+| Sem plano | | | $300 | 2:00 |
+| Plano Padrão | $900 (só do banco) | 3 desmaios | $0 | -30 s |
+| Plano Max | 100 Cash | 5 desmaios | $0 | -60 s |
+
+- **Outros descontos:** VIP -40 s e Médico -30 s. Somam com o plano, e o mínimo é 10 s.
+- **Conta:** sai do banco e, se faltar, da carteira. Quem não tem tudo paga o que tiver, sem dívida.
+- **Planos:** no balcão "Planos de saúde", com o E. Um por vez: dá para contratar de novo quando os usos acabam. Quem tem o Padrão pode passar para o Max antes, e perde os usos que sobraram.
+- **Sair do jogo não adianta:** quem volta continua na maca (o tempo corre também fora). Quem sai caído volta já desmaiado.
+- **Preso** que morre volta para a cela, sem conta e sem maca.
+- São 5 macas na emergência; com todas ocupadas, usa os quartos do 2º andar.
+- `/plano` (ou `/healthplan`) mostra os usos que faltam. **Staff:** `/healthplan check <jogador>` (moderador), `/healthplan give <jogador> <padrao|max>` e `/healthplan remove <jogador>` (administrador), que valem também para quem está offline; `/revive` levanta quem está caído ou na maca.
+- Macas, quartos e balcão são pontos do mapa (`/pontos edit`). Preços, tempos e usos ficam na chave `Hospital`.
 
 ## Corrida
 
@@ -533,7 +556,7 @@ Módulo [Staff](src/modules/Staff). Cada comando segue o cargo (padrões em par�
 - **Observação:** `/spectate <jogador>` assiste (sem nome, volta para você), `/vanish`, `/freeze` e `/unfreeze`, `/fly` (E sobe, Q desce) e `/speed <valor>` (0 = normal) (moderador).
 - **Vanish:** personagem invisível, sem nome acima da cabeça, e fica ligado ao trocar de cidade. A lista padrão de jogadores do Roblox ainda mostra quem está em vanish; isso some quando tivermos a nossa lista (VOX-49).
 - **Fly, speed e freeze** rodam na simulação do Server Authority, e o anti-trapaça não confere quem está voando ou com velocidade mudada.
-- **Jogador:** `/heal`, `/kill` (só em cargo menor) e `/revive` no mesmo lugar (coordenador); `/whois` mostra a mesma ficha do painel e `/seen` diz onde e quando o jogador foi visto (ajudante).
+- **Jogador:** `/heal`, `/kill` (só em cargo menor) e `/revive`, que levanta quem está caído ou na maca do [Hospital](#hospital) (coordenador); `/whois` mostra a mesma ficha do painel e `/seen` diz onde e quando o jogador foi visto (ajudante).
 - **Comunicação:** `/announce <mensagem>` mostra um aviso na tela desta cidade, `-c <cidade>` em outra (moderador) e `-g` no começo da mensagem em todas (coordenador). `/broadcast` manda uma linha no chat de todas as cidades (coordenador). O chat da staff (`/sc`) é do módulo [Chat](#chat). Todo texto passa pelo filtro do Roblox.
 - **Configs:** chave `Staff` no painel (`announceSeconds`, `maxSpeed`, `seenTickSeconds`).
 

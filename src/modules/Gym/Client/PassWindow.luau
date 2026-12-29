@@ -12,9 +12,12 @@ local UserInputService = game:GetService("UserInputService")
 local Backdrop = require(ReplicatedStorage.Shared.Backdrop)
 local Goods = require(ReplicatedStorage.Modules.Cash.Goods)
 local Icon = require(ReplicatedStorage.Modules.Inventory.Icon)
+local Pieces = require(ReplicatedStorage.Shared.Pieces)
 local Style = require(ReplicatedStorage.Shared.Style)
 
 local PassWindow = {}
+
+local make, label, plate = Pieces.make, Pieces.label, Pieces.plate
 
 local C = Style.GymPass
 local WHITE = Color3.new(1, 1, 1)
@@ -54,16 +57,14 @@ export type Options = {
 	onClose: () -> (),
 }
 
--- Desenhos em blocos, numa grade de 24 x 24: x, y, largura, altura e, no fim, true para um furo.
-type Block = { any }
-local DUMBBELL: { Block } = {
+local DUMBBELL: { Pieces.Block } = {
 	{ 1, 10.4, 22, 3.2 },
 	{ 3, 6.8, 3.6, 10.4 },
 	{ 7, 4, 3.8, 16 },
 	{ 13.2, 4, 3.8, 16 },
 	{ 17.4, 6.8, 3.6, 10.4 },
 }
-local ROWS: { { Block } } = {
+local ROWS: { { Pieces.Block } } = {
 	DUMBBELL,
 	{ -- os níveis subindo
 		{ 2, 15, 5, 7 },
@@ -89,98 +90,6 @@ local ROWS: { { Block } } = {
 		{ 4, 14, 6, 2, true },
 	},
 }
-
-local function make(className: string, props: { [string]: any }, parent: Instance?): any
-	local instance: any = Instance.new(className)
-	for key, value in props do
-		instance[key] = value
-	end
-	instance.Parent = parent
-	return instance
-end
-
-local function label(props: { [string]: any }, parent: Instance): TextLabel
-	local base: { [string]: any } = {
-		AutoLocalize = false,
-		BackgroundTransparency = 1,
-		FontFace = Style.Font,
-		TextColor3 = WHITE,
-		TextXAlignment = Enum.TextXAlignment.Left,
-	}
-	for key, value in props do
-		base[key] = value
-	end
-	return make("TextLabel", base, parent)
-end
-
-local function plate(name: string, color: Color3, position: UDim2, size: UDim2, corner: number, parent: Instance): Frame
-	local frame: Frame = make("Frame", {
-		Name = name,
-		BackgroundColor3 = color,
-		BorderSizePixel = 0,
-		Position = position,
-		Size = size,
-	}, parent)
-	if corner > 0 then
-		Style.corner(frame, UDim.new(0, corner))
-	end
-	return frame
-end
-
-local function blocks(list: { Block }, color: Color3, position: UDim2, size: number, parent: Instance): Frame
-	local holder: Frame = make("Frame", {
-		Name = "Icone",
-		BackgroundTransparency = 1,
-		Position = position,
-		Size = UDim2.fromOffset(size, size),
-	}, parent)
-	for _, one in list do
-		plate(
-			"Bloco",
-			if one[5] then C.hole else color,
-			UDim2.fromScale(one[1] / 24, one[2] / 24),
-			UDim2.fromScale(one[3] / 24, one[4] / 24),
-			0,
-			holder
-		)
-	end
-	return holder
-end
-
--- Botão com a base escura, que afunda ao apertar.
-local function pushButton(name: string, corner: number, base: number, size: number, parent: Instance)
-	local button: TextButton = make("TextButton", {
-		Name = name,
-		AutoButtonColor = false,
-		AutoLocalize = false,
-		BorderSizePixel = 0,
-		Text = "",
-	}, parent)
-	Style.corner(button, UDim.new(0, corner))
-	local cap = plate("Tampa", WHITE, UDim2.new(), UDim2.new(1, 0, 1, -base), corner, button)
-	local shade: UIGradient = make("UIGradient", { Rotation = 90 }, cap)
-	local text = label({
-		Name = "Texto",
-		FontFace = Style.FontBold,
-		Position = UDim2.fromOffset(6, 0),
-		RichText = true,
-		Size = UDim2.new(1, -12, 1, 0),
-		TextSize = size,
-		TextXAlignment = CENTER,
-	}, cap)
-	button:GetPropertyChangedSignal("GuiState"):Connect(function()
-		local now = button.GuiState
-		cap.Position = UDim2.fromOffset(0, if now == Enum.GuiState.Press then base - 2 else 0)
-		cap.BackgroundColor3 = if now == Enum.GuiState.Hover then C.hover else WHITE
-	end)
-	return button,
-		function(value: string, look: { Color3 }, active: boolean)
-			text.Text, text.TextColor3 = value, look[4]
-			shade.Color = ColorSequence.new(look[1], look[2])
-			button.BackgroundColor3 = look[3]
-			button.Active, button.Interactable = active, active
-		end
-end
 
 local function tone(look: string?): Color3
 	return if look == "bom" then C.good elseif look == "ruim" then C.bad else C.muted
@@ -235,10 +144,10 @@ function PassWindow.new(options: Options)
 		}),
 		Rotation = 90,
 	}, body)
-	for _, mark in blocks(DUMBBELL, WHITE, UDim2.fromOffset(452, 108), 290, card):GetChildren() do
+	for _, mark in Pieces.blocks(DUMBBELL, WHITE, C.hole, UDim2.fromOffset(452, 108), 290, card):GetChildren() do
 		(mark :: Frame).BackgroundTransparency = 0.95
 	end
-	blocks(DUMBBELL, C.ink, UDim2.fromOffset(42, 16), 64, card)
+	Pieces.blocks(DUMBBELL, C.ink, C.hole, UDim2.fromOffset(42, 16), 64, card)
 	label({
 		Name = "Titulo",
 		FontFace = Style.FontBlack,
@@ -315,7 +224,7 @@ function PassWindow.new(options: Options)
 	local rows: { { frame: Frame, name: TextLabel, info: TextLabel } } = {}
 	for index, drawing in ROWS do
 		local row: Frame = make("Frame", { Name = `Linha{index}`, BackgroundTransparency = 1 }, side)
-		blocks(drawing, C.accent, UDim2.new(0, 0, 0.5, -25), 50, row)
+		Pieces.blocks(drawing, C.accent, C.hole, UDim2.new(0, 0, 0.5, -25), 50, row)
 		rows[index] = {
 			frame = row,
 			name = label({
@@ -336,7 +245,7 @@ function PassWindow.new(options: Options)
 		}
 		plate("Risco", WHITE, UDim2.new(0, 0, 1, -1), UDim2.new(1, 0, 0, 1), 0, row).BackgroundTransparency = 0.85
 	end
-	local buy, setBuy = pushButton("Assinar", 10, 6, 27, side)
+	local buy, setBuy = Pieces.button("Assinar", 10, 6, 27, C.hover, side)
 	buy.Activated:Connect(options.onBuy)
 	local note = label({
 		Name = "Aviso",
@@ -378,7 +287,7 @@ function PassWindow.new(options: Options)
 		TextWrapped = true,
 		TextYAlignment = Enum.TextYAlignment.Top,
 	}, offer)
-	local offerBuy, setOffer = pushButton("ComprarEnergetico", 8, 4, 20, offer)
+	local offerBuy, setOffer = Pieces.button("ComprarEnergetico", 8, 4, 20, C.hover, offer)
 	offerBuy.Position, offerBuy.Size = UDim2.fromOffset(326, 26), UDim2.fromOffset(136, 52)
 	offerBuy.Activated:Connect(options.onOffer)
 	local have = label({

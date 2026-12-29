@@ -65,6 +65,7 @@ local WORN_SCALE = 0.95
 local GRIP = CFrame.new(0, 0.1, 0) -- onde a mão pega o item, a partir da base dele
 
 local context: Types.Context
+local deathDeferred = false
 local level: any
 local catalog: { [string]: Items.Item } = {}
 local uses: { [string]: Use } = {}
@@ -521,6 +522,11 @@ local function losePacks(player: any): number
 	return carried + 1
 end
 
+-- Quem chamou passa a chamar Inventory.died: o Hospital espera, porque quem é reanimado não perde nada.
+function Inventory.deferDeath()
+	deathDeferred = true
+end
+
 -- O jogador morreu.
 function Inventory.died(player: any, position: Vector3?)
 	stopUsing(player)
@@ -912,6 +918,10 @@ function Inventory.start()
 				return
 			end
 			humanoid.Died:Once(function()
+				if deathDeferred then
+					stopUsing(player)
+					return
+				end
 				local root = humanoid.RootPart
 				Inventory.died(player, if root then root.Position - Vector3.new(0, 2.5, 0) else nil)
 			end)

@@ -285,6 +285,44 @@ Onde: [Creator Hub](https://create.roblox.com/dashboard/creations) → a experi�
 | `greeting` | Texto do cumprimento (chave de tradução) (um destes: hello.greeting) | `"hello.greeting"` |
 | `maxNameLength` | Quantas letras do nome aparecem no cumprimento (inteiro; de 1 a 50) | `20` |
 
+## Hospital
+
+- **Chave:** `Hospital`
+- **Tipo:** JSON
+- **Descrição** (copie para o campo de descrição): Módulo Hospital. bedSeconds: Segundos desmaiado na maca, sem nenhum desconto (de 1 a 1800). Padrão: 120 | bill: Conta do hospital de quem não tem plano, por desmaio (inteiro; de 0 a 10000000). Padrão: 300 | downSeconds: Segundos caído na rua antes de ir para o Hospital (de 1 a 300). Padrão: 5 | leastSeconds: O mínimo na maca, com todos os descontos (de 1 a 600). Padrão: 10 | maxPrice: Preço do plano Max, em Cash (inteiro; de 0 a 1000000). Padrão: 100 | maxSeconds: Segundos a menos na maca com o plano Max (de 0 a 1800). Padrão: 60 | maxUses: Quantos desmaios o plano Max cobre (inteiro; de 1 a 100). Padrão: 5 | medicoSeconds: Segundos a menos na maca para o Médico (de 0 a 1800). Padrão: 30 | padraoPrice: Preço do plano Padrão, no saldo do banco (inteiro; de 0 a 10000000). Padrão: 900 | padraoSeconds: Segundos a menos na maca com o plano Padrão (de 0 a 1800). Padrão: 30 | padraoUses: Quantos desmaios o plano Padrão cobre (inteiro; de 1 a 100). Padrão: 3 | vipSeconds: Segundos a menos na maca para o VIP (de 0 a 1800). Padrão: 40
+
+```json
+{
+  "bedSeconds": 120,
+  "bill": 300,
+  "downSeconds": 5,
+  "leastSeconds": 10,
+  "maxPrice": 100,
+  "maxSeconds": 60,
+  "maxUses": 5,
+  "medicoSeconds": 30,
+  "padraoPrice": 900,
+  "padraoSeconds": 30,
+  "padraoUses": 3,
+  "vipSeconds": 40
+}
+```
+
+| Campo | O que faz | Padrão |
+| --- | --- | --- |
+| `bedSeconds` | Segundos desmaiado na maca, sem nenhum desconto (de 1 a 1800) | `120` |
+| `bill` | Conta do hospital de quem não tem plano, por desmaio (inteiro; de 0 a 10000000) | `300` |
+| `downSeconds` | Segundos caído na rua antes de ir para o Hospital (de 1 a 300) | `5` |
+| `leastSeconds` | O mínimo na maca, com todos os descontos (de 1 a 600) | `10` |
+| `maxPrice` | Preço do plano Max, em Cash (inteiro; de 0 a 1000000) | `100` |
+| `maxSeconds` | Segundos a menos na maca com o plano Max (de 0 a 1800) | `60` |
+| `maxUses` | Quantos desmaios o plano Max cobre (inteiro; de 1 a 100) | `5` |
+| `medicoSeconds` | Segundos a menos na maca para o Médico (de 0 a 1800) | `30` |
+| `padraoPrice` | Preço do plano Padrão, no saldo do banco (inteiro; de 0 a 10000000) | `900` |
+| `padraoSeconds` | Segundos a menos na maca com o plano Padrão (de 0 a 1800) | `30` |
+| `padraoUses` | Quantos desmaios o plano Padrão cobre (inteiro; de 1 a 100) | `3` |
+| `vipSeconds` | Segundos a menos na maca para o VIP (de 0 a 1800) | `40` |
+
 ## Historico
 
 - **Chave:** `Historico`

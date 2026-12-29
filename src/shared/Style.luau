@@ -142,6 +142,45 @@ Style.GymPass = {
 	cashButton = { rgb(255, 208, 66), rgb(255, 192, 10), rgb(168, 125, 0), rgb(43, 31, 0) },
 }
 
+-- O Hospital (escolhas do dono em 28/12): o prontuário na prancheta, enquanto se está na maca, e as
+-- carteirinhas dos planos de saúde, azul para o Padrão e amarela para o Max.
+Style.Hospital = {
+	wood = rgb(138, 90, 44),
+	woodEdge = rgb(94, 59, 26),
+	clip = { rgb(211, 216, 222), rgb(142, 150, 159) },
+	clipHole = rgb(94, 102, 112),
+	paper = rgb(247, 248, 244),
+	ink = rgb(34, 48, 58),
+	inkSoft = rgb(91, 107, 118),
+	line = rgb(201, 214, 220),
+	title = rgb(26, 167, 223),
+	gain = rgb(26, 156, 80), -- tempo a menos e conta zerada
+	loss = rgb(214, 58, 58), -- o que ele pagou ou perdeu, e o carimbo
+	photo = rgb(207, 216, 226),
+	body = Style.GymPass.body,
+	plans = {
+		padrao = {
+			accent = rgb(26, 167, 223),
+			edge = rgb(11, 94, 130),
+			ink = rgb(4, 32, 46),
+			button = { rgb(60, 195, 247), rgb(19, 145, 198), rgb(11, 94, 130), rgb(4, 32, 46) },
+		},
+		max = {
+			accent = rgb(255, 198, 25),
+			edge = rgb(168, 125, 0),
+			ink = rgb(43, 31, 0),
+			button = Style.GymPass.cashButton,
+		},
+	},
+	off = rgb(75, 80, 91), -- os usos gastos
+	buttonOff = Style.GymPass.buttonOff,
+	hover = rgb(235, 245, 255),
+	muted = Style.GymPass.muted,
+	good = Style.GymPass.good,
+	bad = Style.GymPass.bad,
+	close = Style.GymPass.close,
+}
+
 -- Tela do banco: a frente de um caixa eletrônico roxo e dourado (escolha do dono em 26/12).
 Style.Atm = {
 	body = rgb(102, 48, 191), -- corpo da máquina

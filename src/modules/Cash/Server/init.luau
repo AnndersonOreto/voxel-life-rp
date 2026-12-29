@@ -63,6 +63,20 @@ function Cash.get(player: any): number?
 	return if section then section.cash else nil
 end
 
+-- Cobra por algo de outro módulo (o plano Max do Hospital). key: a chave do texto no histórico.
+-- Devolve (deu certo, chave do problema, valores). Entregue e chame ctx.data.saveNow logo depois.
+function Cash.spend(player: any, amount: number, key: string): (boolean, string?, { [string]: any }?)
+	local section = context.data.global(player)
+	if section == nil then
+		return false, "cash.err.loading", nil
+	elseif section.cash < amount then
+		return false, "cash.err.poor", { missing = amount - section.cash }
+	end
+	Rules.apply(section, { n = -amount, at = Cash.services.now(), key = key })
+	send(player, section)
+	return true, nil, nil
+end
+
 -- Compra um item, que vai para o inventário. price: o que o jogador viu na tela. Devolve
 -- (deu certo, chave de texto, valores).
 function Cash.buy(player: any, id: string, price: number): (boolean, string, { [string]: any }?)

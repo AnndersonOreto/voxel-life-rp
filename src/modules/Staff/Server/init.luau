@@ -117,6 +117,7 @@ Staff.services = {
 }
 
 local context: Types.Context
+local revivers: { (player: any) -> boolean } = {}
 local places: any
 -- Estado deste servidor (por UserId): o que a staff ligou para si ou para outros.
 local flying: { [number]: boolean } = {}
@@ -254,6 +255,11 @@ local function filtered(call: any, text: string): string?
 end
 
 -- Comandos ------------------------------------------------------------------------------
+
+-- Quem cuida de desmaios (o Hospital) revive do jeito dele. fn(player) devolve true se reviveu.
+function Staff.onRevive(fn: (player: any) -> boolean)
+	table.insert(revivers, fn)
+end
 
 local function registerCommands(commands: any)
 	commands.on("tp", function(call)
@@ -518,6 +524,12 @@ local function registerCommands(commands: any)
 		local player = requireHere(call, target)
 		if player == nil then
 			return
+		end
+		for _, reviver in revivers do
+			if reviver(player) then
+				call.ok("staff.revive.done", { name = target.name })
+				return
+			end
 		end
 		context.guard.allowTeleport(player)
 		if not Staff.services.revive(player) then

@@ -17,6 +17,7 @@ local Window = require(script.Window)
 --
 --   Cash.offer("energetico")     -- { cash = 475, price = 25, off = false }, ou nil (carregando)
 --   Cash.buyAsync("energetico")  -- (deu certo, mensagem no idioma do jogador)
+--   Cash.balance()               -- 475, ou nil (carregando)
 --   Cash.onChanged(fn)           -- o saldo ou o que está à venda mudou
 local Cash = {}
 
@@ -39,6 +40,11 @@ function Cash.offer(id: string): { cash: number, price: number, off: boolean }?
 		return nil
 	end
 	return { cash = state.cash, price = context.config[item.price], off = state.off[id] == true }
+end
+
+-- Quanto Cash o jogador tem (nil: ainda carregando).
+function Cash.balance(): number?
+	return if state then state.cash else nil
 end
 
 -- Sem mensagem: já havia uma compra a caminho.

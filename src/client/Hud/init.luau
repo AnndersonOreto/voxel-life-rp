@@ -52,7 +52,7 @@ local fallbackLife: Rules.Bar? = nil
 local phoneOpen = false
 local phoneToggled = Signal.new()
 local view: any = nil
-local cover: { owner: string, close: () -> () }? = nil -- a janela de módulo aberta
+local cover: { owner: string, close: () -> (), lock: boolean? }? = nil -- a janela de módulo aberta
 
 local function content(name: string, corner: UDim): CanvasGroup
 	local group = Instance.new("CanvasGroup")
@@ -116,7 +116,7 @@ local function closeCover()
 end
 
 local function setPhone(open: boolean)
-	if open == phoneOpen or (open and values.celular == nil) then
+	if open == phoneOpen or (open and (values.celular == nil or (cover and cover.lock))) then
 		return
 	end
 	if open then
@@ -228,15 +228,16 @@ Hud.api = {
 			hurt = Hurt.show,
 			-- O módulo abriu uma janela dele no meio da tela: a HUD e a conversa dão lugar (no PC,
 			-- os avisos ficam). close: chamado quando o telefone, um atendimento ou
-			-- outra janela precisa do espaço. cover(nil) quando a janela fechar.
-			cover = function(close: (() -> ())?)
+			-- outra janela precisa do espaço. cover(nil) quando a janela fechar. lock: o celular não
+			-- abre por cima (o jogador está desmaiado).
+			cover = function(close: (() -> ())?, lock: boolean?)
 				local current = cover
 				if close then
 					if current and current.owner ~= moduleName then
 						current.close()
 					end
 					setPhone(false)
-					cover = { owner = moduleName, close = close }
+					cover = { owner = moduleName, close = close, lock = lock }
 				elseif current and current.owner == moduleName then
 					cover = nil
 				else

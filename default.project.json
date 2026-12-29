@@ -61,6 +61,9 @@
         "Hello": {
           "$path": "src/modules/Hello/Shared"
         },
+        "Hospital": {
+          "$path": "src/modules/Hospital/Shared"
+        },
         "Inventory": {
           "$path": "src/modules/Inventory/Shared"
         },
@@ -163,6 +166,9 @@
         },
         "Hello": {
           "$path": "src/modules/Hello/Server"
+        },
+        "Hospital": {
+          "$path": "src/modules/Hospital/Server"
         },
         "Inventory": {
           "$path": "src/modules/Inventory/Server"
@@ -275,6 +281,9 @@
           },
           "Hello": {
             "$path": "src/modules/Hello/Client"
+          },
+          "Hospital": {
+            "$path": "src/modules/Hospital/Client"
           },
           "Inventory": {
             "$path": "src/modules/Inventory/Client"
