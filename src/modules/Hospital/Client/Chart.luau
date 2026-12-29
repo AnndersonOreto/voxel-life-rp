@@ -76,7 +76,7 @@ function Chart.new(parent: Instance, userId: number)
 		}, text)
 		return text
 	end
-	local title = outlined({ Name = "Titulo", FontFace = Style.FontBlack, TextColor3 = C.out })
+	local title = outlined({ Name = "Titulo", FontFace = Style.FontBlack })
 	local sub = outlined({ Name = "Detalhe" })
 
 	-- Prancheta ------------------------------------------------------------------------------------
@@ -227,9 +227,11 @@ function Chart.new(parent: Instance, userId: number)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 
-	-- O texto grande. A prancheta só aparece com setChart.
-	function self.show(big: string, small: string)
+	-- O texto grande: vermelho nos segundos caído (down), branco na maca. A prancheta só aparece com
+	-- setChart.
+	function self.show(big: string, small: string, down: boolean)
 		title.Text, sub.Text = big, small
+		title.TextColor3 = if down then C.out else Color3.new(1, 1, 1)
 		if not gui.Enabled then
 			gui.Enabled, shade.Enabled = true, true
 			layout()

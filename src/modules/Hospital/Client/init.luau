@@ -98,7 +98,7 @@ function Hospital.start(ctx: Types.Context)
 
 	local function fill()
 		if shown == "bed" and arrived then
-			chart.show(ctx.text("hospital.out"), ctx.text("hospital.out.bed"))
+			chart.show(ctx.text("hospital.out"), ctx.text("hospital.out.bed"), false)
 			chart.setChart({
 				name = me.DisplayName,
 				title = ctx.text("hospital.chart"),
@@ -145,7 +145,8 @@ function Hospital.start(ctx: Types.Context)
 		if shown == "down" then
 			chart.show(
 				ctx.text("hospital.out"),
-				ctx.text("hospital.out.down", { seconds = math.max(1, math.ceil(left())) })
+				ctx.text("hospital.out.down", { seconds = math.max(1, math.ceil(left())) }),
+				true
 			)
 			if left() <= FADE then
 				chart.curtain(true, FADE)

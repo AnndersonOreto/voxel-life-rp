@@ -511,7 +511,7 @@ ctx.hud.clear(player, "baixo")
 ```
 
 - `*Entre asteriscos*` o texto fica na cor de destaque. `accent` troca a cor por outra de `Style.Colors`: `{ accent = "espera" }` é a do tempo que falta.
-- `sound = "erro"`, `"concluido"` ou `"sininho"` toca um som junto com o aviso. Sem aviso, no cliente: `ctx.hud.sound("concluido")`.
+- `sound = "erro"`, `"concluido"`, `"sininho"` ou `"plano"` toca um som junto com o aviso. Sem aviso, no cliente: `ctx.hud.sound("concluido")`.
 - Dois módulos no mesmo lugar: aparece o mais novo e, quando ele sai, volta o anterior. `clear` só tira o do próprio módulo.
 - Avisos curtos de resultado ("Você comprou...") continuam no `ctx.interact.notice`.
 - Valor que muda o tempo todo (velocidade, sprint): chame `set` no máximo uma vez por quadro.

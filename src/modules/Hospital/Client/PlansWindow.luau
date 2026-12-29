@@ -136,7 +136,7 @@ function PlansWindow.new(options: Options)
 		end
 		local bill = line("Conta", 242, 36, { FontFace = Style.FontBold, TextSize = 25 })
 		local time = line("Tempo", 284, 36, { FontFace = Style.FontBold, TextSize = 25 })
-		local change = line("DeParaTempo", 320, 32, { TextColor3 = C.muted, TextSize = 24 })
+		local change = line("DeParaTempo", 313, 26, { TextColor3 = C.muted, TextSize = 20 })
 		local button, setButton = Pieces.button("Contratar", 10, 6, 28, C.hover, frame)
 		button.Activated:Connect(function()
 			options.onBuy(plan.id)

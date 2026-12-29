@@ -119,7 +119,7 @@ function Plans.start(ctx: Types.Context, have: () -> (string, number)): { render
 				look = if good and reply.ok then "bom" else "ruim",
 			}
 			notes[id] = note
-			ctx.hud.sound(if note.look == "bom" then "concluido" else "erro")
+			ctx.hud.sound(if note.look == "bom" then "plano" else "erro")
 			render()
 			task.delay(NOTE_SECONDS, function()
 				if notes[id] == note then

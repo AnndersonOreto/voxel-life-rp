@@ -28,7 +28,7 @@ Hud.LABELS = { "baixo", "esquerda", "centro" }
 Hud.CENTER_SECONDS = 4
 Hud.MAX_SECONDS = 600
 -- O som que pode tocar junto com um aviso (src/client/Hud/Sounds).
-Hud.LABEL_SOUNDS = { "erro", "concluido", "sininho" }
+Hud.LABEL_SOUNDS = { "erro", "concluido", "sininho", "plano" }
 
 -- As barras, de cima para baixo. A cor é a do ícone e a da barra.
 Hud.BARS = { "sprint", "vida", "fome", "sede" }
